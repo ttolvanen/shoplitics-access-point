@@ -1,0 +1,259 @@
+#ifndef COMMUNICATION_H
+#define COMMUNICATION_H
+
+#include <QObject>
+#include <QDebug>
+#include <QQueue>
+#include <QTimer>
+#include "common.h"
+#include "mpipemessage.h"
+#include "systemapimessages.h"
+#include "queryapimessages.h"
+#include "filesystemmessages.h"
+#include "responsemessages.h"
+#include "agaidiapimessages.h"
+
+class Job : public QObject
+{
+    Q_OBJECT
+public:
+    enum JobType
+    {
+        shellcommandJob = 0x00,
+        readJob         = 0x01,
+        writeJob        = 0x02,
+        inventoryJob    = 0x03,
+        customJob       = 0x04,
+        none            = 0xFF
+    };
+
+    enum JobState
+    {
+        building            = 0x01,   /// Obsolete?
+        pending             = 0x02,
+        waitingForResponse  = 0x03
+    };
+
+    Job()
+    {
+        this->m_timeout = 2000;
+    }
+
+    Job(quint32 jobNumber, JobType type, JobState state, int timeout)
+    {
+        this->m_jobNumber = jobNumber;
+        this->m_type = type;
+        this->m_state = state;
+        this->m_timeout = timeout;
+    }
+
+    Job(quint32 jobNumber, JobType type, int timeout)
+    {
+        this->m_jobNumber = jobNumber;
+        this->m_type = type;
+        this->m_state = building;
+        this->m_timeout = timeout;
+    }
+
+    void connectCallbacks(QObject *caller)
+    {
+        /// Connect callback signals to the caller's slots or signals
+        /// @note The callbacks should preferably implement only the slot OR the signal. Not both!
+        /// @todo This should probably be revamped somehow. This does work but is pretty clumsy
+        if(!QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller,   SLOT(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+
+        if(!QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller,   SLOT(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+
+        if(!QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), caller,   SLOT(writeResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), caller, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
+
+        if(!QObject::connect(this, SIGNAL(inventoryResult(QMap<quint64,quint8>)), caller,   SLOT(inventoryResult(QMap<quint64,quint8>)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(inventoryResult(QMap<quint64,quint8>)), caller, SIGNAL(inventoryResult(QMap<quint64,quint8>)), Qt::UniqueConnection);
+
+        QObject::connect(this, SIGNAL(error(Client::ErrorCode)), caller, SLOT(error(Client::ErrorCode)), Qt::UniqueConnection);
+    }
+
+    void inventoryCallback(QMap<quint64, quint8> &tags)
+    {
+        emit inventoryResult(tags);
+    }
+
+    void readCallback(quint64 tagID, quint8 rssi, quint8 fileID, quint8 offset, const QByteArray& data)
+    {
+        emit readResult(tagID, rssi, fileID, offset, data);
+    }
+
+    void writeCallback(quint64 uid, quint8 rssi, quint8 id, ALP::FileError errorValue)
+    {
+        emit writeResult(uid, rssi, id, (int)errorValue);
+    }
+
+    void shellCommandCallback(quint64 uid, quint8 rssi, quint8 sourcePort, quint8 destinationPort, const QByteArray& data)
+    {
+        emit shellCommandResult(uid, rssi, sourcePort, destinationPort, data);
+    }
+
+    void errorCallback(Client::ErrorCode errorCode)
+    {
+        emit error(errorCode);
+    }
+
+//    void setState(const Job::JobState state)
+//    {
+//        m_state = state;
+//    }
+
+//    Job::JobState state() const
+//    {
+//        return m_state;
+//    }
+
+//    void setType(const Job::JobType type)
+//    {
+//        m_type = type;
+//    }
+
+//    Job::JobType type() const
+//    {
+//        return m_type;
+//    }
+
+//private:
+    JobType              m_type;
+    JobState             m_state;
+    QQueue<MPipeMessage> m_commMessages;
+    quint32              m_jobNumber;
+    int                  m_timeout;
+
+signals:
+    /// These are used to send "job" results back to the caller
+    void inventoryResult(QMap<quint64, quint8> tags);
+    void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data);
+    void writeResult(qulonglong tagID, uchar rssi, uchar id, int errorValue);
+    void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
+    void error(Client::ErrorCode);
+};
+
+class BasicCommunication : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "com.agaidi.BasicCommunication")
+    Q_PROPERTY(quint16 synctrainLength READ synctrainLength WRITE setSynctrainLength)
+    Q_PROPERTY(quint8 channelID READ channelID WRITE setChannelID)
+    Q_PROPERTY(quint8 subnet READ subnet WRITE setSubnet)
+    Q_PROPERTY(quint8 subnetMask READ subnetMask WRITE setSubnetMask)
+    Q_PROPERTY(quint16 clientResponseTimeout READ clientResponseTimeout WRITE setClientResponseTimeout)
+    Q_PROPERTY(quint16 dialogResponseTimeout READ dialogResponseTimeout WRITE setDialogResponseTimeout)
+    Q_PROPERTY(quint16 sessionTimeout READ sessionTimeout WRITE setSessionTimeout)
+    Q_PROPERTY(quint8 flags READ flags WRITE setFlags)
+    Q_PROPERTY(quint8 flagMask READ flagMask WRITE setFlagMask)
+    /// @todo local/global query template parameters?
+
+public:
+    explicit BasicCommunication(QObject *parent = 0);
+    ~BasicCommunication();
+
+    /// Property functions
+    inline quint16 synctrainLength() const { return m_syncTrainLength; }
+    inline void setSynctrainLength(const quint16 length) { m_syncTrainLength = length; }
+    inline quint8 channelID() const { return m_channelID; }
+    inline void setChannelID(const quint16 channel) { m_channelID = channel; }
+    inline quint8 subnet() const { return m_subnet; }
+    inline void setSubnet(const quint8 subnet) { m_subnet = subnet; }
+    inline quint8 subnetMask() const { return m_subnetMask; }
+    inline void setSubnetMask(const quint8 subnetMask) { m_subnetMask = subnetMask; }
+    inline quint16 clientResponseTimeout() const { return m_clientResponseTimeout; }
+    inline void setClientResponseTimeout(const quint16 timeout) { m_clientResponseTimeout = timeout; }
+    inline quint16 dialogResponseTimeout() const { return m_dialogResponseTimeout; }
+    inline void setDialogResponseTimeout(const quint16 timeout) { m_dialogResponseTimeout = timeout; }
+    inline quint16 sessionTimeout() { return m_sessionTimeout; }
+    inline void setSessionTimeout(const quint16 timeout) { m_sessionTimeout = timeout; }
+    inline quint8 flags() const { return m_flags; }
+    inline void setFlags(quint8 flags) { m_flags = flags; }
+    inline quint8 flagMask() const { return m_flagMask; }
+    inline void setFlagMask(quint8 flagMask) { m_flagMask = flagMask; }
+
+signals:
+    /// Relays messages directly to the Controller @todo Add some variable that explains why this message was relayed to the Controller
+    void messageToController(const MPipeMessage& message);
+
+    /// These are used to reserve and release the mpipe for the duration of the communication
+    void reserveMPipe(const QObject* sender, int timeout, bool& reserved);
+    void releaseMPipe(const QObject* commObj);
+
+    void sendMessage(const QObject* sender, MPipeMessage& msg);
+
+    /// Used to start the state machine (does nothing if it's already running)
+    void startStateMachine(bool start);
+
+    /// @todo Add error code
+    void error();
+
+    void logEvent(const QString &event);
+
+public slots:
+    /** These slots are called by the controller through the DBUS
+      * Each of them creates a new Job object and inserts the necessary mpipe messages in the job's message queue
+      * The Job is then inserted in the pending jobs queue and the state machine is triggered
+      */
+    void shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
+    /// This is a special case used (atm.) only when uploading image data. It sends only one ALP message that contains data from several ALP messages decreasing MPipe overhead.
+    void fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
+    void read(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const quint16 length, const bool flood);
+    void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood);
+    void inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout);
+
+    /// These functions allow the user (Controller) to build a job with "custom" messages
+    /// Creates an empty Job to the queue and returns it job number
+    void addJob(QObject *caller, Job::JobType, uint& jobNumber);
+    /// Deletes an unfinished job @todo Should this work on running jobs as well?
+    void removeJob(quint32 jobNumber, bool& result);
+    /// Adds a message into a Job's message queue
+    void addMessageToJob(quint32 jobNumber, const MPipeMessage& message, bool& result);
+    /// Marks the Job as ready to be run
+    void runJob(quint32 jobNumber, bool& result);
+
+private slots:
+    /// This slot is called when a response message is received and this slot in turn calls the stateMachine slot that parses the message
+    void messageHandler(const MPipeMessage& msg);
+    /// The stateMachine slot sends the messages from the pending Job's message queue and
+    /// parses all the response messages that are sent back by the DASH7 server
+    void stateMachine(bool start, const MPipeMessage* msg = 0);
+    /// All error situations (communication timeouts) reported by the DASH7Client class are handled in this slot
+    void errorHandler(Client::ErrorCode);
+    /// This is run when the inventory timer times out
+    void inventoryTimeout();
+
+private:
+    enum State
+    {
+        checkCallReasonState,
+        parseReceivedMessageState,
+        sendPendingMessageState
+    };
+
+    void newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode);
+    void newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode,
+                    QueryAPI::CAType catype, bool csma, bool response);
+    void finishRequest(Job *job, bool flood);
+
+    quint16                 m_syncTrainLength;          /// Length of the "synctrain" or flood in tics
+    quint8                  m_channelID;                /// Radio channel ID
+    quint8                  m_subnet;                   /// Radio subnet
+    quint8                  m_subnetMask;               /// Radio subnet mask
+    quint8                  m_flags;
+    quint8                  m_flagMask;
+    quint16                 m_clientResponseTimeout;    /// The time that the Client software waits for a response to a sent message in msecs
+    quint16                 m_sessionTimeout;           /// Radio session timeout in tics
+    quint16                 m_dialogResponseTimeout;    /// Radio dialog response timeout in tics
+    QQueue<Job*>            m_pendingJobs;              /// A queue of pending jobs
+    bool                    m_stateMachineRunning;      /// Used to check if a new job can be started or is there another job currently running
+    QMap<quint64, quint8>   m_tempInventoryList;        /// Used to temporarily store inventory results
+    QMap<quint32, Job*>     m_unfinishedJobs;           /// Jobs that are not ready to run yet. Used with the custom job interface.
+    QTimer                  m_inventoryTimer;           /// When this timer times out a inventory job is considered done and the contents of the m_tempInventoryList are sent to the job's caller (Controller)
+    quint32                 m_jobNumber;                /// A running job number. Used with the custom job interface.
+};
+
+#endif // COMMUNICATION_H

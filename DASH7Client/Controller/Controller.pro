@@ -1,0 +1,68 @@
+#-------------------------------------------------
+#
+# Project created by QtCreator 2011-12-16T15:11:06
+#
+#-------------------------------------------------
+
+QT       += core \
+            dbus \
+            network
+
+#QT       -= gui
+
+TARGET    = Controller
+CONFIG   += console
+CONFIG   -= app_bundle
+
+TEMPLATE  = app
+
+INCLUDEPATH += ../Common/ \
+               ../MPipeMessage/ \
+               ../CRC16 \
+               /usr/include/qjson/ \
+               dbus_interfaces/
+
+SOURCES  += main.cpp \
+    lzg/version.c \
+    lzg/encode.c \
+    lzg/decode.c \
+    lzg/checksum.c \
+    lzg/datacompressor.cpp \
+    ../CRC16/crc16.cpp \
+    #Message classes
+    ../MPipeMessage/mpipemessage.cpp \
+    ../MPipeMessage/filesystemmessages.cpp \
+    ../MPipeMessage/queryapimessages.cpp \
+    ../MPipeMessage/responsemessages.cpp \
+    ../MPipeMessage/systemapimessages.cpp \ 
+    ../MPipeMessage/agaidiapimessages.cpp \
+    backendrestconnection.cpp \
+    action.cpp \
+    backendcommunicationhandler.cpp \
+    clientcommunicationhandler.cpp \
+    tag.cpp \
+    dbus_interfaces/displaydeviceinterface.cpp \
+    dbus_interfaces/dash7serverinterface.cpp \
+    dbus_interfaces/dash7endpointinterface.cpp \
+    dbus_interfaces/dash7clientinterface.cpp \
+    dbus_interfaces/basiccommunicationinterface.cpp
+
+HEADERS  += \
+            common.h \
+    lzg/lzg.h \
+    lzg/internal.h \
+    lzg/datacompressor.h \
+    backendrestconnection.h \
+    action.h \
+    backendcommunicationhandler.h \
+    clientcommunicationhandler.h \
+    tag.h \
+    dbus_interfaces/displaydeviceinterface.h \
+    dbus_interfaces/dash7serverinterface.h \
+    dbus_interfaces/dash7endpointinterface.h \
+    dbus_interfaces/dash7clientinterface.h \
+    dbus_interfaces/basiccommunicationinterface.h \
+    dbus_interfaces/interfaces.h
+
+LIBS  += -largtable2 \
+         -lqjson

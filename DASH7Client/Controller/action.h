@@ -1,0 +1,171 @@
+#ifndef ACTION_H
+#define ACTION_H
+
+#include <qglobal.h>
+#include "common.h"
+#include "lzg/datacompressor.h"
+#include "interfaces.h"
+/// @test Used to check if the image was downloaded properly
+#include <QImage>
+
+class Action : public QObject
+{
+    Q_OBJECT
+public:
+    Action();
+//    Action(quint32 actionID, quint64 targetID, ActionType type, QByteArray data);
+    Action(const QMap<QString, QVariant> &action);
+
+    virtual ~Action(){}
+
+    enum ActionType
+    {
+        ImageChangeActionType   = 0,
+        ISFBWriteActionType     = 1,
+        APParameterActionType,
+
+        InvalidType
+    };
+
+
+    const QString &actionID() const {return m_actionID;}
+    const quint64 &apID() const {return m_apID;}
+    const QString &targetID() const {return m_targetID;}
+    const ActionType &actionType() const {return m_type;}
+    bool isDone() const { return m_done; }
+    void setDone(bool state) { m_done = state; }
+
+
+    bool operator==(Action const &other)
+    {
+        /// Action ID's should always be unique so we shouldn't have to check other parameters(?!) (like apID or targetID)
+        if(this->m_actionID == other.m_actionID)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+public slots:
+
+    virtual void run()
+    {
+        m_done = true;
+        emit actionDone(m_actionID);
+    }
+
+    void setInterfaceObjects(com::agaidi::BasicCommunication *comm,
+                             com::agaidi::DASH7Client *client,
+                             com::agaidi::DASH7Endpoint *endpoint,
+                             com::agaidi::DASH7Server *server,
+                             com::agaidi::DisplayDevice *display)
+    {
+        m_comm      = comm;
+        m_client    = client;
+        m_endpoint  = endpoint;
+        m_server    = server;
+        m_display   = display;
+    }
+
+signals:
+    void actionDone(const QString &actionID);
+
+protected:
+    QString m_actionID;
+    quint64 m_apID;
+    QString m_targetID;
+    ActionType m_type;
+    bool m_done;
+    /// Used to check if the action is running
+    /// @todo This should be reset if a timeout/error is received through dbus
+    bool m_running;
+    int  m_state;
+//    QByteArray m_data;
+
+    com::agaidi::BasicCommunication *m_comm;
+    com::agaidi::DASH7Client *m_client;
+    com::agaidi::DASH7Endpoint *m_endpoint;
+    com::agaidi::DASH7Server *m_server;
+    com::agaidi::DisplayDevice *m_display;
+};
+
+
+class ImageUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload an image to a device
+public:
+    ImageUploadAction();
+    ImageUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    /// DisplayDevice callback
+    virtual void displayDeviceResult(bool status);
+    /// Action handler
+    virtual void run();
+
+protected:
+    QByteArray m_imageData;
+    Client::Compression m_compressionType;
+    quint16 m_height;
+    quint16 m_width;
+    quint8 m_depth;
+    quint8 m_imageIndex;
+};
+
+class ImageChangeAction : public ImageUploadAction
+{
+    Q_OBJECT
+    /// Upload new default image (screen & index 0) and display it
+public:
+    ImageChangeAction();
+    ImageChangeAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    /// DisplayDevice callback
+//    virtual void displayDeviceResult(bool status);
+    /// Action handler
+    virtual void run();
+
+//private:
+//    QByteArray m_imageData;
+//    Client::Compression m_compressionType;
+//    quint16 m_height;
+//    quint16 m_widht;
+//    quint8 m_depth;
+};
+
+class ISFBWriteAction : public Action
+{
+    Q_OBJECT
+    /// Write (whole?) ISF file
+public:
+    ISFBWriteAction();
+    ISFBWriteAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    /// BasicCommunication write callback
+    void writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
+    /// Action handler
+    virtual void run();
+
+private:
+    QByteArray m_fileData;
+    quint8 m_fileID;
+};
+
+class APParameterAction : public Action
+{
+    Q_OBJECT
+public:
+    APParameterAction();
+    APParameterAction(const QMap<QString, QVariant> &action);
+
+private:
+
+};
+
+#endif // ACTION_H

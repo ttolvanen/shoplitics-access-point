@@ -1,0 +1,829 @@
+#include "basiccommunication.h"
+
+//#define TIMEOUT 5000
+
+BasicCommunication::BasicCommunication(QObject *parent) :
+    QObject(parent)
+{
+    m_channelID             = 0x10;
+    m_sessionTimeout        = 200;
+    m_dialogResponseTimeout = 100;
+    m_clientResponseTimeout = 2000;
+    m_subnet                = 0xFF;
+    m_subnetMask            = 0xFF;
+    m_flags                 = 0x00;
+    m_flagMask              = 0x00;
+    m_syncTrainLength       = 2000;
+    m_jobNumber             = 0;
+    m_stateMachineRunning   = false;
+    m_inventoryTimer.setSingleShot(true);
+    QObject::connect(&m_inventoryTimer, SIGNAL(timeout()), this, SLOT(inventoryTimeout()));
+    QObject::connect(this, SIGNAL(startStateMachine(bool)), this, SLOT(stateMachine(bool)), Qt::QueuedConnection);
+}
+
+BasicCommunication::~BasicCommunication()
+{
+}
+
+void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood)
+{
+    Job *job = new Job(m_jobNumber++, Job::shellcommandJob, m_clientResponseTimeout);
+    /// 1. Connect callback signals
+    job->connectCallbacks(caller);
+
+    /// 2. Add new session & request messages to queue
+    newRequest(job, tagID/*0x1DAAAA1DBBBBBBB6*/, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell);
+
+    /// 3. Add ALP messages unique for this job to the queue
+    /// Application shell
+    job->m_commMessages.append(MPipe_Query_PutShell(true));
+    ((MPipe_Query_PutShell*)&job->m_commMessages.last())->setShellData(sourcePort, destinationPort, shellData);
+
+    /// 4. Add close and send messages to queue
+    finishRequest(job, flood);
+
+    job->m_state = Job::pending;
+    m_pendingJobs.append(job);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood)
+{
+    Job *job = new Job(m_jobNumber++, Job::shellcommandJob, m_clientResponseTimeout);
+    job->connectCallbacks(caller);
+
+    job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
+    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
+                       QByteArray(), sourcePort, destinationPort, shellData);
+
+    job->m_commMessages.append(MPipe_System_StartDialog(false));
+
+    job->m_state = Job::pending;
+    m_pendingJobs.append(job);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::read(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fileBlock, const quint16 offset, const quint16 length, const bool flood)
+{
+    Job *job = new Job(m_jobNumber++, Job::readJob, m_clientResponseTimeout);
+    /// 1. Connect callback signal
+    job->connectCallbacks(caller);
+
+    /// 2. Build new session & request
+    newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_FileFileCollection);
+
+    /// 3. ALP messages unique for this action
+    /// ISF comparison template
+    /// Compare UID
+    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(false, 1, 0);
+    /// ISF call template
+    bool series;
+    if(fileBlock == ALP::ISFSB) series = true;
+    else                 series = false;
+    job->m_commMessages.append(MPipe_Query_PutISFCall(true));
+    ((MPipe_Query_PutISFCall*)&job->m_commMessages.last())->setCallData(series, fileID, length, offset);
+
+
+    /// 4. Close and send
+    finishRequest(job, flood);
+    job->m_state = Job::pending;
+    m_pendingJobs.enqueue(job);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood)
+{
+    Job *job = new Job(m_jobNumber++, Job::writeJob, m_clientResponseTimeout);
+    /// 1. Connect callback signal
+    job->connectCallbacks(caller);
+
+    /// 2. Build new session & request
+    newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_ProposeDatastream);
+
+    /// 3. ALP messages unique for this action
+    /// Propose datastream template with ALP message
+    MPipe_FileSystem_WriteData submsg(fb, true);
+    submsg.appendPayloadData(fileID, offset, data);
+    /// Footer bytes are unnecessary in the embedded ALP message so they are removed
+    job->m_commMessages.append(MPipe_Query_PutPropDs(true));
+    ((MPipe_Query_PutPropDs*)&job->m_commMessages.last())->setPropDsData(QByteArray(), submsg.toByteArray().left(submsg.length() - 4));
+
+    /// 4. Close and send
+    finishRequest(job, flood);
+    job->m_state = Job::pending;
+    m_pendingJobs.enqueue(job);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout)
+{
+    Job *job = new Job(m_jobNumber++, Job::inventoryJob, m_clientResponseTimeout);
+    /// 1. Connect callback signal
+    job->connectCallbacks(caller);
+
+    /// 2. New session
+    newRequest(job, 0, true, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileInventory, QueryAPI::CAType_RAIND, true, true);
+
+    /// 3. ALP messages unique for this action
+    /// ISF comparison template
+    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(false, compareFileID, compareOffset);
+
+    /// 4. Close and send
+    finishRequest(job, flood);
+    job->m_state = Job::pending;
+    m_pendingJobs.append(job);
+    /// Set inventory timeout
+    m_inventoryTimer.setInterval(timeout);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode)
+{
+    /// New session
+    job->m_commMessages.enqueue(MPipe_System_NewSession(true));
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout);
+
+
+    /// Open request
+    if(broadcast)
+    {
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::BROADCAST, true));
+    }
+    else
+    {
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::UNICAST, true));
+        ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setUID(tagID);
+    }
+
+    /// Command template
+    job->m_commMessages.enqueue(MPipe_Query_PutCommand(true));
+    ((MPipe_Query_PutCommand*)&job->m_commMessages.last())->setCommandData(cmdType, opcode);
+
+    /// Dialog template
+    QByteArray temp;
+    job->m_commMessages.enqueue(MPipe_Query_PutDialog(true));
+    /// Dialog timeout should be the same or less than the session timeout!
+    ((MPipe_Query_PutDialog*)&job->m_commMessages.last())->setDialogData(m_dialogResponseTimeout, temp);
+}
+
+void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType,
+                                    QueryAPI::Opcode opcode, QueryAPI::CAType catype, bool csma, bool response)
+{
+    /// New session
+    job->m_commMessages.enqueue(MPipe_System_NewSession(true));
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout);
+
+    /// Open request
+    if(broadcast)
+    {
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::BROADCAST, true));
+    }
+    else
+    {
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::UNICAST, true));
+        ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setUID(tagID);
+    }
+
+    /// Command template
+    job->m_commMessages.enqueue(MPipe_Query_PutCommand(true));
+    ((MPipe_Query_PutCommand*)&job->m_commMessages.last())->setCommandData(cmdType, opcode, catype, csma, response);
+
+    /// Dialog template
+    QByteArray temp;
+    job->m_commMessages.enqueue(MPipe_Query_PutDialog(true));
+    /// Dialog timeout should be the same or less than the session timeout!
+    ((MPipe_Query_PutDialog*)&job->m_commMessages.last())->setDialogData(m_dialogResponseTimeout, temp);
+}
+
+void BasicCommunication::finishRequest(Job *job, bool flood)
+{
+    /// Close request
+    job->m_commMessages.enqueue(MPipe_System_CloseRequest(true));
+
+    /// Begin dialog
+    if(flood)
+    {
+        job->m_commMessages.enqueue(MPipe_System_StartFlood(m_syncTrainLength, true));
+    }
+    else
+    {
+        job->m_commMessages.enqueue(MPipe_System_StartDialog(false/*true*/));
+    }
+}
+
+void BasicCommunication::addJob(QObject* caller, Job::JobType jobType, uint &jobNumber)
+{
+    Job *job = new Job(m_jobNumber++, jobType, m_clientResponseTimeout);
+    job->connectCallbacks(caller);
+    m_unfinishedJobs.insert(job->m_jobNumber, job);
+    jobNumber = job->m_jobNumber;
+}
+
+void BasicCommunication::removeJob(quint32 jobNumber, bool &result)
+{
+    if(m_unfinishedJobs.contains(jobNumber))
+    {
+        delete m_unfinishedJobs.take(jobNumber);
+        result = true;
+    }
+    else
+    {
+        result = false;
+    }
+}
+
+void BasicCommunication::addMessageToJob(quint32 jobNumber, const MPipeMessage& message, bool &result)
+{
+    if(m_unfinishedJobs.contains(jobNumber))
+    {
+        m_unfinishedJobs[jobNumber]->m_commMessages.enqueue(message);
+        result = true;
+    }
+    else
+    {
+        result = false;
+    }
+}
+
+void BasicCommunication::runJob(quint32 jobNumber, bool &result)
+{
+    if(m_unfinishedJobs.contains(jobNumber))
+    {
+        m_unfinishedJobs[jobNumber]->m_state = Job::pending;
+        m_pendingJobs.append(m_unfinishedJobs.take(jobNumber));
+        emit startStateMachine(true);
+        result = true;
+    }
+    else
+    {
+        result = false;
+    }
+}
+
+
+void BasicCommunication::messageHandler(const MPipeMessage& msg)
+{
+    stateMachine(false, &msg);
+}
+
+void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMsg)
+{
+    /// @todo Add a timeout to the state machine!
+
+    State state = checkCallReasonState;
+    bool run = true;
+
+    while(run)
+    {
+        switch(state)
+        {
+            case checkCallReasonState:
+                /// Check if we are trying to start the state machine or is this a received message
+                if(start)
+                {
+                    /// We are trying to start the state machine, check if it's already running
+                    if(m_stateMachineRunning)
+                    {
+                        /// State machine is already running, return.
+                        /// The machine will automatically process the next job in the queue when the current one is done
+                        return;
+                    }
+                    else
+                    {
+                        /// Set the state machine state to running
+                        m_stateMachineRunning = true;
+                        state = sendPendingMessageState;
+                    }
+                }
+                else
+                {
+                    /// Received a message, parse it
+                    state = parseReceivedMessageState;
+                }
+                break;
+
+            case parseReceivedMessageState:
+                /// Check if there are any pending jobs in the queue
+                if(m_pendingJobs.isEmpty())
+                {
+                    /// No pending jobs
+                    /// @todo If a message was received, send it to Controller. Otherwise multifail! :O
+                }
+                else
+                {
+                    /// Check the pending job state
+                    if(m_pendingJobs.first()->m_state == Job::pending)
+                    {
+                        /// Check if there are any messages in the pending messages queue (there should be!)
+                        if(m_pendingJobs.first()->m_commMessages.isEmpty())
+                        {
+                            /// @todo Report error (and send message to Controller)
+                            qDebug() << "Error. Job state is pending, but there are no pending messages in the message queue!";
+                            /// Remove job from queue (is this ok?)
+                            delete m_pendingJobs.dequeue();
+                            state = sendPendingMessageState;
+                        }
+                        else
+                        {
+                            /// Check if the received message is a response to the previously sent message
+                            if(receivedMsg->DirectiveID() == m_pendingJobs.first()->m_commMessages.first().DirectiveID())
+                            {
+                                if(receivedMsg->DirectiveID() == ALP::DirID_FileSystem)     /// Filesystem messages
+                                {
+                                    /// Error. We send these messages from this class only inside Propose datastream messages. Not by themselves
+                                    /// @todo Relay message to controller(?)
+                                }
+                                else if(receivedMsg->DirectiveID() == ALP::DirID_session)    /// Session API messages
+                                {
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    {
+                                        /// Not used
+                                    }
+                                }
+                                else if(receivedMsg->DirectiveID() == ALP::DirID_System)     /// System API messages
+                                {
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    {
+                                        /// Check if message was handled successfully
+                                        if(((MPipe_System_Response*)receivedMsg)->retVal() != 0)   /// 0 == (should be) error
+                                        {
+                                            /// Obsolete?
+                                            /// Response OK. Check if this was a response to a begin dialog/flood message.
+                                            /// In which case we DON'T want to send more messages through the MPipe before a response has been received
+                                            if(m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
+                                               m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood)
+                                            {
+
+
+                                                run = false;
+                                                /// Set job state to waitingForResponse
+                                                m_pendingJobs.first()->m_state = Job::waitingForResponse;
+                                                /// Start the inventory timer if this was an inventory job
+                                                if(m_pendingJobs.first()->m_type == Job::inventoryJob)
+                                                {
+                                                    m_inventoryTimer.start();
+                                                }
+                                            }
+                                            else
+                                            {
+                                                state = sendPendingMessageState;
+                                            }
+                                            /// Remove the last sent message from the queue
+                                            m_pendingJobs.first()->m_commMessages.dequeue();
+                                        }
+                                        else
+                                        {
+                                            /// Response not OK. Resend last message
+                                            /// @todo Add some sort of timeout here. Don't resend the message indefinitely.
+                                            state = sendPendingMessageState;
+                                        }
+                                    }
+                                }
+                                else if(receivedMsg->DirectiveID() == ALP::DirID_Query)      /// Query API messages
+                                {
+                                    /// Mask the response bit (0x40) out
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    {
+                                        /// Check if message was handled successfully
+                                        if(((MPipe_Query_Response*)receivedMsg)->status() != 0)   /// 0 == error
+                                        {
+                                            /// Response OK. Remove the last sent message from the queue and change state to send pending message
+                                            m_pendingJobs.first()->m_commMessages.dequeue();
+                                            state = sendPendingMessageState;
+                                        }
+                                        else
+                                        {
+                                            /// Response not OK. Resend last message
+                                            /// @todo Add some sort of timeout here. Don't resend the message indefinitely.
+                                            state = sendPendingMessageState;
+                                        }
+                                    }
+                                }
+                                else if(receivedMsg->DirectiveID() == ALP::DirID_Agaidi)    /// Agaidi API messages
+                                {
+                                    /// Mask the response bit (0x40) out
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    {
+                                        /// @todo Actually check the status
+                                        /// Response OK. Remove the last sent message from the queue and change state to send pending message
+                                        m_pendingJobs.first()->m_commMessages.dequeue();
+                                        state = sendPendingMessageState;
+                                    }
+                                    /// A response message to the "send data" message is not sent anymore, instead we should wait for a "TX done" msg
+//                                    else if(m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_SendData &&
+//                                            (receivedMsg->DirectiveCMD() & 0x3F) == ALP::DirCMD_TXDone)
+//                                    {
+//                                        /// Response OK. Remove the last sent message from the queue and change state to send pending message
+//                                        m_pendingJobs.first()->m_commMessages.dequeue();
+//                                        state = sendPendingMessageState;
+//                                    }
+                                    else
+                                    {
+                                        qDebug() << "Error. An incorrect/unknown Agaidi API message received(?)";
+                                        emit messageToController(*receivedMsg);
+                                        run = false;
+                                    }
+                                }
+                                else if(receivedMsg->DirectiveID() == ALP::DirID_Response)  /// Response API messages
+                                {
+                                    /// @note The program should never enter this branch because we check if the DirIDs
+                                    /// match and because we NEVER send response messages the above if should never be true
+
+                                    /// Response received when a job was pending
+                                    /// This was probably a response to some previous job
+                                    /// @todo Report error (and send message to Controller?)
+                                    emit messageToController(*receivedMsg);
+                                    qDebug() << "Error. A response received when a job was still pending";
+                                }
+                            }
+                            else
+                            {
+                                /// Received message is not a response to the last sent msg
+                                /// Relay received message to Controller
+                                emit messageToController(*receivedMsg);
+                                run = false;
+                            }
+                        }
+                    }
+                    else if(m_pendingJobs.first()->m_state == Job::waitingForResponse)
+                    {
+                        if(receivedMsg->DirectiveID() == ALP::DirID_Response)   /// Response API messages
+                        {
+                            /// Get tag data from the message
+                            quint64 id  = ((MPipe_Response_Message*)receivedMsg)->getID();
+                            quint8 rssi = ((MPipe_Response_Message*)receivedMsg)->getRSSI();
+
+                            if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ISFQueryResponse &&
+                                    m_pendingJobs.first()->m_type == Job::readJob)
+                            {
+                                /// Log RSSI & ID
+                                emit logEvent("BasicCommunication: ISF query response message received from tag ID: "
+                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+
+                                /// Get read data from the message
+//                                quint64 id  = ((MPipe_Response_ISFQuery*)receivedMsg)->getID();
+//                                quint8 rssi = ((MPipe_Response_ISFQuery*)receivedMsg)->getRSSI();
+                                quint8 fileID;
+                                quint8 offset;
+                                QByteArray data;
+                                if(((MPipe_Response_ISFQuery*)receivedMsg)->getPayloadData(fileID, offset, data))
+                                {
+                                    /// The response message contained a proper read response, send data back to controller
+                                    emit releaseMPipe(this);
+                                    m_pendingJobs.first()->readCallback(id, rssi, fileID, offset, data);
+                                    /// Check if there are any messages in the queue (shouldn't be!)
+                                    if(m_pendingJobs.first()->m_commMessages.isEmpty())
+                                    {
+                                        /// Job done, remove it from the queue
+                                        delete m_pendingJobs.dequeue();
+                                    }
+                                    else
+                                    {
+                                        /// There shouldn't be any messages in the queue anymore :/
+                                        qDebug() << "Error. Done job still has messages in it's queue!";
+                                    }
+                                    state = sendPendingMessageState;
+                                }
+                                else
+                                {
+                                    /// Response corrupt
+                                    m_pendingJobs.first()->errorCallback(Client::MessageParseError);
+                                    /// Job done! Remove it from the queue
+                                    delete m_pendingJobs.dequeue();
+                                    state = sendPendingMessageState;
+                                    emit releaseMPipe(this);
+                                }
+                            }
+                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_DatastreamResponse && m_pendingJobs.first()->m_type == Job::writeJob)
+                            {
+                                emit logEvent("BasicCommunication: Datastream response message received from tag ID: "
+                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+
+                                /// Get the embedded response message
+                                MPipeMessage *embeddedMsg = ((MPipe_Response_Datastream*)receivedMsg)->getResponseALP();
+                                /// Check if we got a correct response
+                                /// @todo Check the file block also
+                                switch(embeddedMsg->DirectiveCMD() & 0x0F)  /// Compare only the operand part of the opcode/DirCMD
+                                {
+                                    /// File error is the response to write messages. If all is OK then error value is "no error"
+                                    case ALP::DirCMD_FileError:
+                                        quint8 fileid;
+                                        ALP::FileError errorValue;
+
+                                        if(((MPipe_FileSystem_Error*)embeddedMsg)->popPayloadData(fileid, errorValue))
+                                        {
+                                            /// Release MPipe and send response result to controller
+                                            emit releaseMPipe(this);
+                                            /// Don't check the job type, reads are done with ISF Queries not ALPs embedded in Datastream messages
+                                            /// (Also the job type is already checked above...)
+//                                            /// Check if this is a response to a write operation
+//                                            if(((Job)m_pendingJobs.first()).type == Job::writeJob)
+//                                            {
+                                                m_pendingJobs.first()->writeCallback(id, rssi, fileid, errorValue);
+//                                            }
+//                                            else if(((Job)m_pendingJobs.first()).type == Job::readJob)
+//                                            {
+//                                                /// Read error
+//                                                /// @todo Send error value to controller
+//                                            }
+//                                            else
+//                                            {
+//                                                qDebug() << "Error. Unexpected message received";
+//                                            }
+                                            /// Response OK. Remove the done job from the job queue and change state to send pending message
+                                            delete m_pendingJobs.dequeue();
+                                            state = sendPendingMessageState;
+                                        }
+                                        else
+                                        {
+                                            /// Response corrupt
+                                            m_pendingJobs.first()->errorCallback(Client::MessageParseError);
+                                            /// Job done! Remove it from the queue
+                                            delete m_pendingJobs.dequeue();
+                                            state = sendPendingMessageState;
+                                            emit releaseMPipe(this);
+                                        }
+                                        break;
+
+    /**                             /// This class shouldn't receive these messages
+                                    case ALP::DirCMD_ReturnFilePerms:
+                                        if((m_commMessages.first().DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFilePerms)
+                                        {
+                //                            m_commMutex->unlock();
+                                            /// @todo This check should be protected with a mutex...
+                                            if(m_commSemaphore->available() == 0) m_commSemaphore->release(1);
+                                            emit releaseMPipe(this);
+                                        }
+                                        break;
+
+                                    case ALP::DirCMD_ReturnFileData:
+                                        if((m_commMessages.first().DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFileData)
+                                        {
+                //                            m_commMutex->unlock();
+                                            /// @todo This check should be protected with a mutex...
+                                            if(m_commSemaphore->available() == 0) m_commSemaphore->release(1);
+                                            emit releaseMPipe(this);
+                                            emit writeResult(true);
+                                        }
+                                        break;
+
+                                    case ALP::DirCMD_ReturnFileHeader:
+                                        if((m_commMessages.first().DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFileHeader)
+                                        {
+                //                            m_commMutex->unlock();
+                                            /// @todo This check should be protected with a mutex...
+                                            if(m_commSemaphore->available() == 0) m_commSemaphore->release(1);
+                                            emit releaseMPipe(this);
+                                            emit writeResult(true);
+                                        }
+                                        break;
+
+                                    case ALP::DirCMD_ReturnFileHeaderAndData:
+                                        if((m_commMessages.first().DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFileHeaderAndData)
+                                        {
+                //                            m_commMutex->unlock();
+                                            /// @todo This check should be protected with a mutex...
+                                            if(m_commSemaphore->available() == 0) m_commSemaphore->release(1);
+                                            emit releaseMPipe(this);
+                                            emit writeResult(true);
+                                        }
+                                        break;
+    */
+                                    default:
+                                        qDebug() << "Error. Unknown message received";
+                                        break;
+                                }
+                                /// Delete the "embedded" ALP message
+                                delete embeddedMsg;
+                            }
+                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_InventoryResponse && m_pendingJobs.first()->m_type == Job::inventoryJob)
+                            {
+                                emit logEvent("BasicCommunication: Inventory response message received from tag ID: "
+                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+
+                                /// Put tag data in the temporary list
+                                m_tempInventoryList.insert(((MPipe_Response_Inventory*)receivedMsg)->getID(), ((MPipe_Response_Inventory*)receivedMsg)->getRSSI());
+                                /// Exit state machine
+                                run = false;
+                            }
+                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ACKResponse)   /// What was this used for again?
+                            {
+    //                            emit releaseMPipe(this);
+                            }
+                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::shellcommandJob)
+                            {
+                                emit logEvent("BasicCommunication: Shell command response message received from tag ID: "
+                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+
+                                quint8 sourcePort, destPort;
+                                QByteArray data;
+                                if(((MPipe_Response_ShellCommand*)receivedMsg)->getShellResponseData(sourcePort, destPort, data))
+                                {
+                                    m_pendingJobs.first()->shellCommandCallback(id, rssi, sourcePort, destPort, data);
+                                }
+                                else
+                                {
+                                    m_pendingJobs.first()->errorCallback(Client::MessageParseError);
+                                }
+                                emit releaseMPipe(this);
+                                /// Check if there are any messages in the queue
+                                if(m_pendingJobs.first()->m_commMessages.isEmpty())
+                                {
+                                    /// Job done, remove it from the queue
+                                    delete m_pendingJobs.dequeue();
+                                }/*
+                                else
+                                {
+                                    /// There shouldn't be any messages in the queue anymore :/
+                                    qDebug() << "Error. Done job still has messages in it's queue!";
+                                }*/
+                                state = sendPendingMessageState;
+                            }
+                            else //if(receivedMsg->DirectiveCMD() == ALP::DirCMD_UnknownResponse)
+                            {
+                                /// Erroneous DirCMD
+                                /// @todo report to Controller
+                                emit logEvent("BasicCommunication: Erroneous response message received from tag ID: "
+                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI())
+                                              + ". Current job type: " + QString::number(m_pendingJobs.first()->m_type)
+                                              + ". Received message DirID: 0x" + QString::number(receivedMsg->DirectiveID(), 16)
+                                              + " & DirCMD: 0x" + QString::number(receivedMsg->DirectiveCMD(), 16));
+                                m_pendingJobs.first()->errorCallback(Client::MessageParseError);
+                                qDebug() << "Error. Received message had an erroneous DirCMD!";
+//                                state = sendPendingMessageState;
+                                run = false;
+                            }
+                        }
+                        else
+                        {
+                            /// Received some other message than the response message that we were waiting
+                            /// It probably doesn't have anything to do with the current job so just relay it to Controller
+                            emit messageToController(*receivedMsg);
+                            qDebug() << "Warning. Received some other message than the response message that we were waiting for";
+//                            state = sendPendingMessageState;
+                            run = false;
+                        }
+                    }
+                    else
+                    {
+                        /// Job is in a wrong state
+                        /// @todo Relay message to Controller?
+                        qDebug() << "Error. Job is in a wrong state!";
+//                        state = sendPendingMessageState;
+                        run = false;
+                    }
+                }
+                break;
+
+            case sendPendingMessageState:
+                /// Check if there are any pending jobs in the queue
+                if(m_pendingJobs.isEmpty())
+                {
+                    run = false;
+                    m_stateMachineRunning = false;
+                }
+                else
+                {
+                    /// Check if there are any messages in the pending job's message queue
+                    if(m_pendingJobs.first()->m_commMessages.isEmpty())
+                    {
+                        /// No pending messages, exit the state machine
+                        run = false;
+                        if(m_pendingJobs.first()->m_state != Job::waitingForResponse)
+                        {
+                            /// Shouldn't happen?
+                            qDebug() << "Error. Job is in a wrong state!";
+                            m_stateMachineRunning = false;
+                            delete m_pendingJobs.dequeue();
+                        }
+                    }
+                    else
+                    {
+                        /// Reserve MPipe (instantly returns with reserved=true if mpipe is already reserved to this)
+                        bool reserved = false;
+                        emit reserveMPipe(this, m_pendingJobs.first()->m_timeout, reserved);
+                        /// Check if reserve was successful
+                        if(!reserved) return;    /// @todo Report error (to controller?). Also purge the message queue?
+
+                        emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());
+
+                        /// Special case! If we just sent a begin dialog/flood message then DON'T wait for a response to it
+                        /// because those response messages screw up the crc in the radio message and are therefore not used!
+                        /// (This might get changed in the future but for now we do it this way. The old way was to do this in the response handler)
+                        if(m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
+                           m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood)
+                        {
+                            /// Set job state to waitingForResponse
+                            m_pendingJobs.first()->m_state = Job::waitingForResponse;
+                            /// Start the inventory timer if this was an inventory job
+                            if(m_pendingJobs.first()->m_type == Job::inventoryJob)
+                            {
+                                m_inventoryTimer.start();
+                            }
+
+                            /// Remove the last sent message from the queue
+                            m_pendingJobs.first()->m_commMessages.dequeue();
+                        }
+//                        else
+//                        {
+//                            state = sendPendingMessageState;
+//                        }
+
+                        /// Message sent, exit the state machine so a response can be received
+                        run = false;
+                    }
+                }
+                break;
+        }
+    }
+}
+
+void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
+{
+    /// Release the mpipe just in case, DASH7Client object should release the mpipe in all error situations though(?)
+    emit releaseMPipe(this);
+    QString jobtype;
+    /// Emit error signal and remove the pending job (should we remove all the pending jobs if e.g. disconnected?)
+    if(!m_pendingJobs.isEmpty())
+    {
+        /// Get a string representation of the current job type for error logging
+        switch(m_pendingJobs.first()->m_type)
+        {
+            case Job::readJob:
+                jobtype = "read data";
+                break;
+
+            case Job::writeJob:
+                jobtype = "write data";
+                break;
+
+            case Job::inventoryJob:
+                jobtype = "inventory";
+                break;
+
+            case Job::shellcommandJob:
+                jobtype = "shell command";
+                break;
+
+            default:
+                jobtype = "unknown";
+                break;
+        }
+
+        m_pendingJobs.first()->errorCallback(errorCode);
+        delete m_pendingJobs.dequeue();
+    }
+    m_stateMachineRunning = false;   
+
+    /// If the error code was Disconnected, then don't handle the next job in queue
+    if(errorCode == Client::Disconnected)
+    {
+        emit logEvent("BasicCommunication: Error. Could not handle " + jobtype + " job, serial port was disconnected.");
+    }
+    else if (errorCode == Client::Timeout)
+    {
+        emit logEvent("BasicCommunication: Error. Timeout while waiting for response to " + jobtype + " message.");
+        /// If there is still pending jobs handle them (?)
+        if(!m_pendingJobs.isEmpty())
+        {
+            emit startStateMachine(true);
+        }
+    }
+    /// @note Do we need to do anything else here?
+}
+
+void BasicCommunication::inventoryTimeout()
+{
+    /// Release the MPipe
+    emit releaseMPipe(this);
+    /// Check if there are any jobs in the queue (should be!)
+    if(!m_pendingJobs.isEmpty())
+    {
+        /// Check if the pending job is an inventory job (again, it should be!)
+        if(m_pendingJobs.first()->m_type == Job::inventoryJob)
+        {
+            /// Send response to the caller
+            m_pendingJobs.first()->inventoryCallback(m_tempInventoryList);
+            /// Remove pending inventory job
+            delete m_pendingJobs.dequeue();
+        }
+        else
+        {
+            qDebug() << "Error. Inventory done but no pending inventory job found";
+        }
+    }
+    /// If no more pending jobs, "turn off" state machine
+    if(m_pendingJobs.isEmpty())
+    {
+        m_stateMachineRunning = false;  /// Is this ok?
+    }
+    /// Clear temporary inventory data
+    m_tempInventoryList.clear();
+}

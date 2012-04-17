@@ -1,0 +1,169 @@
+#include "clientcommunicationhandler.h"
+
+ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+                                                       DASH7Server *server, DisplayDevice *disp, QObject *parent) :
+    QObject(parent)
+{
+    m_comm          = comm;
+    m_endpoint      = endpoint;
+    m_client        = client;
+    m_server        = server;
+    m_disp          = disp;
+    m_pendingAction = NULL;
+    m_voltageBase   = 3.0 / 0xFF;
+}
+
+/// @deprecated Use newActions slot
+//void ClientCommunicationHandler::queueNewActions(QList<Action*> newActions)
+//{
+//    for(int i = 0; i < newActions.count(); i++)
+//    {
+//        /// @todo Check action type. AP Actions are stored in their own queue!
+//        bool ok = false;
+//        quint64 uid = newActions.at(i)->targetID().toULongLong(&ok, 16);
+//        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
+
+
+//        if(!m_tags.contains(uid))
+//        {
+//            /// New tag, add it to the tag list
+//            m_tags.insert(uid, new Tag(uid, m_endpoint, m_comm));
+//        }
+//        /// Add the new Action to the tag's Action list
+//        /// Return value specifies if it was added successfully
+//        if(m_tags.value(uid)->addNewAction(newActions.at(i)))
+//        {
+//            /// Set interface objects
+//            newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+//            /// Move Action object to this thread
+//            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
+//            newActions.at(i)->moveToThread(QThread::currentThread());
+//            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
+//            newActions.takeAt(i);
+//        }
+//    }
+
+//    /// @todo Trigger the event handler somehow if AP actions were received?
+
+//    /// Delete all duplicate actions
+//    qDeleteAll(newActions);
+
+//    /// @test Start test
+//    m_client->test();
+//}
+
+void ClientCommunicationHandler::newActions(const QVariant &actionsJSON)
+{
+    QVariantList isfbWriteActions   = actionsJSON.toMap()["ISFBWriteAction"].toList();
+    QVariantList imageChangeActions = actionsJSON.toMap()["ImageChangeAction"].toList();
+//    QList<Action*> actionList;
+
+    /// @todo There should only be one foreach (or some other) loop for all actions
+    foreach(QVariant a, isfbWriteActions)
+    {
+        ISFBWriteAction *action = new ISFBWriteAction(a.toMap());
+
+        if(!m_tags.contains(action->targetID().toULongLong(NULL, 16)))
+        {
+            /// New tag, add it to the tag list
+            Tag* tag = new Tag(action->targetID().toULongLong(NULL, 16), m_endpoint, m_comm);
+//            tag->moveToThread(QThread::currentThread());
+            /// Connect deleteActionFromBackend signal
+            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+            m_tags.insert(action->targetID().toULongLong(NULL, 16), tag);
+        }
+        /// Add the new Action to the tag's Action list
+        /// Return value specifies if it was added successfully
+        if(m_tags.value(action->targetID().toULongLong(NULL, 16))->addNewAction(action))
+        {
+            /// Set interface objects
+            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+            /// Move Action object to this thread
+//            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
+            action->moveToThread(QThread::currentThread());
+            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
+//            newActions.takeAt(i);
+        }
+    }
+
+    foreach(QVariant a, imageChangeActions)
+    {
+        ImageChangeAction *action = new ImageChangeAction(a.toMap());
+
+        if(!m_tags.contains(action->targetID().toULongLong(NULL, 16)))
+        {
+            /// New tag, add it to the tag list
+            Tag* tag = new Tag(action->targetID().toULongLong(NULL, 16), m_endpoint, m_comm);
+//            tag->moveToThread(QThread::currentThread());
+            /// Connect deleteActionFromBackend signal
+            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+            m_tags.insert(action->targetID().toULongLong(NULL, 16), tag);
+        }
+        /// Add the new Action to the tag's Action list
+        /// Return value specifies if it was added successfully
+        if(m_tags.value(action->targetID().toULongLong(NULL, 16))->addNewAction(action))
+        {
+            /// Set interface objects
+            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+            /// Move Action object to this thread
+//            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
+            action->moveToThread(QThread::currentThread());
+            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
+//            newActions.takeAt(i);
+        }
+    }
+    /// @test Start test
+    m_client->test();
+}
+
+void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
+{
+    /// Check if this was an announcement of file message
+    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
+    {
+        /// Check if there is already a pending action
+        if(m_pendingAction != NULL)
+        {
+            /// @todo Something?
+            return;
+        }
+
+        MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
+        /// Get tag id
+        quint64 uid = aof->getID();
+        /// Check if we have this tag in the tag list
+        if(m_tags.contains(uid))
+        {
+            /// Send tag status data to backend
+            emit sendTagRSSIToBackend(QString::number(uid, 16), aof->getRSSI());
+            float voltage = m_voltageBase * (float)aof->getVoltage();
+            emit sendTagVoltageToBackend(QString::number(uid, 16), voltage);
+
+            m_tags.value(uid)->actionHandler();
+        }
+        else
+        {
+            qDebug() << "Announcement of file message received from an unknown tag. UID:" << uid;
+            /// Send end packet
+            m_endpoint->endPacket(uid, false);
+        }
+    }
+    else
+    {
+        qDebug() << "Message received from DASH7Client interface. DirID:" << receivedMsg.DirectiveID() << " DirCMD:" << receivedMsg.DirectiveCMD();
+    }
+}
+
+
+void ClientCommunicationHandler::actionDeletedFromBackend(const QString &actionID)
+{
+    foreach (Tag *tag, m_tags)
+    {
+        /// Returns true if this action was in the tag's action queue and it was successfully deleted
+        if(tag->removeDoneAction(actionID))
+        {
+            /// Action IDs are unique, no need to continue searching
+            return;
+        }
+    }
+}
