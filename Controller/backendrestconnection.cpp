@@ -11,6 +11,89 @@ BackendRESTConnection::BackendRESTConnection(QString server, QThread *backendThr
     QObject::connect(m_network, SIGNAL(finished(QNetworkReply *)), SLOT(requestFinished(QNetworkReply *)));
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)),
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
+    /// Request an OAuth token
+//    requestToken();
+}
+
+void BackendRESTConnection::requestToken()
+{
+    if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
+    {
+        qDebug() << "Token has not expired yet";
+        qDebug() << "Time Left: " <<
+                    (m_tokenTimeStamp.toTime_t() - m_tokenTimeStamp.currentDateTime().toTime_t()) << "seconds";
+        return;
+    }
+
+    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/WRAPv0.9/"));
+    request.setHeader(QNetworkRequest::ContentTypeHeader,"application/x-www-form-urlencoded");
+
+    QByteArray data;
+    QUrl values;
+
+    values.addQueryItem("wrap_name","APClient");
+    values.addQueryItem("wrap_password","APPassword");
+    values.addQueryItem("wrap_scope","http://localhost:81/APRestService.svc/AP");
+
+    data = values.encodedQuery();
+
+    QNetworkReply *reply = m_network->post(request,data);
+    connect(reply,SIGNAL(finished()),this,SLOT(receivedToken()));
+
+    //tokenReady emitted from receivedToken() slot
+//    if(caller == "GET") {
+//        connect(this,SIGNAL(tokenReady()),this,SLOT(httpGetButtonSlot()));
+//    } else if (caller == "POST") {
+//        connect(this,SIGNAL(tokenReady()),this,SLOT(httpPostButtonSlot()));
+//    }
+}
+
+void BackendRESTConnection::receivedToken()
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+
+    /// Check for http errors
+    if(reply->error() != QNetworkReply::NoError) {
+        qDebug() << "Error while requesting new OAuth token:" << reply->errorString() << "HTTP Status Code: " <<
+                    reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toString();
+        /// @todo try again?
+        return;
+    }
+
+    /// read and decode the reply
+    QString str(QUrl::fromPercentEncoding(reply->readAll()));
+
+    if(str.contains("wrap_access_token=", Qt::CaseSensitive))
+    {
+        m_token = str;
+
+        /// split string to get other data out (epoch time, etc..)
+        QStringList list = str.split("&");
+
+        foreach(QString s, list)
+        {
+            if(s.contains("wrap_access_token=", Qt::CaseSensitive))
+            {
+                /// Header sent with GET/POST/... for Authorization with WCF service
+                /// Modify string in order to comply with SWTModule implementation
+                m_header = m_token.remove(m_token.lastIndexOf("wrap_access_token_expires_in") - 1, m_token.length());
+                m_header.replace("wrap_access_token=","WRAP access_token=\"");
+                m_header.append('"');
+
+
+            }
+            if(s.contains("ExpiresOn=",Qt::CaseSensitive))
+            {
+                /// get epoch time when Token expires
+                m_tokenEpochStamp = s.remove("ExpiresOn=");
+                m_tokenTimeStamp.setTime_t(m_tokenEpochStamp.toInt());
+//                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
+            }
+        }/// end foreach
+        emit tokenReady(); /// Send token to whoever requested it
+    }
+
+    reply->deleteLater();
 }
 
 void BackendRESTConnection::requestFinished(QNetworkReply *reply)
@@ -177,198 +260,268 @@ void BackendRESTConnection::requestFinished(QNetworkReply *reply)
 
 void BackendRESTConnection::authenticationRequiredError(QNetworkReply */*reply*/, QAuthenticator */*authenticator*/)
 {
-
+    qDebug() << "Error. Authentication required to the backend server.";
 }
 
-void BackendRESTConnection::putAP(quint64 apID)
+inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url)
+{
+    if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
+    {
+        /// @test Commented because OAuth not implemented in the backend
+//        qDebug() << "Token expired, requesting a new one";
+//        requestToken();
+//        return;
+    }
+//    request.setRawHeader("Authorization",m_header.toUtf8());
+    request.setUrl(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    return true;
+}
+
+bool BackendRESTConnection::putAP(quint64 apID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP"));
     QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "AP")))
+    {
+        /// Token has expired
+        return false;
+    }
 
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+//    request.setUrl(QUrl(m_serverAddress + "AP"));
+//    QNetworkReply *reply;
+
+//    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
     QByteArray json = ("{ \"AP\" : " + QString::number(apID) + "}").toAscii();
 
     reply = m_network->put(request, json);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPSettings));
+    return true;
 }
 
-void BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settings)
+bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settings)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Settings"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Settings")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->put(request, settings);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPSettings));
+    return true;
 }
 
-void BackendRESTConnection::getAPSettings(quint64 apID)
+bool BackendRESTConnection::getAPSettings(quint64 apID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Settings"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Settings")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->get(request);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPSettings));
+    return true;
 }
 
-void BackendRESTConnection::getAPActionQueue(quint64 apID)
+bool BackendRESTConnection::getAPActionQueue(quint64 apID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->get(request);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionQueue));
+    return true;
 }
 
-void BackendRESTConnection::deleteAPAction(quint64 apID, QString actionID)
+bool BackendRESTConnection::deleteAPAction(quint64 apID, QString actionID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue/" + actionID));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue/" + actionID)))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->deleteResource(request);
     /// Set request type, AP ID & Action ID to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPAction));
 //    reply->setProperty("APID", QVariant(apID));
     reply->setProperty("ActionID", QVariant(actionID));
+    return true;
 }
 
-void BackendRESTConnection::deleteAPActionQueue(quint64 apID)
+bool BackendRESTConnection::deleteAPActionQueue(quint64 apID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->deleteResource(request);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPActionQueue));
+    return true;
 }
 
-void BackendRESTConnection::getDefaultTagParameters(quint64 apID)
+bool BackendRESTConnection::getDefaultTagParameters(quint64 apID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/DefaultTagParameters"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/DefaultTagParameters")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->get(request);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetDefaultTagParameters));
+    return true;
 }
 
-void BackendRESTConnection::putAPAlert(quint64 apID/* alert */)
+bool BackendRESTConnection::putAPAlert(quint64 apID/* alert */)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Alert"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Alert")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     QByteArray json = "{ \"Alert\" : \"0\"}";
 
     reply = m_network->put(request, json);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPAlert));
+    return true;
 }
 
-void BackendRESTConnection::getAPMeta(quint64 apID)
+bool BackendRESTConnection::getAPMeta(quint64 apID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Meta"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Meta")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->get(request);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPMeta));
+    return true;
 }
 
-void BackendRESTConnection::putTagVoltage(quint64 tagID, quint8 voltage)
+bool BackendRESTConnection::postNewTag(quint64 tagID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/Voltage"));
     QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag")))
+    {
+        /// Token has expired
+        return false;
+    }
 
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    QByteArray json = ("{ \"ID\" : " + QString::number(tagID) + "}").toAscii();
+
+    reply = m_network->post(request, json);
+    /// Set request type to make response parsing easier
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PostNewTag));
+    return true;
+}
+
+bool BackendRESTConnection::putTag(quint64 tagID, float voltage, quint8 rssi)
+{
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID))))
+    {
+        /// Token has expired
+        return false;
+    }
+
+    QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) +
+                       ", \"RSSIValue\" : " + QString::number(rssi) + "}").toAscii();
+
+    reply = m_network->put(request, json);
+    /// Set request type to make response parsing easier
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTag));
+    return true;
+}
+
+bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
+{
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/Voltage")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) + "}").toAscii();
 
     reply = m_network->put(request, json);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagVoltage));
+    return true;
 }
 
-void BackendRESTConnection::putTagRSSIValue(quint64 tagID, quint8 rssi)
+bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, quint8 rssi)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/RSSIValues"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/RSSIValues")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     QByteArray json = ("{ \"RSSIValue\" : " + QString::number(rssi) + "}").toAscii();
 
     reply = m_network->put(request, json);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagRSSIValue));
+    return true;
 }
 
-void BackendRESTConnection::getTagLocation(quint64 tagID)
+bool BackendRESTConnection::getTagLocation(quint64 tagID)
 {
     QNetworkRequest request;
-    request.setUrl(QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/Location"));
     QNetworkReply *reply;
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/Location")))
+    {
+        /// Token has expired
+        return false;
+    }
 
     reply = m_network->get(request);
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetTagLocation));
+    return true;
 }
 
-//void BackendRESTConnection::putActionDone(quint16 tagid, quint32 actionid)
-//{
-//    QNetworkRequest request;
-
-//    request.setUrl(QUrl(m_serverAddress + "tag/" + QString::number(tagid) + "/action/" + QString::number(actionid)));
-//    QNetworkReply *reply;
-
-//    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-
-//    reply = m_network->put(request, "{ \"done\" : \"1\" }");
-//}
-
-
-//void BackendRESTConnection::getImage(quint16 imageid)
-//{
-//    QNetworkRequest request;
-//    request.setUrl(QUrl(m_serverAddress + "image/" + QString::number(imageid)));
-//    QNetworkReply *reply;
-
-//    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-
-//    reply = m_network->get(request);
-//}
 
 //void BackendRESTConnection::postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation)
 //{

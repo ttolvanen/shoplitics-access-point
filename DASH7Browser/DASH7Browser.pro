@@ -34,7 +34,11 @@ INCLUDEPATH  += . ../AccessPoint\
                 ../CRC16\
                 ../Controller
 
-LIBS    += ../../DASH7Client-build-desktop/AccessPoint/libAccessPoint.a
+CONFIG(debug, debug|release) {
+    LIBS    += ../../../DASH7Client-build-desktop/Debug/AccessPoint/libAccessPoint.a
+} else {
+    LIBS    += ../../../DASH7Client-build-desktop/Release/AccessPoint/libAccessPoint.a
+}
 
 CONFIG(debug, debug|release){
     LIBS  += -lqextserialportd

@@ -34,7 +34,11 @@ signals:
 
 private:
     quint64 m_uid;
+    /// Used to store tag's actions (both done & undone)
+    /// @todo Undone actions should be deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
+    /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     QQueue<Action*> m_actionQueue;
+    /// Pointers to dbus interface objects
     com::agaidi::DASH7Endpoint *m_endpoint;
     com::agaidi::BasicCommunication *m_comm;
 };

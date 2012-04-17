@@ -60,9 +60,10 @@ private:
     /// Used to time backend communication (deleting done jobs & getting new ones)
     QTimer *m_backendTimer;
 
-    /// Used to store done Actions. Key is the Action ID & the value is a pointer to the Action object
-    /// @note Not used at the moment,will probably be used in the future to temporarily store Actions that we failed to delete from the backend
-    QHash<QString, Action*> m_DoneActionsList;
+    /// Used to store id's of done Actions that we failed to delete from the backend.
+    QList<QString> m_doneActionsList;
+//    /// Key is the Action ID & the value is a pointer to the Action object
+//    QHash<QString, Action*> m_doneActionsList;
 
     /// Pointer to the Backend REST Connection object
     BackendRESTConnection *m_backend;

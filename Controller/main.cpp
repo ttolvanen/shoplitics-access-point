@@ -87,7 +87,7 @@ int main(int argc, char *argv[])
     QObject::connect(&clientHandler, SIGNAL(deleteActionFromBackend(QString)), &backendHandler, SLOT(actionDone(QString)), Qt::QueuedConnection);
 
     backendThread.start();
-
+//    backend.requestToken();
 
 //    backend.deleteAPAction(1122334455667788, "e1e257b7-d18e-4218-9476-4ea56e454e9f");
 

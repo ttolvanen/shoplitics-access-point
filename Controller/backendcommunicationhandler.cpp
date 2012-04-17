@@ -55,10 +55,12 @@ void BackendCommunicationHandler::getSettings()
 void BackendCommunicationHandler::backendCommunication()
 {
     /// Delete done jobs from the BE (jobs are removed from the m_actionList in the actionDeleted slot)
-    foreach(Action *a, m_DoneActionsList)
+//    foreach(Action *a, m_doneActionsList)
+    foreach(QString id, m_doneActionsList)
     {
 //        emit deleteAPAction(m_apID, a->actionID());
-        m_backend->deleteAPAction(m_apID, a->actionID());
+//        m_backend->deleteAPAction(m_apID, a->actionID());
+        m_backend->deleteAPAction(m_apID, id);
     }
 
     /// Should this be done after all the delete responses are received?
@@ -99,7 +101,12 @@ void BackendCommunicationHandler::backendCommunication()
 void BackendCommunicationHandler::actionDone(QString actionID)
 {
 //    emit deleteAPAction(m_apID, actionID);
-    m_backend->deleteAPAction(m_apID, actionID);
+    if(!m_backend->deleteAPAction(m_apID, actionID))
+    {
+        /// Failed to send delete request to backend (OAuth token expired)
+        /// Save action to m_doneActionsList and try again later
+        m_doneActionsList.append(actionID);
+    }
 }
 
 //void BackendCommunicationHandler::actionHandler()
