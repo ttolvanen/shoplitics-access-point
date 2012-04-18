@@ -24,14 +24,14 @@ BackendCommunicationHandler::BackendCommunicationHandler(quint64 apID, BackendRE
 //    m_backendTimer->setSingleShot(true);
 
     /** @test This timer should be start after the AP settings have been received from backend **/
-    m_backendTimer->start(BACKEND_QUERY_TIMEOUT);
+//    m_backendTimer->start(BACKEND_QUERY_TIMEOUT);
     /** TESTING **/
 
     m_startupTimer = new QTimer(this);
     QObject::connect(m_startupTimer, SIGNAL(timeout()), this, SLOT(getSettings()));
     /// @test Commented for testing purposes
 //    getSettings();
-//    m_startupTimer->start(STARTUP_TIMEOUT);
+    m_startupTimer->start(STARTUP_TIMEOUT);
 }
 
 void BackendCommunicationHandler::setAPSettings(/*settings*/)
@@ -47,6 +47,11 @@ void BackendCommunicationHandler::setAPSettings(/*settings*/)
 
 void BackendCommunicationHandler::getSettings()
 {
+    /// @test These two lines are normally ran only after the AP settings have been received, but they are not implemented yet
+    m_startupTimer->stop();
+    m_backendTimer->start(BACKEND_QUERY_TIMEOUT);
+
+    m_backend->requestToken();
 //    emit getAPSettings(m_apID);
 
 //    m_backend->getAPSettings(m_apID);

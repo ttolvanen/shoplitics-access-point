@@ -12,6 +12,16 @@ class Tag : public QObject
 public:
     Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm);
 
+    float getVoltageBase() const
+    {
+        return m_voltageBase;
+    }
+
+    void setVoltageBase(const float voltage)
+    {
+        m_voltageBase = voltage;
+    }
+
 public slots:
     /// Adds a new Action to the Tag's Action list.
     /// @return Returns true if action is added successfully, if there already is an Action with the same action ID returns false
@@ -41,6 +51,13 @@ private:
     /// Pointers to dbus interface objects
     com::agaidi::DASH7Endpoint *m_endpoint;
     com::agaidi::BasicCommunication *m_comm;
+
+    /// The tag's battery voltage base value (max voltage / 0xFF). Used when calculating current battery voltage from received value
+    float m_voltageBase;
+    /// Display size
+    quint16 m_displayHeight;
+    quint16 m_displayWidth;
+    /// @todo Add other tag parameters like display pixel depth, max image count etc...
 };
 
 #endif // TAG_H

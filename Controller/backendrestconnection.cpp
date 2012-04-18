@@ -25,15 +25,21 @@ void BackendRESTConnection::requestToken()
         return;
     }
 
-    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/WRAPv0.9/"));
+//    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/WRAPv0.9/"));
+    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/v2/OAuth2-13"));
     request.setHeader(QNetworkRequest::ContentTypeHeader,"application/x-www-form-urlencoded");
 
     QByteArray data;
     QUrl values;
 
-    values.addQueryItem("wrap_name","APClient");
-    values.addQueryItem("wrap_password","APPassword");
-    values.addQueryItem("wrap_scope","http://localhost:81/APRestService.svc/AP");
+//    values.addQueryItem("wrap_name","APClient");
+//    values.addQueryItem("wrap_password","APPassword");
+//    values.addQueryItem("wrap_scope","http://localhost:81/APRestService.svc/AP");
+    values.addQueryItem("grant_type","client_credentials");
+    values.addQueryItem("client_id","APClient");
+    values.addQueryItem("client_secret","APPassword");
+    values.addQueryItem("scope", m_serverAddress + "AP"
+                        /*"http://localhost:81/APRestService.svc/AP"*/);
 
     data = values.encodedQuery();
 
@@ -60,10 +66,12 @@ void BackendRESTConnection::receivedToken()
         return;
     }
 
-    /// read and decode the reply
-    QString str(QUrl::fromPercentEncoding(reply->readAll()));
+//    /// read and decode the reply
+//    QString str(QUrl::fromPercentEncoding(reply->readAll()));
+    QString str(reply->readAll());
 
-    if(str.contains("wrap_access_token=", Qt::CaseSensitive))
+//    if(str.contains("wrap_access_token=", Qt::CaseSensitive))
+    if(str.contains("access_token\":", Qt::CaseSensitive))
     {
         m_token = str;
 
@@ -72,25 +80,25 @@ void BackendRESTConnection::receivedToken()
 
         foreach(QString s, list)
         {
-            if(s.contains("wrap_access_token=", Qt::CaseSensitive))
-            {
-                /// Header sent with GET/POST/... for Authorization with WCF service
-                /// Modify string in order to comply with SWTModule implementation
-                m_header = m_token.remove(m_token.lastIndexOf("wrap_access_token_expires_in") - 1, m_token.length());
-                m_header.replace("wrap_access_token=","WRAP access_token=\"");
-                m_header.append('"');
+//            if(s.contains("wrap_access_token=", Qt::CaseSensitive))
+//            {
+//                /// Header sent with GET/POST/... for Authorization with WCF service
+//                /// Modify string in order to comply with SWTModule implementation
+//                m_header = m_token.remove(m_token.lastIndexOf("wrap_access_token_expires_in") - 1, m_token.length());
+//                m_header.replace("wrap_access_token=","WRAP access_token=\"");
+//                m_header.append('"');
 
 
-            }
+//            }
             if(s.contains("ExpiresOn=",Qt::CaseSensitive))
             {
-                /// get epoch time when Token expires
+                /// get epoch time of when Token expires
                 m_tokenEpochStamp = s.remove("ExpiresOn=");
                 m_tokenTimeStamp.setTime_t(m_tokenEpochStamp.toInt());
 //                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
         }/// end foreach
-        emit tokenReady(); /// Send token to whoever requested it
+//        emit tokenReady(); /// Send token to whoever requested it
     }
 
     reply->deleteLater();
@@ -110,7 +118,11 @@ void BackendRESTConnection::requestFinished(QNetworkReply *reply)
     /// Check error
     if(reply->error() > 0)
     {
-        qDebug() << "Error" << reply->errorString();
+        /// Don't print ActionQueue not found errors
+        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue)
+        {
+            qDebug() << "Error" << reply->errorString() << ", HTTP status code" << status;
+        }
         return;
     }
 
@@ -182,36 +194,40 @@ void BackendRESTConnection::requestFinished(QNetworkReply *reply)
                     break;
 
                     default:
+                    qDebug() << "Error. Unknown response received from REST. HTTP Status code:" << status;
                     break;
                 }
             }
             else
             {
-                qDebug() << "GET operation failed. Errorcode:" << status;
+                qDebug() << "Error. GET operation failed. HTTP Status code:" << status;
             }
         break;
 
         case QNetworkAccessManager::PutOperation:
-//            if(status >= 200 && status <= 226)  //Success
-//            {
-//                if(url.contains(QRegExp("/REST/tag/\\d+$")))  //Tag data was updated
-//                {
+            if(status >= 200 && status <= 226)  //Success
+            {
+                /// Check what was the request that we made
+                switch((RESTRequestTypes)reply->property("RequestType").toInt())
+                {
+                    case PutTagRSSIValue:
+//                    qDebug() << "RSSI value PUT successful";
+                    break;
 
-//                }
-//                else if(url.contains(QRegExp("/REST/tag/\\d+/action/\\d+$")) ||
-//                        url.contains(QRegExp("/REST/action/\\d+$")))    //Done-value of action was updated
-//                {
+                    case PutTagVoltage:
+//                    qDebug() << "Voltage value PUT successful";
+                    break;
 
-//                }
-//                else
-//                {
-//                    //Unknown url
-//                }
-//            }
-//            else
-//            {
-//                //TODO: put operation failed, how can it be reported to whoever sent it?
-//            }
+                    default:
+                    qDebug() << "Error. Unknown response received from REST. HTTP Status code:" << status;
+                    break;
+
+                }
+            }
+            else
+            {
+                qDebug() << "Error. PUT operation failed. HTTP Status code:" << status;
+            }
         break;
 
         case QNetworkAccessManager::PostOperation:
@@ -261,18 +277,19 @@ void BackendRESTConnection::requestFinished(QNetworkReply *reply)
 void BackendRESTConnection::authenticationRequiredError(QNetworkReply */*reply*/, QAuthenticator */*authenticator*/)
 {
     qDebug() << "Error. Authentication required to the backend server.";
+    /// @todo requestToken() ?
 }
 
 inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url)
 {
     if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
     {
-        /// @test Commented because OAuth not implemented in the backend
-//        qDebug() << "Token expired, requesting a new one";
-//        requestToken();
-//        return;
+        /// @test Commented because OAuth not implemented in the backend yet
+        qDebug() << "Token expired, requesting a new one";
+        requestToken();
+        return false;
     }
-//    request.setRawHeader("Authorization",m_header.toUtf8());
+    request.setRawHeader("Authorization",m_token.toAscii());
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     return true;
@@ -399,7 +416,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID)
     return true;
 }
 
-bool BackendRESTConnection::putAPAlert(quint64 apID/* alert */)
+bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
@@ -411,9 +428,9 @@ bool BackendRESTConnection::putAPAlert(quint64 apID/* alert */)
 
     QByteArray json = "{ \"Alert\" : \"0\"}";
 
-    reply = m_network->put(request, json);
+    reply = m_network->post(request, json);
     /// Set request type to make response parsing easier
-    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPAlert));
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PostAPAlert));
     return true;
 }
 
@@ -492,13 +509,13 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, quint8 rssi)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/RSSIValues")))
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/RSSI")))
     {
         /// Token has expired
         return false;
     }
 
-    QByteArray json = ("{ \"RSSIValue\" : " + QString::number(rssi) + "}").toAscii();
+    QByteArray json = ("{ \"Rssi\" : " + QString::number(rssi) + "}").toAscii();
 
     reply = m_network->put(request, json);
     /// Set request type to make response parsing easier

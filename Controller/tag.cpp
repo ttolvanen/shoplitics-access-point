@@ -5,19 +5,35 @@ Tag::Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCo
     m_uid = uid;
     m_endpoint = endpoint;
     m_comm = comm;
+    /// @note These default values are for testing
+    m_voltageBase   = 3.0 / 0xFF;
+    m_displayHeight = 1280;
+    m_displayWidth  = 1024;
 }
-
 
 bool Tag::addNewAction(Action *action)
 {
     /// Check if the target ID matches
     if(action->targetID().toULongLong(NULL, 16) != m_uid)
     {
+        /// Action is not for this tag!
         return false;
     }
 
-    foreach (Action *a, m_actionQueue)
+    /// If this is an image upload/change action check the image size
+    if(action->type() == Action::ImageChangeActionType)
     {
+        if(((ImageChangeAction*)action)->imageHeight() != m_displayHeight ||
+                ((ImageChangeAction*)action)->imageWidth() != m_displayWidth)
+        {
+            /// Image size is wrong
+            /// @todo inform backend!
+            return false;
+        }
+    }
+
+    foreach (Action *a, m_actionQueue)
+    {        
         if(*a == *action)
         {
             /// Action was already in the list, return false
@@ -81,7 +97,7 @@ bool Tag::removeDoneAction(QString actionID)
                 }
                 else
                 {
-                    qDebug() << "Tried to remove Action that was not done!";
+                    qDebug() << "Tried to delete an Action that was not done!";
                     return false;
                 }
             }

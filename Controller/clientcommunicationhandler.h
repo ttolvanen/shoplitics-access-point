@@ -23,8 +23,10 @@ public:
 
 signals:
     void deleteActionFromBackend(const QString &actionID);
-    void sendTagRSSIToBackend(const QString &uid, quint8 rssi);
-    void sendTagVoltageToBackend(const QString &uid, quint8 voltage);
+    void sendTagRSSIToBackend(const quint64 &uid, quint8 rssi);
+    void sendTagVoltageToBackend(const quint64 &uid, float voltage);
+
+    void newTagFound(quint64 tagID);
 
 public slots:
 //    void queueNewActions(QList<Action*> actions);
@@ -42,8 +44,6 @@ private:
     QList<Action*> m_apActions;
     /// Currently pending Action
     Action *m_pendingAction;
-    /// @todo This should be tag specific value in the future!
-    float m_voltageBase;
 
     /// D-BUS interface classes
     BasicCommunication *m_comm;

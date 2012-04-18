@@ -10,7 +10,6 @@ ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm,
     m_server        = server;
     m_disp          = disp;
     m_pendingAction = NULL;
-    m_voltageBase   = 3.0 / 0xFF;
 }
 
 /// @deprecated Use newActions slot
@@ -54,14 +53,29 @@ ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm,
 
 void ClientCommunicationHandler::newActions(const QVariant &actionsJSON)
 {
-    QVariantList isfbWriteActions   = actionsJSON.toMap()["ISFBWriteAction"].toList();
-    QVariantList imageChangeActions = actionsJSON.toMap()["ImageChangeAction"].toList();
-//    QList<Action*> actionList;
+//    QVariantList isfbWriteActions   = actionsJSON.toMap()["ISFBWriteAction"].toList();
+//    QVariantList imageChangeActions = actionsJSON.toMap()["ImageChangeAction"].toList();
 
-    /// @todo There should only be one foreach (or some other) loop for all actions
-    foreach(QVariant a, isfbWriteActions)
+    QVariantList actions = actionsJSON.toMap()["ISFBWriteAction"].toList();
+    actions.append(actionsJSON.toMap()["ImageChangeAction"].toList());
+
+    foreach(QVariant a, actions)
     {
-        ISFBWriteAction *action = new ISFBWriteAction(a.toMap());
+        Action *action;
+        switch(a.toMap().value("ActionType").toInt())
+        {
+            case 0: /// ImageChangeAction
+            action = new ImageChangeAction(a.toMap());
+            break;
+
+            case 1: /// ISFBWriteAction
+            action = new ISFBWriteAction(a.toMap());
+            break;
+
+            default: /// Unknown Action, ignore it
+            qDebug() << "Error. Unknown or unsupported Action received from backend. Ignoring";
+            continue;
+        }
 
         if(!m_tags.contains(action->targetID().toULongLong(NULL, 16)))
         {
@@ -79,41 +93,66 @@ void ClientCommunicationHandler::newActions(const QVariant &actionsJSON)
             /// Set interface objects
             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
             /// Move Action object to this thread
-//            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
             action->moveToThread(QThread::currentThread());
-            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
-//            newActions.takeAt(i);
         }
     }
 
-    foreach(QVariant a, imageChangeActions)
-    {
-        ImageChangeAction *action = new ImageChangeAction(a.toMap());
+//    /// @todo There should only be one foreach (or some other) loop for all actions
+//    foreach(QVariant a, isfbWriteActions)
+//    {
+//        ISFBWriteAction *action = new ISFBWriteAction(a.toMap());
 
-        if(!m_tags.contains(action->targetID().toULongLong(NULL, 16)))
-        {
-            /// New tag, add it to the tag list
-            Tag* tag = new Tag(action->targetID().toULongLong(NULL, 16), m_endpoint, m_comm);
-//            tag->moveToThread(QThread::currentThread());
-            /// Connect deleteActionFromBackend signal
-            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
-            m_tags.insert(action->targetID().toULongLong(NULL, 16), tag);
-        }
-        /// Add the new Action to the tag's Action list
-        /// Return value specifies if it was added successfully
-        if(m_tags.value(action->targetID().toULongLong(NULL, 16))->addNewAction(action))
-        {
-            /// Set interface objects
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
-            /// Move Action object to this thread
-//            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
-            action->moveToThread(QThread::currentThread());
-            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
-//            newActions.takeAt(i);
-        }
-    }
-    /// @test Start test
-    m_client->test();
+//        if(!m_tags.contains(action->targetID().toULongLong(NULL, 16)))
+//        {
+//            /// New tag, add it to the tag list
+//            Tag* tag = new Tag(action->targetID().toULongLong(NULL, 16), m_endpoint, m_comm);
+////            tag->moveToThread(QThread::currentThread());
+//            /// Connect deleteActionFromBackend signal
+//            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+//            m_tags.insert(action->targetID().toULongLong(NULL, 16), tag);
+//        }
+//        /// Add the new Action to the tag's Action list
+//        /// Return value specifies if it was added successfully
+//        if(m_tags.value(action->targetID().toULongLong(NULL, 16))->addNewAction(action))
+//        {
+//            /// Set interface objects
+//            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+//            /// Move Action object to this thread
+////            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
+//            action->moveToThread(QThread::currentThread());
+//            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
+////            newActions.takeAt(i);
+//        }
+//    }
+
+//    foreach(QVariant a, imageChangeActions)
+//    {
+//        ImageChangeAction *action = new ImageChangeAction(a.toMap());
+
+//        if(!m_tags.contains(action->targetID().toULongLong(NULL, 16)))
+//        {
+//            /// New tag, add it to the tag list
+//            Tag* tag = new Tag(action->targetID().toULongLong(NULL, 16), m_endpoint, m_comm);
+////            tag->moveToThread(QThread::currentThread());
+//            /// Connect deleteActionFromBackend signal
+//            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+//            m_tags.insert(action->targetID().toULongLong(NULL, 16), tag);
+//        }
+//        /// Add the new Action to the tag's Action list
+//        /// Return value specifies if it was added successfully
+//        if(m_tags.value(action->targetID().toULongLong(NULL, 16))->addNewAction(action))
+//        {
+//            /// Set interface objects
+//            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+//            /// Move Action object to this thread
+////            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
+//            action->moveToThread(QThread::currentThread());
+//            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
+////            newActions.takeAt(i);
+//        }
+//    }
+//    /// @test Start test
+//    m_client->test();
 }
 
 void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
@@ -121,7 +160,7 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
     /// Check if this was an announcement of file message
     if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
     {
-        /// Check if there is already a pending action
+        /// Check if there is already a pending AP action
         if(m_pendingAction != NULL)
         {
             /// @todo Something?
@@ -135,17 +174,37 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
         if(m_tags.contains(uid))
         {
             /// Send tag status data to backend
-            emit sendTagRSSIToBackend(QString::number(uid, 16), aof->getRSSI());
-            float voltage = m_voltageBase * (float)aof->getVoltage();
-            emit sendTagVoltageToBackend(QString::number(uid, 16), voltage);
+            emit sendTagRSSIToBackend(uid, aof->getRSSI());
+            /// Calculate voltage from received relative value
+            float voltage = m_tags.value(uid)->getVoltageBase() * (float)aof->getVoltage();
+            emit sendTagVoltageToBackend(uid, voltage);
 
             m_tags.value(uid)->actionHandler();
         }
         else
         {
-            qDebug() << "Announcement of file message received from an unknown tag. UID:" << uid;
+            qDebug() << "Announcement of file message received from an new tag. UID:" << uid;
+            /// New tag found, inform backend
+            emit newTagFound(uid);
+
+            /// Add new tag to list
+            Tag* tag = new Tag(uid, m_endpoint, m_comm);
+//            tag->moveToThread(QThread::currentThread());
+            /// Connect deleteActionFromBackend signal
+            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+            m_tags.insert(uid, tag);
+
+            /// Send tag status data to backend
+            emit sendTagRSSIToBackend(uid, aof->getRSSI());
+            /// Calculate voltage from received relative value
+            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
+            emit sendTagVoltageToBackend(uid, voltage);
+
+            /// Call tag's action handler (just sends endpacket)
+            m_tags.value(uid)->actionHandler();
+
             /// Send end packet
-            m_endpoint->endPacket(uid, false);
+//            m_endpoint->endPacket(uid, false);
         }
     }
     else

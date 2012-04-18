@@ -43,7 +43,7 @@ private:
 
         GetDefaultTagParameters,
 
-        PutAPAlert,
+        PostAPAlert,
         GetAPMeta,
 
         PostNewTag,
@@ -63,7 +63,7 @@ signals:
     void newActionListJSON(const QVariant &actions);
     void actionDeletedFromBackend(const QString &actionID);
 
-    void tokenReady();
+//    void tokenReady();
 
 public slots:
     /// Token fetching functions
@@ -86,7 +86,7 @@ public slots:
     /// Get default tag parameters for tags in this AP's area
     bool getDefaultTagParameters(quint64 apID);
     /// Put AP Alert
-    bool putAPAlert(quint64 apID/* alert */);
+    bool postAPAlert(quint64 apID/* alert */);
     /// Get AP Meta (?)
     bool getAPMeta(quint64 apID);
 

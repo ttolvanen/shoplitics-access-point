@@ -62,6 +62,8 @@ int main(int argc, char *argv[])
 
     QThread backendThread(&a);
 
+    backendThread.setObjectName("Backend Thread");
+    QThread::currentThread()->setObjectName("Main Thread");
 
     BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/", &backendThread);
     backend.moveToThread(&backendThread);
@@ -85,6 +87,10 @@ int main(int argc, char *argv[])
 
     /// "Client handler" to "backend handler"
     QObject::connect(&clientHandler, SIGNAL(deleteActionFromBackend(QString)), &backendHandler, SLOT(actionDone(QString)), Qt::QueuedConnection);
+
+    /// "Client handler" to "backend" (Should these go through "backend handler" first?)
+    QObject::connect(&clientHandler, SIGNAL(sendTagRSSIToBackend(quint64,quint8)), &backend, SLOT(putTagRSSIValue(quint64,quint8)), Qt::QueuedConnection);
+    QObject::connect(&clientHandler, SIGNAL(sendTagVoltageToBackend(quint64,float)), &backend, SLOT(putTagVoltage(quint64,float)), Qt::QueuedConnection);
 
     backendThread.start();
 //    backend.requestToken();

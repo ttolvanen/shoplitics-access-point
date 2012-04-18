@@ -31,7 +31,7 @@ public:
     const QString &actionID() const {return m_actionID;}
     const quint64 &apID() const {return m_apID;}
     const QString &targetID() const {return m_targetID;}
-    const ActionType &actionType() const {return m_type;}
+    const ActionType &type() const {return m_type;}
     bool isDone() const { return m_done; }
     void setDone(bool state) { m_done = state; }
 
@@ -100,6 +100,15 @@ class ImageUploadAction : public Action
 public:
     ImageUploadAction();
     ImageUploadAction(const QMap<QString, QVariant> &action);
+
+    quint16 imageHeight() const
+    {
+        return m_height;
+    }
+    quint16 imageWidth()  const
+    {
+        return m_width;
+    }
 
 public slots:
     /// DisplayDevice callback
