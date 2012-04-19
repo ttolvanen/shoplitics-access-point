@@ -64,6 +64,12 @@ ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Ac
         /// @note Is it ok to do this compression here in the constructor or should it be done later elsewhere?
         /// @todo Check return value!
         DataCompressor::compressData(0x02, m_imageData);
+
+//        QFile file("data");
+//        file.open(QFile::WriteOnly | QFile::Truncate);
+//        file.write(m_imageData);
+//        file.flush();
+//        file.close();
     }
     m_compressionType = Client::LZ77;
     m_state           = 1;

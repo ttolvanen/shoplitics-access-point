@@ -59,7 +59,7 @@ public:
     {
         /// Connect callback signals to the caller's slots or signals
         /// @note The callbacks should preferably implement only the slot OR the signal. Not both!
-        /// @todo This should probably be revamped somehow. This does work but is pretty clumsy
+        /// @todo This callback system should probably be revamped somehow. This does work but is pretty clumsy
         if(!QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller,   SLOT(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
             QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
 

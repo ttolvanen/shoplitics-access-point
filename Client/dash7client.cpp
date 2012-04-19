@@ -107,10 +107,10 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
             /// If not, return false;
             return false;
         }
-        if(m_mpipe->sendMessage(message))           /// Send the message
+        if(m_mpipe->sendMessage(message))       /// Send the message
         {
             /// Message successfully sent
-            m_commTimer->start(m_commTimeout);      /// (Re)start the communication timer
+            m_commTimer->start(m_commTimeout);  /// (Re)start the communication timer
             return true;
         }
         else
@@ -144,7 +144,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
     }
     else
     {
-        /// If the message was not a logger message relay it to somewhere
+        /// If the message was not a logger or aof message relay it to somewhere
         /// @todo Some messages should probably be handled here or at least somewhere else than the active comm object (or the controller?)!
         if(m_activeCommObject == NULL)
         {

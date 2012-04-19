@@ -174,10 +174,11 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
         if(m_tags.contains(uid))
         {
             /// Send tag status data to backend
-            emit sendTagRSSIToBackend(uid, aof->getRSSI());
+//            emit sendTagRSSIToBackend(uid, aof->getRSSI());
             /// Calculate voltage from received relative value
             float voltage = m_tags.value(uid)->getVoltageBase() * (float)aof->getVoltage();
-            emit sendTagVoltageToBackend(uid, voltage);
+//            emit sendTagVoltageToBackend(uid, voltage);
+            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
 
             m_tags.value(uid)->actionHandler();
         }
@@ -195,10 +196,11 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
             m_tags.insert(uid, tag);
 
             /// Send tag status data to backend
-            emit sendTagRSSIToBackend(uid, aof->getRSSI());
+//            emit sendTagRSSIToBackend(uid, aof->getRSSI());
             /// Calculate voltage from received relative value
             float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
-            emit sendTagVoltageToBackend(uid, voltage);
+//            emit sendTagVoltageToBackend(uid, voltage);
+            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
 
             /// Call tag's action handler (just sends endpacket)
             m_tags.value(uid)->actionHandler();

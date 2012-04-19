@@ -1,14 +1,14 @@
 #include "backendrestconnection.h"
 
-BackendRESTConnection::BackendRESTConnection(QString server, QThread *backendThread, QObject *parent) :
+BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendThread,*/ QObject *parent) :
     QObject(parent)
 {
-    this->moveToThread(backendThread);
-    m_network = new QNetworkAccessManager();
-    m_network->moveToThread(backendThread);
-    m_network->setParent(this);
+//    this->moveToThread(backendThread);
+    m_network = new QNetworkAccessManager(this);
+//    m_network->moveToThread(backendThread);
+//    m_network->setParent(this);
     m_serverAddress = server;
-    QObject::connect(m_network, SIGNAL(finished(QNetworkReply *)), SLOT(requestFinished(QNetworkReply *)));
+//    QObject::connect(m_network, SIGNAL(finished(QNetworkReply *)), SLOT(requestFinished(QNetworkReply *)));
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)),
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
     /// Request an OAuth token
@@ -104,8 +104,220 @@ void BackendRESTConnection::receivedToken()
     reply->deleteLater();
 }
 
-void BackendRESTConnection::requestFinished(QNetworkReply *reply)
+bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation)
 {
+    /// Check the request type
+    if(reply->operation() != operation)
+    {
+        qDebug() << "Error. Wrong request type.";
+        return false;
+    }
+
+    int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
+    /// Check error
+    if(reply->error() > 0)
+    {
+        /// Don't print ActionQueue not found errors
+        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue)
+        {
+            qDebug() << "Error" << reply->errorString() << ", HTTP status code" << status;
+        }
+        return false;
+    }
+
+    /// Check if the reply contains the "RequestType" dynamic property name set in the request method
+    /// @note replies should always contain this, this might be unnecessary
+    if(!reply->dynamicPropertyNames().contains("RequestType"))
+    {
+        qDebug() << "Error. RequestType property name not found in reply object!";
+        return false;
+    }
+
+
+    if(status >= 200 && status <= 226)  //Success
+    {
+        return true;
+    }
+    else
+    {
+        qDebug() << "Error. Request failed. HTTP Status code:" << status;
+        return false;
+    }
+}
+
+void BackendRESTConnection::getRequestFinished()
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+
+    /// Check if the request was successful
+    if(!isReplyOK(reply, QNetworkAccessManager::GetOperation))
+    {
+        return;
+    }
+
+    QJson::Parser jsonParser;
+    bool ok;
+
+    /// Parse response data into a QVariant object
+    QVariant response = jsonParser.parse(reply->readAll(), &ok);
+    if(!ok)
+    {
+//                    emit logEvent(Event::error, 12, "Master", "An error occurred during parsing a response from the backend on line "
+//                                  + QString::number(jsonParser.errorLine()), jsonParser.errorString());
+        return;
+    }
+
+    /// Check what was the request that we made
+    switch((RESTRequestTypes)reply->property("RequestType").toInt())
+    {
+        case GetAPSettings:
+        break;
+
+        case GetAPActionQueue:
+        {
+            emit newActionListJSON(response);
+
+//                        QVariantList apActions    = response.toMap()["APAction"].toList();
+//                        QVariantList isfbWriteActions  = response.toMap()["ISFBWriteAction"].toList();
+//                        QVariantList imageChangeActions = response.toMap()["ImageChangeAction"].toList();
+//                        QList<Action*> actionList;
+
+//                        if(isfbWriteActions.size() > 0)
+//                        {
+//                            foreach(QVariant action, isfbWriteActions)
+//                            {
+//                                actionList.append(new ISFBWriteAction(action.toMap()));
+//                            }
+//                        }
+
+//                        if(imageChangeActions.size() > 0)
+//                        {
+//                            foreach(QVariant action, imageChangeActions)
+//                            {
+//                                actionList.append(new ImageChangeAction(action.toMap()));
+//                            }
+//                        }
+
+//                        emit newActionList(actionList);
+        }
+        break;
+
+        case GetDefaultTagParameters:
+        break;
+
+        case GetAPMeta:
+        break;
+
+        case GetTagLocation:
+        break;
+
+        default:
+        qDebug() << "Error. Unknown response received from REST";
+        break;
+    }
+
+
+    reply->deleteLater();
+}
+
+void BackendRESTConnection::putRequestFinished()
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+
+    /// Check if the request was successful
+    if(!isReplyOK(reply, QNetworkAccessManager::PutOperation))
+    {
+        return;
+    }
+
+
+    /// Check what was the request that we made
+    switch((RESTRequestTypes)reply->property("RequestType").toInt())
+    {
+        case PutTagRSSIValue:
+//                    qDebug() << "RSSI value PUT successful";
+        break;
+
+        case PutTagVoltage:
+//                    qDebug() << "Voltage value PUT successful";
+        break;
+
+        case PutTag:
+//        qDebug() << "Tag status data PUT successful";
+        break;
+
+        default:
+        qDebug() << "Error. Unknown response received from REST";
+        break;
+    }
+
+    reply->deleteLater();
+}
+
+void BackendRESTConnection::postRequestFinished()
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+
+    /// Check if the request was successful
+    if(!isReplyOK(reply, QNetworkAccessManager::PostOperation))
+    {
+        return;
+    }
+
+
+    /// Check what was the request that we made
+    switch((RESTRequestTypes)reply->property("RequestType").toInt())
+    {
+        case PostAPAlert:
+        break;
+
+        case PostNewTag:
+        break;
+
+        default:
+        qDebug() << "Error. Unknown response received from REST";
+        break;
+    }
+
+    reply->deleteLater();
+}
+
+void BackendRESTConnection::deleteRequestFinished()
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+
+    /// Check if the request was successful
+    if(!isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
+    {
+        return;
+    }
+
+
+    /// Check what was the request that we made
+    switch((RESTRequestTypes)reply->property("RequestType").toInt())
+    {
+        case DeleteAPAction:
+        emit actionDeletedFromBackend(reply->property("ActionID").toString());
+        break;
+
+        case DeleteAPActionQueue:
+        /// @deprecated Actions are deleted one by one(?)
+        break;
+
+        default:
+        qDebug() << "Error. Unknown RequestType property found in reply object!";
+        break;
+    }
+
+    reply->deleteLater();
+}
+
+/// @deprecated There is now separate slots for the different REST operations (get, put, post, delete)
+void BackendRESTConnection::requestFinished(/*QNetworkReply *reply*/)
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+
     QJson::Parser jsonParser;
     bool ok;
 
@@ -313,6 +525,7 @@ bool BackendRESTConnection::putAP(quint64 apID)
     QByteArray json = ("{ \"AP\" : " + QString::number(apID) + "}").toAscii();
 
     reply = m_network->put(request, json);
+    connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPSettings));
     return true;
@@ -329,6 +542,7 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
     }
 
     reply = m_network->put(request, settings);
+    connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPSettings));
     return true;
@@ -345,6 +559,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID)
     }
 
     reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPSettings));
     return true;
@@ -361,6 +576,7 @@ bool BackendRESTConnection::getAPActionQueue(quint64 apID)
     }
 
     reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionQueue));
     return true;
@@ -377,6 +593,7 @@ bool BackendRESTConnection::deleteAPAction(quint64 apID, QString actionID)
     }
 
     reply = m_network->deleteResource(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
     /// Set request type, AP ID & Action ID to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPAction));
 //    reply->setProperty("APID", QVariant(apID));
@@ -395,6 +612,7 @@ bool BackendRESTConnection::deleteAPActionQueue(quint64 apID)
     }
 
     reply = m_network->deleteResource(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPActionQueue));
     return true;
@@ -411,6 +629,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID)
     }
 
     reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetDefaultTagParameters));
     return true;
@@ -429,6 +648,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */)
     QByteArray json = "{ \"Alert\" : \"0\"}";
 
     reply = m_network->post(request, json);
+    connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PostAPAlert));
     return true;
@@ -445,6 +665,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID)
     }
 
     reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPMeta));
     return true;
@@ -463,12 +684,13 @@ bool BackendRESTConnection::postNewTag(quint64 tagID)
     QByteArray json = ("{ \"ID\" : " + QString::number(tagID) + "}").toAscii();
 
     reply = m_network->post(request, json);
+    connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PostNewTag));
     return true;
 }
 
-bool BackendRESTConnection::putTag(quint64 tagID, float voltage, quint8 rssi)
+bool BackendRESTConnection::putTag(quint64 tagID, quint8 rssi, float voltage)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
@@ -479,9 +701,10 @@ bool BackendRESTConnection::putTag(quint64 tagID, float voltage, quint8 rssi)
     }
 
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) +
-                       ", \"RSSIValue\" : " + QString::number(rssi) + "}").toAscii();
+                       ", \"Rssi\" : " + QString::number(rssi) + "}").toAscii();
 
     reply = m_network->put(request, json);
+    connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTag));
     return true;
@@ -500,6 +723,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) + "}").toAscii();
 
     reply = m_network->put(request, json);
+    connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagVoltage));
     return true;
@@ -518,6 +742,7 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, quint8 rssi)
     QByteArray json = ("{ \"Rssi\" : " + QString::number(rssi) + "}").toAscii();
 
     reply = m_network->put(request, json);
+    connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagRSSIValue));
     return true;
@@ -534,6 +759,7 @@ bool BackendRESTConnection::getTagLocation(quint64 tagID)
     }
 
     reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetTagLocation));
     return true;

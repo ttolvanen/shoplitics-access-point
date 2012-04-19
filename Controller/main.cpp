@@ -60,15 +60,16 @@ int main(int argc, char *argv[])
 //    QObject::connect(&client, SIGNAL(announcementOfFile(quint64)), &clientHandler, SLOT(test(quint64)));
     QObject::connect(&client, SIGNAL(messageToController(MPipeMessage)), &clientHandler, SLOT(messageHandler(MPipeMessage)));
 
-    QThread backendThread(&a);
+    /// @note This is probably unnecessary, QNetworkAccessManager runs the http queries in a separate thread(s) anyway (?)
+//    QThread backendThread/*(&a)*/;
 
-    backendThread.setObjectName("Backend Thread");
+//    backendThread.setObjectName("Backend Thread");
     QThread::currentThread()->setObjectName("Main Thread");
 
-    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/", &backendThread);
-    backend.moveToThread(&backendThread);
+    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/"/*, &backendThread*/);
+//    backend.moveToThread(&backendThread);
     BackendCommunicationHandler backendHandler(1122334455667788, &backend);
-    backendHandler.moveToThread(&backendThread);
+//    backendHandler.moveToThread(&backendThread);
 
     /// "backend" to "backend handler"
 //    QObject::connect(&backend, SIGNAL(newActionList(QList<Action*>)), &backendHandler, SLOT(newActionList(QList<Action*>)));
@@ -89,10 +90,11 @@ int main(int argc, char *argv[])
     QObject::connect(&clientHandler, SIGNAL(deleteActionFromBackend(QString)), &backendHandler, SLOT(actionDone(QString)), Qt::QueuedConnection);
 
     /// "Client handler" to "backend" (Should these go through "backend handler" first?)
-    QObject::connect(&clientHandler, SIGNAL(sendTagRSSIToBackend(quint64,quint8)), &backend, SLOT(putTagRSSIValue(quint64,quint8)), Qt::QueuedConnection);
-    QObject::connect(&clientHandler, SIGNAL(sendTagVoltageToBackend(quint64,float)), &backend, SLOT(putTagVoltage(quint64,float)), Qt::QueuedConnection);
+//    QObject::connect(&clientHandler, SIGNAL(sendTagRSSIToBackend(quint64,quint8)), &backend, SLOT(putTagRSSIValue(quint64,quint8)), Qt::QueuedConnection);
+//    QObject::connect(&clientHandler, SIGNAL(sendTagVoltageToBackend(quint64,float)), &backend, SLOT(putTagVoltage(quint64,float)), Qt::QueuedConnection);
+    QObject::connect(&clientHandler, SIGNAL(sendTagStatusToBackend(quint64,quint8,float)), &backend, SLOT(putTag(quint64,quint8,float)), Qt::QueuedConnection);
 
-    backendThread.start();
+//    backendThread.start();
 //    backend.requestToken();
 
 //    backend.deleteAPAction(1122334455667788, "e1e257b7-d18e-4218-9476-4ea56e454e9f");

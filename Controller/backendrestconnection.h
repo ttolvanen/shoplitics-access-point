@@ -18,7 +18,7 @@ class BackendRESTConnection : public QObject
 {
     Q_OBJECT
 public:
-    explicit BackendRESTConnection(QString server, QThread *backendThread, QObject *parent = 0);
+    explicit BackendRESTConnection(QString server, /*QThread *backendThread,*/ QObject *parent = 0);
 
 private:
     QNetworkAccessManager *m_network;
@@ -56,6 +56,8 @@ private:
 
     /// Creates a new QNetworkRequest object
     bool newRequest(QNetworkRequest &request, QUrl url);
+    /// Used to check if a REST request was successful
+    bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 
 signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);
@@ -91,7 +93,7 @@ public slots:
     bool getAPMeta(quint64 apID);
 
     bool postNewTag(quint64 tagID);
-    bool putTag(quint64 tagID, float voltage, quint8 rssi);
+    bool putTag(quint64 tagID, quint8 rssi, float voltage);
     bool putTagVoltage(quint64 tagID, float voltage);
     bool putTagRSSIValue(quint64 tagID, quint8 rssi);
     bool getTagLocation(quint64 tagID);
@@ -100,7 +102,11 @@ public slots:
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
 
 private slots:
-    void requestFinished(QNetworkReply *reply);
+    void requestFinished(/*QNetworkReply *reply*/);
+    void getRequestFinished();
+    void putRequestFinished();
+    void postRequestFinished();
+    void deleteRequestFinished();
     void authenticationRequiredError(QNetworkReply *reply, QAuthenticator *authenticator);
 
 };
