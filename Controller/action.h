@@ -53,6 +53,7 @@ public slots:
 
     virtual void run()
     {
+        /// Action is done, set m_done variable and emit actionDone signal to inform the Tag object
         m_done = true;
         emit actionDone(m_actionID);
     }
@@ -125,10 +126,10 @@ protected:
     quint8 m_imageIndex;
 };
 
+/// Upload new default image (screen & index 0) and display it
 class ImageChangeAction : public ImageUploadAction
 {
     Q_OBJECT
-    /// Upload new default image (screen & index 0) and display it
 public:
     ImageChangeAction();
     ImageChangeAction(const QMap<QString, QVariant> &action);

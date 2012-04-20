@@ -17,6 +17,9 @@ BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendT
 
 void BackendRESTConnection::requestToken()
 {
+    /// Check if there is already a pending token request
+    if(m_tokenRequestPending) return;
+
     if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
     {
         qDebug() << "Token has not expired yet";
@@ -42,7 +45,7 @@ void BackendRESTConnection::requestToken()
                         /*"http://localhost:81/APRestService.svc/AP"*/);
 
     data = values.encodedQuery();
-
+    m_tokenRequestPending = true;
     QNetworkReply *reply = m_network->post(request,data);
     connect(reply,SIGNAL(finished()),this,SLOT(receivedToken()));
 
@@ -56,6 +59,7 @@ void BackendRESTConnection::requestToken()
 
 void BackendRESTConnection::receivedToken()
 {
+    m_tokenRequestPending = false;
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
 
     /// Check for http errors
@@ -302,7 +306,7 @@ void BackendRESTConnection::deleteRequestFinished()
         break;
 
         case DeleteAPActionQueue:
-        /// @deprecated Actions are deleted one by one(?)
+        /// @deprecated Actions are deleted one by one
         break;
 
         default:
@@ -601,22 +605,23 @@ bool BackendRESTConnection::deleteAPAction(quint64 apID, QString actionID)
     return true;
 }
 
-bool BackendRESTConnection::deleteAPActionQueue(quint64 apID)
-{
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue")))
-    {
-        /// Token has expired
-        return false;
-    }
+// /// @deprecated Actions are deleted one by one
+//bool BackendRESTConnection::deleteAPActionQueue(quint64 apID)
+//{
+//    QNetworkRequest request;
+//    QNetworkReply *reply;
+//    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue")))
+//    {
+//        /// Token has expired
+//        return false;
+//    }
 
-    reply = m_network->deleteResource(request);
-    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
-    /// Set request type to make response parsing easier
-    reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPActionQueue));
-    return true;
-}
+//    reply = m_network->deleteResource(request);
+//    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
+//    /// Set request type to make response parsing easier
+//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPActionQueue));
+//    return true;
+//}
 
 bool BackendRESTConnection::getDefaultTagParameters(quint64 apID)
 {

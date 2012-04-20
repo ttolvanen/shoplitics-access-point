@@ -43,8 +43,10 @@ private:
     QHash<quint64, Tag*> m_tags;
     /// Used to store AP related actions
     QList<Action*> m_apActions;
-    /// Currently pending Action
+    /// Currently pending AP Action
     Action *m_pendingAction;
+
+    /// @todo Default Tag parameters, they should be queried from the backend during program startup
 
     /// D-BUS interface classes
     BasicCommunication *m_comm;

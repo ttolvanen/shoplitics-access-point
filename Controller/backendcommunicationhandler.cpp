@@ -23,7 +23,7 @@ BackendCommunicationHandler::BackendCommunicationHandler(quint64 apID, BackendRE
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(backendCommunication()), Qt::QueuedConnection);
 //    m_backendTimer->setSingleShot(true);
 
-    /** @test This timer should be start after the AP settings have been received from backend **/
+    /** @test This timer should be started after the AP settings have been received from backend **/
 //    m_backendTimer->start(BACKEND_QUERY_TIMEOUT);
     /** TESTING **/
 
@@ -47,7 +47,14 @@ void BackendCommunicationHandler::setAPSettings(/*settings*/)
 
 void BackendCommunicationHandler::getSettings()
 {
-    /// @test These two lines are normally ran only after the AP settings have been received, but they are not implemented yet
+    /// Inform backend of new AP
+    /// @todo We might not want to do this every time we start the program, for example if the program was rebooted because of an error situation then this is not a new AP
+//    while(!m_backend->putAP(m_apID))
+//    {
+//        Client::SleeperThread::msleep(1000);
+//    }
+
+    /// @test These two lines are normally ran only after the AP settings have been received, but the settings are not implemented yet
     m_startupTimer->stop();
     m_backendTimer->start(BACKEND_QUERY_TIMEOUT);
 

@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QTimer>
 #include "backendrestconnection.h"
+#include "common.h"
 
 /** @note This whole class might be obsolete. All it does now is forward Actions between BackendRESTConnection & ClientCommunicationHandler.
   *       The timers and a lot of other stuff that is planned for this class could probably be done in BackendRESTConnection?
@@ -48,8 +49,6 @@ public slots:
     /// Periodically sends pending data to BE and then asks for new actions
     void backendCommunication();
 
-    /// Handles the currently pending action
-//    void actionHandler();
 
 private:
     quint64 m_apID;
@@ -62,8 +61,6 @@ private:
 
     /// Used to store id's of done Actions that we failed to delete from the backend.
     QList<QString> m_doneActionsList;
-//    /// Key is the Action ID & the value is a pointer to the Action object
-//    QHash<QString, Action*> m_doneActionsList;
 
     /// Pointer to the Backend REST Connection object
     BackendRESTConnection *m_backend;

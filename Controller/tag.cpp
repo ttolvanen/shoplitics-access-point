@@ -21,16 +21,16 @@ bool Tag::addNewAction(Action *action)
     }
 
     /// If this is an image upload/change action check the image size
-    if(action->type() == Action::ImageChangeActionType)
-    {
-        if(((ImageChangeAction*)action)->imageHeight() != m_displayHeight ||
-                ((ImageChangeAction*)action)->imageWidth() != m_displayWidth)
-        {
-            /// Image size is wrong
-            /// @todo inform backend!
-            return false;
-        }
-    }
+//    if(action->type() == Action::ImageChangeActionType)
+//    {
+//        if(((ImageChangeAction*)action)->imageHeight() != m_displayHeight ||
+//                ((ImageChangeAction*)action)->imageWidth() != m_displayWidth)
+//        {
+//            /// Image size is wrong
+//            /// @todo inform backend!
+//            return false;
+//        }
+//    }
 
     foreach (Action *a, m_actionQueue)
     {        
@@ -64,7 +64,7 @@ void Tag::actionHandler()
         /// Get the next undone action
         if(!a->isDone())
         {
-            /// @todo These should probably be done automatically in the Client?
+            /// @todo These should probably be done automatically in the Client per job?
             m_comm->setFlags(0x80);
             m_comm->setFlagMask(0x80);
             /// Run the action

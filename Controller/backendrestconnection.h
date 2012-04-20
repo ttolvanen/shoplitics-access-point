@@ -29,6 +29,8 @@ private:
 
     QString m_tokenEpochStamp;
     QDateTime m_tokenTimeStamp;
+    /// Used to check if there is already a pending token request
+    bool m_tokenRequestPending;
 
     enum RESTRequestTypes
     {
@@ -79,12 +81,12 @@ public slots:
     bool putAPSettings(quint64 apID, const QByteArray &settings);
     /// Get AP settings
     bool getAPSettings(quint64 apID);
-    /// Get a list of all actions for all tag from backend
+    /// Get a list of all actions for all the tags (in this APs area) from backend
     bool getAPActionQueue(quint64 apID);
     /// Delete single Action
     bool deleteAPAction(quint64 apID, QString actionID);
     /// Delete all AP Actions
-    bool deleteAPActionQueue(quint64 apID);
+//    bool deleteAPActionQueue(quint64 apID);
     /// Get default tag parameters for tags in this AP's area
     bool getDefaultTagParameters(quint64 apID);
     /// Put AP Alert
