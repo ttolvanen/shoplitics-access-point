@@ -61,7 +61,7 @@ signals:
     void logEvent(const QString &event);
 
 public slots:
-    void clearScreen(qulonglong tagID, bool flood, bool white){}
+    void clearScreen(qulonglong /*tagID*/, bool /*flood*/, bool /*white*/){}
     void showScreen(qulonglong tagID, bool flood, uchar index);
     void showLayout(qulonglong tagID, bool flood, uchar index);
     void showImage(qulonglong tagID, bool flood, uchar index);
@@ -100,9 +100,9 @@ public slots:
 
 private slots:
     /// Callbacks, only the shell command & error callbacks are used but the others are implemented as well to remove warning messages when connecting the callbacks
-    void inventoryResult(QMap<quint64, quint8> tags){}
-    void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data){}
-    void writeResult(qulonglong tagID, uchar rssi, uchar id, int errorValue){}
+    void inventoryResult(QMap<quint64, quint8> /*tags*/){}
+    void readResult(qulonglong /*tagID*/, uchar /*rssi*/, uchar /*fileID*/, uchar /*offset*/, const QByteArray& /*data*/){}
+    void writeResult(qulonglong /*tagID*/, uchar /*rssi*/, uchar /*id*/, int /*errorValue*/){}
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
     void error(Client::ErrorCode);
 

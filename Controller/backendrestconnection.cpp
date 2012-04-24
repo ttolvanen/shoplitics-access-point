@@ -3,6 +3,7 @@
 BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendThread,*/ QObject *parent) :
     QObject(parent)
 {
+    m_tokenRequestPending = false;
 //    this->moveToThread(backendThread);
     m_network = new QNetworkAccessManager(this);
 //    m_network->moveToThread(backendThread);
@@ -31,7 +32,8 @@ void BackendRESTConnection::requestToken()
 //    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/WRAPv0.9/"));
     QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/v2/OAuth2-13"));
     request.setHeader(QNetworkRequest::ContentTypeHeader,"application/x-www-form-urlencoded");
-
+//    QSslConfiguration config;
+//    config.setProtocol(QSsl::SslV3);
     QByteArray data;
     QUrl values;
 
@@ -138,6 +140,12 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
         return false;
     }
 
+    /// Check if there was something wrong with the authentication (OAuth token expired)
+    if(status == 401)
+    {
+        requestToken();
+        return false;
+    }
 
     if(status >= 200 && status <= 226)  //Success
     {

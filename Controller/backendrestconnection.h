@@ -1,6 +1,7 @@
 #ifndef BACKENDRESTCONNECTION_H
 #define BACKENDRESTCONNECTION_H
 
+#include <QSslConfiguration>
 #include <QRegExp>
 #include <QObject>
 #include <QDebug>

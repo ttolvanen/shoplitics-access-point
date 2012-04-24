@@ -74,7 +74,7 @@ private:
     bool rawModeParse(MPipeMessage* msg);
 //    void nonRawModeParse(MPipeMessage* msg);
     void remoteModeParse(MPipeMessage* msg);
-    void populateISFTable(quint8 id, quint16 offset, QByteArray readData);
+    void populateISFTable(quint8 id, quint16 , QByteArray readData);
     bool dataHeaderOK(char* data);
 };
 

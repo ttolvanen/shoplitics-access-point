@@ -56,7 +56,14 @@ void BasicCommunication::fastShellCommand(QObject *caller, const quint64 tagID, 
     ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
                        QByteArray(), sourcePort, destinationPort, shellData);
 
-    job->m_commMessages.append(MPipe_System_StartDialog(false));
+    if(flood)
+    {
+        job->m_commMessages.append(MPipe_System_StartFlood(m_syncTrainLength, false));
+    }
+    else
+    {
+        job->m_commMessages.append(MPipe_System_StartDialog(false));
+    }
 
     job->m_state = Job::pending;
     m_pendingJobs.append(job);

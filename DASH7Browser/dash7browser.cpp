@@ -602,7 +602,7 @@ bool DASH7Browser::rawModeParse(MPipeMessage* msg)
     return true;
 }
 
-void DASH7Browser::populateISFTable(quint8 id, quint16 offset, QByteArray readData)
+void DASH7Browser::populateISFTable(quint8 id, quint16 /*offset*/, QByteArray readData)
 {
     /// Populate the table according to the file ID
     switch(id)
@@ -2120,7 +2120,7 @@ bool DASH7Browser::dataHeaderOK(char* data)
     return true;
 }
 
-void DASH7Browser::localChanged(int state)
+void DASH7Browser::localChanged(int /*state*/)
 {
 //    if((Qt::CheckState)state == Qt::Checked)
 //    {

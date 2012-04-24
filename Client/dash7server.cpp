@@ -1149,7 +1149,7 @@ bool DASH7Server::getChannel(int index,
     }
 }
 
-bool DASH7Server::removeChannel(int index)
+bool DASH7Server::removeChannel(int /*index*/)
 {
     /// @todo Everything!
     return false;
@@ -1427,7 +1427,7 @@ bool DASH7Server::getSleepScanChannel(int index,
     }
 }
 
-bool DASH7Server::removeSleepScanChannel(int index)
+bool DASH7Server::removeSleepScanChannel(int /*index*/)
 {
     /// @todo: Is it possible to remove a channel from the middle or the beginning?
     return false;
@@ -1529,7 +1529,7 @@ bool DASH7Server::getHoldScanChannel(int index,
     }
 }
 
-bool DASH7Server::removeHoldScanChannel(int index)
+bool DASH7Server::removeHoldScanChannel(int /*index*/)
 {
     /// @todo: Is it possible to remove a channel from the middle or the beginning?
     return false;
@@ -1668,7 +1668,7 @@ bool DASH7Server::getBeaconTransmitChannel(int index,
     }
 }
 
-bool DASH7Server::removeBeaconTransmitChannel(int index)
+bool DASH7Server::removeBeaconTransmitChannel(int /*index*/)
 {
     return false;
 }

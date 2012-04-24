@@ -47,12 +47,12 @@ void DASH7Endpoint::endPacket(const quint64 uid, const bool flood)
     emit sendShellCommand(this, uid, Client::EndPacketPort, Client::EndPacketPort, QByteArray(), flood);
 }
 
-void DASH7Endpoint::readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data)
+void DASH7Endpoint::readResult(qulonglong /*tagID*/, uchar /*rssi*/, uchar /*fileID*/, uchar /*offset*/, const QByteArray& /*data*/)
 {
 
 }
 
-void DASH7Endpoint::writeResult(qulonglong uid, uchar rssi, uchar id, int errorValue)
+void DASH7Endpoint::writeResult(qulonglong /*uid*/, uchar /*rssi*/, uchar /*id*/, int /*errorValue*/)
 {
 
 }

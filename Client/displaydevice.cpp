@@ -415,6 +415,13 @@ void DisplayDevice::shellCommandResult(qulonglong tagID, uchar rssi, uchar sourc
 
             default:
             /// Check if this is a response to the message we sent last
+            if(tagID != m_jobs.first().m_tagID)
+            {
+                qDebug() << "Error. Received shell command response is not a response to the sent message! Wrong tag ID. Expected ID:"
+                         << m_jobs.first().m_tagID << " Received ID:" << tagID;
+                /// @todo Should we send this message data to the Controller anyway?
+                break;
+            }
             if(/*destinationPort == m_jobs.first().m_sourcePort && */sourcePort == m_jobs.first().m_destinationPort)
             {
                 /// Clear the timeout variable
@@ -441,6 +448,7 @@ void DisplayDevice::shellCommandResult(qulonglong tagID, uchar rssi, uchar sourc
                 /// Job done, remove it from the queue
                 m_jobs.dequeue();
                 /// emit response signal
+                /// @todo send the RSSI value as well!
                 emit result(true);
                 emit logEvent("DisplayDevice: Job successfully done");
                 /// If there are more jobs in the queue start the next one

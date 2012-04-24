@@ -254,6 +254,7 @@ private:
     QMap<quint32, Job*>     m_unfinishedJobs;           /// Jobs that are not ready to run yet. Used with the custom job interface.
     QTimer                  m_inventoryTimer;           /// When this timer times out a inventory job is considered done and the contents of the m_tempInventoryList are sent to the job's caller (Controller)
     quint32                 m_jobNumber;                /// A running job number. Used with the custom job interface.
+    /// @todo There should be a boolean variable for enabling/disabling the respond bit
 };
 
 #endif // COMMUNICATION_H

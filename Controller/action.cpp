@@ -173,6 +173,7 @@ ISFBWriteAction::ISFBWriteAction(const QMap<QString, QVariant> &action) : Action
 
 void ISFBWriteAction::writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
 {
+    /// @todo Do something with the RSSI value
     m_comm->disconnectCallbacks(this);
     m_running = false;
     if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_fileID)

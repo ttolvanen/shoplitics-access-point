@@ -116,7 +116,7 @@ public slots:
 
 private slots:
     /// Callbacks, only the read, write, shellCommand & error callbacks are used but the inventory callback is implemented as well to remove warning messages when connecting the callbacks
-    void inventoryResult(QMap<quint64, quint8> tags){ emit logEvent("DASH7Endpoint: Error, inventory callback called"); }
+    void inventoryResult(QMap<quint64, quint8> /*tags*/){ emit logEvent("DASH7Endpoint: Error, inventory callback called"); }
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data);
     void writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
