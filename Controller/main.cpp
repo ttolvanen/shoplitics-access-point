@@ -11,8 +11,6 @@
 #include "dash7serverinterface.h"
 #include "dash7endpointinterface.h"
 
-#include "stdlib.h"
-#include "argtable2.h"
 #include "lzg/datacompressor.h"
 #include "mpipemessage.h"
 #include "agaidiapimessages.h"

@@ -64,5 +64,4 @@ HEADERS  += \
     dbus_interfaces/basiccommunicationinterface.h \
     dbus_interfaces/interfaces.h
 
-LIBS  += -largtable2 \
-         -lqjson
+LIBS  += -lqjson

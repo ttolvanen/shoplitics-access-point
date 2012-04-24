@@ -129,17 +129,17 @@ public Q_SLOTS: // METHODS
 //        }
 //    }
 
-    inline void test()
-    {
-        QObject::connect(&m_testTimer, SIGNAL(timeout()), this, SLOT(test2()));
-        m_testTimer.setSingleShot(true);
-        m_testTimer.start(2000);
-    }
+//    inline void test()
+//    {
+//        QObject::connect(&m_testTimer, SIGNAL(timeout()), this, SLOT(test2()));
+//        m_testTimer.setSingleShot(true);
+//        m_testTimer.start(2000);
+//    }
 
-    inline void test2()
-    {
-        emit announcementOfFile(1122334455667788);
-    }
+//    inline void test2()
+//    {
+//        emit announcementOfFile(1122334455667788);
+//    }
 
 private:
 //    bool m_reserved;

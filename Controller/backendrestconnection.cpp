@@ -508,7 +508,6 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
 {
     if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
     {
-        /// @test Commented because OAuth not implemented in the backend yet
         qDebug() << "Token expired, requesting a new one";
         requestToken();
         return false;
