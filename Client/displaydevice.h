@@ -73,12 +73,12 @@ public slots:
     void uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
                      uchar compression, QByteArray imageData);
     /// New version
-    void uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
-                     uchar compression, uchar phIndex, QByteArray imageData);
+//    void uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
+//                     uchar compression, uchar phIndex, QByteArray imageData);
     /// Old version
     void uploadText(qulonglong tagID, bool flood, uchar index, QByteArray textData);
     /// New version(s)
-    void uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, QByteArray textData);
+//    void uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, QByteArray textData);
     void uploadTexts(qulonglong tagID, bool flood, uchar index, QByteArray textData);
 
     void uploadFont(qulonglong tagID, bool flood, uchar index, uchar fontCount, uchar fontWidth, uchar fontHeight,

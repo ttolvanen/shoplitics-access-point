@@ -27,8 +27,8 @@ signals:
 
     /// Client communication handler signals
 //    void newActionsToClientHandler(QList<Action*>);
-    void newActionsToClientHandler(const QVariant &json);
-    void actionDeletedFromBackend(const QString &actionID);
+//    void newActionsToClientHandler(const QVariant &json);
+    void deleteTagAction(const QString &actionID);
 
 public slots:
     /// REST response slots
@@ -36,17 +36,19 @@ public slots:
     void setAPSettings(/*settings*/);
     /// Response to getActionQueue signal
 //    void newActionList(QList<Action*>);
-    /// Response to deleteAction signal
-//    void actionDeletedFromBackend(QString actionID);
+    /// Response to deleteAction signal, emits deleteTagAction
+    void actionDeletedFromBackend(const QString &actionID);
 
-    /// Response to client handler's actionDone signal, emits the deleteAPAction signal
-    void actionDone(QString actionID);
+    /// Connected to client handler's deleteActionFromBackend signal. Calls the deleteAPAction method of the BackendRESTConnection class with the given actionID
+    void actionDone(const QString &actionID);
 
-    /// Emits the getAPSettings signal. It is connected to m_startupTimer's timeout signal. It is used during startup to get AP settings from backend.
+    /// Calls the getAPSettings method of the BackendRESTConnection class with this AP's ID.
+    /// It is connected to m_startupTimer's timeout signal.
+    /// It is used during startup to get AP settings from backend.
     void getSettings();
 
     /// Backend communication slot. Connected to m_backendTimer's timeout slot.
-    /// Periodically sends pending data to BE and then asks for new actions
+    /// Periodically tries to delete undeleted actions from the backend and then asks for new actions
     void backendCommunication();
 
 

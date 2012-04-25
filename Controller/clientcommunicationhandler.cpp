@@ -12,44 +12,42 @@ ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm,
     m_pendingAction = NULL;
 }
 
-/// @deprecated Use newActions slot
-//void ClientCommunicationHandler::queueNewActions(QList<Action*> newActions)
-//{
-//    for(int i = 0; i < newActions.count(); i++)
-//    {
-//        /// @todo Check action type. AP Actions are stored in their own queue!
-//        bool ok = false;
-//        quint64 uid = newActions.at(i)->targetID().toULongLong(&ok, 16);
-//        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
+// /// @deprecated Use newActions slot
+void ClientCommunicationHandler::newActions(QList<Action*> newActions)
+{
+    for(int i = 0; i < newActions.count(); i++)
+    {
+        /// @todo Check action type. AP Actions are stored in their own queue!
+        bool ok = false;
+        quint64 uid = newActions.at(i)->targetID().toULongLong(&ok, 16);
+        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
 
-
-//        if(!m_tags.contains(uid))
-//        {
-//            /// New tag, add it to the tag list
-//            m_tags.insert(uid, new Tag(uid, m_endpoint, m_comm));
-//        }
-//        /// Add the new Action to the tag's Action list
-//        /// Return value specifies if it was added successfully
-//        if(m_tags.value(uid)->addNewAction(newActions.at(i)))
-//        {
-//            /// Set interface objects
-//            newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
-//            /// Move Action object to this thread
-//            /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
+        if(!m_tags.contains(uid))
+        {
+            /// New tag, add it to the tag list
+            Tag* tag = new Tag(uid, m_endpoint, m_comm);
+//            tag->moveToThread(QThread::currentThread());
+            /// Connect deleteActionFromBackend signal
+            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+            m_tags.insert(uid, tag);
+        }
+        /// Add the new Action to the tag's Action list
+        /// Return value specifies if it was added successfully
+        if(m_tags.value(uid)->addNewAction(newActions.at(i)))
+        {
+            /// Set interface objects
+            newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+            // /// Move Action object to this thread
+            // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
 //            newActions.at(i)->moveToThread(QThread::currentThread());
-//            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
-//            newActions.takeAt(i);
-//        }
-//    }
+            /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
+            newActions.takeAt(i);
+        }
+    }
 
-//    /// @todo Trigger the event handler somehow if AP actions were received?
-
-//    /// Delete all duplicate actions
-//    qDeleteAll(newActions);
-
-//    /// @test Start test
-//    m_client->test();
-//}
+    /// Delete all duplicate actions
+    qDeleteAll(newActions);
+}
 
 void ClientCommunicationHandler::newActions(const QVariant &actionsJSON)
 {
@@ -93,7 +91,7 @@ void ClientCommunicationHandler::newActions(const QVariant &actionsJSON)
             /// Set interface objects
             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
             /// Move Action object to this thread
-            action->moveToThread(QThread::currentThread());
+//            action->moveToThread(QThread::currentThread());
         }
     }
 

@@ -26,9 +26,9 @@ private:
     QString m_serverAddress;
 
     QString m_token;
-    QString m_header;
+//    QString m_header;
 
-    QString m_tokenEpochStamp;
+//    QString m_tokenEpochStamp;
     QDateTime m_tokenTimeStamp;
     /// Used to check if there is already a pending token request
     bool m_tokenRequestPending;
@@ -49,7 +49,7 @@ private:
         PostAPAlert,
         GetAPMeta,
 
-        PostNewTag,
+        PutNewTag,
         PutTag,
         PutTagVoltage,
         PutTagRSSIValue,
@@ -57,7 +57,7 @@ private:
     };
 
 
-    /// Creates a new QNetworkRequest object
+    /// Prepares a QNetworkRequest object for a request
     bool newRequest(QNetworkRequest &request, QUrl url);
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
@@ -65,7 +65,7 @@ private:
 signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);
     void newActionList(QList<Action*>);
-    void newActionListJSON(const QVariant &actions);
+//    void newActionListJSON(const QVariant &actions);
     void actionDeletedFromBackend(const QString &actionID);
 
 //    void tokenReady();
@@ -95,7 +95,7 @@ public slots:
     /// Get AP Meta (?)
     bool getAPMeta(quint64 apID);
 
-    bool postNewTag(quint64 tagID);
+    bool putNewTag(quint64 tagID);
     bool putTag(quint64 tagID, quint8 rssi, float voltage);
     bool putTagVoltage(quint64 tagID, float voltage);
     bool putTagRSSIValue(quint64 tagID, quint8 rssi);

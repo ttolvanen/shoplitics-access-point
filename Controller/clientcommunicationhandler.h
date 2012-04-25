@@ -30,12 +30,12 @@ signals:
     void newTagFound(quint64 tagID);
 
 public slots:
-//    void queueNewActions(QList<Action*> actions);
+    void newActions(QList<Action*> actions);
     void newActions(const QVariant &actionsJSON);
     /// Handles messages sent by the DASH7Client interface
     void messageHandler(const MPipeMessage &receivedMsg);
 
-    /// Connected to Backend Handler's actionDeletedFromBackend signal, removes done and deleted signals from tag's action queue
+    /// Connected to Backend Handler's actionDeletedFromBackend signal, removes done and deleted Actions from tag's action queue
     void actionDeletedFromBackend(const QString &actionID);
 
 private:

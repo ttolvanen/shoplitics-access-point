@@ -107,31 +107,31 @@ void DisplayDevice::uploadImage(qulonglong tagID, bool flood, uchar index, ushor
     uploadData(tagID, flood, index, imageData, DisplayJob::ImageType);
 }
 /// New version
-void DisplayDevice::uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
-                 uchar compression, uchar phIndex, QByteArray imageData)
-{
-    /// Add header bytes to the payload data
-    /// Placeholder index
-    imageData.prepend((char)phIndex);
-    /// Compression
-    imageData.prepend((char)compression);
-    /// Depth
-    imageData.prepend((char)depth);
-    /// Height
-    imageData.prepend(*(quint8*)&height);
-    imageData.prepend(*((quint8*)(&height)+1));
-    /// Width
-    imageData.prepend(*(quint8*)&width);
-    imageData.prepend(*((quint8*)(&width)+1));
-    /// Size
-    quint32 size = imageData.size();
-    imageData.prepend(*(quint8*)&size);
-    imageData.prepend(*((quint8*)(&size)+1));
-    imageData.prepend(*((quint8*)(&size)+2));
-    imageData.prepend(*((quint8*)(&size)+3));
+//void DisplayDevice::uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
+//                 uchar compression, uchar phIndex, QByteArray imageData)
+//{
+//    /// Add header bytes to the payload data
+//    /// Placeholder index
+//    imageData.prepend((char)phIndex);
+//    /// Compression
+//    imageData.prepend((char)compression);
+//    /// Depth
+//    imageData.prepend((char)depth);
+//    /// Height
+//    imageData.prepend(*(quint8*)&height);
+//    imageData.prepend(*((quint8*)(&height)+1));
+//    /// Width
+//    imageData.prepend(*(quint8*)&width);
+//    imageData.prepend(*((quint8*)(&width)+1));
+//    /// Size
+//    quint32 size = imageData.size();
+//    imageData.prepend(*(quint8*)&size);
+//    imageData.prepend(*((quint8*)(&size)+1));
+//    imageData.prepend(*((quint8*)(&size)+2));
+//    imageData.prepend(*((quint8*)(&size)+3));
 
-    uploadData(tagID, flood, index, imageData, DisplayJob::ImageType);
-}
+//    uploadData(tagID, flood, index, imageData, DisplayJob::ImageType);
+//}
 
 /// Old version
 void DisplayDevice::uploadText(qulonglong tagID, bool flood, uchar index, QByteArray textData)
@@ -145,17 +145,17 @@ void DisplayDevice::uploadText(qulonglong tagID, bool flood, uchar index, QByteA
 }
 
 /** New version(s) **/
-void DisplayDevice::uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, QByteArray textData)
-{
-    quint32 size = textData.size() + 4 + 1 + 1;
-    textData.prepend(phIndex);
-    textData.prepend(*(quint8*)&size);
-    textData.prepend(*((quint8*)(&size)+1));
-    textData.prepend(*((quint8*)(&size)+2));
-    textData.prepend(*((quint8*)(&size)+3));
-    textData.append((char)0);   /// String terminator
-    uploadData(tagID, flood, index, textData, DisplayJob::TextType);
-}
+//void DisplayDevice::uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, QByteArray textData)
+//{
+//    quint32 size = textData.size() + 4 + 1 + 1;
+//    textData.prepend(phIndex);
+//    textData.prepend(*(quint8*)&size);
+//    textData.prepend(*((quint8*)(&size)+1));
+//    textData.prepend(*((quint8*)(&size)+2));
+//    textData.prepend(*((quint8*)(&size)+3));
+//    textData.append((char)0);   /// String terminator
+//    uploadData(tagID, flood, index, textData, DisplayJob::TextType);
+//}
 
 void DisplayDevice::uploadTexts(qulonglong tagID, bool flood, uchar index, QByteArray textData)
 {

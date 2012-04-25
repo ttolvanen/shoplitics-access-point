@@ -66,7 +66,7 @@ void BackendCommunicationHandler::getSettings()
 
 void BackendCommunicationHandler::backendCommunication()
 {
-    /// Delete done jobs from the BE (jobs are removed from the m_actionList in the actionDeleted slot)
+    /// Delete done jobs from the BE (jobs are removed from the m_doneActionsList in the actionDeletedFromBackend slot)
 //    foreach(Action *a, m_doneActionsList)
     foreach(QString id, m_doneActionsList)
     {
@@ -75,18 +75,25 @@ void BackendCommunicationHandler::backendCommunication()
         m_backend->deleteAPAction(m_apID, id);
     }
 
+    /// Request the default tag parameters
+    m_backend->getDefaultTagParameters(m_apID);
+
     /// Should this be done after all the delete responses are received?
 //    emit getActionList(m_apID);
+    /// Request new Actions
     m_backend->getAPActionQueue(m_apID);
 }
 
-//void BackendCommunicationHandler::actionDeletedFromBackend(const QString &actionID)
-//{
-//    /// Remove deleted action from action list
-//    delete m_DoneActionsList.take(actionID);
-//    /// @todo send remove done actions signal
-
-//}
+void BackendCommunicationHandler::actionDeletedFromBackend(const QString &actionID)
+{
+    /// Remove deleted action from action list (if it contains the action)
+    if(m_doneActionsList.contains(actionID))
+    {
+        m_doneActionsList.removeAll(actionID);
+    }
+    /// delete action from the Tag's action list
+    emit deleteTagAction(actionID);
+}
 
 //void BackendCommunicationHandler::newActionList(QList<Action*> newActions)
 //{
@@ -110,7 +117,7 @@ void BackendCommunicationHandler::backendCommunication()
 //    m_backendTimer->start(BACKEND_QUERY_TIMEOUT);
 //}
 
-void BackendCommunicationHandler::actionDone(QString actionID)
+void BackendCommunicationHandler::actionDone(const QString &actionID)
 {
 //    emit deleteAPAction(m_apID, actionID);
     if(!m_backend->deleteAPAction(m_apID, actionID))

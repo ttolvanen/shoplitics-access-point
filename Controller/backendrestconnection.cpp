@@ -99,8 +99,8 @@ void BackendRESTConnection::receivedToken()
             if(s.contains("ExpiresOn=",Qt::CaseSensitive))
             {
                 /// get epoch time of when Token expires
-                m_tokenEpochStamp = s.remove("ExpiresOn=");
-                m_tokenTimeStamp.setTime_t(m_tokenEpochStamp.toInt());
+//                m_tokenEpochStamp = s.remove("ExpiresOn=");
+                m_tokenTimeStamp.setTime_t((s.remove("ExpiresOn=")).toInt());
 //                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
         }/// end foreach
@@ -184,44 +184,48 @@ void BackendRESTConnection::getRequestFinished()
     switch((RESTRequestTypes)reply->property("RequestType").toInt())
     {
         case GetAPSettings:
+        qDebug() << "GetAPSettings response parsing not implemented yet";
         break;
 
         case GetAPActionQueue:
         {
-            emit newActionListJSON(response);
+//            emit newActionListJSON(response);
 
-//                        QVariantList apActions    = response.toMap()["APAction"].toList();
-//                        QVariantList isfbWriteActions  = response.toMap()["ISFBWriteAction"].toList();
-//                        QVariantList imageChangeActions = response.toMap()["ImageChangeAction"].toList();
-//                        QList<Action*> actionList;
+            QVariantList apActions    = response.toMap()["APAction"].toList();
+            QVariantList isfbWriteActions  = response.toMap()["ISFBWriteAction"].toList();
+            QVariantList imageChangeActions = response.toMap()["ImageChangeAction"].toList();
+            QList<Action*> actionList;
 
-//                        if(isfbWriteActions.size() > 0)
-//                        {
-//                            foreach(QVariant action, isfbWriteActions)
-//                            {
-//                                actionList.append(new ISFBWriteAction(action.toMap()));
-//                            }
-//                        }
+            if(isfbWriteActions.size() > 0)
+            {
+                foreach(QVariant action, isfbWriteActions)
+                {
+                    actionList.append(new ISFBWriteAction(action.toMap()));
+                }
+            }
 
-//                        if(imageChangeActions.size() > 0)
-//                        {
-//                            foreach(QVariant action, imageChangeActions)
-//                            {
-//                                actionList.append(new ImageChangeAction(action.toMap()));
-//                            }
-//                        }
+            if(imageChangeActions.size() > 0)
+            {
+                foreach(QVariant action, imageChangeActions)
+                {
+                    actionList.append(new ImageChangeAction(action.toMap()));
+                }
+            }
 
-//                        emit newActionList(actionList);
+            emit newActionList(actionList);
         }
         break;
 
         case GetDefaultTagParameters:
+        qDebug() << "GetDefaultTagParameters response parsing not implemented yet";
         break;
 
         case GetAPMeta:
+        qDebug() << "GetAPMeta response parsing not implemented yet";
         break;
 
         case GetTagLocation:
+        qDebug() << "GetTagLocation response parsing not implemented yet";
         break;
 
         default:
@@ -284,7 +288,8 @@ void BackendRESTConnection::postRequestFinished()
         case PostAPAlert:
         break;
 
-        case PostNewTag:
+        case PutNewTag:
+        qDebug() << "New tag succesfully posted to backend";
         break;
 
         default:
@@ -381,7 +386,7 @@ void BackendRESTConnection::requestFinished(/*QNetworkReply *reply*/)
 
                     case GetAPActionQueue:
                     {
-                        emit newActionListJSON(response);
+//                        emit newActionListJSON(response);
 
 //                        QVariantList apActions    = response.toMap()["APAction"].toList();
 //                        QVariantList isfbWriteActions  = response.toMap()["ISFBWriteAction"].toList();
@@ -683,7 +688,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID)
     return true;
 }
 
-bool BackendRESTConnection::postNewTag(quint64 tagID)
+bool BackendRESTConnection::putNewTag(quint64 tagID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
@@ -695,10 +700,10 @@ bool BackendRESTConnection::postNewTag(quint64 tagID)
 
     QByteArray json = ("{ \"ID\" : " + QString::number(tagID) + "}").toAscii();
 
-    reply = m_network->post(request, json);
-    connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+    reply = m_network->put(request, json);
+    connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
     /// Set request type to make response parsing easier
-    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PostNewTag));
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutNewTag));
     return true;
 }
 

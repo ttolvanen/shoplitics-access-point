@@ -154,19 +154,20 @@ public Q_SLOTS: // METHODS
     /** Old versions ************************/
 
     /** New versions ************************/
-    inline QDBusPendingReply<> uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth, uchar compression, uchar phIndex, QByteArray& imageData)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(width) << qVariantFromValue(height) << qVariantFromValue(depth) << qVariantFromValue(compression) << qVariantFromValue(phIndex) << qVariantFromValue(imageData);
-        return asyncCallWithArgumentList(QLatin1String("uploadImage"), argumentList);
-    }
+    /** LOL NOT RLY  ************************/
+//    inline QDBusPendingReply<> uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth, uchar compression, uchar phIndex, QByteArray& imageData)
+//    {
+//        QList<QVariant> argumentList;
+//        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(width) << qVariantFromValue(height) << qVariantFromValue(depth) << qVariantFromValue(compression) << qVariantFromValue(phIndex) << qVariantFromValue(imageData);
+//        return asyncCallWithArgumentList(QLatin1String("uploadImage"), argumentList);
+//    }
 
-    inline QDBusPendingReply<> uploadImage(qulonglong tagID, bool flood, uchar index, uchar compression, uchar phIndex, QImage image)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue((ushort)image.width()) << qVariantFromValue((ushort)image.height()) << qVariantFromValue((uchar)image.depth()) << qVariantFromValue(compression) << qVariantFromValue(phIndex) << qVariantFromValue(QByteArray::fromRawData((char*)image.bits(), image.byteCount()));
-        return asyncCallWithArgumentList(QLatin1String("uploadImage"), argumentList);
-    }
+//    inline QDBusPendingReply<> uploadImage(qulonglong tagID, bool flood, uchar index, uchar compression, uchar phIndex, QImage image)
+//    {
+//        QList<QVariant> argumentList;
+//        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue((ushort)image.width()) << qVariantFromValue((ushort)image.height()) << qVariantFromValue((uchar)image.depth()) << qVariantFromValue(compression) << qVariantFromValue(phIndex) << qVariantFromValue(QByteArray::fromRawData((char*)image.bits(), image.byteCount()));
+//        return asyncCallWithArgumentList(QLatin1String("uploadImage"), argumentList);
+//    }
     /** New versions ************************/
 
     inline QDBusPendingReply<> uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation, uchar imageNo)
@@ -209,12 +210,12 @@ public Q_SLOTS: // METHODS
     /** Old version **/
 
     /** New versions **/
-    inline QDBusPendingReply<> uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, const QByteArray &textData)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(phIndex) << qVariantFromValue(textData);
-        return asyncCallWithArgumentList(QLatin1String("uploadText"), argumentList);
-    }
+//    inline QDBusPendingReply<> uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, const QByteArray &textData)
+//    {
+//        QList<QVariant> argumentList;
+//        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(phIndex) << qVariantFromValue(textData);
+//        return asyncCallWithArgumentList(QLatin1String("uploadText"), argumentList);
+//    }
 
     inline QDBusPendingReply<> uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData)
     {

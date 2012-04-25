@@ -48,9 +48,6 @@ private:
     /// @todo Undone actions should be deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     QQueue<Action*> m_actionQueue;
-    /// Pointers to dbus interface objects
-    com::agaidi::DASH7Endpoint *m_endpoint;
-    com::agaidi::BasicCommunication *m_comm;
 
     /// The tag's battery voltage base value (max voltage / 0xFF). Used when calculating current battery voltage from received value
     float m_voltageBase;
@@ -58,6 +55,11 @@ private:
     quint16 m_displayHeight;
     quint16 m_displayWidth;
     /// @todo Add other tag parameters like display pixel depth, max image count etc...
+
+
+    /// Pointers to dbus interface objects
+    com::agaidi::DASH7Endpoint *m_endpoint;
+    com::agaidi::BasicCommunication *m_comm;
 };
 
 #endif // TAG_H

@@ -117,11 +117,11 @@ void DisplayDeviceAdaptor::uploadImage(qulonglong tagID, bool flood, uchar index
     QMetaObject::invokeMethod(parent(), "uploadImage", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, width), Q_ARG(ushort, height), Q_ARG(uchar, depth), Q_ARG(uchar, compression), Q_ARG(QByteArray, const_cast<QByteArray&>(imageData)));
 //    static_cast<DisplayDevice *>(parent())->uploadImage(tagID, flood, index, width, height, depth, compression, const_cast<QByteArray&>(imageData));
 }
-void DisplayDeviceAdaptor::uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth, uchar compression, uchar phIndex, const QByteArray &imageData)
-{
-    // handle method call com.agaidi.DisplayDevice.uploadImage
-    QMetaObject::invokeMethod(parent(), "uploadImage", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, width), Q_ARG(ushort, height), Q_ARG(uchar, depth), Q_ARG(uchar, compression), Q_ARG(uchar, phIndex), Q_ARG(QByteArray, const_cast<QByteArray&>(imageData)));
-}
+//void DisplayDeviceAdaptor::uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth, uchar compression, uchar phIndex, const QByteArray &imageData)
+//{
+//    // handle method call com.agaidi.DisplayDevice.uploadImage
+//    QMetaObject::invokeMethod(parent(), "uploadImage", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, width), Q_ARG(ushort, height), Q_ARG(uchar, depth), Q_ARG(uchar, compression), Q_ARG(uchar, phIndex), Q_ARG(QByteArray, const_cast<QByteArray&>(imageData)));
+//}
 
 void DisplayDeviceAdaptor::uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation, uchar imageNo)
 {
@@ -141,11 +141,11 @@ void DisplayDeviceAdaptor::uploadText(qulonglong tagID, bool flood, uchar index,
     QMetaObject::invokeMethod(parent(), "uploadText", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(QByteArray, textData));
 }
 
-void DisplayDeviceAdaptor::uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, const QByteArray &textData)
-{
-    // handle method call com.agaidi.DisplayDevice.uploadText
-    QMetaObject::invokeMethod(parent(), "uploadText", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(uchar, phIndex), Q_ARG(QByteArray, textData));
-}
+//void DisplayDeviceAdaptor::uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, const QByteArray &textData)
+//{
+//    // handle method call com.agaidi.DisplayDevice.uploadText
+//    QMetaObject::invokeMethod(parent(), "uploadText", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(uchar, phIndex), Q_ARG(QByteArray, textData));
+//}
 
 void DisplayDeviceAdaptor::uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData)
 {
