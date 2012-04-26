@@ -180,7 +180,7 @@ public slots:
                 m_comm->setFlagMask(0x80);
                 /// Get the UID of the tag
                 m_uid = ((MPipe_AnnouncementOfFile*)&msg)->getID();
-                m_disp->uploadText(m_uid, false, 1, 0, "asdfasdfasdf");
+                m_disp->uploadText(m_uid, false, 1, "asdfasdfasdf");
                 m_state = State_NewTextSending;
             }
             else if (m_state == State_ShowImageSending)
