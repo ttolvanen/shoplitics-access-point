@@ -1,7 +1,7 @@
 #include "mpipe.h"
 #include <QString>
 #include <QDebug>
-#include "ftdi.h"
+//#include "ftdi.h"
 
 #define FOOTERLENGTH 4
 
