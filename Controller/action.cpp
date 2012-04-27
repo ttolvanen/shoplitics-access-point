@@ -4,6 +4,7 @@ Action::Action()
 {
     m_done     = false;
     m_running  = false;
+    m_local    = false;
     m_type     = InvalidType;
 }
 
@@ -26,6 +27,7 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_type     = (ActionType)action["ActionType"].toInt();
     m_done     = false;
     m_running  = false;
+    m_local    = false;
 }
 
 ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Action(action)
@@ -175,10 +177,12 @@ void ImageChangeAction::run()
     }
 }
 
-ISFBWriteAction::ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, QByteArray data, quint64 apID, const QString &actionID)
+ISFBWriteAction::ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID)
     : Action(local, apID, actionID, targetID, actionType)
 {
-    m_local    = local;
+    m_fileID   = fileID;
+    m_fileData = data;
+    m_state    = 1;
 }
 
 ISFBWriteAction::ISFBWriteAction(const QMap<QString, QVariant> &action) : Action(action)

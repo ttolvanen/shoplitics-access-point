@@ -218,44 +218,77 @@ void BackendRESTConnection::getRequestFinished()
 
         case GetDefaultTagParameters:
         {
-            QMap<QString, QVariant> BC = response.toMap()["BC"].toMap();
-            QMap<QString, QVariant> TT = response.toMap()["TT"].toMap();
+            QHash<QString, QHash<int, QByteArray> > defaultTagParametersTable;
 
-            QMap<QString, QList<QByteArray> > defaultTagParamatersMap;
-            QList<QByteArray> BClist;
-            QList<QByteArray> TTlist;
-
-            if(BC.size() > 0)
+            QVariantMap temp = response.toMap();
+            foreach (QString deviceType, temp.keys())
             {
-                foreach(QString key, BC.keys())
+                QHash<int, QByteArray> tempList;
+                QVariantMap device = temp.value(deviceType).toMap();
+                foreach(QString key, device.keys())
                 {
                     if(key == "Type")
-                        continue;
+                        continue;   /// We do nothing with the Type value
 
-                    QByteArray ba = QByteArray::fromBase64(BC.value(key).toByteArray());
-                    int index = BC.value(key).toString().right(2).toInt(); //use last 2 ints in ISFB0x01 as index for the list
-                    BClist.insert(index,ba);
-                    //qDebug() << "key: " << key;
-                    //qDebug() << "value: " << BC.value(key).toString();
+                    /// Key was a fileID (ISFB0xXX, where XX is the id in hex)
+
+                    /// Decode the base64 file data in to a temporary QByteArray
+                    QByteArray ba = QByteArray::fromBase64(device.value(key).toByteArray());
+                    bool ok = false;
+                    int index = key.right(2).toInt(&ok, 16); /// use last digits in ISFB0xXX as index for the list
+                    /// Check if hex to dec conversion was successful
+                    if(ok)
+                    {
+                        /// Insert filedata to hashtable
+                        tempList.insert(index, ba);
+                    }
                 }
-                defaultTagParamatersMap.insertMulti("BC",BClist);
+                defaultTagParametersTable.insertMulti(deviceType, tempList);
             }
 
-            if(TT.size() > 0)
-            {
-                foreach(QString key, TT.keys())
-                {
-                    if(key == "Type")
-                        continue;
 
-                    QByteArray ba = QByteArray::fromBase64(TT.value(key).toByteArray());
-                    int index = TT.value(key).toString().right(2).toInt();
-                    TTlist.insert(index,ba);
-                    //qDebug() << "key: " << key;
-                    //qDebug() << "value: " << TT.value(key).toString();
-                }
-                defaultTagParamatersMap.insertMulti("TT",TTlist);
-            }
+//            QMap<QString, QVariant> BC = response.toMap()["BC"].toMap();
+//            QMap<QString, QVariant> TT = response.toMap()["TT"].toMap();
+
+
+//            QList<QByteArray> BClist;
+//            QList<QByteArray> TTlist;
+
+//            if(BC.size() > 0)
+//            {
+//                QHash<int, QByteArray> BClist;
+//                foreach(QString key, BC.keys())
+//                {
+//                    if(key == "Type")
+//                        continue;
+
+//                    QByteArray ba = QByteArray::fromBase64(BC.value(key).toByteArray());
+//                    int index = BC.value(key).toString().right(2).toInt(NULL, 16); /// use last digits in ISFB0x01 as index for the list
+//                    BClist.insert(index, ba);
+//                    //qDebug() << "key: " << key;
+//                    //qDebug() << "value: " << BC.value(key).toString();
+//                }
+//                defaultTagParametersTable.insertMulti("BC",BClist);
+//            }
+
+//            if(TT.size() > 0)
+//            {
+//                QHash<int, QByteArray> TTlist;
+//                foreach(QString key, TT.keys())
+//                {
+//                    if(key == "Type")
+//                        continue;
+
+//                    QByteArray ba = QByteArray::fromBase64(TT.value(key).toByteArray());
+//                    int index = TT.value(key).toString().right(2).toInt(NULL, 16);
+//                    TTlist.insert(index,ba);
+//                    //qDebug() << "key: " << key;
+//                    //qDebug() << "value: " << TT.value(key).toString();
+//                }
+//                defaultTagParametersTable.insertMulti("TT",TTlist);
+//            }
+
+            emit defaultTagParameters(defaultTagParametersTable);
         }
         break;
 

@@ -42,7 +42,7 @@ bool Tag::addNewAction(Action *action)
     }
 
     /// Connect actionDone signal
-    QObject::connect(action, SIGNAL(actionDone(QString)), this, SLOT(actionDone(QString)));
+    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
     /// All ok, add new Action to list
     m_actionQueue.append(action);
     return true;
@@ -50,9 +50,17 @@ bool Tag::addNewAction(Action *action)
 
 
 
-void Tag::actionDone(const QString &actionID)
+void Tag::actionDone(const QString &actionID, bool local)
 {
-    emit deleteActionFromBackend(actionID);
+    /// Local Actions should be deleted immediately
+    if(local)
+    {
+        this->removeDoneAction(actionID);
+    }
+    else
+    {
+        emit deleteActionFromBackend(actionID);
+    }
     this->actionHandler();
 }
 

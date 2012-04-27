@@ -59,7 +59,7 @@ public slots:
     {
         /// Action is done, set m_done variable and emit actionDone signal to inform the Tag object
         m_done = true;
-        emit actionDone(m_actionID);
+        emit actionDone(m_actionID, m_local);
     }
 
     void setInterfaceObjects(com::agaidi::BasicCommunication *comm,
@@ -76,7 +76,7 @@ public slots:
     }
 
 signals:
-    void actionDone(const QString &actionID);
+    void actionDone(const QString &actionID, bool local);
 
 protected:
     QString m_actionID;
@@ -159,7 +159,7 @@ class ISFBWriteAction : public Action
     /// Write (whole?) ISF file
 public:
     ISFBWriteAction();
-    ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, QByteArray data, quint64 apID, const QString &actionID);
+    ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID);
     ISFBWriteAction(const QMap<QString, QVariant> &action);
 
 public slots:
