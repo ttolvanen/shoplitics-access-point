@@ -64,7 +64,6 @@ void Tag::actionHandler()
         /// Get the next undone action
         if(!a->isDone())
         {
-            /// @todo These should probably be done automatically in the Client per job?
             m_comm->setFlags(0x80);
             m_comm->setFlagMask(0x80);
             /// Run the action

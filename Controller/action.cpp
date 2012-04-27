@@ -7,6 +7,17 @@ Action::Action()
     m_type     = InvalidType;
 }
 
+Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
+{
+    m_local    = local;
+    m_apID     = apID;
+    m_actionID = actionID;
+    m_targetID = targetID;
+    m_type     = actionType;
+    m_done     = false;
+    m_running  = false;
+}
+
 Action::Action(const QMap<QString, QVariant> &action)
 {
     m_apID     = action["AccessPoint"].toULongLong();
@@ -162,6 +173,12 @@ void ImageChangeAction::run()
         qDebug() << "ERROR! Action in wrong state";
         break;
     }
+}
+
+ISFBWriteAction::ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, QByteArray data, quint64 apID, const QString &actionID)
+    : Action(local, apID, actionID, targetID, actionType)
+{
+    m_local    = local;
 }
 
 ISFBWriteAction::ISFBWriteAction(const QMap<QString, QVariant> &action) : Action(action)

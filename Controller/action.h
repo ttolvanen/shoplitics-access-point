@@ -12,12 +12,6 @@ class Action : public QObject
 {
     Q_OBJECT
 public:
-    Action();
-//    Action(quint32 actionID, quint64 targetID, ActionType type, QByteArray data);
-    Action(const QMap<QString, QVariant> &action);
-
-    virtual ~Action(){}
-
     enum ActionType
     {
         ImageChangeActionType   = 0,
@@ -27,6 +21,14 @@ public:
         InvalidType
     };
 
+    Action();
+    Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType);
+    Action(const QMap<QString, QVariant> &action);
+
+    virtual ~Action(){}
+
+
+
 
     const QString &actionID() const {return m_actionID;}
     const quint64 &apID() const {return m_apID;}
@@ -34,6 +36,8 @@ public:
     const ActionType &type() const {return m_type;}
     bool isDone() const { return m_done; }
     void setDone(bool state) { m_done = state; }
+    bool local() const { return m_local; }
+//    void setLocal(bool state) { m_local = state; }
 
 
     bool operator==(Action const &other)
@@ -84,6 +88,7 @@ protected:
     /// @todo This should be reset if a timeout/error is received through dbus
     bool m_running;
     int  m_state;
+    bool m_local;
 //    QByteArray m_data;
 
     com::agaidi::BasicCommunication *m_comm;
@@ -154,6 +159,7 @@ class ISFBWriteAction : public Action
     /// Write (whole?) ISF file
 public:
     ISFBWriteAction();
+    ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, QByteArray data, quint64 apID, const QString &actionID);
     ISFBWriteAction(const QMap<QString, QVariant> &action);
 
 public slots:

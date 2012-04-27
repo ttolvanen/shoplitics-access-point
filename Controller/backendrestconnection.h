@@ -105,7 +105,6 @@ public slots:
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
 
 private slots:
-    void requestFinished(/*QNetworkReply *reply*/);
     void getRequestFinished();
     void putRequestFinished();
     void postRequestFinished();

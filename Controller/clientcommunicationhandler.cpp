@@ -28,7 +28,7 @@ void ClientCommunicationHandler::newActions(QList<Action*> newActions)
             Tag* tag = new Tag(uid, m_endpoint, m_comm);
 //            tag->moveToThread(QThread::currentThread());
             /// Connect deleteActionFromBackend signal
-            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
             m_tags.insert(uid, tag);
         }
         /// Add the new Action to the tag's Action list
@@ -190,7 +190,7 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
             Tag* tag = new Tag(uid, m_endpoint, m_comm);
 //            tag->moveToThread(QThread::currentThread());
             /// Connect deleteActionFromBackend signal
-            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(deleteActionFromBackend(QString)));
+            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
             m_tags.insert(uid, tag);
 
             /// Send tag status data to backend

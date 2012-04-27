@@ -217,7 +217,46 @@ void BackendRESTConnection::getRequestFinished()
         break;
 
         case GetDefaultTagParameters:
-        qDebug() << "GetDefaultTagParameters response parsing not implemented yet";
+        {
+            QMap<QString, QVariant> BC = response.toMap()["BC"].toMap();
+            QMap<QString, QVariant> TT = response.toMap()["TT"].toMap();
+
+            QMap<QString, QList<QByteArray> > defaultTagParamatersMap;
+            QList<QByteArray> BClist;
+            QList<QByteArray> TTlist;
+
+            if(BC.size() > 0)
+            {
+                foreach(QString key, BC.keys())
+                {
+                    if(key == "Type")
+                        continue;
+
+                    QByteArray ba = QByteArray::fromBase64(BC.value(key).toByteArray());
+                    int index = BC.value(key).toString().right(2).toInt(); //use last 2 ints in ISFB0x01 as index for the list
+                    BClist.insert(index,ba);
+                    //qDebug() << "key: " << key;
+                    //qDebug() << "value: " << BC.value(key).toString();
+                }
+                defaultTagParamatersMap.insertMulti("BC",BClist);
+            }
+
+            if(TT.size() > 0)
+            {
+                foreach(QString key, TT.keys())
+                {
+                    if(key == "Type")
+                        continue;
+
+                    QByteArray ba = QByteArray::fromBase64(TT.value(key).toByteArray());
+                    int index = TT.value(key).toString().right(2).toInt();
+                    TTlist.insert(index,ba);
+                    //qDebug() << "key: " << key;
+                    //qDebug() << "value: " << TT.value(key).toString();
+                }
+                defaultTagParamatersMap.insertMulti("TT",TTlist);
+            }
+        }
         break;
 
         case GetAPMeta:
@@ -330,178 +369,6 @@ void BackendRESTConnection::deleteRequestFinished()
     reply->deleteLater();
 }
 
-/// @deprecated There is now separate slots for the different REST operations (get, put, post, delete)
-void BackendRESTConnection::requestFinished(/*QNetworkReply *reply*/)
-{
-    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
-
-    QJson::Parser jsonParser;
-    bool ok;
-
-//    QNetworkRequest request = reply->request();
-
-//    QString url = reply->request().url().toString();
-    int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-
-
-    /// Check error
-    if(reply->error() > 0)
-    {
-        /// Don't print ActionQueue not found errors
-        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue)
-        {
-            qDebug() << "Error" << reply->errorString() << ", HTTP status code" << status;
-        }
-        return;
-    }
-
-
-    /// Check if the reply contains the "RequestType" dynamic property name set in the request method
-    /// @note reply should always contain this, this might be unnecessary
-    if(!reply->dynamicPropertyNames().contains("RequestType"))
-    {
-        qDebug() << "Error. RequestType property name not found in reply object!";
-        return;
-    }
-
-    switch(reply->operation())
-    {
-        case QNetworkAccessManager::GetOperation:
-            if(status >= 200 && status <= 226)  //Success
-            {
-                /// Parse response data into a QVariant object
-                QVariant response = jsonParser.parse(reply->readAll(), &ok);
-                if(!ok)
-                {
-//                    emit logEvent(Event::error, 12, "Master", "An error occurred during parsing a response from the backend on line "
-//                                  + QString::number(jsonParser.errorLine()), jsonParser.errorString());
-                    return;
-                }
-
-                /// Check what was the request that we made
-                switch((RESTRequestTypes)reply->property("RequestType").toInt())
-                {
-                    case GetAPSettings:
-                    break;
-
-                    case GetAPActionQueue:
-                    {
-//                        emit newActionListJSON(response);
-
-//                        QVariantList apActions    = response.toMap()["APAction"].toList();
-//                        QVariantList isfbWriteActions  = response.toMap()["ISFBWriteAction"].toList();
-//                        QVariantList imageChangeActions = response.toMap()["ImageChangeAction"].toList();
-//                        QList<Action*> actionList;
-
-//                        if(isfbWriteActions.size() > 0)
-//                        {
-//                            foreach(QVariant action, isfbWriteActions)
-//                            {
-//                                actionList.append(new ISFBWriteAction(action.toMap()));
-//                            }
-//                        }
-
-//                        if(imageChangeActions.size() > 0)
-//                        {
-//                            foreach(QVariant action, imageChangeActions)
-//                            {
-//                                actionList.append(new ImageChangeAction(action.toMap()));
-//                            }
-//                        }
-
-//                        emit newActionList(actionList);
-                    }
-                    break;
-
-                    case GetDefaultTagParameters:
-                    break;
-
-                    case GetAPMeta:
-                    break;
-
-                    case GetTagLocation:
-                    break;
-
-                    default:
-                    qDebug() << "Error. Unknown response received from REST. HTTP Status code:" << status;
-                    break;
-                }
-            }
-            else
-            {
-                qDebug() << "Error. GET operation failed. HTTP Status code:" << status;
-            }
-        break;
-
-        case QNetworkAccessManager::PutOperation:
-            if(status >= 200 && status <= 226)  //Success
-            {
-                /// Check what was the request that we made
-                switch((RESTRequestTypes)reply->property("RequestType").toInt())
-                {
-                    case PutTagRSSIValue:
-//                    qDebug() << "RSSI value PUT successful";
-                    break;
-
-                    case PutTagVoltage:
-//                    qDebug() << "Voltage value PUT successful";
-                    break;
-
-                    default:
-                    qDebug() << "Error. Unknown response received from REST. HTTP Status code:" << status;
-                    break;
-
-                }
-            }
-            else
-            {
-                qDebug() << "Error. PUT operation failed. HTTP Status code:" << status;
-            }
-        break;
-
-        case QNetworkAccessManager::PostOperation:
-//            if(status >= 200 && status <= 226)  //Success
-//            {
-//                if(url.contains(QRegExp("/REST/log$")))  //An event was successfully logged to backend
-//                {
-//                    //TODO: do we need to do anything?
-//                }
-//                else
-//                {
-//                    //Unknown url
-//                }
-//            }
-//            else
-//            {
-//                //TODO: put operation failed, how can it be reported to whoever sent it?
-//            }
-        break;
-
-        case QNetworkAccessManager::DeleteOperation:
-            if(status >= 200 && status <= 226)  //Success
-            {
-                switch((RESTRequestTypes)reply->property("RequestType").toInt())
-                {
-                    case DeleteAPAction:
-                    emit actionDeletedFromBackend(reply->property("ActionID").toString());
-                    break;
-
-                    case DeleteAPActionQueue:
-                    /// @deprecated Actions are deleted one by one(?)
-                    break;
-
-                    default:
-                    qDebug() << "Error. Unknown RequestType property found in reply object!";
-                    break;
-                }
-            }
-        break;
-
-        default:
-        break;
-    }
-    reply->deleteLater();
-}
 
 void BackendRESTConnection::authenticationRequiredError(QNetworkReply */*reply*/, QAuthenticator */*authenticator*/)
 {

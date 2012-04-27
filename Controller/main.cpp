@@ -84,7 +84,7 @@ int main(int argc, char *argv[])
     QObject::connect(&backendHandler, SIGNAL(deleteTagAction(QString)), &clientHandler, SLOT(actionDeletedFromBackend(QString)), Qt::QueuedConnection);
 
     /// "Client handler" to "backend handler"
-    QObject::connect(&clientHandler, SIGNAL(deleteActionFromBackend(QString)), &backendHandler, SLOT(actionDone(QString)), Qt::QueuedConnection);
+    QObject::connect(&clientHandler, SIGNAL(actionDone(QString)), &backendHandler, SLOT(actionDone(QString)), Qt::QueuedConnection);
 
     /// "Client handler" to "backend" (Should these go through "backend handler" first?)
 //    QObject::connect(&clientHandler, SIGNAL(sendTagRSSIToBackend(quint64,quint8)), &backend, SLOT(putTagRSSIValue(quint64,quint8)), Qt::QueuedConnection);

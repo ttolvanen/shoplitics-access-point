@@ -22,7 +22,7 @@ public:
                                         DASH7Server *server, DisplayDevice *disp, QObject *parent = 0);
 
 signals:
-    void deleteActionFromBackend(const QString &actionID);
+    void actionDone(const QString &actionID);
     void sendTagStatusToBackend(quint64 uid, quint8 rssi, float voltage);
     void sendTagRSSIToBackend(quint64 uid, quint8 rssi);
     void sendTagVoltageToBackend(quint64 uid, float voltage);
@@ -47,6 +47,7 @@ private:
     Action *m_pendingAction;
 
     /// @todo Default Tag parameters, they should be queried from the backend during program startup
+
 
     /// D-BUS interface classes
     BasicCommunication *m_comm;
