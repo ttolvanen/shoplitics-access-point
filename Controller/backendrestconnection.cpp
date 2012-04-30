@@ -212,7 +212,10 @@ void BackendRESTConnection::getRequestFinished()
                 }
             }
 
-            emit newActionList(actionList);
+            if(!actionList.isEmpty())
+            {
+                emit newActionList(actionList);
+            }
         }
         break;
 
@@ -288,7 +291,10 @@ void BackendRESTConnection::getRequestFinished()
 //                defaultTagParametersTable.insertMulti("TT",TTlist);
 //            }
 
-            emit defaultTagParameters(defaultTagParametersTable);
+            if(!defaultTagParametersTable.isEmpty())
+            {
+                emit defaultTagParameters(defaultTagParametersTable);
+            }
         }
         break;
 

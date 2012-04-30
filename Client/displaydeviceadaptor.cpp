@@ -93,10 +93,10 @@ void DisplayDeviceAdaptor::showText(qulonglong tagID, bool flood, uchar index)
     QMetaObject::invokeMethod(parent(), "showText", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index));
 }
 
-void DisplayDeviceAdaptor::uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, const QByteArray &textIndexes, const QByteArray &imageIndexes)
+void DisplayDeviceAdaptor::uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, bool textUsed, quint8 textIndex, const QByteArray &imageIndexes)
 {
     // handle method call com.agaidi.DisplayDevice.uploadScreen
-    QMetaObject::invokeMethod(parent(), "uploadScreen", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(uchar, layoutIndex), Q_ARG(QByteArray, textIndexes), Q_ARG(QByteArray, imageIndexes));
+    QMetaObject::invokeMethod(parent(), "uploadScreen", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(uchar, layoutIndex), Q_ARG(bool, textUsed), Q_ARG(uchar, textIndex), Q_ARG(QByteArray, imageIndexes));
 }
 
 void DisplayDeviceAdaptor::uploadCompression(qulonglong tagID, bool flood, uchar index, const QByteArray &compressionData)
@@ -123,10 +123,10 @@ void DisplayDeviceAdaptor::uploadImage(qulonglong tagID, bool flood, uchar index
 //    QMetaObject::invokeMethod(parent(), "uploadImage", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, width), Q_ARG(ushort, height), Q_ARG(uchar, depth), Q_ARG(uchar, compression), Q_ARG(uchar, phIndex), Q_ARG(QByteArray, const_cast<QByteArray&>(imageData)));
 //}
 
-void DisplayDeviceAdaptor::uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation, uchar imageNo)
+void DisplayDeviceAdaptor::uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation/*, uchar imageNo*/)
 {
     // handle method call com.agaidi.DisplayDevice.uploadImagePlaceholder
-    QMetaObject::invokeMethod(parent(), "uploadImagePlaceholder", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, x), Q_ARG(ushort, y), Q_ARG(ushort, width), Q_ARG(ushort, height), Q_ARG(uchar, orientation), Q_ARG(uchar, imageNo));
+    QMetaObject::invokeMethod(parent(), "uploadImagePlaceholder", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, x), Q_ARG(ushort, y), Q_ARG(ushort, width), Q_ARG(ushort, height), Q_ARG(uchar, orientation)/*, Q_ARG(uchar, imageNo)*/);
 }
 
 void DisplayDeviceAdaptor::uploadLayout(qulonglong tagID, bool flood, uchar index, const QByteArray &placeholders)
@@ -147,15 +147,15 @@ void DisplayDeviceAdaptor::uploadText(qulonglong tagID, bool flood, uchar index,
 //    QMetaObject::invokeMethod(parent(), "uploadText", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(uchar, phIndex), Q_ARG(QByteArray, textData));
 //}
 
-void DisplayDeviceAdaptor::uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData)
-{
-    // handle method call com.agaidi.DisplayDevice.uploadText
-    QMetaObject::invokeMethod(parent(), "uploadTexts", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(QByteArray, textData));
-}
+//void DisplayDeviceAdaptor::uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData)
+//{
+//    // handle method call com.agaidi.DisplayDevice.uploadText
+//    QMetaObject::invokeMethod(parent(), "uploadTexts", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(QByteArray, textData));
+//}
 
-void DisplayDeviceAdaptor::uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo, ushort maxLength, uchar textNo)
+void DisplayDeviceAdaptor::uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo, ushort maxLength/*, uchar textNo*/)
 {
     // handle method call com.agaidi.DisplayDevice.uploadTextPlaceholder
-    QMetaObject::invokeMethod(parent(), "uploadTextPlaceholder", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, x), Q_ARG(ushort, y), Q_ARG(uchar, orientation), Q_ARG(uchar, fontNo), Q_ARG(ushort, maxLength), Q_ARG(uchar, textNo));
+    QMetaObject::invokeMethod(parent(), "uploadTextPlaceholder", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index), Q_ARG(ushort, x), Q_ARG(ushort, y), Q_ARG(uchar, orientation), Q_ARG(uchar, fontNo), Q_ARG(ushort, maxLength)/*, Q_ARG(uchar, textNo)*/);
 }
 

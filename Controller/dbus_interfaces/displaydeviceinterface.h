@@ -112,12 +112,30 @@ public Q_SLOTS: // METHODS
         return asyncCallWithArgumentList(QLatin1String("showText"), argumentList);
     }
 
+    /** OLD **
     inline QDBusPendingReply<> uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, QByteArray &textIndexes, QByteArray &imageIndexes)
     {
         QList<QVariant> argumentList;
         argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(layoutIndex) << qVariantFromValue(textIndexes) << qVariantFromValue(imageIndexes);
         return asyncCallWithArgumentList(QLatin1String("uploadScreen"), argumentList);
     }
+    ** OLD **/
+
+    /** NEW **/
+    inline QDBusPendingReply<> uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, quint8 textIndex, QByteArray &imageIndexes)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(layoutIndex) << qVariantFromValue(true) << qVariantFromValue(textIndex) << qVariantFromValue(imageIndexes);
+        return asyncCallWithArgumentList(QLatin1String("uploadScreen"), argumentList);
+    }
+
+    inline QDBusPendingReply<> uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, QByteArray &imageIndexes)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(layoutIndex) << qVariantFromValue(false) << qVariantFromValue((uchar)0) << qVariantFromValue(imageIndexes);
+        return asyncCallWithArgumentList(QLatin1String("uploadScreen"), argumentList);
+    }
+    /** NEW **/
 
     inline QDBusPendingReply<> uploadCompression(qulonglong tagID, bool flood, uchar index, const QByteArray &compressionData)
     {
@@ -170,10 +188,10 @@ public Q_SLOTS: // METHODS
 //    }
     /** New versions ************************/
 
-    inline QDBusPendingReply<> uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation, uchar imageNo)
+    inline QDBusPendingReply<> uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation/*, uchar imageNo*/)
     {
         QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(width) << qVariantFromValue(height) << qVariantFromValue(orientation) << qVariantFromValue(imageNo);
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(width) << qVariantFromValue(height) << qVariantFromValue(orientation)/* << qVariantFromValue(imageNo)*/;
         return asyncCallWithArgumentList(QLatin1String("uploadImagePlaceholder"), argumentList);
     }
 
@@ -181,15 +199,15 @@ public Q_SLOTS: // METHODS
     {
         QList<QVariant> argumentList;
         quint16 x, y, width, height;
-        quint8 orientation, imageNo;
+        quint8 orientation/*, imageNo*/;
         x           = qFromBigEndian<quint16>((uchar*)&placeHolderData.data()[0]);
         y           = qFromBigEndian<quint16>((uchar*)&placeHolderData.data()[2]);
         width       = qFromBigEndian<quint16>((uchar*)&placeHolderData.data()[4]);
         height      = qFromBigEndian<quint16>((uchar*)&placeHolderData.data()[6]);
         orientation = (quint8)placeHolderData.data()[8];
-        imageNo     = (quint8)placeHolderData.data()[9];
+//        imageNo     = (quint8)placeHolderData.data()[9];
 
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(width) << qVariantFromValue(height) << qVariantFromValue(orientation) << qVariantFromValue(imageNo);
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(width) << qVariantFromValue(height) << qVariantFromValue(orientation)/* << qVariantFromValue(imageNo)*/;
         return asyncCallWithArgumentList(QLatin1String("uploadImagePlaceholder"), argumentList);
     }
 
@@ -217,18 +235,18 @@ public Q_SLOTS: // METHODS
 //        return asyncCallWithArgumentList(QLatin1String("uploadText"), argumentList);
 //    }
 
-    inline QDBusPendingReply<> uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(textData);
-        return asyncCallWithArgumentList(QLatin1String("uploadTexts"), argumentList);
-    }
+//    inline QDBusPendingReply<> uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData)
+//    {
+//        QList<QVariant> argumentList;
+//        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(textData);
+//        return asyncCallWithArgumentList(QLatin1String("uploadTexts"), argumentList);
+//    }
     /** New versions **/
 
-    inline QDBusPendingReply<> uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo, ushort maxLength, uchar textNo)
+    inline QDBusPendingReply<> uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo, ushort maxLength/*, uchar textNo*/)
     {
         QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(orientation) << qVariantFromValue(fontNo) << qVariantFromValue(maxLength) << qVariantFromValue(textNo);
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(orientation) << qVariantFromValue(fontNo) << qVariantFromValue(maxLength)/* << qVariantFromValue(textNo)*/;
         return asyncCallWithArgumentList(QLatin1String("uploadTextPlaceholder"), argumentList);
     }
 
@@ -236,15 +254,15 @@ public Q_SLOTS: // METHODS
     {
         QList<QVariant> argumentList;
         quint16 x, y, maxLength;
-        quint8 orientation, fontNo, textNo;
+        quint8 orientation, fontNo/*, textNo*/;
         x           = qFromBigEndian<quint16>((uchar*)&placeHolderData.data()[0]);
         y           = qFromBigEndian<quint16>((uchar*)&placeHolderData.data()[2]);
         orientation = (quint8)placeHolderData.data()[3];
         fontNo      = (quint8)placeHolderData.data()[4];
         maxLength   = qFromBigEndian<quint16>((uchar*)&placeHolderData.data()[5]);
-        textNo      = (quint8)placeHolderData.data()[7];
+//        textNo      = (quint8)placeHolderData.data()[7];
 
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(orientation) << qVariantFromValue(fontNo) << qVariantFromValue(maxLength) << qVariantFromValue(textNo);
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index) << qVariantFromValue(x) << qVariantFromValue(y) << qVariantFromValue(orientation) << qVariantFromValue(fontNo) << qVariantFromValue(maxLength)/* << qVariantFromValue(textNo)*/;
         return asyncCallWithArgumentList(QLatin1String("uploadTextPlaceholder"), argumentList);
     }
 

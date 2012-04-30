@@ -64,18 +64,21 @@ void DisplayDevice::showText(qulonglong tagID, bool flood, uchar index)
     }
 }
 
-void DisplayDevice::uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, QByteArray textIndexes,
-                                 QByteArray imageIndexes)
+void DisplayDevice::uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, bool textUsed,
+                                 quint8 textIndex, QByteArray imageIndexes)
 {
     /// Store image index count
     quint8 iIndexCount = imageIndexes.length();
     /// Use the imageIndexes byte array as a temporary container for shell command data and add other data to it
-    /// Text indexes
-    imageIndexes.prepend(textIndexes);
+    /// Text index
+    imageIndexes.prepend(textIndex);
     /// Image index count
     imageIndexes.prepend(iIndexCount);
-    /// Text index count
-    imageIndexes.prepend(textIndexes.length());
+//    /// Text index count
+//    imageIndexes.prepend(textIndexes.length());
+    /// Text used boolean
+    if(textUsed) imageIndexes.prepend((char)1);
+    else         imageIndexes.prepend((char)0);
     /// Layout index
     imageIndexes.prepend(layoutIndex);
 
@@ -157,16 +160,16 @@ void DisplayDevice::uploadText(qulonglong tagID, bool flood, uchar index, QByteA
 //    uploadData(tagID, flood, index, textData, DisplayJob::TextType);
 //}
 
-void DisplayDevice::uploadTexts(qulonglong tagID, bool flood, uchar index, QByteArray textData)
-{
-    /// textData byte array (should) already contains the placeholder indexes and string terminators
-    quint32 size = textData.size() + 4;
-    textData.prepend(*(quint8*)&size);
-    textData.prepend(*((quint8*)(&size)+1));
-    textData.prepend(*((quint8*)(&size)+2));
-    textData.prepend(*((quint8*)(&size)+3));
-    uploadData(tagID, flood, index, textData, DisplayJob::TextType);
-}
+//void DisplayDevice::uploadTexts(qulonglong tagID, bool flood, uchar index, QByteArray textData)
+//{
+//    /// textData byte array (should) already contains the placeholder indexes and string terminators
+//    quint32 size = textData.size() + 4;
+//    textData.prepend(*(quint8*)&size);
+//    textData.prepend(*((quint8*)(&size)+1));
+//    textData.prepend(*((quint8*)(&size)+2));
+//    textData.prepend(*((quint8*)(&size)+3));
+//    uploadData(tagID, flood, index, textData, DisplayJob::TextType);
+//}
 /** New version(s) **/
 
 void DisplayDevice::uploadFont(qulonglong tagID, bool flood, uchar index, uchar fontCount, uchar fontWidth, uchar fontHeight,
@@ -177,11 +180,12 @@ void DisplayDevice::uploadFont(qulonglong tagID, bool flood, uchar index, uchar 
     fontData.prepend((char)fontWidth);
     fontData.prepend((char)fontCount);
 
-    quint32 dataSize = fontData.size() + 4;
-    fontData.prepend(*(quint8*)&dataSize);
-    fontData.prepend(*((quint8*)(&dataSize)+1));
-    fontData.prepend(*((quint8*)(&dataSize)+2));
-    fontData.prepend(*((quint8*)(&dataSize)+3));
+    /// Calculate file size
+    quint32 fileSize = fontData.size() + 4;
+    fontData.prepend(*(quint8*)&fileSize);
+    fontData.prepend(*((quint8*)(&fileSize)+1));
+    fontData.prepend(*((quint8*)(&fileSize)+2));
+    fontData.prepend(*((quint8*)(&fileSize)+3));
 
     uploadData(tagID, flood, index, fontData, DisplayJob::FontType);
 }
@@ -200,44 +204,50 @@ void DisplayDevice::uploadLayout(qulonglong tagID, bool flood, uchar index, QByt
 }
 
 void DisplayDevice::uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width,
-                                           ushort height, uchar orientation, uchar imageNo)
+                                           ushort height, uchar orientation/*, uchar imageNo*/)
 {
     QByteArray temp;
-    temp.prepend(*((quint8*)(&x)+1));
-    temp.prepend(*(quint8*)&x);
+    /// File size
+    temp.append((char)10);
 
-    temp.prepend(*((quint8*)(&y)+1));
-    temp.prepend(*(quint8*)&y);
+    temp.append(*((quint8*)(&x)+1));
+    temp.append(*(quint8*)&x);
 
-    temp.prepend(*((quint8*)(&width)+1));
-    temp.prepend(*(quint8*)&width);
+    temp.append(*((quint8*)(&y)+1));
+    temp.append(*(quint8*)&y);
 
-    temp.prepend(*((quint8*)(&height)+1));
-    temp.prepend(*(quint8*)&height);
+    temp.append(*((quint8*)(&width)+1));
+    temp.append(*(quint8*)&width);
+
+    temp.append(*((quint8*)(&height)+1));
+    temp.append(*(quint8*)&height);
 
     temp.append((char)orientation);
-    temp.append((char)imageNo);
+//    temp.append((char)imageNo);
 
     uploadData(tagID, flood, index, temp, DisplayJob::ImagePHType);
 }
 
 void DisplayDevice::uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation,
-                                          uchar fontNo, ushort maxLength, uchar textNo)
+                                          uchar fontNo, ushort maxLength/*, uchar textNo*/)
 {
     QByteArray temp;
-    temp.prepend(*((quint8*)(&x)+1));
-    temp.prepend(*(quint8*)&x);
+    /// File size
+    temp.append((char)9);
 
-    temp.prepend(*((quint8*)(&y)+1));
-    temp.prepend(*(quint8*)&y);
+    temp.append(*((quint8*)(&x)+1));
+    temp.append(*(quint8*)&x);
+
+    temp.append(*((quint8*)(&y)+1));
+    temp.append(*(quint8*)&y);
 
     temp.append((char)orientation);
     temp.append((char)fontNo);
 
-    temp.prepend(*((quint8*)(&maxLength)+1));
-    temp.prepend(*(quint8*)&maxLength);
+    temp.append(*((quint8*)(&maxLength)+1));
+    temp.append(*(quint8*)&maxLength);
 
-    temp.append((char)textNo);
+//    temp.append((char)textNo);
 
     uploadData(tagID, flood, index, temp, DisplayJob::TextPHType);
 }

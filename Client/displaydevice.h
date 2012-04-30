@@ -67,8 +67,7 @@ public slots:
     void showImage(qulonglong tagID, bool flood, uchar index);
     void showText(qulonglong tagID, bool flood, uchar index);
 
-    void uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, QByteArray textIndexes,
-                      QByteArray imageIndexes);
+    void uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, bool textUsed, quint8 textIndex, QByteArray imageIndexes);
     /// Old version
     void uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
                      uchar compression, QByteArray imageData);
@@ -79,7 +78,7 @@ public slots:
     void uploadText(qulonglong tagID, bool flood, uchar index, QByteArray textData);
     /// New version(s)
 //    void uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, QByteArray textData);
-    void uploadTexts(qulonglong tagID, bool flood, uchar index, QByteArray textData);
+//    void uploadTexts(qulonglong tagID, bool flood, uchar index, QByteArray textData);
 
     void uploadFont(qulonglong tagID, bool flood, uchar index, uchar fontCount, uchar fontWidth, uchar fontHeight,
                     uchar asciiIndexOffset, QByteArray fontData);
@@ -87,9 +86,9 @@ public slots:
     void uploadCompression(qulonglong tagID, bool flood, uchar index, QByteArray compressionData);  /// ?
     void uploadLayout(qulonglong tagID, bool flood, uchar index, QByteArray placeholders);
     void uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width,
-                                ushort height, uchar orientation, uchar imageNo);
+                                ushort height, uchar orientation/*, uchar imageNo*/);
     void uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo,
-                               ushort maxLength, uchar textNo);
+                               ushort maxLength/*, uchar textNo*/);
 
     void deleteImage(qulonglong tagID, bool flood, uchar index);
     void deleteText(qulonglong tagID, bool flood, uchar index);

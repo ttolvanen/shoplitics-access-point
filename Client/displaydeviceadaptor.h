@@ -59,7 +59,8 @@ class DisplayDeviceAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
 "      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
 "      <arg direction=\"in\" type=\"y\" name=\"layoutIndex\"/>\n"
-"      <arg direction=\"in\" type=\"ay\" name=\"textIndexes\"/>\n"
+"      <arg direction=\"in\" type=\"b\" name=\"textUsed\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"textIndex\"/>\n"
 "      <arg direction=\"in\" type=\"ay\" name=\"imageIndexes\"/>\n"
 "    </method>\n"
 "    <method name=\"uploadImage\">\n"
@@ -96,12 +97,12 @@ class DisplayDeviceAdaptor: public QDBusAbstractAdaptor
 //"      <arg direction=\"in\" type=\"y\" name=\"phIndex\"/>\n"
 //"      <arg direction=\"in\" type=\"ay\" name=\"textData\"/>\n"
 //"    </method>\n"
-"    <method name=\"uploadTexts\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
-"      <arg direction=\"in\" type=\"ay\" name=\"textData\"/>\n"
-"    </method>\n"
+//"    <method name=\"uploadTexts\">\n"
+//"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
+//"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
+//"      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
+//"      <arg direction=\"in\" type=\"ay\" name=\"textData\"/>\n"
+//"    </method>\n"
 "    <method name=\"uploadFont\">\n"
 "      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
 "      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
@@ -133,7 +134,7 @@ class DisplayDeviceAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"q\" name=\"width\"/>\n"
 "      <arg direction=\"in\" type=\"q\" name=\"height\"/>\n"
 "      <arg direction=\"in\" type=\"y\" name=\"orientation\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"imageNo\"/>\n"
+//"      <arg direction=\"in\" type=\"y\" name=\"imageNo\"/>\n"
 "    </method>\n"
 "    <method name=\"uploadTextPlaceholder\">\n"
 "      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
@@ -144,7 +145,7 @@ class DisplayDeviceAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"y\" name=\"orientation\"/>\n"
 "      <arg direction=\"in\" type=\"y\" name=\"fontNo\"/>\n"
 "      <arg direction=\"in\" type=\"q\" name=\"maxLength\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"textNo\"/>\n"
+//"      <arg direction=\"in\" type=\"y\" name=\"textNo\"/>\n"
 "    </method>\n"
 "    <method name=\"deleteImage\">\n"
 "      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
@@ -194,17 +195,17 @@ public Q_SLOTS: // METHODS
     void showImage(qulonglong tagID, bool flood, uchar index);
     void showLayout(qulonglong tagID, bool flood, uchar index);
     void showText(qulonglong tagID, bool flood, uchar index);
-    void uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, const QByteArray &textIndexes, const QByteArray &imageIndexes);
+    void uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, bool textUsed, quint8 textIndex, const QByteArray &imageIndexes);
     void uploadCompression(qulonglong tagID, bool flood, uchar index, const QByteArray &compressionData);
     void uploadFont(qulonglong tagID, bool flood, uchar index, uchar fontCount, uchar fontWidth, uchar fontHeight, uchar asciiIndexOffset, const QByteArray &fontData);
     void uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth, uchar compression, const QByteArray &imageData);
 //    void uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth, uchar compression, uchar phIndex, const QByteArray &imageData);
-    void uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation, uchar imageNo);
+    void uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width, ushort height, uchar orientation/*, uchar imageNo*/);
     void uploadLayout(qulonglong tagID, bool flood, uchar index, const QByteArray &placeholders);
     void uploadText(qulonglong tagID, bool flood, uchar index, const QByteArray &textData);
 //    void uploadText(qulonglong tagID, bool flood, uchar index, uchar phIndex, const QByteArray &textData);
-    void uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData);
-    void uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo, ushort maxLength, uchar textNo);
+//    void uploadTexts(qulonglong tagID, bool flood, uchar index, const QByteArray &textData);
+    void uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo, ushort maxLength/*, uchar textNo*/);
 Q_SIGNALS: // SIGNALS
     void result(bool status);
 };

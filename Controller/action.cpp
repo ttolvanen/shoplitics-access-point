@@ -30,6 +30,17 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_local    = false;
 }
 
+void Action::displayDeviceResult(bool status)
+{
+    m_display->disconnectCallbacks(this);
+    m_running = false;
+    if(status)
+    {
+        m_state--;
+        this->run();
+    }
+}
+
 ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     m_height          = action["Height"].toUInt();
@@ -88,16 +99,6 @@ ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Ac
     m_state           = 1;
 }
 
-void ImageUploadAction::displayDeviceResult(bool status)
-{
-    m_display->disconnectCallbacks(this);
-    m_running = false;
-    if(status)
-    {
-        m_state--;
-        this->run();
-    }
-}
 
 void ImageUploadAction::run()
 {
@@ -163,6 +164,164 @@ void ImageChangeAction::run()
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(150);
         m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+
+FontUploadAction::FontUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+{
+    m_fontIndex        = action["FontNumber"].toUInt();
+    m_fontCount        = action["FontCount"].toUInt();
+    m_fontWidth        = action["FontWidth"].toUInt();
+    m_fontHeight       = action["FontHeight"].toUInt();
+    m_asciiIndexOffset = action["ASCIIIndexOffset"].toUInt();
+    m_fontData         = action["FontData"].toUInt();
+    m_state = 1;
+}
+
+void FontUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        m_display->uploadFont(m_targetID.toULongLong(NULL, 16), false, m_fontIndex, m_fontCount, m_fontWidth, m_fontHeight, m_asciiIndexOffset, m_fontData);
+//        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+TextPlaceholderUploadAction::TextPlaceholderUploadAction(const QMap<QString, QVariant> &action)
+{
+    m_textPHIndex   = action["PlaceholderNumber"].toUInt();
+    m_x             = action["XCoordinate"].toUInt();
+    m_y             = action["YCoordinate"].toUInt();
+    m_orientation   = action["Orientation"].toUInt();
+    m_fontIndex     = action["FontNumber"].toUInt();
+    m_maxTextLength = action["MaxTextLength"].toUInt();
+
+    m_state = 1;
+}
+
+void TextPlaceholderUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        m_display->uploadTextPlaceholder(m_targetID.toULongLong(NULL, 16), false, m_textPHIndex, m_x, m_y, m_orientation, m_fontIndex, m_maxTextLength);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+ImagePlaceholderUploadAction::ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action)
+{
+
+    m_state = 1;
+}
+
+void ImagePlaceholderUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        m_display->uploadImagePlaceholder(m_targetID.toULongLong(NULL, 16), false, m_imagePHIndex, m_x, m_y, m_width, m_height, m_orientation);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action)
+{
+
+    m_state = 1;
+}
+
+void TextUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        m_display->uploadText(m_targetID.toULongLong(NULL, 16), false, m_textIndex, m_textData);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+LayoutUploadAction::LayoutUploadAction(const QMap<QString, QVariant> &action)
+{
+
+    m_state = 1;
+}
+
+void LayoutUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        m_display->uploadLayout(m_targetID.toULongLong(NULL, 16), false, m_layoutIndex, m_placeholders);
         m_running = true;
         break;
 

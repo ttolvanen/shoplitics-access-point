@@ -75,6 +75,9 @@ public slots:
         m_display   = display;
     }
 
+    /// Callback functions (can/should we have all callbacks in this Action base class?)
+    void displayDeviceResult(bool status);
+
 signals:
     void actionDone(const QString &actionID, bool local);
 
@@ -91,6 +94,7 @@ protected:
     bool m_local;
 //    QByteArray m_data;
 
+    /// D-BUS interface object
     com::agaidi::BasicCommunication *m_comm;
     com::agaidi::DASH7Client *m_client;
     com::agaidi::DASH7Endpoint *m_endpoint;
@@ -118,7 +122,7 @@ public:
 
 public slots:
     /// DisplayDevice callback
-    virtual void displayDeviceResult(bool status);
+//    virtual void displayDeviceResult(bool status);
     /// Action handler
     virtual void run();
 
@@ -153,6 +157,97 @@ public slots:
 //    quint8 m_depth;
 };
 
+class FontUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Font data to a device
+public:
+    FontUploadAction();
+    FontUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8 m_fontIndex;
+    quint8 m_fontCount;
+    quint8 m_fontWidth;
+    quint8 m_fontHeight;
+    quint8 m_asciiIndexOffset;
+    QByteArray m_fontData;
+};
+
+class TextPlaceholderUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Text Placeholder data to a device
+public:
+    TextPlaceholderUploadAction();
+    TextPlaceholderUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8  m_textPHIndex;
+    quint16 m_x;
+    quint16 m_y;
+    quint8  m_orientation;
+    quint8  m_fontIndex;
+    quint16 m_maxTextLength;
+};
+
+class ImagePlaceholderUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Image Placeholder data to a device
+public:
+    ImagePlaceholderUploadAction();
+    ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8  m_imagePHIndex;
+    quint16 m_x;
+    quint16 m_y;
+    quint16 m_width;
+    quint16 m_height;
+    quint8  m_orientation;
+};
+
+class TextUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Text data to a device
+public:
+    TextUploadAction();
+    TextUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8     m_textIndex;
+    QByteArray m_textData;
+};
+
+class LayoutUploadAction : public Action
+{
+    Q_OBJECT
+public:
+    LayoutUploadAction();
+    LayoutUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8     m_layoutIndex;
+    QByteArray m_placeholders;
+};
+
 class ISFBWriteAction : public Action
 {
     Q_OBJECT
@@ -183,5 +278,6 @@ public:
 private:
 
 };
+
 
 #endif // ACTION_H
