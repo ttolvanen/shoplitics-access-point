@@ -86,7 +86,7 @@ void Tag::actionHandler()
     m_endpoint->endPacket(m_uid, false);
 }
 
-bool Tag::removeDoneAction(QString actionID)
+bool Tag::removeDoneAction(const QString &actionID)
 {
     if(m_actionQueue.isEmpty()) return true; /// or false?
     else

@@ -4,16 +4,17 @@ ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm,
                                                        DASH7Server *server, DisplayDevice *disp, QObject *parent) :
     QObject(parent)
 {
-    m_comm          = comm;
-    m_endpoint      = endpoint;
-    m_client        = client;
-    m_server        = server;
-    m_disp          = disp;
-    m_pendingAction = NULL;
+    m_comm              = comm;
+    m_endpoint          = endpoint;
+    m_client            = client;
+    m_server            = server;
+    m_disp              = disp;
+    m_pendingAction     = NULL;
+    m_defaultTagParams  = NULL;
 }
 
 // /// @deprecated Use newActions slot
-void ClientCommunicationHandler::newActions(QList<Action*> newActions)
+void ClientCommunicationHandler::newActions(QList<Action *> newActions)
 {
     for(int i = 0; i < newActions.count(); i++)
     {
@@ -47,6 +48,8 @@ void ClientCommunicationHandler::newActions(QList<Action*> newActions)
 
     /// Delete all duplicate actions
     qDeleteAll(newActions);
+    /// Delete the QList itself
+//    delete newActions;
 }
 
 void ClientCommunicationHandler::newActions(const QVariant &actionsJSON)
@@ -176,7 +179,7 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
             /// Calculate voltage from received relative value
             float voltage = m_tags.value(uid)->getVoltageBase() * (float)aof->getVoltage();
 //            emit sendTagVoltageToBackend(uid, voltage);
-            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
+//            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
 
             m_tags.value(uid)->actionHandler();
         }
@@ -184,11 +187,10 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
         {
             qDebug() << "Announcement of file message received from an new tag. UID:" << uid;
             /// New tag found, inform backend
-            emit newTagFound(uid);
+//            emit newTagFound(uid);
 
             /// Add new tag to list
             Tag* tag = new Tag(uid, m_endpoint, m_comm);
-//            tag->moveToThread(QThread::currentThread());
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
             m_tags.insert(uid, tag);
@@ -198,13 +200,10 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
             /// Calculate voltage from received relative value
             float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
 //            emit sendTagVoltageToBackend(uid, voltage);
-            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
+//            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
 
             /// Call tag's action handler (just sends endpacket)
             m_tags.value(uid)->actionHandler();
-
-            /// Send end packet
-//            m_endpoint->endPacket(uid, false);
         }
     }
     else
@@ -227,7 +226,11 @@ void ClientCommunicationHandler::actionDeletedFromBackend(const QString &actionI
     }
 }
 
-void ClientCommunicationHandler::updateDefaultTagParameters(const QHash<QString, QHash<int, QByteArray> > &defaultTagParams)
+void ClientCommunicationHandler::updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams)
 {
-    m_defaultTagParams = defaultTagParams;
+    if(m_defaultTagParams != NULL)
+    {
+        delete m_defaultTagParams;
+        m_defaultTagParams = defaultTagParams;
+    }
 }

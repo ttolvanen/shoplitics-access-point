@@ -36,7 +36,7 @@ public slots:
     /// This is connected to an Action's action done signal. It emits the deleteActionFromBackend signal and calls the actionHandler method
     void actionDone(const QString &actionID, bool local);
     /// This is called when a done action has been deleted in the backend
-    bool removeDoneAction(QString actionID);
+    bool removeDoneAction(const QString &actionID);
 
 signals:
     /// Used to inform backend communication handler that an action should be deleted in the backend

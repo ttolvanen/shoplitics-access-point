@@ -213,71 +213,78 @@ void BackendRESTConnection::getRequestFinished()
                 }
             }
 
-            /// @test The Content actions gotten from the backend still contain just placeholder data, so we don't want to actually run them yet
-//            if(contentActions.size() > 0)
-//            {
-//                foreach(QVariant action, contentActions)
-//                {
-//                    switch(action.toMap().value("ContentType").toInt())
-//                    {
-//                        /// Show screen
-//                        case 0:
-//                        actionList.append(new ScreenShowAction(action.toMap()));
-//                        break;
+            if(contentActions.size() > 0)
+            {
+                foreach(QVariant action, contentActions)
+                {
+                    switch(action.toMap().value("ContentType").toInt())
+                    {
+                        /// Show screen
+                        case 0:
+                        actionList.append(new ScreenShowAction(action.toMap()));
+                        break;
 
-//                        /// Upload screen
-//                        case 1:
-//                        actionList.append(new ScreenUploadAction(action.toMap()));
-//                        break;
+                        /// Upload screen
+                        case 1:
+                        actionList.append(new ScreenUploadAction(action.toMap()));
+                        break;
 
-//                        /// Upload text
-//                        case 2:
-//                        actionList.append(new TextUploadAction(action.toMap()));
-//                        break;
+                        /// Upload text
+                        case 2:
+                        actionList.append(new TextUploadAction(action.toMap()));
+                        break;
 
-//                        /// Upload image
-//                        case 3:
-//                        actionList.append(new ImageUploadAction(action.toMap()));
-//                        break;
+                        /// Upload image
+                        case 3:
+                        actionList.append(new ImageUploadAction(action.toMap()));
+                        break;
 
-//                        /// Upload layout
-//                        case 4:
-//                        actionList.append(new LayoutUploadAction(action.toMap()));
-//                        break;
+                        /// Upload layout
+                        case 4:
+                        actionList.append(new LayoutUploadAction(action.toMap()));
+                        break;
 
-//                        /// Upload image placeholder
-//                        case 5:
-//                        actionList.append(new ImagePlaceholderUploadAction(action.toMap()));
-//                        break;
+                        /// Upload image placeholder
+                        case 5:
+                        actionList.append(new ImagePlaceholderUploadAction(action.toMap()));
+                        break;
 
-//                        /// Upload text placeholder
-//                        case 6:
-//                        actionList.append(new TextPlaceholderUploadAction(action.toMap()));
-//                        break;
+                        /// Upload text placeholder
+                        case 6:
+                        actionList.append(new TextPlaceholderUploadAction(action.toMap()));
+                        break;
 
-//                        /// Upload font
-//                        case 7:
-//                        actionList.append(new FontUploadAction(action.toMap()));
-//                        break;
+                        /// Upload font
+                        case 7:
+                        actionList.append(new FontUploadAction(action.toMap()));
+                        break;
 
-//                        default:
-//                        qDebug() << "Erroneus or unsupported Content Action Content type found";
-//                        break;
-//                    }
-////                    actionList.append(new ImageChangeAction(action.toMap()));
-//                }
-//            }
+                        default:
+                        qDebug() << "Erroneus or unsupported Content Action Content type found";
+                        break;
+                    }
+//                    actionList.append(new ImageChangeAction(action.toMap()));
+                }
+            }
 
-            if(!actionList.isEmpty())
+            /// Only emit signal if there are actions in the list and the signal is connected
+            /// Signal receivers are checked because the list won't be deleted if signal is disconnected! (LOL BAD DESIGN!)
+            if(!actionList.isEmpty()/* &&  QObject::receivers(SIGNAL(newActionList(QList<Action*>*))) > 0 */)
             {
                 emit newActionList(actionList);
+                /// List will (/should!) be deleted in the receiving slot
             }
+//            else
+//            {
+//                /// List empty or signal disconnected, delete list here
+//                delete actionList;
+//            }
         }
         break;
 
         case GetDefaultTagParameters:
         {
-            QHash<QString, QHash<int, QByteArray> > defaultTagParametersTable;
+            QHash<QString, QHash<int, QByteArray> > *defaultTagParametersTable = new QHash<QString, QHash<int, QByteArray> >();
 
             QVariantMap temp = response.toMap();
             foreach (QString deviceType, temp.keys())
@@ -302,7 +309,7 @@ void BackendRESTConnection::getRequestFinished()
                         tempList.insert(index, ba);
                     }
                 }
-                defaultTagParametersTable.insertMulti(deviceType, tempList);
+                defaultTagParametersTable->insertMulti(deviceType, tempList);
             }
 
 
@@ -347,9 +354,17 @@ void BackendRESTConnection::getRequestFinished()
 //                defaultTagParametersTable.insertMulti("TT",TTlist);
 //            }
 
-            if(!defaultTagParametersTable.isEmpty())
+            /// Only emit signal if the table isn't empty and the signal is connected
+            /// Signal receivers are checked because the table won't be deleted if the signal is disconnected! (LOL BAD DESIGN!)
+            if(!defaultTagParametersTable->isEmpty() &&  QObject::receivers(SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*))) > 0)
             {
                 emit defaultTagParameters(defaultTagParametersTable);
+                /// Table will (/should!) be deleted in the receiving slot
+            }
+            else
+            {
+                /// Table empty or signal disconnected, delete table here
+                delete defaultTagParametersTable;
             }
         }
         break;
@@ -560,7 +575,7 @@ bool BackendRESTConnection::getAPActionQueue(quint64 apID)
     return true;
 }
 
-bool BackendRESTConnection::deleteAPAction(quint64 apID, QString actionID)
+bool BackendRESTConnection::deleteAPAction(quint64 apID, const QString &actionID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;

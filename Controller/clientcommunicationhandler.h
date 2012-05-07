@@ -30,7 +30,7 @@ signals:
     void newTagFound(quint64 tagID);
 
 public slots:
-    void newActions(QList<Action*> actions);
+    void newActions(QList<Action *> actions);
     void newActions(const QVariant &actionsJSON);
     /// Handles messages sent by the DASH7Client interface
     void messageHandler(const MPipeMessage &receivedMsg);
@@ -39,7 +39,7 @@ public slots:
     void actionDeletedFromBackend(const QString &actionID);
 
     /// Connected to BackendRESTConnection's defaultTagParameters signal
-    void updateDefaultTagParameters(const QHash<QString, QHash<int, QByteArray> > &defaultTagParams);
+    void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
 
 private:
     /// Used to store all the tags that are this AP's responsibility (Key is tag id, value is a pointer to a Tag object)
@@ -50,7 +50,7 @@ private:
     Action *m_pendingAction;
 
     /// Default Tag parameters
-    QHash<QString, QHash<int, QByteArray> > m_defaultTagParams;
+    QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
 
     /// D-BUS interface classes
     BasicCommunication *m_comm;

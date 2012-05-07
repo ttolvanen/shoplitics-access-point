@@ -233,7 +233,7 @@ void FontUploadAction::run()
     }
 }
 
-TextPlaceholderUploadAction::TextPlaceholderUploadAction(const QMap<QString, QVariant> &action)
+TextPlaceholderUploadAction::TextPlaceholderUploadAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     QMap <QString, QVariant> content = action.value("TextPlaceholderContent").toMap();
     m_textPHNumber  = content.value("PlaceholderNumber").toUInt();
@@ -269,7 +269,7 @@ void TextPlaceholderUploadAction::run()
     }
 }
 
-ImagePlaceholderUploadAction::ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action)
+ImagePlaceholderUploadAction::ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     QMap <QString, QVariant> content = action.value("ImagePlaceholderContent").toMap();
     m_imagePHNumber = content.value("PlaceholderNumber").toUInt();
@@ -305,7 +305,7 @@ void ImagePlaceholderUploadAction::run()
     }
 }
 
-TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action)
+TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     QMap <QString, QVariant> content = action.value("TextContent").toMap();
     m_textNumber = content.value("TextNumber").toUInt();
@@ -337,7 +337,7 @@ void TextUploadAction::run()
     }
 }
 
-LayoutUploadAction::LayoutUploadAction(const QMap<QString, QVariant> &action)
+LayoutUploadAction::LayoutUploadAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     QMap <QString, QVariant> content = action.value("LayoutContent").toMap();
     m_layoutNumber = content.value("LayoutNumber").toUInt();
@@ -375,7 +375,7 @@ void LayoutUploadAction::run()
 }
 
 
-ScreenUploadAction::ScreenUploadAction(const QMap<QString, QVariant> &action)
+ScreenUploadAction::ScreenUploadAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
     m_screenNumber = content.value("ScreenNumber").toUInt();
@@ -421,7 +421,7 @@ void ScreenUploadAction::run()
     }
 }
 
-ScreenShowAction::ScreenShowAction(const QMap<QString, QVariant> &action)
+ScreenShowAction::ScreenShowAction(const QMap<QString, QVariant> &action) : Action(action)
 {
 //    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
     m_screenNumber = action.value("ScreenContent").toMap().value("ScreenNumber").toUInt();

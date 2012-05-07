@@ -68,7 +68,7 @@ signals:
 //    void newActionListJSON(const QVariant &actions);
     void actionDeletedFromBackend(const QString &actionID);
 
-    void defaultTagParameters(const QHash<QString, QHash<int, QByteArray> >&);
+    void defaultTagParameters(QHash<QString, QHash<int, QByteArray> >*);
 
 //    void tokenReady();
 
@@ -87,7 +87,7 @@ public slots:
     /// Get a list of all actions for all the tags (in this APs area) from backend
     bool getAPActionQueue(quint64 apID);
     /// Delete single Action
-    bool deleteAPAction(quint64 apID, QString actionID);
+    bool deleteAPAction(quint64 apID, const QString &actionID);
     /// Delete all AP Actions
 //    bool deleteAPActionQueue(quint64 apID);
     /// Get default tag parameters for tags in this AP's area

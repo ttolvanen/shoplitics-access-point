@@ -26,8 +26,9 @@
 int main(int argc, char *argv[])
 {
     MPipeMessage::registerMetaType();
-
     qRegisterMetaType<QList<Action*> >("QList<Action*>");
+//    qRegisterMetaType<QHash<QString,QHash<int,QByteArray> > >("QHash<QString,QHash<int,QByteArray> >");
+//    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
 
     QCoreApplication a(argc, argv);
 
@@ -93,7 +94,7 @@ int main(int argc, char *argv[])
     QObject::connect(&clientHandler, SIGNAL(newTagFound(quint64)), &backend, SLOT(putNewTag(quint64)), Qt::QueuedConnection);
 
     /// "Backend" to "Client handler" signals
-    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >)), &clientHandler, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >)),
+    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &clientHandler, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
                      Qt::QueuedConnection);
 
 //    backendThread.start();
