@@ -194,9 +194,10 @@ signals:
     void logEvent(const QString &event);
 
 public slots:
-    /** These slots are called by the controller through the DBUS
-      * Each of them creates a new Job object and inserts the necessary mpipe messages in the job's message queue
+    /** These slots are called by the subscriber (straight by DisplayDevice or DASH7Endpoint or through the DBUS by the Controller)
+      * Each of them first connects the callbacks and then creates a new Job object and inserts the necessary mpipe messages in the job's message queue
       * The Job is then inserted in the pending jobs queue and the state machine is triggered
+      * @todo Add a possibility to not connect the callbacks and not wait for a response message (mainly for End Packet shell commands)
       */
     void shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
     /// This is a special case used (atm.) only when uploading image data. It sends only one ALP message that contains data from several ALP messages decreasing MPipe overhead.
@@ -216,14 +217,14 @@ public slots:
     void runJob(quint32 jobNumber, bool& result);
 
 private slots:
-    /// This slot is called when a response message is received and this slot in turn calls the stateMachine slot that parses the message
+    /// This slot is called when a response message is received and it in turn calls the stateMachine slot that parses the message
     void messageHandler(const MPipeMessage& msg);
     /// The stateMachine slot sends the messages from the pending Job's message queue and
     /// parses all the response messages that are sent back by the DASH7 server
     void stateMachine(bool start, const MPipeMessage* msg = 0);
     /// All error situations (communication timeouts) reported by the DASH7Client class are handled in this slot
     void errorHandler(Client::ErrorCode);
-    /// This is run when the inventory timer times out
+    /// This slot is run when the inventory timer times out
     void inventoryTimeout();
 
 private:
@@ -243,8 +244,8 @@ private:
     quint8                  m_channelID;                /// Radio channel ID
     quint8                  m_subnet;                   /// Radio subnet
     quint8                  m_subnetMask;               /// Radio subnet mask
-    quint8                  m_flags;
-    quint8                  m_flagMask;
+    quint8                  m_flags;                    /// Session flags
+    quint8                  m_flagMask;                 /// Session flag mask
     quint16                 m_clientResponseTimeout;    /// The time that the Client software waits for a response to a sent message in msecs
     quint16                 m_sessionTimeout;           /// Radio session timeout in tics
     quint16                 m_dialogResponseTimeout;    /// Radio dialog response timeout in tics
@@ -254,7 +255,7 @@ private:
     QMap<quint32, Job*>     m_unfinishedJobs;           /// Jobs that are not ready to run yet. Used with the custom job interface.
     QTimer                  m_inventoryTimer;           /// When this timer times out a inventory job is considered done and the contents of the m_tempInventoryList are sent to the job's caller (Controller)
     quint32                 m_jobNumber;                /// A running job number. Used with the custom job interface.
-    /// @todo There should be a boolean variable for enabling/disabling the respond bit
+    /// @todo There should be a boolean variable for enabling/disabling the ALP respond bit
 };
 
 #endif // COMMUNICATION_H

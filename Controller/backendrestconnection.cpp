@@ -191,9 +191,10 @@ void BackendRESTConnection::getRequestFinished()
         {
 //            emit newActionListJSON(response);
 
-            QVariantList apActions    = response.toMap()["APAction"].toList();
-            QVariantList isfbWriteActions  = response.toMap()["ISFBWriteAction"].toList();
-            QVariantList imageChangeActions = response.toMap()["ImageChangeAction"].toList();
+            QVariantList apActions    = response.toMap().value("APAction").toList();
+            QVariantList isfbWriteActions  = response.toMap().value("ISFBWriteAction").toList();
+            QVariantList imageChangeActions = response.toMap().value("ImageChangeAction").toList();
+            QVariantList contentActions = response.toMap().value("ContentAction").toList();
             QList<Action*> actionList;
 
             if(isfbWriteActions.size() > 0)
@@ -211,6 +212,61 @@ void BackendRESTConnection::getRequestFinished()
                     actionList.append(new ImageChangeAction(action.toMap()));
                 }
             }
+
+            /// @test The Content actions gotten from the backend still contain just placeholder data, so we don't want to actually run them yet
+//            if(contentActions.size() > 0)
+//            {
+//                foreach(QVariant action, contentActions)
+//                {
+//                    switch(action.toMap().value("ContentType").toInt())
+//                    {
+//                        /// Show screen
+//                        case 0:
+//                        actionList.append(new ScreenShowAction(action.toMap()));
+//                        break;
+
+//                        /// Upload screen
+//                        case 1:
+//                        actionList.append(new ScreenUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload text
+//                        case 2:
+//                        actionList.append(new TextUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload image
+//                        case 3:
+//                        actionList.append(new ImageUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload layout
+//                        case 4:
+//                        actionList.append(new LayoutUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload image placeholder
+//                        case 5:
+//                        actionList.append(new ImagePlaceholderUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload text placeholder
+//                        case 6:
+//                        actionList.append(new TextPlaceholderUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload font
+//                        case 7:
+//                        actionList.append(new FontUploadAction(action.toMap()));
+//                        break;
+
+//                        default:
+//                        qDebug() << "Erroneus or unsupported Content Action Content type found";
+//                        break;
+//                    }
+////                    actionList.append(new ImageChangeAction(action.toMap()));
+//                }
+//            }
 
             if(!actionList.isEmpty())
             {

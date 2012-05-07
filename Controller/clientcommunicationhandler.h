@@ -38,6 +38,9 @@ public slots:
     /// Connected to Backend Handler's actionDeletedFromBackend signal, removes done and deleted Actions from tag's action queue
     void actionDeletedFromBackend(const QString &actionID);
 
+    /// Connected to BackendRESTConnection's defaultTagParameters signal
+    void updateDefaultTagParameters(const QHash<QString, QHash<int, QByteArray> > &defaultTagParams);
+
 private:
     /// Used to store all the tags that are this AP's responsibility (Key is tag id, value is a pointer to a Tag object)
     QHash<quint64, Tag*> m_tags;
@@ -46,8 +49,8 @@ private:
     /// Currently pending AP Action
     Action *m_pendingAction;
 
-    /// @todo Default Tag parameters, they should be queried from the backend during program startup
-
+    /// Default Tag parameters
+    QHash<QString, QHash<int, QByteArray> > m_defaultTagParams;
 
     /// D-BUS interface classes
     BasicCommunication *m_comm;

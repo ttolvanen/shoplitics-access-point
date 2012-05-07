@@ -21,10 +21,10 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
 
 Action::Action(const QMap<QString, QVariant> &action)
 {
-    m_apID     = action["AccessPoint"].toULongLong();
-    m_actionID = action["ActionID"].toString();
-    m_targetID = action["TargetDeviceID"].toString();
-    m_type     = (ActionType)action["ActionType"].toInt();
+    m_apID     = action.value("AccessPoint").toULongLong();
+    m_actionID = action.value("ActionID").toString();
+    m_targetID = action.value("TargetDeviceID").toString();
+    m_type     = (ActionType)action.value("ActionType").toInt();
     m_done     = false;
     m_running  = false;
     m_local    = false;
@@ -41,21 +41,21 @@ void Action::displayDeviceResult(bool status)
     }
 }
 
-ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Action(action)
 {
-    m_height          = action["Height"].toUInt();
-    m_width           = action["Width"].toUInt();
-    m_depth           = action["PixelDepth"].toUInt();
-    m_imageIndex      = action["ImageNumber"].toUInt();
+    m_height      = action.value("Height").toUInt();
+    m_width       = action.value("Width").toUInt();
+    m_depth       = action.value("PixelDepth").toUInt();
+    m_imageNumber = 0;
 
-    if(action["Compression"].toInt())
+    if(action.value("Compression").toInt())
     {
         /// Already compressed
-        m_imageData = QByteArray::fromBase64(action["Image"].toByteArray());
+        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
     }
     else
     {
-        m_imageData = QByteArray::fromBase64(action["Image"].toByteArray());
+        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
 //        QImage image((uchar*)m_imageData.data(), m_width, m_height, 128, QImage::Format_Mono);
 //        image.save("downloaded.bmp");
 //        QFile image("data");
@@ -65,7 +65,6 @@ ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Ac
 //        image.close();
         QImage image = QImage::fromData(m_imageData).mirrored(true, false);
         m_imageData.clear();
-//        qDebug() << "Width:" << image.width() << "Height:" << image.height() << "bytesPerLine:" << image.bytesPerLine();
         /// Remove possible extra 0-bytes from end of each line
         if((image.bytesPerLine() - (image.width() / 8)) > 0)
         {
@@ -96,53 +95,7 @@ ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Ac
 //        file.close();
     }
     m_compressionType = Client::LZ77;
-    m_state           = 1;
-}
-
-
-void ImageUploadAction::run()
-{
-    if(m_running) return;
-    switch(m_state)
-    {
-        case 1:
-        m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
-        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
-        m_running = true;
-        break;
-
-        case 0:
-        /// Action done, inform Tag object
-        Action::run();
-        break;
-
-        default:
-        qDebug() << "ERROR! Action in wrong state";
-        break;
-    }
-}
-
-ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : ImageUploadAction(action)
-{
-//    if(action["Compression"].toBool())
-//    {
-//        /// Already compressed
-//        m_imageData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
-//    }
-//    else
-//    {
-//        m_imageData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
-//        /// @note Is it ok to do this compression here in the constructor or should it be done later elsewhere?
-//        /// @todo Check return value!
-//        DataCompressor::compressData(0x02, m_imageData);
-//    }
-//    m_height = action["Height"].toUInt();
-//    m_widht = action["Width"].toUInt();
-//    m_depth = action["PixelDepth"].toUInt();
-    m_imageIndex = 0;
-    m_state = 2;
-//    m_compressionType = Client::LZ77;
+    m_state           = 2;
 }
 
 
@@ -155,7 +108,7 @@ void ImageChangeAction::run()
         case 2:
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(1000);
-        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
+        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
         break;
 
@@ -163,7 +116,71 @@ void ImageChangeAction::run()
         case 1:
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(150);
-        m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex);
+        m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+{
+    QMap <QString, QVariant> content = action.value("ImageContent").toMap();
+    m_height      = content.value("Height").toUInt();
+    m_width       = content.value("Width").toUInt();
+    m_depth       = content.value("PixelDepth").toUInt();
+    m_imageNumber = content.value("ImageNumber").toUInt();
+
+    if(content.value("Compression").toInt())
+    {
+        /// Already compressed
+        m_imageData = QByteArray::fromBase64(content.value("Image").toByteArray());
+    }
+    else
+    {
+        m_imageData = QByteArray::fromBase64(content.value("Image").toByteArray());
+        QImage image = QImage::fromData(m_imageData).mirrored(true, false);
+        m_imageData.clear();
+        /// Remove possible extra 0-bytes from end of each line
+        if((image.bytesPerLine() - (image.width() / 8)) > 0)
+        {
+            /// Allocate memory for the QByteArray beforehand
+            m_imageData.reserve((image.width() / 8) * image.height() + 1);
+            for(int i = 0; i < image.height(); i++)
+            {
+                m_imageData.append((char*)image.scanLine(i), (image.width() / 8));
+            }
+        }
+        else
+        {
+            m_imageData.append((char*)image.bits(), image.byteCount());
+        }
+
+        /// @todo Check return value!
+        DataCompressor::compressData(0x02, m_imageData);
+    }
+    m_compressionType = Client::LZ77;
+    m_state           = 1;
+}
+
+
+void ImageUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
         break;
 
@@ -179,14 +196,16 @@ void ImageChangeAction::run()
 }
 
 
+
 FontUploadAction::FontUploadAction(const QMap<QString, QVariant> &action) : Action(action)
 {
-    m_fontIndex        = action["FontNumber"].toUInt();
-    m_fontCount        = action["FontCount"].toUInt();
-    m_fontWidth        = action["FontWidth"].toUInt();
-    m_fontHeight       = action["FontHeight"].toUInt();
-    m_asciiIndexOffset = action["ASCIIIndexOffset"].toUInt();
-    m_fontData         = action["FontData"].toUInt();
+    QMap <QString, QVariant> content = action.value("FontContent").toMap();
+    m_fontNumber       = content.value("FontNumber").toUInt();
+    m_fontCount        = content.value("FontCount").toUInt();
+    m_fontWidth        = content.value("FontWidth").toUInt();
+    m_fontHeight       = content.value("FontHeight").toUInt();
+    m_asciiIndexOffset = content.value("ASCIIIndexOffset").toUInt();
+    m_fontData         = QByteArray::fromBase64(content.value("FontData").toByteArray());
     m_state = 1;
 }
 
@@ -198,7 +217,7 @@ void FontUploadAction::run()
         case 1:
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(1000);
-        m_display->uploadFont(m_targetID.toULongLong(NULL, 16), false, m_fontIndex, m_fontCount, m_fontWidth, m_fontHeight, m_asciiIndexOffset, m_fontData);
+        m_display->uploadFont(m_targetID.toULongLong(NULL, 16), false, m_fontNumber, m_fontCount, m_fontWidth, m_fontHeight, m_asciiIndexOffset, m_fontData);
 //        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
         break;
@@ -216,12 +235,13 @@ void FontUploadAction::run()
 
 TextPlaceholderUploadAction::TextPlaceholderUploadAction(const QMap<QString, QVariant> &action)
 {
-    m_textPHIndex   = action["PlaceholderNumber"].toUInt();
-    m_x             = action["XCoordinate"].toUInt();
-    m_y             = action["YCoordinate"].toUInt();
-    m_orientation   = action["Orientation"].toUInt();
-    m_fontIndex     = action["FontNumber"].toUInt();
-    m_maxTextLength = action["MaxTextLength"].toUInt();
+    QMap <QString, QVariant> content = action.value("TextPlaceholderContent").toMap();
+    m_textPHNumber  = content.value("PlaceholderNumber").toUInt();
+    m_x             = content.value("XCoordinate").toUInt();
+    m_y             = content.value("YCoordinate").toUInt();
+    m_orientation   = content.value("Orientation").toUInt();
+    m_fontNumber    = content.value("FontNumber").toUInt();
+    m_maxTextLength = content.value("MaxTextLength").toUInt();
 
     m_state = 1;
 }
@@ -234,7 +254,7 @@ void TextPlaceholderUploadAction::run()
         case 1:
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(1000);
-        m_display->uploadTextPlaceholder(m_targetID.toULongLong(NULL, 16), false, m_textPHIndex, m_x, m_y, m_orientation, m_fontIndex, m_maxTextLength);
+        m_display->uploadTextPlaceholder(m_targetID.toULongLong(NULL, 16), false, m_textPHNumber, m_x, m_y, m_orientation, m_fontNumber, m_maxTextLength);
         m_running = true;
         break;
 
@@ -251,6 +271,13 @@ void TextPlaceholderUploadAction::run()
 
 ImagePlaceholderUploadAction::ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action)
 {
+    QMap <QString, QVariant> content = action.value("ImagePlaceholderContent").toMap();
+    m_imagePHNumber = content.value("PlaceholderNumber").toUInt();
+    m_x             = content.value("XCoordinate").toUInt();
+    m_y             = content.value("YCoordinate").toUInt();
+    m_width         = content.value("Width").toUInt();
+    m_height        = content.value("Height").toUInt();
+    m_orientation   = content.value("Orientation").toUInt();
 
     m_state = 1;
 }
@@ -263,7 +290,7 @@ void ImagePlaceholderUploadAction::run()
         case 1:
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(1000);
-        m_display->uploadImagePlaceholder(m_targetID.toULongLong(NULL, 16), false, m_imagePHIndex, m_x, m_y, m_width, m_height, m_orientation);
+        m_display->uploadImagePlaceholder(m_targetID.toULongLong(NULL, 16), false, m_imagePHNumber, m_x, m_y, m_width, m_height, m_orientation);
         m_running = true;
         break;
 
@@ -280,6 +307,9 @@ void ImagePlaceholderUploadAction::run()
 
 TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action)
 {
+    QMap <QString, QVariant> content = action.value("TextContent").toMap();
+    m_textNumber = content.value("TextNumber").toUInt();
+    m_textData   = content.value("TextData").toByteArray();
 
     m_state = 1;
 }
@@ -292,7 +322,7 @@ void TextUploadAction::run()
         case 1:
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(1000);
-        m_display->uploadText(m_targetID.toULongLong(NULL, 16), false, m_textIndex, m_textData);
+        m_display->uploadText(m_targetID.toULongLong(NULL, 16), false, m_textNumber, m_textData);
         m_running = true;
         break;
 
@@ -309,6 +339,14 @@ void TextUploadAction::run()
 
 LayoutUploadAction::LayoutUploadAction(const QMap<QString, QVariant> &action)
 {
+    QMap <QString, QVariant> content = action.value("LayoutContent").toMap();
+    m_layoutNumber = content.value("LayoutNumber").toUInt();
+//    m_placeholders = content.value("Placeholders").toByteArray();
+
+    foreach(QVariant placeholder, content.value("Placeholders").toList())
+    {
+        m_placeholders.append(placeholder.toUInt());
+    }
 
     m_state = 1;
 }
@@ -321,7 +359,7 @@ void LayoutUploadAction::run()
         case 1:
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(1000);
-        m_display->uploadLayout(m_targetID.toULongLong(NULL, 16), false, m_layoutIndex, m_placeholders);
+        m_display->uploadLayout(m_targetID.toULongLong(NULL, 16), false, m_layoutNumber, m_placeholders);
         m_running = true;
         break;
 
@@ -335,6 +373,85 @@ void LayoutUploadAction::run()
         break;
     }
 }
+
+
+ScreenUploadAction::ScreenUploadAction(const QMap<QString, QVariant> &action)
+{
+    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
+    m_screenNumber = content.value("ScreenNumber").toUInt();
+    m_layoutNumber = content.value("LayoutNumber").toUInt();
+    m_textsUsed    = content.value("TextsUsed").toBool();
+    m_textNumber   = content.value("TextNumber").toUInt();
+
+    foreach(QVariant imageNumber, content.value("ImageNumbers").toList())
+    {
+        m_imageNumbers.append(imageNumber.toUInt());
+    }
+
+    m_state = 1;
+}
+
+void ScreenUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        if(m_textsUsed)
+        {
+            m_display->uploadScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber, m_layoutNumber, m_textNumber, m_imageNumbers);
+        }
+        else
+        {
+            m_display->uploadScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber, m_layoutNumber, m_imageNumbers);
+        }
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+ScreenShowAction::ScreenShowAction(const QMap<QString, QVariant> &action)
+{
+//    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
+    m_screenNumber = action.value("ScreenContent").toMap().value("ScreenNumber").toUInt();
+
+    m_state = 1;
+}
+
+void ScreenShowAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(1000);
+        m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
 
 ISFBWriteAction::ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID)
     : Action(local, apID, actionID, targetID, actionType)

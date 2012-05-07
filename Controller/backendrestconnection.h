@@ -68,7 +68,7 @@ signals:
 //    void newActionListJSON(const QVariant &actions);
     void actionDeletedFromBackend(const QString &actionID);
 
-    void defaultTagParameters(QHash<QString, QHash<int, QByteArray> >);
+    void defaultTagParameters(const QHash<QString, QHash<int, QByteArray> >&);
 
 //    void tokenReady();
 

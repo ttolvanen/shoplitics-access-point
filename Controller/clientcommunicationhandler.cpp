@@ -221,8 +221,13 @@ void ClientCommunicationHandler::actionDeletedFromBackend(const QString &actionI
         /// Returns true if this action was in the tag's action queue and it was successfully deleted
         if(tag->removeDoneAction(actionID))
         {
-            /// Action IDs are unique, no need to continue searching
+            /// Action IDs are unique(?), no need to continue searching
             return;
         }
     }
+}
+
+void ClientCommunicationHandler::updateDefaultTagParameters(const QHash<QString, QHash<int, QByteArray> > &defaultTagParams)
+{
+    m_defaultTagParams = defaultTagParams;
 }

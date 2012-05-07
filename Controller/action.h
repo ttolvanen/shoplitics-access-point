@@ -132,11 +132,11 @@ protected:
     quint16 m_height;
     quint16 m_width;
     quint8 m_depth;
-    quint8 m_imageIndex;
+    quint8 m_imageNumber;
 };
 
 /// Upload new default image (screen & index 0) and display it
-class ImageChangeAction : public ImageUploadAction
+class ImageChangeAction : public Action
 {
     Q_OBJECT
 public:
@@ -149,12 +149,13 @@ public slots:
     /// Action handler
     virtual void run();
 
-//private:
-//    QByteArray m_imageData;
-//    Client::Compression m_compressionType;
-//    quint16 m_height;
-//    quint16 m_widht;
-//    quint8 m_depth;
+protected:
+    QByteArray m_imageData;
+    Client::Compression m_compressionType;
+    quint16 m_height;
+    quint16 m_width;
+    quint8 m_depth;
+    quint8 m_imageNumber;
 };
 
 class FontUploadAction : public Action
@@ -169,7 +170,7 @@ public slots:
     virtual void run();
 
 protected:
-    quint8 m_fontIndex;
+    quint8 m_fontNumber;
     quint8 m_fontCount;
     quint8 m_fontWidth;
     quint8 m_fontHeight;
@@ -189,11 +190,11 @@ public slots:
     virtual void run();
 
 protected:
-    quint8  m_textPHIndex;
+    quint8  m_textPHNumber;
     quint16 m_x;
     quint16 m_y;
     quint8  m_orientation;
-    quint8  m_fontIndex;
+    quint8  m_fontNumber;
     quint16 m_maxTextLength;
 };
 
@@ -209,7 +210,7 @@ public slots:
     virtual void run();
 
 protected:
-    quint8  m_imagePHIndex;
+    quint8  m_imagePHNumber;
     quint16 m_x;
     quint16 m_y;
     quint16 m_width;
@@ -229,7 +230,7 @@ public slots:
     virtual void run();
 
 protected:
-    quint8     m_textIndex;
+    quint8     m_textNumber;
     QByteArray m_textData;
 };
 
@@ -244,8 +245,40 @@ public slots:
     virtual void run();
 
 protected:
-    quint8     m_layoutIndex;
+    quint8     m_layoutNumber;
     QByteArray m_placeholders;
+};
+
+class ScreenUploadAction : public Action
+{
+    Q_OBJECT
+public:
+    ScreenUploadAction();
+    ScreenUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8     m_screenNumber;
+    quint8     m_layoutNumber;
+    bool       m_textsUsed;
+    quint8     m_textNumber;
+    QByteArray m_imageNumbers;
+};
+
+class ScreenShowAction : public Action
+{
+    Q_OBJECT
+public:
+    ScreenShowAction();
+    ScreenShowAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8 m_screenNumber;
 };
 
 class ISFBWriteAction : public Action

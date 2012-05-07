@@ -92,6 +92,10 @@ int main(int argc, char *argv[])
     QObject::connect(&clientHandler, SIGNAL(sendTagStatusToBackend(quint64,quint8,float)), &backend, SLOT(putTag(quint64,quint8,float)), Qt::QueuedConnection);
     QObject::connect(&clientHandler, SIGNAL(newTagFound(quint64)), &backend, SLOT(putNewTag(quint64)), Qt::QueuedConnection);
 
+    /// "Backend" to "Client handler" signals
+    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >)), &clientHandler, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >)),
+                     Qt::QueuedConnection);
+
 //    backendThread.start();
 //    backend.requestToken();
 
