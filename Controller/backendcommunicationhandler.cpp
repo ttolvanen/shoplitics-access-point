@@ -120,12 +120,15 @@ void BackendCommunicationHandler::actionDeletedFromBackend(const QString &action
 void BackendCommunicationHandler::actionDone(const QString &actionID)
 {
 //    emit deleteAPAction(m_apID, actionID);
-    if(!m_backend->deleteAPAction(m_apID, actionID))
-    {
-        /// Failed to send delete request to backend (OAuth token expired)
-        /// Save action to m_doneActionsList and try again later
-        m_doneActionsList.append(actionID);
-    }
+//    if(!m_backend->deleteAPAction(m_apID, actionID))
+//    {
+//        /// Failed to send delete request to backend (OAuth token expired)
+//        /// Save action to m_doneActionsList and try again later
+        if(!m_doneActionsList.contains(actionID))
+        {
+            m_doneActionsList.append(actionID);
+        }
+//    }
 }
 
 //void BackendCommunicationHandler::actionHandler()

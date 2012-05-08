@@ -453,18 +453,33 @@ void BackendRESTConnection::deleteRequestFinished()
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
 
-    /// Check if the request was successful
-    if(!isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
-    {
-        return;
-    }
+
 
 
     /// Check what was the request that we made
     switch((RESTRequestTypes)reply->property("RequestType").toInt())
     {
         case DeleteAPAction:
-        emit actionDeletedFromBackend(reply->property("ActionID").toString());
+        /// Check if the request was successful
+        if(isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
+        {
+            emit actionDeletedFromBackend(reply->property("ActionID").toString());
+        }
+        else
+        {
+            if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 404)
+            {
+                /// Action not found from backend (probably deleted manually?)
+                /// Remove action from tag queue
+                emit actionDeletedFromBackend(reply->property("ActionID").toString());
+            }
+            else
+            {
+                /// Delete failed for some reason, inform BackendCommunicationHandler to try again
+                emit deleteActionFailed(reply->property("ActionID").toString());
+            }
+        }
+
         break;
 
         case DeleteAPActionQueue:

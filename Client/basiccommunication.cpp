@@ -6,8 +6,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     QObject(parent)
 {
     m_channelID             = 0x10;
-    m_sessionTimeout        = 200;
-    m_dialogResponseTimeout = 100;
+    m_sessionTimeout        = 18;
+    m_dialogResponseTimeout = 15;
     m_clientResponseTimeout = 2000;
     m_subnet                = 0xFF;
     m_subnetMask            = 0xFF;
@@ -112,7 +112,7 @@ void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint
     /// Propose datastream template with ALP message
     MPipe_FileSystem_WriteData submsg(fb, true);
     submsg.appendPayloadData(fileID, offset, data);
-    /// Footer bytes are unnecessary in the embedded ALP message so they are removed
+    /// Footer bytes are unnecessary in the embedded ALP message so they are removed (footer is always the last 4 bytes in the msg)
     job->m_commMessages.append(MPipe_Query_PutPropDs(true));
     ((MPipe_Query_PutPropDs*)&job->m_commMessages.last())->setPropDsData(QByteArray(), submsg.toByteArray().left(submsg.length() - 4));
 

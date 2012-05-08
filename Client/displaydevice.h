@@ -19,9 +19,9 @@ public:
     {
         ImagePHType     = 0x01,
         TextPHType      = 0x02,
-        CompressionType = 0x03,
-        FontType        = 0x10,
-        LayoutType      = 0x20,
+        LayoutType      = 0x03,
+        CompressionType = 0x10,
+        FontType        = 0x20,
         TextType        = 0x30,
         ImageType       = 0x40,
         ScreenType      = 0x50
@@ -67,7 +67,7 @@ public slots:
     void showImage(qulonglong tagID, bool flood, uchar index);
     void showText(qulonglong tagID, bool flood, uchar index);
 
-    void uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, bool textUsed, quint8 textIndex, QByteArray imageIndexes);
+    void uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, bool textUsed, uchar textIndex, QByteArray imageIndexes);
     /// Old version
     void uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
                      uchar compression, QByteArray imageData);

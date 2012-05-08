@@ -115,7 +115,7 @@ void ImageChangeAction::run()
         /// @todo Use "show screen" instead of "show image"
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(150);
+        m_comm->setClientResponseTimeout(100);
         m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber);
         m_running = true;
         break;
@@ -216,7 +216,7 @@ void FontUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         m_display->uploadFont(m_targetID.toULongLong(NULL, 16), false, m_fontNumber, m_fontCount, m_fontWidth, m_fontHeight, m_asciiIndexOffset, m_fontData);
 //        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
@@ -253,7 +253,7 @@ void TextPlaceholderUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         m_display->uploadTextPlaceholder(m_targetID.toULongLong(NULL, 16), false, m_textPHNumber, m_x, m_y, m_orientation, m_fontNumber, m_maxTextLength);
         m_running = true;
         break;
@@ -289,7 +289,7 @@ void ImagePlaceholderUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         m_display->uploadImagePlaceholder(m_targetID.toULongLong(NULL, 16), false, m_imagePHNumber, m_x, m_y, m_width, m_height, m_orientation);
         m_running = true;
         break;
@@ -321,7 +321,7 @@ void TextUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         m_display->uploadText(m_targetID.toULongLong(NULL, 16), false, m_textNumber, m_textData);
         m_running = true;
         break;
@@ -358,7 +358,7 @@ void LayoutUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         m_display->uploadLayout(m_targetID.toULongLong(NULL, 16), false, m_layoutNumber, m_placeholders);
         m_running = true;
         break;
@@ -398,7 +398,7 @@ void ScreenUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         if(m_textsUsed)
         {
             m_display->uploadScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber, m_layoutNumber, m_textNumber, m_imageNumbers);
@@ -424,7 +424,7 @@ void ScreenUploadAction::run()
 ScreenShowAction::ScreenShowAction(const QMap<QString, QVariant> &action) : Action(action)
 {
 //    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
-    m_screenNumber = action.value("ScreenContent").toMap().value("ScreenNumber").toUInt();
+    m_screenNumber = action.value("ShowScreenContent").toMap().value("ScreenNumber").toUInt();
 
     m_state = 1;
 }
@@ -436,7 +436,7 @@ void ScreenShowAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
         m_running = true;
         break;
@@ -490,7 +490,7 @@ void ISFBWriteAction::run()
     {
         case 1:
         m_comm->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(150);
+        m_comm->setClientResponseTimeout(100);
         m_comm->write(m_targetID.toULongLong(NULL, 16), m_fileID, ALP::ISFB, 0, m_fileData, false);
         m_running = true;
         break;

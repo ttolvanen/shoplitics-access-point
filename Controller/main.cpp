@@ -75,6 +75,7 @@ int main(int argc, char *argv[])
     QObject::connect(&backend, SIGNAL(newActionList(QList<Action*>)), &clientHandler, SLOT(newActions(QList<Action*>)), Qt::QueuedConnection);//&backendHandler, SLOT(newActionList(QList<Action*>)));
 //    QObject::connect(&backend, SIGNAL(newActionListJSON(QVariant)), &clientHandler, SLOT(newActions(QVariant)), Qt::QueuedConnection);//&backendHandler, SIGNAL(newActionsToClientHandler(QVariant)));
     QObject::connect(&backend, SIGNAL(actionDeletedFromBackend(QString)), &backendHandler, SLOT(actionDeletedFromBackend(QString)));
+    QObject::connect(&backend, SIGNAL(deleteActionFailed(QString)), &backendHandler, SLOT(actionDone(QString)));
 
     /// "backend handler" to "backend"
 //    QObject::connect(&backendHandler, SIGNAL(getActionList(quint64)), &backend, SLOT(getAPActionQueue(quint64)));

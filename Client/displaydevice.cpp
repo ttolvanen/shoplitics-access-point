@@ -65,7 +65,7 @@ void DisplayDevice::showText(qulonglong tagID, bool flood, uchar index)
 }
 
 void DisplayDevice::uploadScreen(qulonglong tagID, bool flood, uchar index, uchar layoutIndex, bool textUsed,
-                                 quint8 textIndex, QByteArray imageIndexes)
+                                 uchar textIndex, QByteArray imageIndexes)
 {
     /// Store image index count
     quint8 iIndexCount = imageIndexes.length();
@@ -484,8 +484,8 @@ bool DisplayDevice::sendMessage(const DisplayJob& job)
     {
         flood = false;
     }
-    /// Use method B for sending image data (should be used for all data uploads as well?)
-    if(job.m_destinationPort == Client::UploadDataPort && job.m_dataType == DisplayJob::ImageType)
+    /// Use method B for sending image data (should be used for all other data uploads as well?) (or even all shell commands?)
+    if(job.m_destinationPort == Client::UploadDataPort/* && job.m_dataType == DisplayJob::ImageType*/)
     {
         emit uploadData(this, job.m_tagID, (quint8)job.m_sourcePort, (quint8)job.m_destinationPort,
                         job.m_shellDataList[job.m_currentMessageIndex], flood);
