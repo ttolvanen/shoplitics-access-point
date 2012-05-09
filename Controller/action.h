@@ -281,6 +281,21 @@ protected:
     quint8 m_screenNumber;
 };
 
+class ContentDeleteAction : public Action
+{
+    Q_OBJECT
+public:
+    ContentDeleteAction();
+    ContentDeleteAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    Client::ContentDataType m_contentType;
+    quint8 m_dataNumber;
+};
+
 class ISFBWriteAction : public Action
 {
     Q_OBJECT

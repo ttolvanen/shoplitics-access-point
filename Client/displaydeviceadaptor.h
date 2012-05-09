@@ -147,34 +147,10 @@ class DisplayDeviceAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"q\" name=\"maxLength\"/>\n"
 //"      <arg direction=\"in\" type=\"y\" name=\"textNo\"/>\n"
 "    </method>\n"
-"    <method name=\"deleteImage\">\n"
+"    <method name=\"deleteContent\">\n"
 "      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
 "      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
-"    </method>\n"
-"    <method name=\"deleteText\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
-"    </method>\n"
-"    <method name=\"deleteCompression\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
-"    </method>\n"
-"    <method name=\"deleteLayout\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
-"    </method>\n"
-"    <method name=\"deleteImagePlaceholder\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
-"    </method>\n"
-"    <method name=\"deleteTextPlaceholder\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
+"      <arg direction=\"in\" type=\"i\" name=\"contentType\"/>\n"
 "      <arg direction=\"in\" type=\"y\" name=\"index\"/>\n"
 "    </method>\n"
 "  </interface>\n"
@@ -185,12 +161,7 @@ public:
 
 public: // PROPERTIES
 public Q_SLOTS: // METHODS
-    void deleteCompression(qulonglong tagID, bool flood, uchar index);
-    void deleteImage(qulonglong tagID, bool flood, uchar index);
-    void deleteImagePlaceholder(qulonglong tagID, bool flood, uchar index);
-    void deleteLayout(qulonglong tagID, bool flood, uchar index);
-    void deleteText(qulonglong tagID, bool flood, uchar index);
-    void deleteTextPlaceholder(qulonglong tagID, bool flood, uchar index);
+    void deleteContent(qulonglong tagID, bool flood, int contentType, uchar index);
     void showScreen(qulonglong tagID, bool flood, uchar index);
     void showImage(qulonglong tagID, bool flood, uchar index);
     void showLayout(qulonglong tagID, bool flood, uchar index);

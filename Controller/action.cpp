@@ -310,6 +310,48 @@ TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : Acti
     QMap <QString, QVariant> content = action.value("TextContent").toMap();
     m_textNumber = content.value("TextNumber").toUInt();
     m_textData   = content.value("TextData").toByteArray();
+    /// Replace "\n" & "\0" with '\n' & '\0'
+    char newline = '\n';
+    char term    = '\0';
+    int i = m_textData.indexOf('\\');
+    while(i != -1)
+    {
+        switch(m_textData.data()[i+1])
+        {
+            case 'n':
+            /// Remove backslash
+            m_textData.remove(i, 1);
+            /// Replace character
+            m_textData.replace(i, 1, &newline, 1);
+            break;
+
+            case '0':
+            /// Remove backslash
+            m_textData.remove(i, 1);
+            /// Replace character
+            m_textData.replace(i, 1, &term, 1);
+            break;
+
+            default:
+            break;
+        }
+
+        i = m_textData.indexOf('\\');
+    }
+
+//
+//    m_textData.replace("\n", 2, &newline, 1);
+//    m_textData.replace("\0", 2, &term, 1);
+
+//    if(m_textData.contains(QByteArray("\n")))
+//    {
+//        qDebug() << "DERP";
+//    }
+
+//    if(m_textData.contains("\0"))
+//    {
+//        qDebug() << "DERP";
+//    }
 
     m_state = 1;
 }
@@ -438,6 +480,37 @@ void ScreenShowAction::run()
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(100);
         m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
+        m_running = true;
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+ContentDeleteAction::ContentDeleteAction(const QMap<QString, QVariant> &action) : Action(action)
+{
+    m_contentType = (Client::ContentDataType)action.value("DeleteContent").toMap().value("TargetType").toUInt();
+    m_dataNumber  = action.value("DeleteContent").toMap().value("TargetNumber").toUInt();
+
+    m_state = 1;
+}
+
+void ContentDeleteAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(100);
+        m_display->deleteContent(m_targetID.toULongLong(NULL, 16), false, m_contentType, m_dataNumber);
         m_running = true;
         break;
 

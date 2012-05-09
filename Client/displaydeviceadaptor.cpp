@@ -33,40 +33,10 @@ DisplayDeviceAdaptor::~DisplayDeviceAdaptor()
     // destructor
 }
 
-void DisplayDeviceAdaptor::deleteCompression(qulonglong tagID, bool flood, uchar index)
+void DisplayDeviceAdaptor::deleteContent(qulonglong tagID, bool flood, int contentType, uchar index)
 {
-    // handle method call com.agaidi.DisplayDevice.deleteCompression
-    QMetaObject::invokeMethod(parent(), "deleteCompression", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index));
-}
-
-void DisplayDeviceAdaptor::deleteImage(qulonglong tagID, bool flood, uchar index)
-{
-    // handle method call com.agaidi.DisplayDevice.deleteImage
-    QMetaObject::invokeMethod(parent(), "deleteImage", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index));
-}
-
-void DisplayDeviceAdaptor::deleteImagePlaceholder(qulonglong tagID, bool flood, uchar index)
-{
-    // handle method call com.agaidi.DisplayDevice.deleteImagePlaceholder
-    QMetaObject::invokeMethod(parent(), "deleteImagePlaceholder", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index));
-}
-
-void DisplayDeviceAdaptor::deleteLayout(qulonglong tagID, bool flood, uchar index)
-{
-    // handle method call com.agaidi.DisplayDevice.deleteLayout
-    QMetaObject::invokeMethod(parent(), "deleteLayout", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index));
-}
-
-void DisplayDeviceAdaptor::deleteText(qulonglong tagID, bool flood, uchar index)
-{
-    // handle method call com.agaidi.DisplayDevice.deleteText
-    QMetaObject::invokeMethod(parent(), "deleteText", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index));
-}
-
-void DisplayDeviceAdaptor::deleteTextPlaceholder(qulonglong tagID, bool flood, uchar index)
-{
-    // handle method call com.agaidi.DisplayDevice.deleteTextPlaceholder
-    QMetaObject::invokeMethod(parent(), "deleteTextPlaceholder", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(uchar, index));
+    // handle method call com.agaidi.DisplayDevice.deleteContent
+    QMetaObject::invokeMethod(parent(), "deleteScreen", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(Client::ContentDataType, (Client::ContentDataType)contentType), Q_ARG(uchar, index));
 }
 
 void DisplayDeviceAdaptor::showImage(qulonglong tagID, bool flood, uchar index)

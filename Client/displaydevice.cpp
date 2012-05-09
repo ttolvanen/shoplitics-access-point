@@ -9,7 +9,7 @@ DisplayDevice::DisplayDevice(QObject *parent) :
 
 void DisplayDevice::showScreen(qulonglong tagID, bool flood, uchar index)
 {
-    DisplayJob job(tagID, Client::ShowScreenPort, Client::ShowScreenPort, DisplayJob::ScreenType, flood);
+    DisplayJob job(tagID, Client::ShowScreenPort, Client::ShowScreenPort, Client::ScreenType, flood);
     job.m_shellDataList.append(QByteArray(1, index));
     /// Append job to Queue
     m_jobs.append(job);
@@ -23,7 +23,7 @@ void DisplayDevice::showScreen(qulonglong tagID, bool flood, uchar index)
 
 void DisplayDevice::showLayout(qulonglong tagID, bool flood, uchar index)
 {
-    DisplayJob job(tagID, Client::ShowLayoutPort, Client::ShowLayoutPort, DisplayJob::LayoutType, flood);
+    DisplayJob job(tagID, Client::ShowLayoutPort, Client::ShowLayoutPort, Client::LayoutType, flood);
     job.m_shellDataList.append(QByteArray(1, index));
     /// Append job to Queue
     m_jobs.append(job);
@@ -38,7 +38,7 @@ void DisplayDevice::showLayout(qulonglong tagID, bool flood, uchar index)
 
 void DisplayDevice::showImage(qulonglong tagID, bool flood, uchar index)
 {
-    DisplayJob job(tagID, Client::ShowImagePort, Client::ShowImagePort, DisplayJob::ImageType, flood);
+    DisplayJob job(tagID, Client::ShowImagePort, Client::ShowImagePort, Client::ImageType, flood);
     job.m_shellDataList.append(QByteArray(1, index));
     /// Append job to Queue
     m_jobs.append(job);
@@ -52,7 +52,7 @@ void DisplayDevice::showImage(qulonglong tagID, bool flood, uchar index)
 
 void DisplayDevice::showText(qulonglong tagID, bool flood, uchar index)
 {
-    DisplayJob job(tagID, Client::ShowTextPort, Client::ShowTextPort, DisplayJob::TextType, flood);
+    DisplayJob job(tagID, Client::ShowTextPort, Client::ShowTextPort, Client::TextType, flood);
     job.m_shellDataList.append(QByteArray(1, index));
     /// Append job to Queue
     m_jobs.append(job);
@@ -82,7 +82,7 @@ void DisplayDevice::uploadScreen(qulonglong tagID, bool flood, uchar index, ucha
     /// Layout index
     imageIndexes.prepend(layoutIndex);
 
-    uploadData(tagID, flood, index, imageIndexes, DisplayJob::ScreenType);
+    uploadData(tagID, flood, index, imageIndexes, Client::ScreenType);
 }
 
 /// Old version
@@ -107,7 +107,7 @@ void DisplayDevice::uploadImage(qulonglong tagID, bool flood, uchar index, ushor
     imageData.prepend(*((quint8*)(&size)+2));
     imageData.prepend(*((quint8*)(&size)+3));
 
-    uploadData(tagID, flood, index, imageData, DisplayJob::ImageType);
+    uploadData(tagID, flood, index, imageData, Client::ImageType);
 }
 /// New version
 //void DisplayDevice::uploadImage(qulonglong tagID, bool flood, uchar index, ushort width, ushort height, uchar depth,
@@ -139,12 +139,12 @@ void DisplayDevice::uploadImage(qulonglong tagID, bool flood, uchar index, ushor
 /// Old version
 void DisplayDevice::uploadText(qulonglong tagID, bool flood, uchar index, QByteArray textData)
 {
-    quint32 size = textData.size() + 4;
+    quint32 size = textData.size();
     textData.prepend(*(quint8*)&size);
     textData.prepend(*((quint8*)(&size)+1));
     textData.prepend(*((quint8*)(&size)+2));
     textData.prepend(*((quint8*)(&size)+3));
-    uploadData(tagID, flood, index, textData, DisplayJob::TextType);
+    uploadData(tagID, flood, index, textData, Client::TextType);
 }
 
 /** New version(s) **/
@@ -187,12 +187,12 @@ void DisplayDevice::uploadFont(qulonglong tagID, bool flood, uchar index, uchar 
     fontData.prepend(*((quint8*)(&fileSize)+2));
     fontData.prepend(*((quint8*)(&fileSize)+3));
 
-    uploadData(tagID, flood, index, fontData, DisplayJob::FontType);
+    uploadData(tagID, flood, index, fontData, Client::FontType);
 }
 
 void DisplayDevice::uploadCompression(qulonglong tagID, bool flood, uchar index, QByteArray compressionData)
 {
-    uploadData(tagID, flood, index, compressionData, DisplayJob::CompressionType);
+    uploadData(tagID, flood, index, compressionData, Client::CompressionType);
 }
 
 void DisplayDevice::uploadLayout(qulonglong tagID, bool flood, uchar index, QByteArray placeholders)
@@ -200,7 +200,7 @@ void DisplayDevice::uploadLayout(qulonglong tagID, bool flood, uchar index, QByt
     /// Max placeholder count per layout is 25, remove possible extra placeholders
     if(placeholders.size() > 25) placeholders.chop(placeholders.size() - 25);
     placeholders.prepend((char)placeholders.size());
-    uploadData(tagID, flood, index, placeholders, DisplayJob::LayoutType);
+    uploadData(tagID, flood, index, placeholders, Client::LayoutType);
 }
 
 void DisplayDevice::uploadImagePlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, ushort width,
@@ -225,7 +225,7 @@ void DisplayDevice::uploadImagePlaceholder(qulonglong tagID, bool flood, uchar i
     temp.append((char)orientation);
 //    temp.append((char)imageNo);
 
-    uploadData(tagID, flood, index, temp, DisplayJob::ImagePHType);
+    uploadData(tagID, flood, index, temp, Client::ImagePHType);
 }
 
 void DisplayDevice::uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation,
@@ -249,10 +249,10 @@ void DisplayDevice::uploadTextPlaceholder(qulonglong tagID, bool flood, uchar in
 
 //    temp.append((char)textNo);
 
-    uploadData(tagID, flood, index, temp, DisplayJob::TextPHType);
+    uploadData(tagID, flood, index, temp, Client::TextPHType);
 }
 
-void DisplayDevice::uploadData(quint64 tagID, bool flood, quint8 index, QByteArray payloadData, DisplayJob::DataType dataType)
+void DisplayDevice::uploadData(quint64 tagID, bool flood, quint8 index, QByteArray payloadData, Client::ContentDataType dataType)
 {
     /// Create new display job
     DisplayJob job(tagID, Client::UploadDataPort, Client::UploadDataPort, dataType, flood);
@@ -295,96 +295,12 @@ void DisplayDevice::uploadData(quint64 tagID, bool flood, quint8 index, QByteArr
     }
 }
 
-void DisplayDevice::deleteImage(qulonglong tagID, bool flood, quint8 index)
-{
-    DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, DisplayJob::ImageType, flood);
-    QByteArray temp;
-    temp.append((char)DisplayJob::ImageType);
-    temp.append(index);
-    job.m_shellDataList.append(temp);
-    /// Append job to Queue
-    m_jobs.append(job);
-    /// If there is no other jobs before this, send the first message. Otherwise just return
-    if(m_jobs.size() == 1)
-    {
-        /// send the first message
-        sendMessage(job);
-    }
-}
 
-void DisplayDevice::deleteText(qulonglong tagID, bool flood, uchar index)
+void DisplayDevice::deleteContent(qulonglong tagID, bool flood, Client::ContentDataType contentType, uchar index)
 {
-    DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, DisplayJob::TextType, flood);
+    DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, contentType, flood);
     QByteArray temp;
-    temp.append((char)DisplayJob::TextType);
-    temp.append(index);
-    job.m_shellDataList.append(temp);
-    /// Append job to Queue
-    m_jobs.append(job);
-    /// If there is no other jobs before this, send the first message. Otherwise just return
-    if(m_jobs.size() == 1)
-    {
-        /// send the first message
-        sendMessage(job);
-    }
-}
-
-void DisplayDevice::deleteCompression(qulonglong tagID, bool flood, uchar index)
-{
-    DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, DisplayJob::CompressionType, flood);
-    QByteArray temp;
-    temp.append((char)DisplayJob::CompressionType);
-    temp.append(index);
-    job.m_shellDataList.append(temp);
-    /// Append job to Queue
-    m_jobs.append(job);
-    /// If there is no other jobs before this, send the first message. Otherwise just return
-    if(m_jobs.size() == 1)
-    {
-        /// send the first message
-        sendMessage(job);
-    }
-}
-
-void DisplayDevice::deleteLayout(qulonglong tagID, bool flood, uchar index)
-{
-    DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, DisplayJob::LayoutType, flood);
-    QByteArray temp;
-    temp.append((char)DisplayJob::LayoutType);
-    temp.append(index);
-    job.m_shellDataList.append(temp);
-    /// Append job to Queue
-    m_jobs.append(job);
-    /// If there is no other jobs before this, send the first message. Otherwise just return
-    if(m_jobs.size() == 1)
-    {
-        /// send the first message
-        sendMessage(job);
-    }
-}
-
-void DisplayDevice::deleteImagePlaceholder(qulonglong tagID, bool flood, uchar index)
-{
-    DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, DisplayJob::ImagePHType, flood);
-    QByteArray temp;
-    temp.append((char)DisplayJob::ImagePHType);
-    temp.append(index);
-    job.m_shellDataList.append(temp);
-    /// Append job to Queue
-    m_jobs.append(job);
-    /// If there is no other jobs before this, send the first message. Otherwise just return
-    if(m_jobs.size() == 1)
-    {
-        /// send the first message
-        sendMessage(job);
-    }
-}
-
-void DisplayDevice::deleteTextPlaceholder(qulonglong tagID, bool flood, uchar index)
-{
-    DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, DisplayJob::TextPHType, flood);
-    QByteArray temp;
-    temp.append((char)DisplayJob::TextPHType);
+    temp.append((char)contentType);
     temp.append(index);
     job.m_shellDataList.append(temp);
     /// Append job to Queue

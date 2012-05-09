@@ -15,20 +15,9 @@
 class DisplayJob
 {
 public:
-    enum DataType
-    {
-        ImagePHType     = 0x01,
-        TextPHType      = 0x02,
-        LayoutType      = 0x03,
-        CompressionType = 0x10,
-        FontType        = 0x20,
-        TextType        = 0x30,
-        ImageType       = 0x40,
-        ScreenType      = 0x50
-    };
 
     DisplayJob(quint64 tagID, Client::ShellCommandPort sourcePort, Client::ShellCommandPort destinationPort,
-               DisplayJob::DataType dataType, bool flood)
+               Client::ContentDataType dataType, bool flood)
     {
         m_tagID               = tagID;
         m_sourcePort          = sourcePort;
@@ -43,7 +32,7 @@ public:
     quint64                     m_tagID;
     Client::ShellCommandPort    m_sourcePort;
     Client::ShellCommandPort    m_destinationPort;
-    DisplayJob::DataType        m_dataType;
+    Client::ContentDataType        m_dataType;
     bool                        m_flood;
     QList<QByteArray>           m_shellDataList;
     int                         m_currentMessageIndex;
@@ -90,12 +79,7 @@ public slots:
     void uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo,
                                ushort maxLength/*, uchar textNo*/);
 
-    void deleteImage(qulonglong tagID, bool flood, uchar index);
-    void deleteText(qulonglong tagID, bool flood, uchar index);
-    void deleteCompression(qulonglong tagID, bool flood, uchar index);
-    void deleteLayout(qulonglong tagID, bool flood, uchar index);
-    void deleteImagePlaceholder(qulonglong tagID, bool flood, uchar index);
-    void deleteTextPlaceholder(qulonglong tagID, bool flood, uchar index);
+    void deleteContent(qulonglong tagID, bool flood, Client::ContentDataType contentType, uchar index);
 
 private slots:
     /// Callbacks, only the shell command & error callbacks are used but the others are implemented as well to remove warning messages when connecting the callbacks
@@ -105,7 +89,7 @@ private slots:
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
     void error(Client::ErrorCode);
 
-    void uploadData(quint64 tagID, bool flood, quint8 index, QByteArray data, DisplayJob::DataType dataType);
+    void uploadData(quint64 tagID, bool flood, quint8 index, QByteArray data, Client::ContentDataType dataType);
 
 signals:
     void sendShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);

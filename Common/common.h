@@ -71,6 +71,19 @@ namespace Client
             QThread::usleep(usecs);
         }
     };
+
+
+    enum ContentDataType
+    {
+        ImagePHType     = 0x01,
+        TextPHType      = 0x02,
+        LayoutType      = 0x03,
+        CompressionType = 0x10,
+        FontType        = 0x20,
+        TextType        = 0x30,
+        ImageType       = 0x40,
+        ScreenType      = 0x50
+    };
 }
 
 

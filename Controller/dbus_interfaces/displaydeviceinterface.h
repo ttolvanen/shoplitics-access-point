@@ -21,6 +21,7 @@
 #include <QtDBus/QtDBus>
 #include <QImage>
 #include <QtEndian>
+#include "common.h"
 
 /*
  * Proxy class for interface com.agaidi.DisplayDevice
@@ -38,46 +39,12 @@ public:
     ~ComAgaidiDisplayDeviceInterface();
 
 public Q_SLOTS: // METHODS
-    inline QDBusPendingReply<> deleteCompression(qulonglong tagID, bool flood, uchar index)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index);
-        return asyncCallWithArgumentList(QLatin1String("deleteCompression"), argumentList);
-    }
 
-    inline QDBusPendingReply<> deleteImage(qulonglong tagID, bool flood, uchar index)
+    inline QDBusPendingReply<> deleteContent(qulonglong tagID, bool flood, Client::ContentDataType contentType, uchar index)
     {
         QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index);
-        return asyncCallWithArgumentList(QLatin1String("deleteImage"), argumentList);
-    }
-
-    inline QDBusPendingReply<> deleteImagePlaceholder(qulonglong tagID, bool flood, uchar index)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index);
-        return asyncCallWithArgumentList(QLatin1String("deleteImagePlaceholder"), argumentList);
-    }
-
-    inline QDBusPendingReply<> deleteLayout(qulonglong tagID, bool flood, uchar index)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index);
-        return asyncCallWithArgumentList(QLatin1String("deleteLayout"), argumentList);
-    }
-
-    inline QDBusPendingReply<> deleteText(qulonglong tagID, bool flood, uchar index)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index);
-        return asyncCallWithArgumentList(QLatin1String("deleteText"), argumentList);
-    }
-
-    inline QDBusPendingReply<> deleteTextPlaceholder(qulonglong tagID, bool flood, uchar index)
-    {
-        QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue(index);
-        return asyncCallWithArgumentList(QLatin1String("deleteTextPlaceholder"), argumentList);
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue((int)contentType) << qVariantFromValue(index);
+        return asyncCallWithArgumentList(QLatin1String("deleteContent"), argumentList);
     }
 
     inline QDBusPendingReply<> showScreen(qulonglong tagID, bool flood, uchar index)

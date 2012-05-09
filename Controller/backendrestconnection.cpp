@@ -259,6 +259,11 @@ void BackendRESTConnection::getRequestFinished()
                         actionList.append(new FontUploadAction(action.toMap()));
                         break;
 
+                        /// Delete content
+                        case 8:
+                        actionList.append(new ContentDeleteAction(action.toMap()));
+                        break;
+
                         default:
                         qDebug() << "Erroneus or unsupported Content Action Content type found";
                         break;

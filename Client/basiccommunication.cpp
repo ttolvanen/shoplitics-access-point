@@ -6,8 +6,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     QObject(parent)
 {
     m_channelID             = 0x10;
-    m_sessionTimeout        = 18;
-    m_dialogResponseTimeout = 15;
+    m_sessionTimeout        = 150;
+    m_dialogResponseTimeout = 140;
     m_clientResponseTimeout = 2000;
     m_subnet                = 0xFF;
     m_subnetMask            = 0xFF;
@@ -315,8 +315,9 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                 /// Check if there are any pending jobs in the queue
                 if(m_pendingJobs.isEmpty())
                 {
-                    /// No pending jobs
-                    /// @todo If a message was received, send it to Controller. Otherwise multifail! :O
+                    /// No pending jobs, forward message to Controller
+                    emit messageToController(*receivedMsg);
+                    run = false;
                 }
                 else
                 {
@@ -341,6 +342,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 {
                                     /// Error. We send these messages from this class only inside Propose datastream messages. Not by themselves
                                     /// @todo Relay message to controller(?)
+                                    run = false;
                                 }
                                 else if(receivedMsg->DirectiveID() == ALP::DirID_session)    /// Session API messages
                                 {
@@ -348,6 +350,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     {
                                         /// Not used
                                     }
+                                    run = false;
                                 }
                                 else if(receivedMsg->DirectiveID() == ALP::DirID_System)     /// System API messages
                                 {
@@ -386,6 +389,13 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                             /// @todo Add some sort of timeout here. Don't resend the message indefinitely.
                                             state = sendPendingMessageState;
                                         }
+                                    }
+                                    else
+                                    {
+                                        /// Received message is not a response to the last sent msg
+                                        /// Relay received message to Controller
+                                        emit messageToController(*receivedMsg);
+                                        run = false;
                                     }
                                 }
                                 else if(receivedMsg->DirectiveID() == ALP::DirID_Query)      /// Query API messages
@@ -439,10 +449,10 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     /// match and because we NEVER send response messages the above if should never be true
 
                                     /// Response received when a job was pending
-                                    /// This was probably a response to some previous job
-                                    /// @todo Report error (and send message to Controller?)
+                                    /// This was probably a response to some previous job that has timed out(?)
                                     emit messageToController(*receivedMsg);
                                     qDebug() << "Error. A response received when a job was still pending";
+                                    run = false;
                                 }
                             }
                             else
@@ -601,6 +611,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         break;
     */
                                     default:
+                                        emit messageToController(*receivedMsg);
+                                        run = false;
                                         qDebug() << "Error. Unknown message received";
                                         break;
                                 }
@@ -620,6 +632,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             }
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ACKResponse)   /// What was this used for again?
                             {
+                                run = false;
     //                            emit releaseMPipe(this);
                             }
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::shellcommandJob)
