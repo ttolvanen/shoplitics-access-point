@@ -401,16 +401,16 @@ bool DisplayDevice::sendMessage(const DisplayJob& job)
         flood = false;
     }
     /// Use method B for sending image data (should be used for all other data uploads as well?) (or even all shell commands?)
-    if(job.m_destinationPort == Client::UploadDataPort/* && job.m_dataType == DisplayJob::ImageType*/)
-    {
-        emit uploadData(this, job.m_tagID, (quint8)job.m_sourcePort, (quint8)job.m_destinationPort,
-                        job.m_shellDataList[job.m_currentMessageIndex], flood);
-    }
-    else
-    {
-        emit sendShellCommand(this, job.m_tagID, (quint8)job.m_sourcePort, (quint8)job.m_destinationPort,
-                              job.m_shellDataList[job.m_currentMessageIndex], flood);
-    }
+//    if(job.m_destinationPort == Client::UploadDataPort/* && job.m_dataType == DisplayJob::ImageType*/)
+//    {
+        emit sendFastShellCommand(this, job.m_tagID, (quint8)job.m_sourcePort, (quint8)job.m_destinationPort,
+                        job.m_shellDataList[job.m_currentMessageIndex], flood, true);
+//    }
+//    else
+//    {
+//        emit sendShellCommand(this, job.m_tagID, (quint8)job.m_sourcePort, (quint8)job.m_destinationPort,
+//                              job.m_shellDataList[job.m_currentMessageIndex], flood);
+//    }
     return true;
 }
 

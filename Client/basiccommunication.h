@@ -37,6 +37,7 @@ public:
     Job()
     {
         this->m_timeout = 2000;
+        this->m_waitForRadioResponse = true;
     }
 
     Job(quint32 jobNumber, JobType type, JobState state, int timeout)
@@ -45,6 +46,7 @@ public:
         this->m_type = type;
         this->m_state = state;
         this->m_timeout = timeout;
+        this->m_waitForRadioResponse = true;
     }
 
     Job(quint32 jobNumber, JobType type, int timeout)
@@ -53,6 +55,16 @@ public:
         this->m_type = type;
         this->m_state = building;
         this->m_timeout = timeout;
+        this->m_waitForRadioResponse = true;
+    }
+
+    Job(quint32 jobNumber, JobType type, int timeout, bool waitForRadioResponse)
+    {
+        this->m_jobNumber = jobNumber;
+        this->m_type = type;
+        this->m_state = building;
+        this->m_timeout = timeout;
+        this->m_waitForRadioResponse = waitForRadioResponse;
     }
 
     void connectCallbacks(QObject *caller)
@@ -126,6 +138,7 @@ public:
     QQueue<MPipeMessage> m_commMessages;
     quint32              m_jobNumber;
     int                  m_timeout;
+    bool                 m_waitForRadioResponse;
 
 signals:
     /// These are used to send "job" results back to the caller
@@ -201,7 +214,7 @@ public slots:
       */
     void shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
     /// This is a special case used (atm.) only when uploading image data. It sends only one ALP message that contains data from several ALP messages decreasing MPipe overhead.
-    void fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
+    void fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse = true);
     void read(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const quint16 length, const bool flood);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood);
     void inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout);

@@ -47,9 +47,9 @@ void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, cons
     emit startStateMachine(true);
 }
 
-void BasicCommunication::fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood)
+void BasicCommunication::fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse)
 {
-    Job *job = new Job(m_jobNumber++, Job::shellcommandJob, m_clientResponseTimeout);
+    Job *job = new Job(m_jobNumber++, Job::shellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
     job->connectCallbacks(caller);
 
     job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
@@ -730,7 +730,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         bool reserved = false;
                         emit reserveMPipe(this, m_pendingJobs.first()->m_timeout, reserved);
                         /// Check if reserve was successful
-                        if(!reserved) return;    /// @todo Report error (to controller?). Also purge the message queue?
+                        if(!reserved)
+                        {
+                            qDebug() << "ERROR. Could not reserve MPipe";
+                            return;    /// @todo Report error (to controller?). Also purge the message queue?
+                        }
 
                         emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());
 
@@ -740,16 +744,29 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         if(m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
                            m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood)
                         {
-                            /// Set job state to waitingForResponse
-                            m_pendingJobs.first()->m_state = Job::waitingForResponse;
-                            /// Start the inventory timer if this was an inventory job
-                            if(m_pendingJobs.first()->m_type == Job::inventoryJob)
+                            /// For some messages we don't wait for a radio response (mainly End Packet shell commands), so release the MPipe in that case and destroy the Job
+                            if(!m_pendingJobs.first()->m_waitForRadioResponse)
                             {
-                                m_inventoryTimer.start();
+                                /// Release MPipe
+                                emit releaseMPipe(this);
+                                /// Delete done Job
+                                delete m_pendingJobs.dequeue();
+                                /// Break here so we can check if we have a new job to run
+                                break;
                             }
+                            else
+                            {
+                                /// Set job state to waitingForResponse
+                                m_pendingJobs.first()->m_state = Job::waitingForResponse;
+                                /// Start the inventory timer if this was an inventory job
+                                if(m_pendingJobs.first()->m_type == Job::inventoryJob)
+                                {
+                                    m_inventoryTimer.start();
+                                }
 
-                            /// Remove the last sent message from the queue
-                            m_pendingJobs.first()->m_commMessages.dequeue();
+                                /// Remove the last sent message from the queue
+                                m_pendingJobs.first()->m_commMessages.dequeue();
+                            }
                         }
 //                        else
 //                        {

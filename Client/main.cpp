@@ -88,24 +88,24 @@ int main(int argc, char *argv[])
         }
     }
 
-    QObject::connect(server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)), client, SLOT(reserveMPipe(const QObject*,int,bool&)));
-    QObject::connect(server,   SIGNAL(releaseMPipe(const QObject*)), client, SLOT(releaseMPipe(const QObject*)));
+    QObject::connect(server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
+    QObject::connect(server,   SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
     QObject::connect(server,   SIGNAL(sendMessage(const QObject*,MPipeMessage&)), client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
 
-    QObject::connect(comm,     SIGNAL(reserveMPipe(const QObject*,int,bool&)), client, SLOT(reserveMPipe(const QObject*,int,bool&)));
-    QObject::connect(comm,     SIGNAL(releaseMPipe(const QObject*)), client, SLOT(releaseMPipe(const QObject*)));
+    QObject::connect(comm,     SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
+    QObject::connect(comm,     SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
     QObject::connect(comm,     SIGNAL(sendMessage(const QObject*,MPipeMessage&)), client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
 
-    QObject::connect(display,  SIGNAL(sendShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool)), comm, SLOT(shellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool)));
-    QObject::connect(display,  SIGNAL(uploadData(QObject*,quint64,quint8,quint8,QByteArray,bool)), comm, SLOT(fastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool)));
+    QObject::connect(display,  SIGNAL(sendShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool)),          comm, SLOT(shellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool)));
+    QObject::connect(display,  SIGNAL(sendFastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)), comm, SLOT(fastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
 //    QObject::connect(display, SIGNAL(addJob(QObject*,Job::JobType,uint&)), comm, SLOT(addJob(QObject*,Job::JobType,uint&)));
 //    QObject::connect(display, SIGNAL(addMessageToJob(quint32,MPipeMessage,bool&)), comm, SLOT(addMessageToJob(quint32,MPipeMessage,bool&)));
 //    QObject::connect(display, SIGNAL(removeJob(quint32,bool&)), comm, SLOT(removeJob(quint32,bool&)));
 //    QObject::connect(display, SIGNAL(runJob(quint32,bool&)), comm, SLOT(runJob(quint32,bool&)));
 
-    QObject::connect(endpoint, SIGNAL(sendShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool)), comm, SLOT(shellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool)));
+    QObject::connect(endpoint, SIGNAL(sendShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)), comm, SLOT(/*shellCommand*/fastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
     QObject::connect(endpoint, SIGNAL(write(QObject*,quint64,quint8,ALP::FileBlock,quint16,QByteArray,bool)), comm, SLOT(write(QObject*,quint64,quint8,ALP::FileBlock,quint16,QByteArray,bool)));
-    QObject::connect(endpoint, SIGNAL(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)), comm, SLOT(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)));
+    QObject::connect(endpoint, SIGNAL(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)),     comm, SLOT(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)));
 
     QObject::connect(client,   SIGNAL(shutdownCalled()), &a, SLOT(quit()));
 

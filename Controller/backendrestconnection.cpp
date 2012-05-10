@@ -125,7 +125,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     if(reply->error() > 0)
     {
         /// Don't print ActionQueue not found errors
-        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue)
+        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue && status == 404)
         {
             qDebug() << "Error" << reply->errorString() << ", HTTP status code" << status;
         }
