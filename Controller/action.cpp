@@ -338,6 +338,9 @@ TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : Acti
 
         i = m_textData.indexOf('\\');
     }
+    /// Add end 0 to the data
+    /// @todo Use the 0 that is already in the QByteArray
+    m_textData.append((char)0);
 
 //
 //    m_textData.replace("\n", 2, &newline, 1);

@@ -6,8 +6,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     QObject(parent)
 {
     m_channelID             = 0x10;
-    m_sessionTimeout        = 150;
-    m_dialogResponseTimeout = 140;
+    m_sessionTimeout        = 200;
+    m_dialogResponseTimeout = 150;
     m_clientResponseTimeout = 2000;
     m_subnet                = 0xFF;
     m_subnetMask            = 0xFF;
@@ -744,6 +744,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         if(m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
                            m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood)
                         {
+//                            Client::SleeperThread::msleep(10);
+//                            emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());
                             /// For some messages we don't wait for a radio response (mainly End Packet shell commands), so release the MPipe in that case and destroy the Job
                             if(!m_pendingJobs.first()->m_waitForRadioResponse)
                             {
@@ -770,7 +772,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         }
 //                        else
 //                        {
-//                            state = sendPendingMessageState;
+//                            emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());
 //                        }
 
                         /// Message sent, exit the state machine so a response can be received
