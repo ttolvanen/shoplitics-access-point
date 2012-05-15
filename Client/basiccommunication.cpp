@@ -27,7 +27,7 @@ BasicCommunication::~BasicCommunication()
 
 void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood)
 {
-    Job *job = new Job(m_jobNumber++, Job::shellcommandJob, m_clientResponseTimeout);
+    Job *job = new Job(m_jobNumber++, Job::unicastShellcommandJob, m_clientResponseTimeout);
     /// 1. Connect callback signals
     job->connectCallbacks(caller);
 
@@ -47,14 +47,38 @@ void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, cons
     emit startStateMachine(true);
 }
 
-void BasicCommunication::fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse)
+void BasicCommunication::unicastFastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse)
 {
-    Job *job = new Job(m_jobNumber++, Job::shellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
+    Job *job = new Job(m_jobNumber++, Job::unicastShellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
     job->connectCallbacks(caller);
 
     job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
     ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
                        QByteArray(), sourcePort, destinationPort, shellData);
+
+    if(flood)
+    {
+        job->m_commMessages.append(MPipe_System_StartFlood(m_syncTrainLength, false));
+    }
+    else
+    {
+        job->m_commMessages.append(MPipe_System_StartDialog(false));
+    }
+
+    job->m_state = Job::pending;
+    m_pendingJobs.append(job);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::broadcastFastShellCommand(QObject *caller, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse)
+{
+    Job *job = new Job(m_jobNumber++, Job::broadcastShellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
+    job->connectCallbacks(caller);
+
+    job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
+
+    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout,
+                                                                                   m_dialogResponseTimeout, QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
     {
@@ -635,7 +659,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 run = false;
     //                            emit releaseMPipe(this);
                             }
-                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::shellcommandJob)
+                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::unicastShellcommandJob)
                             {
                                 emit logEvent("BasicCommunication: Shell command response message received from tag ID: "
                                               + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
@@ -679,6 +703,25 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 qDebug() << "Error. Received message had an erroneous DirCMD!";
 //                                state = sendPendingMessageState;
                                 run = false;
+                            }
+                        }
+                        else if(receivedMsg->DirectiveID() == ALP::DirID_Agaidi)    /// Agaidi API messages
+                        {
+                            /// Since we don't receive response message(s) for broadcast messages, we wait for a TX done message from the server (gateway)
+                            if(receivedMsg->DirectiveCMD() == ALP::DirCMD_TXDone && m_pendingJobs.first()->m_type == Job::broadcastShellcommandJob)
+                            {
+                                emit logEvent("BasicCommunication: Broadcast Shell command successfully sent");
+
+                                /// Inform job "subscriber" that the message has been sent
+                                m_pendingJobs.first()->messageSentCallback(true);
+
+                                emit releaseMPipe(this);
+                                /// Check if there are any messages in the queue
+                                if(m_pendingJobs.first()->m_commMessages.isEmpty())
+                                {
+                                    /// Job done, remove it from the queue
+                                    delete m_pendingJobs.dequeue();
+                                }
                             }
                         }
                         else
@@ -807,8 +850,12 @@ void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
                 jobtype = "inventory";
                 break;
 
-            case Job::shellcommandJob:
-                jobtype = "shell command";
+            case Job::unicastShellcommandJob:
+                jobtype = "unicast shell command";
+                break;
+
+            case Job::broadcastShellcommandJob:
+                jobtype = "broadcast shell command";
                 break;
 
             default:

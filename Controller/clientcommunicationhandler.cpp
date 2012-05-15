@@ -74,7 +74,7 @@ void ClientCommunicationHandler::newActions(const QVariant &actionsJSON)
             break;
 
             default: /// Unknown Action, ignore it
-            qDebug() << "Error. Unknown or unsupported Action received from backend. Ignoring";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
             continue;
         }
 
@@ -185,7 +185,7 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
         }
         else
         {
-            qDebug() << "Announcement of file message received from an new tag. UID:" << uid;
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from an new tag. UID:" << uid;
             /// New tag found, inform backend
 //            emit newTagFound(uid);
 
@@ -206,9 +206,14 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
             m_tags.value(uid)->actionHandler();
         }
     }
+    /// Check if this was a TX Done message
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
+    {
+
+    }
     else
     {
-        qDebug() << "Message received from DASH7Client interface. DirID:" << receivedMsg.DirectiveID() << " DirCMD:" << receivedMsg.DirectiveCMD();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << receivedMsg.DirectiveID() << " DirCMD:" << receivedMsg.DirectiveCMD();
     }
 }
 
@@ -233,4 +238,51 @@ void ClientCommunicationHandler::updateDefaultTagParameters(QHash<QString, QHash
         delete m_defaultTagParams;
         m_defaultTagParams = defaultTagParams;
     }
+}
+
+void ClientCommunicationHandler::apActionDone(const QString &actionID, bool local)
+{
+    /// Local Actions should be deleted immediately
+    if(local)
+    {
+        this->removeDoneAction(actionID);
+    }
+    else
+    {
+        emit actionDone(actionID);
+    }
+    this->actionHandler();
+}
+
+void ClientCommunicationHandler::actionHandler()
+{
+
+}
+
+bool ClientCommunicationHandler::removeDoneAction(const QString &actionID)
+{
+    if(m_apActions.isEmpty()) return true; /// or false?
+    else
+    {
+        /// Find the right Action object in the queue
+        for(int i = 0; i < m_apActions.count(); i++)
+        {
+            if(m_apActions.at(i)->actionID() == actionID)
+            {
+                /// Action found, check if it is actually done (should always be?), then remove & delete it
+                if(m_apActions.at(i)->isDone())
+                {
+                    delete m_apActions.takeAt(i);
+                    return true;
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                    return false;
+                }
+            }
+        }
+    }
+    /// Action not found
+    return false;
 }

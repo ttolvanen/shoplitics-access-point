@@ -64,6 +64,9 @@ class BasicCommunicationAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"out\" type=\"y\" name=\"destinationPort\"/>\n"
 "      <arg direction=\"out\" type=\"ay\" name=\"data\"/>\n"
 "    </signal>\n"
+"    <signal name=\"messageSent\">\n"
+"      <arg direction=\"out\" type=\"b\" name=\"status\"/>\n"
+"    </signal>\n"
 "    <signal name=\"messageToController\">\n"
 "      <arg direction=\"out\" type=\"ay\" name=\"message\"/>\n"
 "      <annotation value=\"MPipeMessage\" name=\"com.trolltech.QtDBus.QtTypeName.Out0\"/>\n"
@@ -77,6 +80,21 @@ class BasicCommunicationAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"y\" name=\"destPort\"/>\n"
 "      <arg direction=\"in\" type=\"ay\" name=\"shellData\"/>\n"
 "      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
+"    </method>\n"
+"    <method name=\"unicastFastShellCommand\">\n"
+"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"sourcePort\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"destPort\"/>\n"
+"      <arg direction=\"in\" type=\"ay\" name=\"shellData\"/>\n"
+"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
+"      <arg direction=\"in\" type=\"b\" name=\"waitForRadioResponse\"/>\n"
+"    </method>\n"
+"    <method name=\"broadcastFastShellCommand\">\n"
+"      <arg direction=\"in\" type=\"y\" name=\"sourcePort\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"destPort\"/>\n"
+"      <arg direction=\"in\" type=\"ay\" name=\"shellData\"/>\n"
+"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
+"      <arg direction=\"in\" type=\"b\" name=\"waitForRadioResponse\"/>\n"
 "    </method>\n"
 "    <method name=\"read\">\n"
 "      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
@@ -168,6 +186,8 @@ public Q_SLOTS: // METHODS
     bool removeJob(uint jobNumber);
     bool addMessageToJob(uint jobNumber, const MPipeMessage& message);
     bool runJob(uint jobNumber);
+    void unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
+    void broadcastFastShellCommand(uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood);
     void write(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, const QByteArray &data, bool flood);
 
@@ -182,6 +202,7 @@ Q_SIGNALS: // SIGNALS
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
     void writeResult(qulonglong tagID, uchar rssi, uchar id, int errorValue);
+    void messageSent(bool status);
 };
 
 #endif

@@ -23,8 +23,8 @@ void BackendRESTConnection::requestToken()
 
     if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
     {
-        qDebug() << "Token has not expired yet";
-        qDebug() << "Time Left: " <<
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token has not expired yet";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Time Left: " <<
                     (m_tokenTimeStamp.toTime_t() - m_tokenTimeStamp.currentDateTime().toTime_t()) << "seconds";
         return;
     }
@@ -66,7 +66,7 @@ void BackendRESTConnection::receivedToken()
 
     /// Check for http errors
     if(reply->error() != QNetworkReply::NoError) {
-        qDebug() << "Error while requesting new OAuth token:" << reply->errorString() << "HTTP Status Code: " <<
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error while requesting new OAuth token:" << reply->errorString() << "HTTP Status Code: " <<
                     reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toString();
         /// @todo try again?
         return;
@@ -115,7 +115,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     /// Check the request type
     if(reply->operation() != operation)
     {
-        qDebug() << "Error. Wrong request type.";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Wrong request type.";
         return false;
     }
 
@@ -127,7 +127,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
         /// Don't print ActionQueue not found errors
         if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue && status == 404)
         {
-            qDebug() << "Error" << reply->errorString() << ", HTTP status code" << status;
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error" << reply->errorString() << ", HTTP status code" << status;
         }
         return false;
     }
@@ -136,7 +136,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     /// @note replies should always contain this, this might be unnecessary
     if(!reply->dynamicPropertyNames().contains("RequestType"))
     {
-        qDebug() << "Error. RequestType property name not found in reply object!";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. RequestType property name not found in reply object!";
         return false;
     }
 
@@ -153,7 +153,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     }
     else
     {
-        qDebug() << "Error. Request failed. HTTP Status code:" << status;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Request failed. HTTP Status code:" << status;
         return false;
     }
 }
@@ -184,7 +184,7 @@ void BackendRESTConnection::getRequestFinished()
     switch((RESTRequestTypes)reply->property("RequestType").toInt())
     {
         case GetAPSettings:
-        qDebug() << "GetAPSettings response parsing not implemented yet";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GetAPSettings response parsing not implemented yet";
         break;
 
         case GetAPActionQueue:
@@ -265,7 +265,7 @@ void BackendRESTConnection::getRequestFinished()
                         break;
 
                         default:
-                        qDebug() << "Erroneus or unsupported Content Action Content type found";
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneus or unsupported Content Action Content type found";
                         break;
                     }
 //                    actionList.append(new ImageChangeAction(action.toMap()));
@@ -375,15 +375,15 @@ void BackendRESTConnection::getRequestFinished()
         break;
 
         case GetAPMeta:
-        qDebug() << "GetAPMeta response parsing not implemented yet";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GetAPMeta response parsing not implemented yet";
         break;
 
         case GetTagLocation:
-        qDebug() << "GetTagLocation response parsing not implemented yet";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GetTagLocation response parsing not implemented yet";
         break;
 
         default:
-        qDebug() << "Error. Unknown response received from REST";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
         break;
     }
 
@@ -418,7 +418,7 @@ void BackendRESTConnection::putRequestFinished()
         break;
 
         default:
-        qDebug() << "Error. Unknown response received from REST";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
         break;
     }
 
@@ -443,11 +443,11 @@ void BackendRESTConnection::postRequestFinished()
         break;
 
         case PutNewTag:
-        qDebug() << "New tag succesfully posted to backend";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New tag succesfully posted to backend";
         break;
 
         default:
-        qDebug() << "Error. Unknown response received from REST";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
         break;
     }
 
@@ -492,7 +492,7 @@ void BackendRESTConnection::deleteRequestFinished()
         break;
 
         default:
-        qDebug() << "Error. Unknown RequestType property found in reply object!";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown RequestType property found in reply object!";
         break;
     }
 
@@ -502,7 +502,7 @@ void BackendRESTConnection::deleteRequestFinished()
 
 void BackendRESTConnection::authenticationRequiredError(QNetworkReply */*reply*/, QAuthenticator */*authenticator*/)
 {
-    qDebug() << "Error. Authentication required to the backend server.";
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Authentication required to the backend server.";
     /// @todo requestToken() ?
 }
 
@@ -510,7 +510,7 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
 {
     if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
     {
-        qDebug() << "Token expired, requesting a new one";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired, requesting a new one";
         requestToken();
         return false;
     }

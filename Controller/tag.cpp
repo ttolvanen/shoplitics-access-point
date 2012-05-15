@@ -72,8 +72,8 @@ void Tag::actionHandler()
         /// Get the next undone action
         if(!a->isDone())
         {
-            m_comm->setFlags(0x80);
-            m_comm->setFlagMask(0x80);
+//            m_comm->setFlags(0x80);
+//            m_comm->setFlagMask(0x80);
             /// Run the action
             a->run();
             return;
@@ -104,7 +104,7 @@ bool Tag::removeDoneAction(const QString &actionID)
                 }
                 else
                 {
-                    qDebug() << "Tried to delete an Action that was not done!";
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
                     return false;
                 }
             }

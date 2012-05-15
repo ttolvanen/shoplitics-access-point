@@ -193,6 +193,21 @@ void BasicCommunicationAdaptor::shellCommand(qulonglong tagID, uchar sourcePort,
     static_cast<BasicCommunication *>(parent())->shellCommand(this, tagID, sourcePort, destPort, shellData, flood);
 }
 
+void BasicCommunicationAdaptor::unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
+{
+    // handle method call com.agaidi.BasicCommunication.unicastFastShellCommand
+//    QMetaObject::invokeMethod(parent(), "unicastFastShellCommand", Q_ARG(qulonglong, tagID), Q_ARG(uchar, sourcePort), Q_ARG(uchar, destPort), Q_ARG(QByteArray, shellData), Q_ARG(bool, flood));
+    static_cast<BasicCommunication *>(parent())->unicastFastShellCommand(this, tagID, sourcePort, destPort, shellData, flood, waitForRadioResponse);
+}
+
+void BasicCommunicationAdaptor::broadcastFastShellCommand(uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
+{
+    // handle method call com.agaidi.BasicCommunication.broadcastFastShellCommand
+//    QMetaObject::invokeMethod(parent(), "broadcastFastShellCommand", Q_ARG(qulonglong, tagID), Q_ARG(uchar, sourcePort), Q_ARG(uchar, destPort), Q_ARG(QByteArray, shellData), Q_ARG(bool, flood));
+    static_cast<BasicCommunication *>(parent())->broadcastFastShellCommand(this, sourcePort, destPort, shellData, flood, waitForRadioResponse);
+}
+
+
 void BasicCommunicationAdaptor::write(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, const QByteArray &data, bool flood)
 {
     // handle method call com.agaidi.BasicCommunication.write

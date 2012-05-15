@@ -120,6 +120,7 @@ private slots:
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data);
     void writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
+    void messageSent(bool){}
     void error(Client::ErrorCode);
 };
 

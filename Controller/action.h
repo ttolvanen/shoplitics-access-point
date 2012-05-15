@@ -37,6 +37,8 @@ public:
     bool isDone() const { return m_done; }
     void setDone(bool state) { m_done = state; }
     bool local() const { return m_local; }
+    bool broadcast() const { return m_broadcast; }
+    void setBroadcast(const bool state) { m_broadcast = state; }
 //    void setLocal(bool state) { m_local = state; }
 
 
@@ -77,6 +79,7 @@ public slots:
 
     /// Callback functions (can/should we have all callbacks in this Action base class?)
     void displayDeviceResult(bool status);
+    void basicCommunicationMessageSent(bool status);
 
 signals:
     void actionDone(const QString &actionID, bool local);
@@ -92,6 +95,7 @@ protected:
     bool m_running;
     int  m_state;
     bool m_local;
+    bool m_broadcast;
 //    QByteArray m_data;
 
     /// D-BUS interface object
@@ -279,6 +283,25 @@ public slots:
 
 protected:
     quint8 m_screenNumber;
+};
+
+class ContentUploadAction : public Action
+{
+    Q_OBJECT
+public:
+    ContentUploadAction();
+    ContentUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint16 m_pktNum;
+    quint16 m_totalPktNum;
+    Client::ContentDataType m_contentType;
+    quint8 m_contentNumber;
+    quint16 m_contentSerialNum;
+    QByteArray m_contentData;
 };
 
 class ContentDeleteAction : public Action

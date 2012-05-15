@@ -32,7 +32,7 @@ public:
     quint64                     m_tagID;
     Client::ShellCommandPort    m_sourcePort;
     Client::ShellCommandPort    m_destinationPort;
-    Client::ContentDataType        m_dataType;
+    Client::ContentDataType     m_dataType;
     bool                        m_flood;
     QList<QByteArray>           m_shellDataList;
     int                         m_currentMessageIndex;
@@ -87,6 +87,7 @@ private slots:
     void readResult(qulonglong /*tagID*/, uchar /*rssi*/, uchar /*fileID*/, uchar /*offset*/, const QByteArray& /*data*/){}
     void writeResult(qulonglong /*tagID*/, uchar /*rssi*/, uchar /*id*/, int /*errorValue*/){}
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
+    void messageSent(bool){}
     void error(Client::ErrorCode);
 
     void uploadData(quint64 tagID, bool flood, quint8 index, QByteArray data, Client::ContentDataType dataType);

@@ -2,37 +2,51 @@
 
 Action::Action()
 {
-    m_done     = false;
-    m_running  = false;
-    m_local    = false;
-    m_type     = InvalidType;
+    m_done      = false;
+    m_running   = false;
+    m_local     = false;
+    m_type      = InvalidType;
+    m_broadcast = false;
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
 {
-    m_local    = local;
-    m_apID     = apID;
-    m_actionID = actionID;
-    m_targetID = targetID;
-    m_type     = actionType;
-    m_done     = false;
-    m_running  = false;
+    m_local     = local;
+    m_apID      = apID;
+    m_actionID  = actionID;
+    m_targetID  = targetID;
+    m_type      = actionType;
+    m_done      = false;
+    m_running   = false;
+    m_broadcast = false;
 }
 
 Action::Action(const QMap<QString, QVariant> &action)
 {
-    m_apID     = action.value("AccessPoint").toULongLong();
-    m_actionID = action.value("ActionID").toString();
-    m_targetID = action.value("TargetDeviceID").toString();
-    m_type     = (ActionType)action.value("ActionType").toInt();
-    m_done     = false;
-    m_running  = false;
-    m_local    = false;
+    m_apID      = action.value("AccessPoint").toULongLong();
+    m_actionID  = action.value("ActionID").toString();
+    m_targetID  = action.value("TargetDeviceID").toString();
+    m_type      = (ActionType)action.value("ActionType").toInt();
+    m_done      = false;
+    m_running   = false;
+    m_local     = false;
+    m_broadcast = false;
 }
 
 void Action::displayDeviceResult(bool status)
 {
     m_display->disconnectCallbacks(this);
+    m_running = false;
+    if(status)
+    {
+        m_state--;
+        this->run();
+    }
+}
+
+void Action::basicCommunicationMessageSent(bool status)
+{
+    m_comm->disconnectCallbacks(this);
     m_running = false;
     if(status)
     {
@@ -107,6 +121,8 @@ void ImageChangeAction::run()
     {
         case 2:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(1000);
         m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
@@ -126,7 +142,7 @@ void ImageChangeAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -179,6 +195,8 @@ void ImageUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(1000);
         m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
@@ -190,7 +208,7 @@ void ImageUploadAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -216,6 +234,8 @@ void FontUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->uploadFont(m_targetID.toULongLong(NULL, 16), false, m_fontNumber, m_fontCount, m_fontWidth, m_fontHeight, m_asciiIndexOffset, m_fontData);
 //        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageIndex, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
@@ -228,7 +248,7 @@ void FontUploadAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -253,6 +273,8 @@ void TextPlaceholderUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->uploadTextPlaceholder(m_targetID.toULongLong(NULL, 16), false, m_textPHNumber, m_x, m_y, m_orientation, m_fontNumber, m_maxTextLength);
         m_running = true;
@@ -264,7 +286,7 @@ void TextPlaceholderUploadAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -289,6 +311,8 @@ void ImagePlaceholderUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->uploadImagePlaceholder(m_targetID.toULongLong(NULL, 16), false, m_imagePHNumber, m_x, m_y, m_width, m_height, m_orientation);
         m_running = true;
@@ -300,7 +324,7 @@ void ImagePlaceholderUploadAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -339,22 +363,9 @@ TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : Acti
         i = m_textData.indexOf('\\');
     }
     /// Add end 0 to the data
-    /// @todo Use the 0 that is already in the QByteArray
+    /// @todo Somehow use the 0 that is already in the QByteArray
     m_textData.append((char)0);
 
-//
-//    m_textData.replace("\n", 2, &newline, 1);
-//    m_textData.replace("\0", 2, &term, 1);
-
-//    if(m_textData.contains(QByteArray("\n")))
-//    {
-//        qDebug() << "DERP";
-//    }
-
-//    if(m_textData.contains("\0"))
-//    {
-//        qDebug() << "DERP";
-//    }
 
     m_state = 1;
 }
@@ -366,6 +377,8 @@ void TextUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->uploadText(m_targetID.toULongLong(NULL, 16), false, m_textNumber, m_textData);
         m_running = true;
@@ -377,7 +390,7 @@ void TextUploadAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -403,6 +416,8 @@ void LayoutUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->uploadLayout(m_targetID.toULongLong(NULL, 16), false, m_layoutNumber, m_placeholders);
         m_running = true;
@@ -414,7 +429,7 @@ void LayoutUploadAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -443,6 +458,8 @@ void ScreenUploadAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         if(m_textsUsed)
         {
@@ -461,7 +478,7 @@ void ScreenUploadAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -480,6 +497,8 @@ void ScreenShowAction::run()
     switch(m_state)
     {
         case 1:
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(100);
         m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
@@ -492,7 +511,70 @@ void ScreenShowAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+{
+    /// @note These qjson values are still preliminary!
+    QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
+    m_pktNum            = content.value("PacketNumber").toUInt();
+    m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentDataType)content.value("ContentType").toInt();
+    m_contentNumber     = content.value("ContentNumber").toUInt();
+    m_contentSerialNum  = content.value("ContentSerialNumber").toUInt();
+    m_contentData       = QByteArray::fromBase64(content.value("ContentData").toByteArray());
+
+    m_state = 1;
+}
+
+void ContentUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        {
+            m_comm->connectCallbacks(this);
+            m_comm->setClientResponseTimeout(100);
+            /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
+            QByteArray tempData;
+            tempData.reserve(m_contentData.length() + 9);   /// Does this help at all?
+            tempData.append((char)m_contentData.length());
+            tempData.append(*((quint8*)(&m_pktNum)+1));
+            tempData.append(*(quint8*)&m_pktNum);
+            tempData.append(*((quint8*)(&m_totalPktNum)+1));
+            tempData.append(*(quint8*)&m_totalPktNum);
+            tempData.append((char)m_contentType);
+            tempData.append((char)m_contentNumber);
+            tempData.append(*((quint8*)(&m_contentSerialNum)+1));
+            tempData.append(*(quint8*)&m_contentSerialNum);
+            tempData.append(m_contentData);
+            if(m_broadcast)
+            {
+                m_comm->setFlags(0x00);
+                m_comm->setFlagMask(0x00);
+                m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+            }
+            else
+            {
+                m_comm->setFlags(0x80);
+                m_comm->setFlagMask(0x80);
+                m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+            }
+            m_running = true;
+        }
+        break;
+
+        case 0:
+        /// Action done, inform parent object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -512,6 +594,8 @@ void ContentDeleteAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->deleteContent(m_targetID.toULongLong(NULL, 16), false, m_contentType, m_dataNumber);
         m_running = true;
@@ -523,7 +607,7 @@ void ContentDeleteAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }
@@ -566,6 +650,8 @@ void ISFBWriteAction::run()
     {
         case 1:
         m_comm->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_comm->write(m_targetID.toULongLong(NULL, 16), m_fileID, ALP::ISFB, 0, m_fileData, false);
         m_running = true;
@@ -577,7 +663,7 @@ void ISFBWriteAction::run()
         break;
 
         default:
-        qDebug() << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
 }

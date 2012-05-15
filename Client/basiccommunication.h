@@ -19,12 +19,13 @@ class Job : public QObject
 public:
     enum JobType
     {
-        shellcommandJob = 0x00,
-        readJob         = 0x01,
-        writeJob        = 0x02,
-        inventoryJob    = 0x03,
-        customJob       = 0x04,
-        none            = 0xFF
+        unicastShellcommandJob   = 0x00,
+        broadcastShellcommandJob = 0x01,
+        readJob                  = 0x02,
+        writeJob                 = 0x03,
+        inventoryJob             = 0x04,
+        customJob                = 0x05,
+        none                     = 0xFF
     };
 
     enum JobState
@@ -71,7 +72,7 @@ public:
     {
         /// Connect callback signals to the caller's slots or signals
         /// @note The callbacks should preferably implement only the slot OR the signal. Not both!
-        /// @todo This callback system should probably be revamped somehow. This does work but is pretty clumsy
+        /// @todo This callback system should probably be revamped somehow. This does work but is pretty clumsy/ugly
         if(!QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller,   SLOT(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
             QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
 
@@ -83,6 +84,9 @@ public:
 
         if(!QObject::connect(this, SIGNAL(inventoryResult(QMap<quint64,quint8>)), caller,   SLOT(inventoryResult(QMap<quint64,quint8>)), Qt::UniqueConnection))
             QObject::connect(this, SIGNAL(inventoryResult(QMap<quint64,quint8>)), caller, SIGNAL(inventoryResult(QMap<quint64,quint8>)), Qt::UniqueConnection);
+
+        if(!QObject::connect(this, SIGNAL(messageSent(bool)), caller,   SLOT(messageSent(bool)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(messageSent(bool)), caller, SIGNAL(messageSent(bool)), Qt::UniqueConnection);
 
         QObject::connect(this, SIGNAL(error(Client::ErrorCode)), caller, SLOT(error(Client::ErrorCode)), Qt::UniqueConnection);
     }
@@ -105,6 +109,11 @@ public:
     void shellCommandCallback(quint64 uid, quint8 rssi, quint8 sourcePort, quint8 destinationPort, const QByteArray& data)
     {
         emit shellCommandResult(uid, rssi, sourcePort, destinationPort, data);
+    }
+
+    void messageSentCallback(bool status)
+    {
+        emit messageSent(status);
     }
 
     void errorCallback(Client::ErrorCode errorCode)
@@ -146,6 +155,8 @@ signals:
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data);
     void writeResult(qulonglong tagID, uchar rssi, uchar id, int errorValue);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
+    /// This callback is mainly used for broadcast messages where we don't get response message(s) at all
+    void messageSent(bool status);
     void error(Client::ErrorCode);
 };
 
@@ -214,7 +225,8 @@ public slots:
       */
     void shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
     /// This is a special case used (atm.) only when uploading image data. It sends only one ALP message that contains data from several ALP messages decreasing MPipe overhead.
-    void fastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse = true);
+    void unicastFastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse = true);
+    void broadcastFastShellCommand(QObject *caller, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);
     void read(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const quint16 length, const bool flood);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood);
     void inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout);

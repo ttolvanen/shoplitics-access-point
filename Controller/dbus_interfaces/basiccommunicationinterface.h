@@ -167,6 +167,20 @@ public Q_SLOTS: // METHODS
         return asyncCallWithArgumentList(QLatin1String("shellCommand"), argumentList);
     }
 
+    inline QDBusPendingReply<> unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(sourcePort) << qVariantFromValue(destPort) << qVariantFromValue(shellData) << qVariantFromValue(flood) << qVariantFromValue(waitForRadioResponse);
+        return asyncCallWithArgumentList(QLatin1String("unicastFastShellCommand"), argumentList);
+    }
+
+    inline QDBusPendingReply<> broadcastFastShellCommand(uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(sourcePort) << qVariantFromValue(destPort) << qVariantFromValue(shellData) << qVariantFromValue(flood) << qVariantFromValue(waitForRadioResponse);
+        return asyncCallWithArgumentList(QLatin1String("broadcastFastShellCommand"), argumentList);
+    }
+
     inline QDBusPendingReply<> write(qulonglong tagID, uchar fileID, ALP::FileBlock fileBlock, ushort offset, const QByteArray &data, bool flood)
     {
         QList<QVariant> argumentList;
@@ -183,6 +197,7 @@ public Q_SLOTS: // METHODS
             QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
             QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
             QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+            QObject::connect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)));
             return true;
         }
         else
@@ -218,6 +233,7 @@ Q_SIGNALS: // SIGNALS
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
     void writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
+    void messageSent(bool status);
 };
 
 namespace com {
