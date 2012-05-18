@@ -1,6 +1,7 @@
 #ifndef BACKENDRESTCONNECTION_H
 #define BACKENDRESTCONNECTION_H
 
+#include "controller_conf.h"
 #include <QSslConfiguration>
 #include <QRegExp>
 #include <QObject>
@@ -15,11 +16,13 @@
 #include <serializer.h>
 #include "action.h"
 
+#define BACKEND_QUERY_TIMEOUT   10000
+
 class BackendRESTConnection : public QObject
 {
     Q_OBJECT
 public:
-    explicit BackendRESTConnection(QString server, /*QThread *backendThread,*/ QObject *parent = 0);
+    explicit BackendRESTConnection(QString server, quint64 apID,/*QThread *backendThread,*/ QObject *parent = 0);
 
 private:
     QNetworkAccessManager *m_network;
@@ -32,6 +35,13 @@ private:
     QDateTime m_tokenTimeStamp;
     /// Used to check if there is already a pending token request
     bool m_tokenRequestPending;
+
+    /// Used to time backend queries (deleting done jobs & getting new ones etc.)
+    QTimer *m_backendTimer;
+    /// Used to store id's of done Actions that we failed to delete from the backend.
+    QList<QString> m_doneActionsList;
+
+    quint64 m_apID;
 
     enum RESTRequestTypes
     {
@@ -80,6 +90,8 @@ public slots:
     void requestToken();
     void receivedToken();
 
+    /// Start backend query timer
+    void startBackendTimer(int timeout = BACKEND_QUERY_TIMEOUT);
 
     /// Put new AP
     bool putAP(quint64 apID);
@@ -91,6 +103,7 @@ public slots:
     bool getAPActionQueue(quint64 apID);
     /// Delete single Action
     bool deleteAPAction(quint64 apID, const QString &actionID);
+    bool deleteAPAction(const QString &actionID);   /// @todo Should we remove the apID parameter from all requets functions and let thsi class only access this AP's stuff in the BE
     /// Delete all AP Actions
 //    bool deleteAPActionQueue(quint64 apID);
     /// Get default tag parameters for tags in this AP's area
@@ -116,6 +129,7 @@ private slots:
     void deleteRequestFinished();
     void authenticationRequiredError(QNetworkReply *reply, QAuthenticator *authenticator);
 
+    void queryBackend();
 };
 
 #endif // BACKENDRESTCONNECTION_H

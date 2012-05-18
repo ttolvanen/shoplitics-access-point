@@ -70,12 +70,12 @@ bool MPipe_Response_ShellCommand::getShellResponseData(quint8& sourcePort, quint
 /*************************************************************************
   * Response API - Announcement of file message
   ************************************************************************/
-quint8 MPipe_AnnouncementOfFile::getFlags() const
-{
-    return this->m_payload.data()[12];
-}
+//quint8 MPipe_AnnouncementOfFile::getFlags() const
+//{
+//    return this->m_payload.data()[12];
+//}
 
-quint8 MPipe_AnnouncementOfFile::getVoltage() const
-{
-    return this->m_payload.data()[13];
-}
+//quint8 MPipe_AnnouncementOfFile::getVoltage() const
+//{
+//    return this->m_payload.data()[13];
+//}

@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-    ClientCommunicationHandler clientHandler(&comm, &endpoint, &client, &server, &display, &a);
+    ClientCommunicationHandler clientHandler(&comm, &endpoint, &client, &server, &display, 1122334455667788, &a);
 //    clientHandler.moveToThread(&clientThread);
 //    clientThread.start();
 
@@ -66,16 +66,17 @@ int main(int argc, char *argv[])
 //    backendThread.setObjectName("Backend Thread");
     QThread::currentThread()->setObjectName("Main Thread");
 
-    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/"/*, &backendThread*/);
+    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/",1122334455667788 /*, &backendThread*/);
 //    backend.moveToThread(&backendThread);
-    BackendCommunicationHandler backendHandler(1122334455667788, &backend);
+//    BackendCommunicationHandler backendHandler(1122334455667788, &backend);
 //    backendHandler.moveToThread(&backendThread);
 
     /// "backend" to "backend handler"
     QObject::connect(&backend, SIGNAL(newActionList(QList<Action*>)), &clientHandler, SLOT(newActions(QList<Action*>)), Qt::QueuedConnection);//&backendHandler, SLOT(newActionList(QList<Action*>)));
 //    QObject::connect(&backend, SIGNAL(newActionListJSON(QVariant)), &clientHandler, SLOT(newActions(QVariant)), Qt::QueuedConnection);//&backendHandler, SIGNAL(newActionsToClientHandler(QVariant)));
-    QObject::connect(&backend, SIGNAL(actionDeletedFromBackend(QString)), &backendHandler, SLOT(actionDeletedFromBackend(QString)));
-    QObject::connect(&backend, SIGNAL(deleteActionFailed(QString)), &backendHandler, SLOT(actionDone(QString)));
+//    QObject::connect(&backend, SIGNAL(actionDeletedFromBackend(QString)), &backendHandler, SLOT(actionDeletedFromBackend(QString)));
+//    QObject::connect(&backend, SIGNAL(deleteActionFailed(QString)), &backendHandler, SLOT(actionDone(QString)));
+    QObject::connect(&backend, SIGNAL(actionDeletedFromBackend(QString)), &clientHandler, SLOT(actionDeletedFromBackend(QString)), Qt::QueuedConnection);
 
     /// "backend handler" to "backend"
 //    QObject::connect(&backendHandler, SIGNAL(getActionList(quint64)), &backend, SLOT(getAPActionQueue(quint64)));
@@ -83,10 +84,11 @@ int main(int argc, char *argv[])
     /// "Backend handler" signals to "client handler" slots
 //    QObject::connect(&backendHandler, SIGNAL(newActionsToClientHandler(QVariant)), &clientHandler,
 //                     SLOT(newActions(QVariant)), Qt::QueuedConnection);
-    QObject::connect(&backendHandler, SIGNAL(deleteTagAction(QString)), &clientHandler, SLOT(actionDeletedFromBackend(QString)), Qt::QueuedConnection);
+//    QObject::connect(&backendHandler, SIGNAL(deleteTagAction(QString)), &clientHandler, SLOT(actionDeletedFromBackend(QString)), Qt::QueuedConnection);
 
     /// "Client handler" to "backend handler"
-    QObject::connect(&clientHandler, SIGNAL(actionDone(QString)), &backendHandler, SLOT(actionDone(QString)), Qt::QueuedConnection);
+//    QObject::connect(&clientHandler, SIGNAL(actionDone(QString)), &backendHandler, SLOT(actionDone(QString)), Qt::QueuedConnection);
+    QObject::connect(&clientHandler, SIGNAL(actionDone(QString)), &backend, SLOT(deleteAPAction(QString)), Qt::QueuedConnection);
 
     /// "Client handler" to "backend" (Should these go through "backend handler" first?)
 //    QObject::connect(&clientHandler, SIGNAL(sendTagRSSIToBackend(quint64,quint8)), &backend, SLOT(putTagRSSIValue(quint64,quint8)), Qt::QueuedConnection);
@@ -102,6 +104,9 @@ int main(int argc, char *argv[])
 //    backend.requestToken();
 
 //    backend.deleteAPAction(1122334455667788, "e1e257b7-d18e-4218-9476-4ea56e454e9f");
+
+    /// Start backend timer
+    backend.startBackendTimer();
 
     int retval = a.exec();
 

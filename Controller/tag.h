@@ -1,6 +1,7 @@
 #ifndef TAG_H
 #define TAG_H
 
+#include "controller_conf.h"
 #include <QQueue>
 #include "action.h"
 #include "dash7endpointinterface.h"
@@ -20,6 +21,16 @@ public:
     void setVoltageBase(const float voltage)
     {
         m_voltageBase = voltage;
+    }
+
+    quint8 currentScreenNo() const
+    {
+        return m_currentScreenNo;
+    }
+
+    void setCurrentScreenNo(const quint8 screenNo)
+    {
+        m_currentScreenNo = screenNo;
     }
 
 public slots:
@@ -42,7 +53,7 @@ signals:
     /// Used to inform backend communication handler that an action should be deleted in the backend
     void deleteActionFromBackend(const QString &actionID);
 
-private:
+protected:
     quint64 m_uid;
     /// Used to store tag's actions (both done & undone)
     /// @todo Undone actions should be deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
@@ -54,12 +65,30 @@ private:
     /// Display size
     quint16 m_displayHeight;
     quint16 m_displayWidth;
+    /// Currently shown screen
+    quint8 m_currentScreenNo;
     /// @todo Add other tag parameters like display pixel depth, max image count etc...
 
 
     /// Pointers to dbus interface objects
     com::agaidi::DASH7Endpoint *m_endpoint;
     com::agaidi::BasicCommunication *m_comm;
+};
+
+class SC_Tag : public Tag
+{
+    Q_OBJECT
+public:
+    SC_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
+    {
+        m_contentSerialNo = 0;
+    }
+
+    void setContentSerialNo(const quint16 serialNo) { m_contentSerialNo = serialNo; }
+    quint16 contentSerialNo() const { return m_contentSerialNo; }
+
+protected:
+    quint16 m_contentSerialNo;
 };
 
 #endif // TAG_H

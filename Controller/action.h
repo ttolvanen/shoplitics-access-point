@@ -1,6 +1,7 @@
 #ifndef ACTION_H
 #define ACTION_H
 
+#include "controller_conf.h"
 #include <qglobal.h>
 #include "common.h"
 #include "lzg/datacompressor.h"

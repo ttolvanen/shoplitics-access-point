@@ -20,7 +20,8 @@ INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \
                ../CRC16 \
                /usr/include/qjson/ \
-               dbus_interfaces/
+               dbus_interfaces/ \
+               controller_logic
 
 SOURCES  += main.cpp \
     lzg/version.c \
@@ -45,7 +46,8 @@ SOURCES  += main.cpp \
     dbus_interfaces/dash7serverinterface.cpp \
     dbus_interfaces/dash7endpointinterface.cpp \
     dbus_interfaces/dash7clientinterface.cpp \
-    dbus_interfaces/basiccommunicationinterface.cpp
+    dbus_interfaces/basiccommunicationinterface.cpp \
+    controller_logic/sc1_controllerlogic.cpp
 
 HEADERS  += \
             common.h \
@@ -62,6 +64,8 @@ HEADERS  += \
     dbus_interfaces/dash7endpointinterface.h \
     dbus_interfaces/dash7clientinterface.h \
     dbus_interfaces/basiccommunicationinterface.h \
-    dbus_interfaces/interfaces.h
+    dbus_interfaces/interfaces.h \
+    controller_logic/sc1_controllerlogic.h \
+    controller_conf.h
 
 LIBS  += -lqjson

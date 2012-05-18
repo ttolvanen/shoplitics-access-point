@@ -1,6 +1,7 @@
 #ifndef CONTROLLERCORE_H
 #define CONTROLLERCORE_H
 
+#include "controller_conf.h"
 #include <QObject>
 #include <QTimer>
 #include "backendrestconnection.h"

@@ -1,8 +1,11 @@
 #include "backendrestconnection.h"
 
-BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendThread,*/ QObject *parent) :
+
+BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendThread,*/ quint64 apID, QObject *parent) :
     QObject(parent)
 {
+    m_apID = apID;
+
     m_tokenRequestPending = false;
 //    this->moveToThread(backendThread);
     m_network = new QNetworkAccessManager(this);
@@ -12,6 +15,10 @@ BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendT
 //    QObject::connect(m_network, SIGNAL(finished(QNetworkReply *)), SLOT(requestFinished(QNetworkReply *)));
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)),
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
+
+    m_backendTimer = new QTimer(this);
+    /// Connect backend query timer's timeout slot
+    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
     /// Request an OAuth token
 //    requestToken();
 }
@@ -468,6 +475,8 @@ void BackendRESTConnection::deleteRequestFinished()
         /// Check if the request was successful
         if(isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
         {
+            /// Delete Action from done actions list
+            m_doneActionsList.removeAll(reply->property("ActionID").toString());
             emit actionDeletedFromBackend(reply->property("ActionID").toString());
         }
         else
@@ -475,13 +484,16 @@ void BackendRESTConnection::deleteRequestFinished()
             if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 404)
             {
                 /// Action not found from backend (probably deleted manually?)
+                /// Delete it from done actions list
+                m_doneActionsList.removeAll(reply->property("ActionID").toString());
                 /// Remove action from tag queue
                 emit actionDeletedFromBackend(reply->property("ActionID").toString());
             }
             else
             {
-                /// Delete failed for some reason, inform BackendCommunicationHandler to try again
-                emit deleteActionFailed(reply->property("ActionID").toString());
+                /// Not necessary anymore because m_doneActionsList was moved to this class
+//                /// Delete failed for some reason, inform BackendCommunicationHandler to try again
+//                emit deleteActionFailed(reply->property("ActionID").toString());
             }
         }
 
@@ -597,9 +609,44 @@ bool BackendRESTConnection::getAPActionQueue(quint64 apID)
 
 bool BackendRESTConnection::deleteAPAction(quint64 apID, const QString &actionID)
 {
+    /// Add action to done actions queue (if not there already)
+    /// @todo Should the Action be instead added to the list in the request finished slot if the request fails?
+    if(m_doneActionsList.contains(actionID))
+    {
+        return true;
+    }
+    m_doneActionsList.append(actionID);
+
     QNetworkRequest request;
     QNetworkReply *reply;
     if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue/" + actionID)))
+    {
+        /// Token has expired
+        return false;
+    }
+
+    reply = m_network->deleteResource(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
+    /// Set request type, AP ID & Action ID to make response parsing easier
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPAction));
+//    reply->setProperty("APID", QVariant(apID));
+    reply->setProperty("ActionID", QVariant(actionID));
+    return true;
+}
+
+bool BackendRESTConnection::deleteAPAction(const QString &actionID)
+{
+    /// Add action to done actions queue (if not there already)
+    /// @todo Should the Action be instead added to the list in the request finished slot if the request fails?
+    if(m_doneActionsList.contains(actionID))
+    {
+        return true;
+    }
+    m_doneActionsList.append(actionID);
+
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(m_apID) + "/ActionQueue/" + actionID)))
     {
         /// Token has expired
         return false;
@@ -777,6 +824,26 @@ bool BackendRESTConnection::getTagLocation(quint64 tagID)
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetTagLocation));
     return true;
+}
+
+void BackendRESTConnection::startBackendTimer(int timeout)
+{
+    m_backendTimer->start(timeout);
+}
+
+void BackendRESTConnection::queryBackend()
+{
+    /// Retry deleting done Actions from the BE (Actions are removed from the m_doneActionsList in the deleteRequestFinished slot if successful)
+    foreach(QString id, m_doneActionsList)
+    {
+        deleteAPAction(m_apID, id);
+    }
+
+    /// Request the default tag parameters
+    getDefaultTagParameters(m_apID);
+
+    /// Request new Actions
+    getAPActionQueue(m_apID);
 }
 
 

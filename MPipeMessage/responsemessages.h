@@ -59,9 +59,10 @@ private:
 /// Announcement of File message (Actually the same message as ISF Query response but is received in different situation)
 class MPipe_AnnouncementOfFile : public MPipe_Response_ISFQuery
 {
-public:
-    quint8 getFlags() const;
-    quint8 getVoltage() const;
+    /// @note These two methods can't be used, there will be AoF messages with different/additional contents than flags&voltage
+//public:
+//    quint8 getFlags() const;
+//    quint8 getVoltage() const;
 private:
     MPipe_AnnouncementOfFile();
 };
