@@ -332,6 +332,13 @@ public slots:
     bool reset();
     bool reflash(/*Some parameters here?*/);
 
+    /// Reserves the MPipe and reads the given amount of data from the given file to the QByteArray data and releases the MPipe afterwards
+    /// Used through the DBUS
+    bool readFromISF(quint8 fileID, quint16 offset, quint16 length, QByteArray& data) const;
+    /// Reserves the MPipe and writes the given data to the given file and releases the MPipe afterwards
+    /// Used through the DBUS
+    bool writeToISF(quint8 fileID, quint16 offset, QByteArray &data) const;
+
 private slots:
     /// Handles the received messages
     void messageHandler(const MPipeMessage& msg);

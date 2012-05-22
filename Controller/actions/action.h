@@ -6,8 +6,11 @@
 #include "common.h"
 #include "lzg/datacompressor.h"
 #include "interfaces.h"
+#include "backendrestconnection.h"
 /// @test Used to check if the image was downloaded properly
 #include <QImage>
+
+class BackendRESTConnection;
 
 class Action : public QObject
 {
@@ -65,23 +68,6 @@ public slots:
         emit actionDone(m_actionID, m_local);
     }
 
-    void setInterfaceObjects(com::agaidi::BasicCommunication *comm,
-                             com::agaidi::DASH7Client *client,
-                             com::agaidi::DASH7Endpoint *endpoint,
-                             com::agaidi::DASH7Server *server,
-                             com::agaidi::DisplayDevice *display)
-    {
-        m_comm      = comm;
-        m_client    = client;
-        m_endpoint  = endpoint;
-        m_server    = server;
-        m_display   = display;
-    }
-
-    /// Callback functions (can/should we have all callbacks in this Action base class?)
-    void displayDeviceResult(bool status);
-    void basicCommunicationMessageSent(bool status);
-
 signals:
     void actionDone(const QString &actionID, bool local);
 
@@ -99,14 +85,15 @@ protected:
     bool m_broadcast;
 //    QByteArray m_data;
 
-    /// D-BUS interface object
+    /// pointers to D-BUS interface objects
     com::agaidi::BasicCommunication *m_comm;
     com::agaidi::DASH7Client *m_client;
     com::agaidi::DASH7Endpoint *m_endpoint;
     com::agaidi::DASH7Server *m_server;
     com::agaidi::DisplayDevice *m_display;
+    /// pointer to BackendRESTConnection object
+    BackendRESTConnection *m_backend;
 };
-
 
 class ImageUploadAction : public Action
 {
@@ -318,6 +305,17 @@ public slots:
 protected:
     Client::ContentDataType m_contentType;
     quint8 m_dataNumber;
+};
+
+class GetContentAction : public Action
+{
+    Q_OBJECT
+public:
+    GetContentAction();
+    GetContentAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
 };
 
 class ISFBWriteAction : public Action

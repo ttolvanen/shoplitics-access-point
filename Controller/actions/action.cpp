@@ -33,27 +33,28 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_broadcast = false;
 }
 
-void Action::displayDeviceResult(bool status)
-{
-    m_display->disconnectCallbacks(this);
-    m_running = false;
-    if(status)
-    {
-        m_state--;
-        this->run();
-    }
-}
 
-void Action::basicCommunicationMessageSent(bool status)
-{
-    m_comm->disconnectCallbacks(this);
-    m_running = false;
-    if(status)
-    {
-        m_state--;
-        this->run();
-    }
-}
+//void Action::displayDeviceResult(bool status)
+//{
+//    m_display->disconnectCallbacks(this);
+//    m_running = false;
+//    if(status)
+//    {
+//        m_state--;
+//        this->run();
+//    }
+//}
+
+//void Action::basicCommunicationMessageSent(bool status)
+//{
+//    m_comm->disconnectCallbacks(this);
+//    m_running = false;
+//    if(status)
+//    {
+//        m_state--;
+//        this->run();
+//    }
+//}
 
 ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Action(action)
 {
@@ -123,7 +124,7 @@ void ImageChangeAction::run()
         m_display->connectCallbacks(this);
         m_comm->setFlags(0x80);
         m_comm->setFlagMask(0x80);
-        m_comm->setClientResponseTimeout(1000);
+        m_comm->setClientResponseTimeout(100);
         m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
         break;
@@ -522,10 +523,10 @@ ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) 
     QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
     m_pktNum            = content.value("PacketNumber").toUInt();
     m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentDataType)content.value("ContentType").toInt();
+    m_contentType       = (Client::ContentDataType)content.value("Type").toInt();
     m_contentNumber     = content.value("ContentNumber").toUInt();
-    m_contentSerialNum  = content.value("ContentSerialNumber").toUInt();
-    m_contentData       = QByteArray::fromBase64(content.value("ContentData").toByteArray());
+    m_contentSerialNum  = content.value("SerialNumber").toUInt();
+    m_contentData       = QByteArray::fromBase64(content.value("Payload").toByteArray());
 
     m_state = 1;
 }
@@ -552,6 +553,7 @@ void ContentUploadAction::run()
             tempData.append(*((quint8*)(&m_contentSerialNum)+1));
             tempData.append(*(quint8*)&m_contentSerialNum);
             tempData.append(m_contentData);
+            /// Bypass the DisplayDevice interface and use the BasicCommunication interface straigth
             if(m_broadcast)
             {
                 m_comm->setFlags(0x00);

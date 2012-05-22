@@ -70,6 +70,7 @@ void BackendRESTConnection::receivedToken()
 {
     m_tokenRequestPending = false;
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    reply->deleteLater();
 
     /// Check for http errors
     if(reply->error() != QNetworkReply::NoError) {
@@ -113,8 +114,6 @@ void BackendRESTConnection::receivedToken()
         }/// end foreach
 //        emit tokenReady(); /// Send token to whoever requested it
     }
-
-    reply->deleteLater();
 }
 
 bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation)
@@ -168,6 +167,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
 void BackendRESTConnection::getRequestFinished()
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    reply->deleteLater();
 
     /// Check if the request was successful
     if(!isReplyOK(reply, QNetworkAccessManager::GetOperation))
@@ -308,7 +308,7 @@ void BackendRESTConnection::getRequestFinished()
                     if(key == "Type")
                         continue;   /// We do nothing with the Type value
 
-                    /// Key was a fileID (ISFB0xXX, where XX is the id in hex)
+                    /// Key was a fileID ("ISFB0xXX", where XX is the id in hex)
 
                     /// Decode the base64 file data in to a temporary QByteArray
                     QByteArray ba = QByteArray::fromBase64(device.value(key).toByteArray());
@@ -393,21 +393,18 @@ void BackendRESTConnection::getRequestFinished()
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
         break;
     }
-
-
-    reply->deleteLater();
 }
 
 void BackendRESTConnection::putRequestFinished()
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    reply->deleteLater();
 
     /// Check if the request was successful
     if(!isReplyOK(reply, QNetworkAccessManager::PutOperation))
     {
         return;
     }
-
 
     /// Check what was the request that we made
     switch((RESTRequestTypes)reply->property("RequestType").toInt())
@@ -428,13 +425,12 @@ void BackendRESTConnection::putRequestFinished()
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
         break;
     }
-
-    reply->deleteLater();
 }
 
 void BackendRESTConnection::postRequestFinished()
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    reply->deleteLater();
 
     /// Check if the request was successful
     if(!isReplyOK(reply, QNetworkAccessManager::PostOperation))
@@ -457,16 +453,18 @@ void BackendRESTConnection::postRequestFinished()
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
         break;
     }
-
-    reply->deleteLater();
 }
 
 void BackendRESTConnection::deleteRequestFinished()
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    reply->deleteLater();
 
-
-
+    /// Check if the request was successful
+    if(!isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
+    {
+        return;
+    }
 
     /// Check what was the request that we made
     switch((RESTRequestTypes)reply->property("RequestType").toInt())
@@ -507,8 +505,6 @@ void BackendRESTConnection::deleteRequestFinished()
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown RequestType property found in reply object!";
         break;
     }
-
-    reply->deleteLater();
 }
 
 

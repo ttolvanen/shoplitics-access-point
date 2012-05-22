@@ -14,9 +14,11 @@
 #include <QVariantMap>
 #include <parser.h>
 #include <serializer.h>
-#include "action.h"
+#include "actions/action.h"
 
 #define BACKEND_QUERY_TIMEOUT   10000
+
+class Action;
 
 class BackendRESTConnection : public QObject
 {

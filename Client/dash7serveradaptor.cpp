@@ -625,3 +625,14 @@ bool DASH7ServerAdaptor::setNetworkSettings(ushort vid, uchar deviceSubnet, ucha
     return static_cast<DASH7Server *>(parent())->setNetworkSettings(vid, deviceSubnet, beaconSubnet, activeScheduler, deviceClass, transfer345WayState, transfer2WayState, FECTX, FECRX, activeChannelClass, listen, dataLinkLayerSecurity, useVID, networkLayerSecurity, beaconRedundancy, holdScanSeriesCycles);
 }
 
+bool DASH7ServerAdaptor::readFromISF(uchar fileID, ushort offset, ushort length, QByteArray& data)
+{
+    // handle method call com.agaidi.DASH7Server.readFromISF
+    return static_cast<DASH7Server *>(parent())->readFromISF(fileID, offset, length, data);
+}
+
+bool DASH7ServerAdaptor::writeToISF(uchar fileID, ushort offset, const QByteArray &data)
+{
+    // handle method call com.agaidi.DASH7Server.writeToISF
+    return static_cast<DASH7Server *>(parent())->writeToISF(fileID, offset, const_cast<QByteArray&>(data));
+}

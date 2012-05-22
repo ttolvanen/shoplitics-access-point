@@ -1758,3 +1758,17 @@ void DASH7Server::errorHandler(Client::ErrorCode)
     /// @todo Notify Controller
     /// Do we have to do anything special here? Doesn't the timeout in the read/write-functions already handle timeouts and other errors?
 }
+
+bool DASH7Server::readFromISF(quint8 fileID, quint16 offset, quint16 length, QByteArray& data) const
+{
+    bool retval = readData(fileID, offset, length, data);
+    emit releaseMPipe(this);
+    return retval;
+}
+
+bool DASH7Server::writeToISF(quint8 fileID, quint16 offset, QByteArray &data) const
+{
+    bool retval = writeData(fileID, offset, data);
+    emit releaseMPipe(this);
+    return retval;
+}

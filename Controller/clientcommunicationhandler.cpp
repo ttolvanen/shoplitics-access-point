@@ -1,22 +1,34 @@
 #include "clientcommunicationhandler.h"
 
 ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                                       DASH7Server *server, DisplayDevice *disp, quint64 apID, QObject *parent) :
+                                                       DASH7Server *server, DisplayDevice *disp, ControllerLogic *cLogic, quint64 apID, QObject *parent) :
     QObject(parent)
 {
     m_comm              = comm;
     m_endpoint          = endpoint;
     m_client            = client;
     m_server            = server;
-    m_disp              = disp;
+    m_display           = disp;
+
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     m_apID              = apID;
-    m_cLogic            = new ControllerLogic(this);
+    m_cLogic            = cLogic;
 }
 
 void ClientCommunicationHandler::newActions(QList<Action *> newActions)
 {
+//    QByteArray dada;
+//    m_server->readFromISF(0x02, 0, 2, dada);
+//    qDebug() << dada;
+//    dada.clear();
+//    dada.append((char)0x69);
+//    dada.append((char)0x69);
+//    m_server->writeToISF(0x02, 0, dada);
+//    dada.clear();
+//    m_server->readFromISF(0x02, 0, 2, dada);
+//    qDebug() << dada;
+
     for(int i = 0; i < newActions.count(); i++)
     {
         /// @todo Check action type. AP Actions are stored in their own queue!
@@ -36,6 +48,8 @@ void ClientCommunicationHandler::newActions(QList<Action *> newActions)
                     continue;
                 }
             }
+            /// Set interface objects
+            ((ServerAction*)newActions.at(i))->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
             /// Action was not in the list
             m_apActions.append(newActions.takeAt(i));
         }
@@ -55,7 +69,7 @@ void ClientCommunicationHandler::newActions(QList<Action *> newActions)
             if(m_tags.value(uid)->addNewAction(newActions.at(i)))
             {
                 /// Set interface objects
-                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+                ((ServerAction*)newActions.at(i))->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
                 // /// Move Action object to this thread
                 // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
     //            newActions.at(i)->moveToThread(QThread::currentThread());

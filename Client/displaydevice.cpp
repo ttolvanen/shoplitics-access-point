@@ -424,7 +424,7 @@ void DisplayDevice::error(Client::ErrorCode errorCode)
         {
             emit logEvent("DisplayDevice: Error. Communication timed out, retrying.");
             /// Check if we have tried enough times
-            if(m_jobs.first().m_tries++ >= 0/*40*/)
+            if(m_jobs.first().m_tries++ >= 5/*40*/)
             {
                 /// If we have, then remove the job
                 m_jobs.dequeue();

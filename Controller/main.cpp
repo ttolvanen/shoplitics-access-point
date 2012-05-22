@@ -15,6 +15,9 @@
 #include "mpipemessage.h"
 #include "agaidiapimessages.h"
 
+/// @todo Create an #if thingy here to include the right controllerlogic header!
+#include "sc1_controllerlogic.h"
+
 #define CLIENT_SERVICE "com.agaidi.Client"
 #define DISPLAY_PATH   "/DisplayDevice"
 #define COMM_PATH      "/BasicCommunication"
@@ -51,7 +54,8 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-    ClientCommunicationHandler clientHandler(&comm, &endpoint, &client, &server, &display, 1122334455667788, &a);
+    ControllerLogic cLogic;
+    ClientCommunicationHandler clientHandler(&comm, &endpoint, &client, &server, &display, &cLogic, 1122334455667788, &a);
 //    clientHandler.moveToThread(&clientThread);
 //    clientThread.start();
 

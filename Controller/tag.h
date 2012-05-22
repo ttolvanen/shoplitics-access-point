@@ -3,7 +3,7 @@
 
 #include "controller_conf.h"
 #include <QQueue>
-#include "action.h"
+#include "actions/action.h"
 #include "dash7endpointinterface.h"
 #include "basiccommunicationinterface.h"
 
@@ -56,7 +56,7 @@ signals:
 protected:
     quint64 m_uid;
     /// Used to store tag's actions (both done & undone)
-    /// @todo Undone actions should be deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
+    /// @todo Undone actions should get deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     QQueue<Action*> m_actionQueue;
 
@@ -71,8 +71,11 @@ protected:
 
 
     /// Pointers to dbus interface objects
-    com::agaidi::DASH7Endpoint *m_endpoint;
     com::agaidi::BasicCommunication *m_comm;
+    com::agaidi::DASH7Client *m_client;
+    com::agaidi::DASH7Endpoint *m_endpoint;
+    com::agaidi::DASH7Server *m_server;
+    com::agaidi::DisplayDevice *m_display;
 };
 
 class SC_Tag : public Tag

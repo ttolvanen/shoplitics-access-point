@@ -302,6 +302,19 @@ class DASH7ServerAdaptor: public QDBusAbstractAdaptor
 "    <method name=\"reflash\">\n"
 "      <arg direction=\"out\" type=\"b\"/>\n"
 "    </method>\n"
+"    <method name=\"readFromISF\">\n"
+"      <arg direction=\"out\" type=\"b\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"fileID\"/>\n"
+"      <arg direction=\"in\" type=\"q\" name=\"offset\"/>\n"
+"      <arg direction=\"in\" type=\"q\" name=\"length\"/>\n"
+"      <arg direction=\"out\" type=\"ay\" name=\"data\"/>\n"
+"    </method>\n"
+"    <method name=\"writeToISF\">\n"
+"      <arg direction=\"out\" type=\"b\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"fileID\"/>\n"
+"      <arg direction=\"in\" type=\"q\" name=\"offset\"/>\n"
+"      <arg direction=\"in\" type=\"ay\" name=\"data\"/>\n"
+"    </method>\n"
 "  </interface>\n"
         "")
 public:
@@ -531,6 +544,9 @@ public Q_SLOTS: // METHODS
                             bool FECTX, bool FECRX, uchar activeChannelClass, bool listen,
                             bool dataLinkLayerSecurity, bool useVID, bool networkLayerSecurity,
                             uchar beaconRedundancy, ushort holdScanSeriesCycles);
+
+    bool readFromISF(uchar fileID, ushort offset, ushort length, QByteArray& data);
+    bool writeToISF(uchar fileID, ushort offset, const QByteArray &data);
 Q_SIGNALS: // SIGNALS
 };
 

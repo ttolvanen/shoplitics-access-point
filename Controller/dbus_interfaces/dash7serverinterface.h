@@ -563,6 +563,26 @@ public Q_SLOTS: // METHODS
         callWithArgumentList(QDBus::Block, QLatin1String("setNetworkSettings"), argumentList);
     }
 
+    inline bool readFromISF(uchar fileID, ushort offset, ushort length, QByteArray& data)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(fileID) << qVariantFromValue(offset) << qVariantFromValue(length);
+        QDBusMessage reply = callWithArgumentList(QDBus::Block, QLatin1String("readFromISF"), argumentList);
+        int replyArguments = reply.arguments().count();
+        if (reply.type() == QDBusMessage::ReplyMessage && replyArguments == 2) {
+            data = qdbus_cast<QByteArray>(reply.arguments().at(1));
+        }
+        return qdbus_cast<bool>(reply.arguments().at(0));
+    }
+
+    inline bool writeToISF(uchar fileID, ushort offset, const QByteArray& data)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(fileID) << qVariantFromValue(offset) << qVariantFromValue(data);
+        QDBusMessage reply = callWithArgumentList(QDBus::Block, QLatin1String("writeToISF"), argumentList);
+        return qdbus_cast<bool>(reply.arguments().at(0));
+    }
+
 Q_SIGNALS: // SIGNALS
 };
 

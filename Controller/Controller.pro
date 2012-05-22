@@ -38,7 +38,7 @@ SOURCES  += main.cpp \
     ../MPipeMessage/systemapimessages.cpp \ 
     ../MPipeMessage/agaidiapimessages.cpp \
     backendrestconnection.cpp \
-    action.cpp \
+    actions/action.cpp \
     backendcommunicationhandler.cpp \
     clientcommunicationhandler.cpp \
     tag.cpp \
@@ -55,7 +55,7 @@ HEADERS  += \
     lzg/internal.h \
     lzg/datacompressor.h \
     backendrestconnection.h \
-    action.h \
+    actions/action.h \
     backendcommunicationhandler.h \
     clientcommunicationhandler.h \
     tag.h \

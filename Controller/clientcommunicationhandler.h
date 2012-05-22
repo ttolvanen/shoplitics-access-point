@@ -3,7 +3,7 @@
 
 #include "controller_conf.h"
 #include <QObject>
-#include "action.h"
+#include "actions/action.h"
 #include "tag.h"
 #include "basiccommunicationinterface.h"
 #include "dash7endpointinterface.h"
@@ -14,7 +14,7 @@
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
 
-class ControllerLogic;
+//class ControllerLogic;
 
 #if CONTROLLER_LOGIC == CL_SC1
 #include "sc1_controllerlogic.h"
@@ -34,7 +34,7 @@ class ClientCommunicationHandler : public QObject
 
 public:
     explicit ClientCommunicationHandler(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                        DASH7Server *server, DisplayDevice *disp, quint64 apID, QObject *parent = 0);
+                                        DASH7Server *server, DisplayDevice *disp, ControllerLogic *cLogic, quint64 apID, QObject *parent = 0);
 
 signals:
     void actionDone(const QString &actionID);
@@ -66,14 +66,13 @@ public slots:
 
 private:
     quint64 m_apID;
-    /// Used to store all the tags that are this AP's responsibility (Key is tag id, value is a pointer to a Tag object)
+    /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
     QHash<quint64, Tag*> m_tags;
     /// Used to store AP related actions
     QList<Action*> m_apActions;
     /// Currently pending AP Action
     Action *m_pendingAction;
-    /// Used to calculate how many AP actions can be run back to back
-    quint8 m_currentActionCount;
+
     /// Application specific Controller logic
     ControllerLogic *m_cLogic;
 
@@ -85,7 +84,7 @@ private:
     DASH7Endpoint *m_endpoint;
     DASH7Client *m_client;
     DASH7Server *m_server;
-    DisplayDevice *m_disp;
+    DisplayDevice *m_display;
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H
