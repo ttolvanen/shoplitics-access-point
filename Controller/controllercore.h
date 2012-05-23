@@ -16,25 +16,18 @@
 
 //class ControllerLogic;
 
-#if CONTROLLER_LOGIC == CL_SC1
-#include "sc1_controllerlogic.h"
-#elif CONTROLLER_LOGIC == CL_SC2
-#include "sc2_controllerlogic.h"
-#elif CONTROLLER_LOGIC == CL_TT
-#include "tt_controllerlogic.h"
-#endif
+
 
 
 using namespace com::agaidi;
 
-class ClientCommunicationHandler : public QObject
+class ControllerCore : public QObject
 {
     Q_OBJECT
-    friend class ControllerLogic;
 
 public:
-    explicit ClientCommunicationHandler(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                        DASH7Server *server, DisplayDevice *disp, ControllerLogic *cLogic, quint64 apID, QObject *parent = 0);
+    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+                                        DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
 
 signals:
     void actionDone(const QString &actionID);
@@ -45,9 +38,10 @@ signals:
     void newTagFound(quint64 tagID);
 
 public slots:
-    void newActions(QList<Action *> actions);
+//    void newActions(QList<Action *> actions);
+    virtual void newActions(const QVariant &actionsJSON) = 0;
     /// Handles messages sent by the DASH7Client interface
-    void messageHandler(const MPipeMessage &receivedMsg);
+    virtual void messageHandler(const MPipeMessage &receivedMsg) = 0;
 
     /// Connected to Backend Handler's actionDeletedFromBackend signal, removes done and deleted Actions from tag's action queue
     void actionDeletedFromBackend(const QString &actionID);
@@ -64,7 +58,7 @@ public slots:
     /// Removes a done AP action
     bool removeDoneAPAction(const QString &actionID);
 
-private:
+protected:
     quint64 m_apID;
     /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
     QHash<quint64, Tag*> m_tags;
@@ -72,9 +66,6 @@ private:
     QList<Action*> m_apActions;
     /// Currently pending AP Action
     Action *m_pendingAction;
-
-    /// Application specific Controller logic
-    ControllerLogic *m_cLogic;
 
     /// Default Tag parameters
     QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
@@ -85,6 +76,11 @@ private:
     DASH7Client *m_client;
     DASH7Server *m_server;
     DisplayDevice *m_display;
+    /// Backend REST connection class
+    /// @note This is here just to connect signals (from Actions) to the backend's slots when needed (and vice versa).
+    /// @note All communication between the BackendRESTConnection object & other objects should be through signals connected with Qt:QueuedConnection (?)
+    /// @todo We should test if the QueuedConnection actually helps or not
+    BackendRESTConnection *m_backend;
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

@@ -314,8 +314,15 @@ public:
     GetContentAction();
     GetContentAction(const QMap<QString, QVariant> &action);
 
+signals:
+    void newContent(QVariant data);
+    void newRules(QVariant data);
+
 public slots:
     virtual void run();
+
+    void backendNewContentCallback(QVariant data);
+    void backendNewRulesCallback(QVariant data);
 };
 
 class ISFBWriteAction : public Action

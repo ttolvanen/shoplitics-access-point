@@ -40,14 +40,15 @@ SOURCES  += main.cpp \
     backendrestconnection.cpp \
     actions/action.cpp \
     backendcommunicationhandler.cpp \
-    clientcommunicationhandler.cpp \
     tag.cpp \
     dbus_interfaces/displaydeviceinterface.cpp \
     dbus_interfaces/dash7serverinterface.cpp \
     dbus_interfaces/dash7endpointinterface.cpp \
     dbus_interfaces/dash7clientinterface.cpp \
     dbus_interfaces/basiccommunicationinterface.cpp \
-    controller_logic/sc1_controllerlogic.cpp
+    controllercore.cpp \
+    controller_logic/sc1_core.cpp \
+    actions/contentactions.cpp
 
 HEADERS  += \
             common.h \
@@ -57,7 +58,6 @@ HEADERS  += \
     backendrestconnection.h \
     actions/action.h \
     backendcommunicationhandler.h \
-    clientcommunicationhandler.h \
     tag.h \
     dbus_interfaces/displaydeviceinterface.h \
     dbus_interfaces/dash7serverinterface.h \
@@ -65,7 +65,9 @@ HEADERS  += \
     dbus_interfaces/dash7clientinterface.h \
     dbus_interfaces/basiccommunicationinterface.h \
     dbus_interfaces/interfaces.h \
-    controller_logic/sc1_controllerlogic.h \
-    controller_conf.h
+    controller_conf.h \
+    controllercore.h \
+    controller_logic/sc1_core.h \
+    actions/contentactions.h
 
 LIBS  += -lqjson

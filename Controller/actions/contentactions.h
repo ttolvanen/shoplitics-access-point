@@ -1,0 +1,236 @@
+#ifndef CONTENTACTIONS_H
+#define CONTENTACTIONS_H
+
+#include "action.h"
+
+
+class ImageUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload an image to a device
+public:
+    ImageUploadAction();
+    ImageUploadAction(const QMap<QString, QVariant> &action);
+
+    quint16 imageHeight() const
+    {
+        return m_height;
+    }
+    quint16 imageWidth()  const
+    {
+        return m_width;
+    }
+
+public slots:
+    /// DisplayDevice callback
+//    virtual void displayDeviceResult(bool status);
+    /// Action handler
+    virtual void run();
+
+protected:
+    QByteArray m_imageData;
+    Client::Compression m_compressionType;
+    quint16 m_height;
+    quint16 m_width;
+    quint8 m_depth;
+    quint8 m_imageNumber;
+};
+
+/// Upload new default image (screen & index 0) and display it
+class ImageChangeAction : public Action
+{
+    Q_OBJECT
+public:
+    ImageChangeAction();
+    ImageChangeAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    /// DisplayDevice callback
+//    virtual void displayDeviceResult(bool status);
+    /// Action handler
+    virtual void run();
+
+protected:
+    QByteArray m_imageData;
+    Client::Compression m_compressionType;
+    quint16 m_height;
+    quint16 m_width;
+    quint8 m_depth;
+    quint8 m_imageNumber;
+};
+
+class FontUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Font data to a device
+public:
+    FontUploadAction();
+    FontUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8 m_fontNumber;
+    quint8 m_fontCount;
+    quint8 m_fontWidth;
+    quint8 m_fontHeight;
+    quint8 m_asciiIndexOffset;
+    QByteArray m_fontData;
+};
+
+class TextPlaceholderUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Text Placeholder data to a device
+public:
+    TextPlaceholderUploadAction();
+    TextPlaceholderUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8  m_textPHNumber;
+    quint16 m_x;
+    quint16 m_y;
+    quint8  m_orientation;
+    quint8  m_fontNumber;
+    quint16 m_maxTextLength;
+};
+
+class ImagePlaceholderUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Image Placeholder data to a device
+public:
+    ImagePlaceholderUploadAction();
+    ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8  m_imagePHNumber;
+    quint16 m_x;
+    quint16 m_y;
+    quint16 m_width;
+    quint16 m_height;
+    quint8  m_orientation;
+};
+
+class TextUploadAction : public Action
+{
+    Q_OBJECT
+    /// Upload Text data to a device
+public:
+    TextUploadAction();
+    TextUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8     m_textNumber;
+    QByteArray m_textData;
+};
+
+class LayoutUploadAction : public Action
+{
+    Q_OBJECT
+public:
+    LayoutUploadAction();
+    LayoutUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8     m_layoutNumber;
+    QByteArray m_placeholders;
+};
+
+class ScreenUploadAction : public Action
+{
+    Q_OBJECT
+public:
+    ScreenUploadAction();
+    ScreenUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8     m_screenNumber;
+    quint8     m_layoutNumber;
+    bool       m_textsUsed;
+    quint8     m_textNumber;
+    QByteArray m_imageNumbers;
+};
+
+class ScreenShowAction : public Action
+{
+    Q_OBJECT
+public:
+    ScreenShowAction();
+    ScreenShowAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8 m_screenNumber;
+};
+
+class ContentUploadAction : public Action
+{
+    Q_OBJECT
+public:
+    ContentUploadAction();
+    ContentUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint16 m_pktNum;
+    quint16 m_totalPktNum;
+    Client::ContentDataType m_contentType;
+    quint8 m_contentNumber;
+    quint16 m_contentSerialNum;
+    QByteArray m_contentData;
+};
+
+class ContentDeleteAction : public Action
+{
+    Q_OBJECT
+public:
+    ContentDeleteAction();
+    ContentDeleteAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    Client::ContentDataType m_contentType;
+    quint8 m_dataNumber;
+};
+
+class GetContentAction : public Action
+{
+    Q_OBJECT
+public:
+    GetContentAction();
+    GetContentAction(const QMap<QString, QVariant> &action);
+
+signals:
+    void newContent(QVariant data);
+    void newRules(QVariant data);
+
+public slots:
+    virtual void run();
+
+    void backendNewContentCallback(QVariant data);
+    void backendNewRulesCallback(QVariant data);
+};
+#endif // CONTENTACTIONS_H

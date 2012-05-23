@@ -614,6 +614,16 @@ void ContentDeleteAction::run()
     }
 }
 
+GetContentAction::GetContentAction(const QMap<QString, QVariant> &action);
+
+signals:
+void newContent(QVariant data);
+
+public slots:
+virtual void run(){}
+
+void backendNewContentCallback(QVariant data);
+
 
 ISFBWriteAction::ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID)
     : Action(local, apID, actionID, targetID, actionType)

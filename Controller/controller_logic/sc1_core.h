@@ -6,16 +6,16 @@
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
 #include "tag.h"
-//#include "clientcommunicationhandler.h"
+#include "controllercore.h"
+#include "actions/contentactions.h"
 
-class ClientCommunicationHandler;
-
-class ControllerLogic : public QObject
+class SC1_Core : public ControllerCore
 {
     Q_OBJECT
 public:
-    ControllerLogic();
-    ControllerLogic(ClientCommunicationHandler *commHandler);
+//    ControllerLogic(){}
+    explicit SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
     
 signals:
     void getContent(quint64 apID);
@@ -27,7 +27,7 @@ public slots:
     /// AP Action handler
     void actionHandler(Action *action);
 
-    void setClientCommunicationHandlerObject(ClientCommunicationHandler *commHandler)
+    void setClientCommunicationHandlerObject(ControllerCore *commHandler)
     {
         m_commHandler = commHandler;
     }
@@ -36,7 +36,6 @@ private slots:
     void attElapsed();
 
 private:
-    ClientCommunicationHandler *m_commHandler;
 
     QTimer *m_attTimer;
     int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?

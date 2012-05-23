@@ -1,7 +1,7 @@
 #include "clientcommunicationhandler.h"
 
 ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                                       DASH7Server *server, DisplayDevice *disp, ControllerLogic *cLogic, quint64 apID, QObject *parent) :
+                                                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent) :
     QObject(parent)
 {
     m_comm              = comm;
@@ -9,11 +9,12 @@ ClientCommunicationHandler::ClientCommunicationHandler(BasicCommunication *comm,
     m_client            = client;
     m_server            = server;
     m_display           = disp;
+    m_backend            = backend;
 
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     m_apID              = apID;
-    m_cLogic            = cLogic;
+    m_cLogic            = new ControllerLogic(this);
 }
 
 void ClientCommunicationHandler::newActions(QList<Action *> newActions)
@@ -49,7 +50,7 @@ void ClientCommunicationHandler::newActions(QList<Action *> newActions)
                 }
             }
             /// Set interface objects
-            ((ServerAction*)newActions.at(i))->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+//            newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
             /// Action was not in the list
             m_apActions.append(newActions.takeAt(i));
         }
@@ -69,7 +70,7 @@ void ClientCommunicationHandler::newActions(QList<Action *> newActions)
             if(m_tags.value(uid)->addNewAction(newActions.at(i)))
             {
                 /// Set interface objects
-                ((ServerAction*)newActions.at(i))->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+//                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
                 // /// Move Action object to this thread
                 // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
     //            newActions.at(i)->moveToThread(QThread::currentThread());
@@ -179,6 +180,8 @@ void ClientCommunicationHandler::messageHandler(const MPipeMessage &receivedMsg)
 
 void ClientCommunicationHandler::actionDeletedFromBackend(const QString &actionID)
 {
+    /// @todo Having the target ID here would help a lot!
+    /// First search all tags for the action
     foreach (Tag *tag, m_tags)
     {
         /// Returns true if this action was in the tag's action queue and it was successfully deleted
@@ -188,6 +191,8 @@ void ClientCommunicationHandler::actionDeletedFromBackend(const QString &actionI
             return;
         }
     }
+    /// This apparently was not a Tag action, search AP Actions
+    this->removeDoneAPAction(actionID);
 }
 
 void ClientCommunicationHandler::updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams)

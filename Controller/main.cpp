@@ -1,9 +1,11 @@
 #include <QtCore/QCoreApplication>
 #include <QDBusConnection>
 //#include "stdio.h"
+
+#include "controller_conf.h"
 #include "backendrestconnection.h"
 #include "backendcommunicationhandler.h"
-#include "clientcommunicationhandler.h"
+//#include "clientcommunicationhandler.h"
 
 #include "displaydeviceinterface.h"
 #include "basiccommunicationinterface.h"
@@ -15,8 +17,13 @@
 #include "mpipemessage.h"
 #include "agaidiapimessages.h"
 
-/// @todo Create an #if thingy here to include the right controllerlogic header!
-#include "sc1_controllerlogic.h"
+#if CONTROLLER_LOGIC == CL_SC1
+#include "sc1_core.h"
+#elif CONTROLLER_LOGIC == CL_SC2
+#include "sc2_controllerlogic.h"
+#elif CONTROLLER_LOGIC == CL_TT
+#include "tt_controllerlogic.h"
+#endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
 #define DISPLAY_PATH   "/DisplayDevice"
@@ -54,10 +61,11 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-    ControllerLogic cLogic;
-    ClientCommunicationHandler clientHandler(&comm, &endpoint, &client, &server, &display, &cLogic, 1122334455667788, &a);
-//    clientHandler.moveToThread(&clientThread);
-//    clientThread.start();
+    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/",1122334455667788 /*, &backendThread*/);
+
+//    ControllerLogic cLogic;
+//    ControllerCore clientHandler(&comm, &endpoint, &client, &server, &display, &backend, 1122334455667788, &a);
+    SC1_Core core();
 
 //    /// @test TESTING
 //    QObject::connect(&client, SIGNAL(announcementOfFile(quint64)), &clientHandler, SLOT(test(quint64)));
@@ -68,9 +76,8 @@ int main(int argc, char *argv[])
 //    QThread backendThread/*(&a)*/;
 
 //    backendThread.setObjectName("Backend Thread");
-    QThread::currentThread()->setObjectName("Main Thread");
+//    QThread::currentThread()->setObjectName("Main Thread");
 
-    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/",1122334455667788 /*, &backendThread*/);
 //    backend.moveToThread(&backendThread);
 //    BackendCommunicationHandler backendHandler(1122334455667788, &backend);
 //    backendHandler.moveToThread(&backendThread);
