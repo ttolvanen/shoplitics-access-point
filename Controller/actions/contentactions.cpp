@@ -1,6 +1,28 @@
 #include "contentactions.h"
 
 
+void ContentAction::displayDeviceResult(bool status)
+{
+    m_display->disconnectCallbacks(this);
+    m_running = false;
+    if(status)
+    {
+        m_state--;
+        this->run();
+    }
+}
+
+void ContentAction::basicCommunicationMessageSent(bool status)
+{
+    m_comm->disconnectCallbacks(this);
+    m_running = false;
+    if(status)
+    {
+        m_state--;
+        this->run();
+    }
+}
+
 ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     m_height      = action.value("Height").toUInt();

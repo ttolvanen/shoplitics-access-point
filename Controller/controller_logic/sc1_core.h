@@ -2,10 +2,6 @@
 #define SC1_CONTROLLERLOGIC_H
 
 #include <QObject>
-#include "mpipemessage.h"
-#include "responsemessages.h"
-#include "agaidiapimessages.h"
-#include "tag.h"
 #include "controllercore.h"
 #include "actions/contentactions.h"
 
@@ -24,13 +20,12 @@ public slots:
     /// Handles messages sent from Client (mostly AoF & TX Done messages)
     void messageHandler(const MPipeMessage &receivedMsg);
 
+
+    void newActions(const QVariant &actionsJSON);
+
     /// AP Action handler
     void actionHandler(Action *action);
 
-    void setClientCommunicationHandlerObject(ControllerCore *commHandler)
-    {
-        m_commHandler = commHandler;
-    }
 
 private slots:
     void attElapsed();

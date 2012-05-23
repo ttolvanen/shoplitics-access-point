@@ -3,8 +3,20 @@
 
 #include "action.h"
 
+class ContentAction : public Action
+{
+private:
+    ContentAction();
 
-class ImageUploadAction : public Action
+protected:
+    /// pointers to D-BUS interface objects
+    com::agaidi::BasicCommunication *m_comm;
+    com::agaidi::DASH7Client *m_client;
+    com::agaidi::DASH7Endpoint *m_endpoint;
+    com::agaidi::DisplayDevice *m_display;
+};
+
+class ImageUploadAction : public ContentAction
 {
     Q_OBJECT
     /// Upload an image to a device
@@ -37,7 +49,7 @@ protected:
 };
 
 /// Upload new default image (screen & index 0) and display it
-class ImageChangeAction : public Action
+class ImageChangeAction : public ContentAction
 {
     Q_OBJECT
 public:
@@ -59,7 +71,7 @@ protected:
     quint8 m_imageNumber;
 };
 
-class FontUploadAction : public Action
+class FontUploadAction : public ContentAction
 {
     Q_OBJECT
     /// Upload Font data to a device
@@ -79,7 +91,7 @@ protected:
     QByteArray m_fontData;
 };
 
-class TextPlaceholderUploadAction : public Action
+class TextPlaceholderUploadAction : public ContentAction
 {
     Q_OBJECT
     /// Upload Text Placeholder data to a device
@@ -99,7 +111,7 @@ protected:
     quint16 m_maxTextLength;
 };
 
-class ImagePlaceholderUploadAction : public Action
+class ImagePlaceholderUploadAction : public ContentAction
 {
     Q_OBJECT
     /// Upload Image Placeholder data to a device
@@ -119,7 +131,7 @@ protected:
     quint8  m_orientation;
 };
 
-class TextUploadAction : public Action
+class TextUploadAction : public ContentAction
 {
     Q_OBJECT
     /// Upload Text data to a device
@@ -135,7 +147,7 @@ protected:
     QByteArray m_textData;
 };
 
-class LayoutUploadAction : public Action
+class LayoutUploadAction : public ContentAction
 {
     Q_OBJECT
 public:
@@ -150,7 +162,7 @@ protected:
     QByteArray m_placeholders;
 };
 
-class ScreenUploadAction : public Action
+class ScreenUploadAction : public ContentAction
 {
     Q_OBJECT
 public:
@@ -168,7 +180,7 @@ protected:
     QByteArray m_imageNumbers;
 };
 
-class ScreenShowAction : public Action
+class ScreenShowAction : public ContentAction
 {
     Q_OBJECT
 public:
@@ -182,7 +194,7 @@ protected:
     quint8 m_screenNumber;
 };
 
-class ContentUploadAction : public Action
+class ContentUploadAction : public ContentAction
 {
     Q_OBJECT
 public:
@@ -201,7 +213,7 @@ protected:
     QByteArray m_contentData;
 };
 
-class ContentDeleteAction : public Action
+class ContentDeleteAction : public ContentAction
 {
     Q_OBJECT
 public:
@@ -216,6 +228,7 @@ protected:
     quint8 m_dataNumber;
 };
 
+/// Not really a content action, so it's not inherited from ContentAction
 class GetContentAction : public Action
 {
     Q_OBJECT
@@ -232,5 +245,9 @@ public slots:
 
     void backendNewContentCallback(QVariant data);
     void backendNewRulesCallback(QVariant data);
+
+protected:
+    /// pointer to BackendRESTConnection object
+    BackendRESTConnection *m_backend;
 };
 #endif // CONTENTACTIONS_H

@@ -48,7 +48,8 @@ SOURCES  += main.cpp \
     dbus_interfaces/basiccommunicationinterface.cpp \
     controllercore.cpp \
     controller_logic/sc1_core.cpp \
-    actions/contentactions.cpp
+    actions/contentactions.cpp \
+    controller_logic/tt_core.cpp
 
 HEADERS  += \
             common.h \
@@ -68,6 +69,7 @@ HEADERS  += \
     controller_conf.h \
     controllercore.h \
     controller_logic/sc1_core.h \
-    actions/contentactions.h
+    actions/contentactions.h \
+    controller_logic/tt_core.h
 
 LIBS  += -lqjson
