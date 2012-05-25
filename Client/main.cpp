@@ -43,6 +43,7 @@ int main(int argc, char *argv[])
         if(!conf.atEnd())
         {
             serialport = conf.readLine();
+            serialport = serialport.left(serialport.length() - 1);
         }
     }
 

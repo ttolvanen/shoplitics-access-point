@@ -46,13 +46,14 @@ int main(int argc, char *argv[])
 
     if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
-        apid = "1122334455667788";
+        apid = QString::number(1122334455667788ull, 16);
     }
     else
     {
         if(!conf.atEnd())
         {
             apid = conf.readLine();
+            apid = apid.left(apid.length() - 1);
         }
     }
 
