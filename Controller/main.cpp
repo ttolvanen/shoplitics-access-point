@@ -38,15 +38,16 @@ int main(int argc, char *argv[])
 {
     MPipeMessage::registerMetaType();
     qRegisterMetaType<QList<Action*> >("QList<Action*>");
+    qRegisterMetaType<QVariant>("QVariant");
 //    qRegisterMetaType<QHash<QString,QHash<int,QByteArray> > >("QHash<QString,QHash<int,QByteArray> >");
 //    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
 
-    QFile conf("contollerconf");
+    QFile conf("controllerconf");
     QString apid;
 
     if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
-        apid = QString::number(1122334455667788ull, 16);
+        apid = QString::number(0x1122334455667788ull, 16);
     }
     else
     {
