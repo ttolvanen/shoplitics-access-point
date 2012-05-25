@@ -11,11 +11,9 @@ public:
     explicit TT_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
 
-signals:
-    void getContent(quint64 apID);
 
 public slots:
-    /// Handles messages sent from Client (mostly AoF & TX Done messages)
+    /// Handles messages sent from Client
     void messageHandler(const MPipeMessage &receivedMsg);
 
 

@@ -13,129 +13,158 @@ void TT_Core::newActions(const QVariant &actionsJSON)
 
     QVariantList actions = actionsJSON.toMap().value("ISFBWriteAction").toList();
     actions.append(actionsJSON.toMap().value("ImageChangeAction").toList());
-    actions.append(actionsJSON.toMap().value("APAction").toList();
-    actions.append(actionsJSON.toMap().value("ContentAction").toList();
+    actions.append(actionsJSON.toMap().value("APAction").toList());
+    actions.append(actionsJSON.toMap().value("ContentAction").toList());
 
     /// @todo Figure out which Controller types should accept which Actions
 
     foreach(QVariant a, actions)
     {
         Action *action;
-        switch(a.toMap().value("ActionType").toInt())
-        {
-            case 0: /// ImageChangeAction
-            action = new ImageChangeAction(a.toMap());
-            break;
+//        switch(a.toMap().value("ActionType").toInt())
+//        {
+//            case 0: /// ImageChangeAction
+//            action = new ImageChangeAction(a.toMap());
+//            break;
 
-            case 2: /// AP Actions
-            /// Not implemented yet
-            break;
+//            case 2: /// AP Actions
+//            /// Not implemented yet
+//            break;
 
-            case 3: /// ISFBWriteAction
-            /// @todo Check if it's a read or write action!
-            action = new ISFBWriteAction(a.toMap());
-            break;
+//            case 3: /// ISFBWriteAction
+//            /// @todo Check if it's a read or write action!
+//            action = new ISFBAction(a.toMap());
+//            break;
 
-            case 4: /// ContentActions
-            switch(a.toMap().value("ContentType").toInt())
-            {
-                /// Show screen
-                case 0:
-                action = new ScreenShowAction(a.toMap());
-                break;
+//            case 4: /// ContentActions
+//            switch(a.toMap().value("ContentType").toInt())
+//            {
+//                /// Show screen
+//                case 0:
+//                action = new ScreenShowAction(a.toMap());
+//                break;
 
-                /// Upload screen
-                case 1:
-                action = new ScreenUploadAction(a.toMap());
-                break;
+//                /// Upload screen
+//                case 1:
+//                action = new ScreenUploadAction(a.toMap());
+//                break;
 
-                /// Upload text
-                case 2:
-                action = new TextUploadAction(a.toMap());
-                break;
+//                /// Upload text
+//                case 2:
+//                action = new TextUploadAction(a.toMap());
+//                break;
 
-                /// Upload image
-                case 3:
-                action = new ImageUploadAction(a.toMap());
-                break;
+//                /// Upload image
+//                case 3:
+//                action = new ImageUploadAction(a.toMap());
+//                break;
 
-                /// Upload layout
-                case 4:
-                action = new LayoutUploadAction(a.toMap());
-                break;
+//                /// Upload layout
+//                case 4:
+//                action = new LayoutUploadAction(a.toMap());
+//                break;
 
-                /// Upload image placeholder
-                case 5:
-                action = new ImagePlaceholderUploadAction(a.toMap());
-                break;
+//                /// Upload image placeholder
+//                case 5:
+//                action = new ImagePlaceholderUploadAction(a.toMap());
+//                break;
 
-                /// Upload text placeholder
-                case 6:
-                action = new TextPlaceholderUploadAction(a.toMap());
-                break;
+//                /// Upload text placeholder
+//                case 6:
+//                action = new TextPlaceholderUploadAction(a.toMap());
+//                break;
 
-                /// Upload font
-                case 7:
-                action = new FontUploadAction(a.toMap());
-                break;
+//                /// Upload font
+//                case 7:
+//                action = new FontUploadAction(a.toMap());
+//                break;
 
-                /// Delete content
-                case 8:
-                action = new ContentDeleteAction(a.toMap());
-                break;
+//                /// Delete content
+//                case 8:
+//                action = new ContentDeleteAction(a.toMap());
+//                break;
 
-                /// Get content
-                case 9: /// ???
-                action = new GetContentAction(a.toMap());
-                break;
+//                /// Get content
+//                case 9: /// ???
+//                action = new GetContentAction(a.toMap());
+//                break;
 
-                default: /// Unknown or unsupported content Action, ignore it
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
-                continue;
-            }
-            break;
+//                default: /// Unknown or unsupported content Action, ignore it
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+//                continue;
+//            }
+//            break;
 
-            default: /// Unknown or unsupported Action, ignore it
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
-            continue;
-        }
+//            default: /// Unknown or unsupported Action, ignore it
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
+//            continue;
+//        }
 
-        bool ok = false;
-        quint64 uid = newActions.at(i)->targetID().toULongLong(&ok, 16);
-        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
+        QString targetID = a.toMap().value("TargetDeviceID").toString();
+//        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
 
         /// Check if target is this AP
         /// @todo Find out if AP id's are the same format as tag UID's
-        if(uid == m_apID)
+        if(targetID.toULongLong(NULL, 16) == m_apID)
         {
-            foreach (Action *a, m_apActions)
+            foreach (Action *apAction, m_apActions)
             {
-                if(*a == *newActions.at(i))
+                /// Check if we already have this action in the list
+                if(a.toMap().value("ActionID").toString() == apAction->actionID())
                 {
-                    /// Action was already in the list, delete created action object and start next loop iteration
-                    delete action;
+                    /// Action was already in the list, start next loop iteration
                     continue;
                 }
             }
-            /// Set interface objects
-//            newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
-            /// Action was not in the list
-            m_apActions.append(newActions.takeAt(i));
+
+            /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
+//            if()
+//            {
+
+//            }
+//            else
+//            {
+//                /// ERROR
+//            }
         }
         else
         {
-            if(!m_tags.contains(uid))
+            /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
+            if(a.toMap().value("ActionType").toInt() == 0)  /// ImageChangeAction
+            {
+                action = new ImageChangeAction(a.toMap());
+                ((ImageChangeAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+            }
+            else if(a.toMap().value("ActionType").toInt() == 3)  /// IFSBAction (Read/Write)
+            {
+                /// @todo ISFBAction is not finished. Finish it!
+                action = new ISFBAction(a.toMap());
+                ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
+            }
+            else if(a.toMap().value("ActionType").toInt() == 4)  /// ContentAction
+            {
+                /// @todo What ContentActions we use in TT case (if any)?
+            }
+            else
+            {
+                /// Unsupported Action for this type of Controller, ignore.
+                continue;
+            }
+
+            if(!m_tags.contains(targetID.toULongLong(NULL, 16)))
             {
                 /// New tag, add it to the tag list
-                Tag* tag = new Tag(uid, m_endpoint, m_comm);
+                Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-                m_tags.insert(uid, tag);
+                m_tags.insert(targetID.toULongLong(NULL, 16), tag);
             }
+
+
             /// Add the new Action to the tag's Action list
             /// Return value specifies if it was added successfully
-            if(m_tags.value(uid)->addNewAction(action))
+            if(m_tags.value(targetID.toULongLong(NULL, 16))->addNewAction(action))
             {
                 /// Set interface objects
 //                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
@@ -143,7 +172,7 @@ void TT_Core::newActions(const QVariant &actionsJSON)
                 // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
     //            newActions.at(i)->moveToThread(QThread::currentThread());
                 /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
-                newActions.takeAt(i);
+//                newActions.takeAt(i);
             }
             else
             {
@@ -180,17 +209,17 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
 
         /// Check if we have this tag in the tag list
-        if(!m_commHandler->m_tags.contains(uid))
+        if(!m_tags.contains(uid))
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from an new tag. UID:" << uid;
             /// New tag found, inform backend
 //            emit newTagFound(uid);
 
             /// Add new tag to list
-            Tag* tag = new Tag(uid, m_commHandler->m_endpoint, m_commHandler->m_comm);
+            Tag* tag = new Tag(uid, m_endpoint, m_comm);
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-            m_commHandler->m_tags.insert(uid, tag);
+            m_tags.insert(uid, tag);
         }
 
         /// Check what file was sent in AoF
@@ -199,13 +228,13 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Send tag status data to backend
 //            emit sendTagRSSIToBackend(uid, aof->getRSSI());
             /// Calculate voltage from received relative value
-            float voltage = m_commHandler->m_tags.value(uid)->getVoltageBase() * (float)aofData.data()[1];
+            float voltage = m_tags.value(uid)->getVoltageBase() * (float)aofData.data()[1];
 //            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
 //            emit sendTagVoltageToBackend(uid, voltage);
 //            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
 
             /// Call tag's action handler
-            m_commHandler->m_tags.value(uid)->actionHandler();
+            m_tags.value(uid)->actionHandler();
         }
 //        else if(fileID == 0xB3) /// Tag location message
 //        {
@@ -257,4 +286,9 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << receivedMsg.DirectiveID() << " DirCMD:" << receivedMsg.DirectiveCMD();
     }
+}
+
+void TT_Core::actionHandler(Action *action)
+{
+
 }

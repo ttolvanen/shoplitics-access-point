@@ -3,27 +3,27 @@
 
 void ContentAction::displayDeviceResult(bool status)
 {
+    m_actionTimer.stop();
     m_display->disconnectCallbacks(this);
     m_running = false;
     if(status)
     {
-        m_state--;
-        this->run();
+        this->stateDone();
     }
 }
 
 void ContentAction::basicCommunicationMessageSent(bool status)
 {
+    m_actionTimer.stop();
     m_comm->disconnectCallbacks(this);
     m_running = false;
     if(status)
     {
-        m_state--;
-        this->run();
+        this->stateDone();
     }
 }
 
-ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Action(action)
+ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     m_height      = action.value("Height").toUInt();
     m_width       = action.value("Width").toUInt();
@@ -94,6 +94,7 @@ void ImageChangeAction::run()
         m_comm->setClientResponseTimeout(100);
         m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_running = true;
+        m_actionTimer.start();
         break;
 
         /// @todo Use "show screen" instead of "show image"
@@ -102,6 +103,7 @@ void ImageChangeAction::run()
         m_comm->setClientResponseTimeout(100);
         m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber);
         m_running = true;
+        m_actionTimer.start();
         break;
 
         case 0:
@@ -115,7 +117,176 @@ void ImageChangeAction::run()
     }
 }
 
-ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+
+ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+{
+    /// @note These qjson values are still preliminary!
+    QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
+    m_pktNum            = content.value("PacketNumber").toUInt();
+    m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentDataType)content.value("Type").toInt();
+    m_contentNumber     = content.value("ContentNumber").toUInt();
+    m_contentSerialNum  = content.value("SerialNumber").toUInt();
+    m_contentData       = QByteArray::fromBase64(content.value("Payload").toByteArray());
+
+    m_state = 1;
+}
+
+void ContentUploadAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        {
+            m_comm->connectCallbacks(this);
+            m_comm->setClientResponseTimeout(100);
+            /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
+            QByteArray tempData;
+            tempData.reserve(m_contentData.length() + 9);   /// Does this help at all?
+            tempData.append((char)m_contentData.length());
+            tempData.append(*((quint8*)(&m_pktNum)+1));
+            tempData.append(*(quint8*)&m_pktNum);
+            tempData.append(*((quint8*)(&m_totalPktNum)+1));
+            tempData.append(*(quint8*)&m_totalPktNum);
+            tempData.append((char)m_contentType);
+            tempData.append((char)m_contentNumber);
+            tempData.append(*((quint8*)(&m_contentSerialNum)+1));
+            tempData.append(*(quint8*)&m_contentSerialNum);
+            tempData.append(m_contentData);
+            /// Bypass the DisplayDevice interface and use the BasicCommunication interface straight
+            if(m_broadcast)
+            {
+                m_comm->setFlags(0x00);
+                m_comm->setFlagMask(0x00);
+                m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+            }
+            else
+            {
+                m_comm->setFlags(0x80);
+                m_comm->setFlagMask(0x80);
+                m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+            }
+            m_running = true;
+            m_actionTimer.start();
+        }
+        break;
+
+        case 0:
+        /// Action done, inform parent object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+ContentDeleteAction::ContentDeleteAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+{
+    m_contentType = (Client::ContentDataType)action.value("DeleteContent").toMap().value("TargetType").toUInt();
+    m_dataNumber  = action.value("DeleteContent").toMap().value("TargetNumber").toUInt();
+
+    m_state = 1;
+}
+
+void ContentDeleteAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
+        m_comm->setClientResponseTimeout(100);
+        m_display->deleteContent(m_targetID.toULongLong(NULL, 16), false, m_contentType, m_dataNumber);
+        m_running = true;
+        m_actionTimer.start();
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Action(action)
+{
+    m_state = 2;
+}
+
+void GetContentAction::run()
+{
+    if(m_running) return;
+    switch(m_state)
+    {
+        case 2:
+        /// Connect callback
+        QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
+        m_backend->getContent(m_targetID.toULongLong(NULL, 16));
+        m_running = true;
+        m_actionTimer.start();
+        break;
+
+        case 1:
+        /// Connect callback
+        QObject::connect(m_backend, SIGNAL(newRules(QVariant)), this, SLOT(backendNewRulesCallback(QVariant)), Qt::QueuedConnection);
+        m_backend->getRules(m_targetID.toULongLong(NULL, 16));
+        m_running = true;
+        m_actionTimer.start();
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+void GetContentAction::backendNewContentCallback(QVariant data)
+{
+    /// Disconnect callback
+    QObject::disconnect(this, SLOT(backendNewContentCallback(QVariant)));
+    m_running = false;
+
+    emit newContent(data);
+
+    this->stateDone();
+}
+
+void GetContentAction::backendNewRulesCallback(QVariant data)
+{
+    /// Disconnect callback
+    QObject::disconnect(this, SLOT(backendNewRulesCallback(QVariant)));
+    m_running = false;
+
+    emit newRules(data);
+
+    this->stateDone();
+}
+
+
+
+
+
+
+
+
+
+
+
+ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("ImageContent").toMap();
     m_height      = content.value("Height").toUInt();
@@ -183,7 +354,7 @@ void ImageUploadAction::run()
 
 
 
-FontUploadAction::FontUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+FontUploadAction::FontUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("FontContent").toMap();
     m_fontNumber       = content.value("FontNumber").toUInt();
@@ -221,7 +392,7 @@ void FontUploadAction::run()
     }
 }
 
-TextPlaceholderUploadAction::TextPlaceholderUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+TextPlaceholderUploadAction::TextPlaceholderUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("TextPlaceholderContent").toMap();
     m_textPHNumber  = content.value("PlaceholderNumber").toUInt();
@@ -259,7 +430,7 @@ void TextPlaceholderUploadAction::run()
     }
 }
 
-ImagePlaceholderUploadAction::ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+ImagePlaceholderUploadAction::ImagePlaceholderUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("ImagePlaceholderContent").toMap();
     m_imagePHNumber = content.value("PlaceholderNumber").toUInt();
@@ -297,7 +468,7 @@ void ImagePlaceholderUploadAction::run()
     }
 }
 
-TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("TextContent").toMap();
     m_textNumber = content.value("TextNumber").toUInt();
@@ -363,7 +534,7 @@ void TextUploadAction::run()
     }
 }
 
-LayoutUploadAction::LayoutUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+LayoutUploadAction::LayoutUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("LayoutContent").toMap();
     m_layoutNumber = content.value("LayoutNumber").toUInt();
@@ -403,7 +574,7 @@ void LayoutUploadAction::run()
 }
 
 
-ScreenUploadAction::ScreenUploadAction(const QMap<QString, QVariant> &action) : Action(action)
+ScreenUploadAction::ScreenUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
     m_screenNumber = content.value("ScreenNumber").toUInt();
@@ -451,7 +622,7 @@ void ScreenUploadAction::run()
     }
 }
 
-ScreenShowAction::ScreenShowAction(const QMap<QString, QVariant> &action) : Action(action)
+ScreenShowAction::ScreenShowAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
 //    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
     m_screenNumber = action.value("ShowScreenContent").toMap().value("ScreenNumber").toUInt();
@@ -484,112 +655,3 @@ void ScreenShowAction::run()
     }
 }
 
-ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) : Action(action)
-{
-    /// @note These qjson values are still preliminary!
-    QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
-    m_pktNum            = content.value("PacketNumber").toUInt();
-    m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentDataType)content.value("Type").toInt();
-    m_contentNumber     = content.value("ContentNumber").toUInt();
-    m_contentSerialNum  = content.value("SerialNumber").toUInt();
-    m_contentData       = QByteArray::fromBase64(content.value("Payload").toByteArray());
-
-    m_state = 1;
-}
-
-void ContentUploadAction::run()
-{
-    if(m_running) return;
-    switch(m_state)
-    {
-        case 1:
-        {
-            m_comm->connectCallbacks(this);
-            m_comm->setClientResponseTimeout(100);
-            /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
-            QByteArray tempData;
-            tempData.reserve(m_contentData.length() + 9);   /// Does this help at all?
-            tempData.append((char)m_contentData.length());
-            tempData.append(*((quint8*)(&m_pktNum)+1));
-            tempData.append(*(quint8*)&m_pktNum);
-            tempData.append(*((quint8*)(&m_totalPktNum)+1));
-            tempData.append(*(quint8*)&m_totalPktNum);
-            tempData.append((char)m_contentType);
-            tempData.append((char)m_contentNumber);
-            tempData.append(*((quint8*)(&m_contentSerialNum)+1));
-            tempData.append(*(quint8*)&m_contentSerialNum);
-            tempData.append(m_contentData);
-            /// Bypass the DisplayDevice interface and use the BasicCommunication interface straigth
-            if(m_broadcast)
-            {
-                m_comm->setFlags(0x00);
-                m_comm->setFlagMask(0x00);
-                m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
-            }
-            else
-            {
-                m_comm->setFlags(0x80);
-                m_comm->setFlagMask(0x80);
-                m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
-            }
-            m_running = true;
-        }
-        break;
-
-        case 0:
-        /// Action done, inform parent object
-        Action::run();
-        break;
-
-        default:
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
-        break;
-    }
-}
-
-ContentDeleteAction::ContentDeleteAction(const QMap<QString, QVariant> &action) : Action(action)
-{
-    m_contentType = (Client::ContentDataType)action.value("DeleteContent").toMap().value("TargetType").toUInt();
-    m_dataNumber  = action.value("DeleteContent").toMap().value("TargetNumber").toUInt();
-
-    m_state = 1;
-}
-
-void ContentDeleteAction::run()
-{
-    if(m_running) return;
-    switch(m_state)
-    {
-        case 1:
-        m_display->connectCallbacks(this);
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
-        m_comm->setClientResponseTimeout(100);
-        m_display->deleteContent(m_targetID.toULongLong(NULL, 16), false, m_contentType, m_dataNumber);
-        m_running = true;
-        break;
-
-        case 0:
-        /// Action done, inform Tag object
-        Action::run();
-        break;
-
-        default:
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
-        break;
-    }
-}
-
-GetContentAction::GetContentAction(const QMap<QString, QVariant> &action)
-{
-
-}
-
-public slots:
-void GetContentAction::run()
-{
-
-}
-
-void backendNewContentCallback(QVariant data);

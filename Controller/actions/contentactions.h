@@ -5,16 +5,138 @@
 
 class ContentAction : public Action
 {
-private:
-    ContentAction();
+    Q_OBJECT
+public slots:
+    void displayDeviceResult(bool status);
+    void basicCommunicationMessageSent(bool status);
+
+    virtual void run() {Action::run();}
+
+    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::DisplayDevice *display)
+    {
+        m_comm     = comm;
+        m_client   = client;
+        m_endpoint = endpoint;
+        m_display  = display;
+    }
 
 protected:
+    ContentAction();
+    ContentAction(const QMap<QString, QVariant> &action) : Action(action){}
+
     /// pointers to D-BUS interface objects
     com::agaidi::BasicCommunication *m_comm;
     com::agaidi::DASH7Client *m_client;
     com::agaidi::DASH7Endpoint *m_endpoint;
     com::agaidi::DisplayDevice *m_display;
 };
+
+class ContentUploadAction : public ContentAction
+{
+    Q_OBJECT
+public:
+    ContentUploadAction();
+    ContentUploadAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    quint16 m_pktNum;
+    quint16 m_totalPktNum;
+    Client::ContentDataType m_contentType;
+    quint8 m_contentNumber;
+    quint16 m_contentSerialNum;
+    QByteArray m_contentData;
+};
+
+class ContentDeleteAction : public ContentAction
+{
+    Q_OBJECT
+public:
+    ContentDeleteAction();
+    ContentDeleteAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    virtual void run();
+
+protected:
+    Client::ContentDataType m_contentType;
+    quint8 m_dataNumber;
+};
+
+/// Upload new default image (screen & index 0) and display it
+class ImageChangeAction : public ContentAction
+{
+    Q_OBJECT
+public:
+    ImageChangeAction();
+    ImageChangeAction(const QMap<QString, QVariant> &action);
+
+public slots:
+    /// DisplayDevice callback
+//    virtual void displayDeviceResult(bool status);
+    /// Action handler
+    virtual void run();
+
+protected:
+    QByteArray m_imageData;
+    Client::Compression m_compressionType;
+    quint16 m_height;
+    quint16 m_width;
+    quint8 m_depth;
+    quint8 m_imageNumber;
+};
+
+/// Not really a content action like the others, so it's not inherited from ContentAction
+class GetContentAction : public Action
+{
+    Q_OBJECT
+public:
+    GetContentAction();
+    GetContentAction(const QMap<QString, QVariant> &action);
+
+signals:
+    void newContent(QVariant data);
+    void newRules(QVariant data);
+
+public slots:
+    virtual void run();
+
+    void setInterfaceObjects(BackendRESTConnection *backend)
+    {
+        m_backend = backend;
+    }
+
+    void backendNewContentCallback(QVariant data);
+    void backendNewRulesCallback(QVariant data);
+
+protected:
+    BackendRESTConnection *m_backend;
+
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/** All of these Actions below are obsolete and will not be used in the future. **/
+/** They are left here for backwards compatibility's sake.                      **/
 
 class ImageUploadAction : public ContentAction
 {
@@ -48,28 +170,7 @@ protected:
     quint8 m_imageNumber;
 };
 
-/// Upload new default image (screen & index 0) and display it
-class ImageChangeAction : public ContentAction
-{
-    Q_OBJECT
-public:
-    ImageChangeAction();
-    ImageChangeAction(const QMap<QString, QVariant> &action);
 
-public slots:
-    /// DisplayDevice callback
-//    virtual void displayDeviceResult(bool status);
-    /// Action handler
-    virtual void run();
-
-protected:
-    QByteArray m_imageData;
-    Client::Compression m_compressionType;
-    quint16 m_height;
-    quint16 m_width;
-    quint8 m_depth;
-    quint8 m_imageNumber;
-};
 
 class FontUploadAction : public ContentAction
 {
@@ -194,60 +295,5 @@ protected:
     quint8 m_screenNumber;
 };
 
-class ContentUploadAction : public ContentAction
-{
-    Q_OBJECT
-public:
-    ContentUploadAction();
-    ContentUploadAction(const QMap<QString, QVariant> &action);
 
-public slots:
-    virtual void run();
-
-protected:
-    quint16 m_pktNum;
-    quint16 m_totalPktNum;
-    Client::ContentDataType m_contentType;
-    quint8 m_contentNumber;
-    quint16 m_contentSerialNum;
-    QByteArray m_contentData;
-};
-
-class ContentDeleteAction : public ContentAction
-{
-    Q_OBJECT
-public:
-    ContentDeleteAction();
-    ContentDeleteAction(const QMap<QString, QVariant> &action);
-
-public slots:
-    virtual void run();
-
-protected:
-    Client::ContentDataType m_contentType;
-    quint8 m_dataNumber;
-};
-
-/// Not really a content action, so it's not inherited from ContentAction
-class GetContentAction : public Action
-{
-    Q_OBJECT
-public:
-    GetContentAction();
-    GetContentAction(const QMap<QString, QVariant> &action);
-
-signals:
-    void newContent(QVariant data);
-    void newRules(QVariant data);
-
-public slots:
-    virtual void run();
-
-    void backendNewContentCallback(QVariant data);
-    void backendNewRulesCallback(QVariant data);
-
-protected:
-    /// pointer to BackendRESTConnection object
-    BackendRESTConnection *m_backend;
-};
 #endif // CONTENTACTIONS_H

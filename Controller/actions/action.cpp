@@ -1,5 +1,7 @@
 #include "action.h"
 
+#define ACTION_TIMEOUT 5000
+
 Action::Action()
 {
     m_done      = false;
@@ -7,6 +9,9 @@ Action::Action()
     m_local     = false;
     m_type      = InvalidType;
     m_broadcast = false;
+    m_actionTimer.setSingleShot(true);
+    m_actionTimer.setInterval(ACTION_TIMEOUT);
+    QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
@@ -19,6 +24,9 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     m_done      = false;
     m_running   = false;
     m_broadcast = false;
+    m_actionTimer.setSingleShot(true);
+    m_actionTimer.setInterval(ACTION_TIMEOUT);
+    QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
 }
 
 Action::Action(const QMap<QString, QVariant> &action)
@@ -31,26 +39,32 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_running   = false;
     m_local     = false;
     m_broadcast = false;
+    m_actionTimer.setSingleShot(true);
+    m_actionTimer.setInterval(ACTION_TIMEOUT);
+    QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
 }
 
 
-ISFBWriteAction::ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID)
+
+
+ISFBAction::ISFBAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID)
     : Action(local, apID, actionID, targetID, actionType)
 {
     m_fileID   = fileID;
-    m_fileData = data;
+//    m_writeData = data;
     m_state    = 1;
 }
 
-ISFBWriteAction::ISFBWriteAction(const QMap<QString, QVariant> &action) : Action(action)
+ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     m_fileID   = action["ISFBNumber"].toUInt();
-    m_fileData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
+//    m_writeData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
     m_state    = 1;
 }
 
-void ISFBWriteAction::writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
+void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
 {
+    m_actionTimer.stop();
     /// @todo Do something with the RSSI value
     m_comm->disconnectCallbacks(this);
     m_running = false;
@@ -58,13 +72,27 @@ void ISFBWriteAction::writeResult(qulonglong tagID, uchar rssi, uchar fileID, in
     {
         if((ALP::FileError)errorValue == ALP::FileError_NoError)
         {
-            m_state--;
-            this->run();
+            this->stateDone();
         }
     }
 }
 
-void ISFBWriteAction::run()
+void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data)
+{
+//    m_actionTimer.stop();
+//    /// @todo Do something with the RSSI value
+//    m_comm->disconnectCallbacks(this);
+//    m_running = false;
+//    if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_fileID)
+//    {
+//        if((ALP::FileError)errorValue == ALP::FileError_NoError)
+//        {
+//            this->stateDone();
+//        }
+//    }
+}
+
+void ISFBAction::run()
 {
     if(m_running) return;
     switch(m_state)
@@ -74,8 +102,9 @@ void ISFBWriteAction::run()
         m_comm->setFlags(0x80);
         m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
-        m_comm->write(m_targetID.toULongLong(NULL, 16), m_fileID, ALP::ISFB, 0, m_fileData, false);
+//        m_comm->write(m_targetID.toULongLong(NULL, 16), m_fileID, ALP::ISFB, 0, m_fileData, false);
         m_running = true;
+        m_actionTimer.start();
         break;
 
         case 0:

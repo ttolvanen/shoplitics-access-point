@@ -65,7 +65,10 @@ private:
         PutTag,
         PutTagVoltage,
         PutTagRSSIValue,
-        GetTagLocation
+        GetTagLocation,
+
+        GetRules,
+        GetContent
     };
 
 
@@ -77,12 +80,14 @@ private:
 signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);
     void newActionList(QList<Action*>);
-//    void newActionListJSON(const QVariant &actions);
+    void newActionListJSON(const QVariant &actions);
     void actionDeletedFromBackend(const QString &actionID);
     void deleteActionFailed(const QString &actionID);
 
     void defaultTagParameters(QHash<QString, QHash<int, QByteArray> >*);
 
+    void newContent(QVariant data);
+    void newRules(QVariant data);
 
 
 //    void tokenReady();
@@ -120,6 +125,9 @@ public slots:
     bool putTagVoltage(quint64 tagID, float voltage);
     bool putTagRSSIValue(quint64 tagID, quint8 rssi);
     bool getTagLocation(quint64 tagID);
+
+    bool getContent(quint64 apID);
+    bool getRules(quint64 apID);
 
 //    ///Log event to backend
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);

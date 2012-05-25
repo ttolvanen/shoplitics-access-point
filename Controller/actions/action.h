@@ -68,6 +68,20 @@ public slots:
         emit actionDone(m_actionID, m_local);
     }
 
+    /// This should be called every time a Action "state" has been successfully executed
+    void stateDone()
+    {
+        m_state--;
+        this->run();
+    }
+
+
+    void actionTimeout()
+    {
+        /// @todo Should we disconnect the callbacks here also? And if we should then how do we know which callbacks to disconnect? :(
+        this->m_running = false;
+    }
+
 signals:
     void actionDone(const QString &actionID, bool local);
 
@@ -78,33 +92,45 @@ protected:
     ActionType m_type;
     bool m_done;
     /// Used to check if the action is running
-    /// @todo This should be reset if a timeout/error is received through dbus
     bool m_running;
     int  m_state;
     bool m_local;
     bool m_broadcast;
+
+    QTimer m_actionTimer;
 //    QByteArray m_data;
 };
 
 
-class ISFBWriteAction : public Action
+class ISFBAction : public Action
 {
     Q_OBJECT
     /// Write (whole?) ISF file
 public:
-    ISFBWriteAction();
-    ISFBWriteAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID);
-    ISFBWriteAction(const QMap<QString, QVariant> &action);
+    ISFBAction();
+    ISFBAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID);
+    ISFBAction(const QMap<QString, QVariant> &action);
 
 public slots:
     /// BasicCommunication write callback
-    void writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
+    void basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
+    /// BasicCommunication read callback
+    void basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     /// Action handler
     virtual void run();
 
+    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::DASH7Server *server)
+    {
+        m_comm = comm;
+        m_client = client;
+        m_endpoint = endpoint;
+        m_server = server;
+    }
+
 private:
-    QByteArray m_fileData;
+    QList<QByteArray> m_writeData;
     quint8 m_fileID;
+    quint8 m_isfbActionType;
 
     /// pointers to D-BUS interface objects
     com::agaidi::BasicCommunication *m_comm;
@@ -112,6 +138,7 @@ private:
     com::agaidi::DASH7Endpoint *m_endpoint;
     com::agaidi::DASH7Server *m_server; /// ?
 };
+
 
 class APParameterAction : public Action
 {

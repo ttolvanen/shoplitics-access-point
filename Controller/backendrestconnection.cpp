@@ -196,96 +196,96 @@ void BackendRESTConnection::getRequestFinished()
 
         case GetAPActionQueue:
         {
-//            emit newActionListJSON(response);
+            emit newActionListJSON(response);
 
-            QVariantList apActions    = response.toMap().value("APAction").toList();
-            QVariantList isfbWriteActions  = response.toMap().value("ISFBWriteAction").toList();
-            QVariantList imageChangeActions = response.toMap().value("ImageChangeAction").toList();
-            QVariantList contentActions = response.toMap().value("ContentAction").toList();
-            QList<Action*> actionList;
+//            QVariantList apActions    = response.toMap().value("APAction").toList();
+//            QVariantList isfbWriteActions  = response.toMap().value("ISFBWriteAction").toList();
+//            QVariantList imageChangeActions = response.toMap().value("ImageChangeAction").toList();
+//            QVariantList contentActions = response.toMap().value("ContentAction").toList();
+//            QList<Action*> actionList;
 
-            if(isfbWriteActions.size() > 0)
-            {
-                foreach(QVariant action, isfbWriteActions)
-                {
-                    actionList.append(new ISFBWriteAction(action.toMap()));
-                }
-            }
+//            if(isfbWriteActions.size() > 0)
+//            {
+//                foreach(QVariant action, isfbWriteActions)
+//                {
+//                    actionList.append(new ISFBWriteAction(action.toMap()));
+//                }
+//            }
 
-            if(imageChangeActions.size() > 0)
-            {
-                foreach(QVariant action, imageChangeActions)
-                {
-                    actionList.append(new ImageChangeAction(action.toMap()));
-                }
-            }
-
-            if(contentActions.size() > 0)
-            {
-                foreach(QVariant action, contentActions)
-                {
-                    switch(action.toMap().value("ContentType").toInt())
-                    {
-                        /// Show screen
-                        case 0:
-                        actionList.append(new ScreenShowAction(action.toMap()));
-                        break;
-
-                        /// Upload screen
-                        case 1:
-                        actionList.append(new ScreenUploadAction(action.toMap()));
-                        break;
-
-                        /// Upload text
-                        case 2:
-                        actionList.append(new TextUploadAction(action.toMap()));
-                        break;
-
-                        /// Upload image
-                        case 3:
-                        actionList.append(new ImageUploadAction(action.toMap()));
-                        break;
-
-                        /// Upload layout
-                        case 4:
-                        actionList.append(new LayoutUploadAction(action.toMap()));
-                        break;
-
-                        /// Upload image placeholder
-                        case 5:
-                        actionList.append(new ImagePlaceholderUploadAction(action.toMap()));
-                        break;
-
-                        /// Upload text placeholder
-                        case 6:
-                        actionList.append(new TextPlaceholderUploadAction(action.toMap()));
-                        break;
-
-                        /// Upload font
-                        case 7:
-                        actionList.append(new FontUploadAction(action.toMap()));
-                        break;
-
-                        /// Delete content
-                        case 8:
-                        actionList.append(new ContentDeleteAction(action.toMap()));
-                        break;
-
-                        default:
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneus or unsupported Content Action Content type found";
-                        break;
-                    }
+//            if(imageChangeActions.size() > 0)
+//            {
+//                foreach(QVariant action, imageChangeActions)
+//                {
 //                    actionList.append(new ImageChangeAction(action.toMap()));
-                }
-            }
+//                }
+//            }
 
-            /// Only emit signal if there are actions in the list and the signal is connected
-            /// Signal receivers are checked because the list won't be deleted if signal is disconnected! (LOL BAD DESIGN!)
-            if(!actionList.isEmpty()/* &&  QObject::receivers(SIGNAL(newActionList(QList<Action*>*))) > 0 */)
-            {
-                emit newActionList(actionList);
-                /// List will (/should!) be deleted in the receiving slot
-            }
+//            if(contentActions.size() > 0)
+//            {
+//                foreach(QVariant action, contentActions)
+//                {
+//                    switch(action.toMap().value("ContentType").toInt())
+//                    {
+//                        /// Show screen
+//                        case 0:
+//                        actionList.append(new ScreenShowAction(action.toMap()));
+//                        break;
+
+//                        /// Upload screen
+//                        case 1:
+//                        actionList.append(new ScreenUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload text
+//                        case 2:
+//                        actionList.append(new TextUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload image
+//                        case 3:
+//                        actionList.append(new ImageUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload layout
+//                        case 4:
+//                        actionList.append(new LayoutUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload image placeholder
+//                        case 5:
+//                        actionList.append(new ImagePlaceholderUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload text placeholder
+//                        case 6:
+//                        actionList.append(new TextPlaceholderUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Upload font
+//                        case 7:
+//                        actionList.append(new FontUploadAction(action.toMap()));
+//                        break;
+
+//                        /// Delete content
+//                        case 8:
+//                        actionList.append(new ContentDeleteAction(action.toMap()));
+//                        break;
+
+//                        default:
+//                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneus or unsupported Content Action Content type found";
+//                        break;
+//                    }
+//                    actionList.append(new ImageChangeAction(action.toMap()));
+//                }
+//            }
+
+//            /// Only emit signal if there are actions in the list and the signal is connected
+//            /// Signal receivers are checked because the list won't be deleted if signal is disconnected! (LOL BAD DESIGN!)
+//            if(!actionList.isEmpty()/* &&  QObject::receivers(SIGNAL(newActionList(QList<Action*>*))) > 0 */)
+//            {
+//                emit newActionList(actionList);
+//                /// List will (/should!) be deleted in the receiving slot
+//            }
 //            else
 //            {
 //                /// List empty or signal disconnected, delete list here
@@ -379,6 +379,14 @@ void BackendRESTConnection::getRequestFinished()
                 delete defaultTagParametersTable;
             }
         }
+        break;
+
+        case GetContent:
+        emit newContent(response);
+        break;
+
+        case GetRules:
+        emit newRules(response);
         break;
 
         case GetAPMeta:
@@ -822,6 +830,42 @@ bool BackendRESTConnection::getTagLocation(quint64 tagID)
     return true;
 }
 
+
+bool BackendRESTConnection::getContent(quint64 apID)
+{
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Content")))
+    {
+        /// Token has expired
+        return false;
+    }
+
+    reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+    /// Set request type to make response parsing easier
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetContent));
+    return true;
+}
+
+bool BackendRESTConnection::getRules(quint64 apID)
+{
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/Rules")))
+    {
+        /// Token has expired
+        return false;
+    }
+
+    reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+    /// Set request type to make response parsing easier
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetRules));
+    return true;
+}
+
+
 void BackendRESTConnection::startBackendTimer(int timeout)
 {
     m_backendTimer->start(timeout);
@@ -841,8 +885,6 @@ void BackendRESTConnection::queryBackend()
     /// Request new Actions
     getAPActionQueue(m_apID);
 }
-
-
 //void BackendRESTConnection::postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation)
 //{
 //    QByteArray tempCat;
