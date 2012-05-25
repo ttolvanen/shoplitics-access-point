@@ -41,6 +41,21 @@ int main(int argc, char *argv[])
 //    qRegisterMetaType<QHash<QString,QHash<int,QByteArray> > >("QHash<QString,QHash<int,QByteArray> >");
 //    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
 
+    QFile conf("contollerconf");
+    QString apid;
+
+    if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        apid = "1122334455667788";
+    }
+    else
+    {
+        if(!conf.atEnd())
+        {
+            apid = conf.readLine();
+        }
+    }
+
     QCoreApplication a(argc, argv);
 
     /// Open D-Bus connection
@@ -62,11 +77,11 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/",1122334455667788ull /*, &backendThread*/);
+    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/", apid.toULongLong(NULL, 16) /*1122334455667788ull /*, &backendThread*/);
 
 //    ControllerLogic cLogic;
 //    ControllerCore clientHandler(&comm, &endpoint, &client, &server, &display, &backend, 1122334455667788, &a);
-    TT_Core core(&comm, &endpoint, &client, &server, &display, &backend, 1122334455667788ull, &a);
+    TT_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16)/*1122334455667788ull*/, &a);
 
 //    /// @test TESTING
 //    QObject::connect(&client, SIGNAL(announcementOfFile(quint64)), &clientHandler, SLOT(test(quint64)));
