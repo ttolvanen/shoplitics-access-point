@@ -144,6 +144,7 @@ void TT_Core::newActions(const QVariant &actionsJSON)
             else if(a.toMap().value("ActionType").toInt() == 4)  /// ContentAction
             {
                 /// @todo What ContentActions we use in TT case (if any)?
+                continue;
             }
             else
             {
@@ -207,6 +208,8 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
             return;
         }
+        /// Get RSSI value from AoF message
+        quint8 rssi = aof->getRSSI();
 
         /// Check if we have this tag in the tag list
         if(!m_tags.contains(uid))
@@ -228,16 +231,19 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Send tag status data to backend
 //            emit sendTagRSSIToBackend(uid, aof->getRSSI());
             /// Calculate voltage from received relative value
-            float voltage = m_tags.value(uid)->getVoltageBase() * (float)aofData.data()[1];
+            float voltage = m_tags.value(uid)->getVoltageBase() * (quint8)aofData.data()[1];
+
 //            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
 //            emit sendTagVoltageToBackend(uid, voltage);
-//            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
+            emit sendTagStatusToBackend(uid, rssi, voltage);
 
             /// Call tag's action handler
             m_tags.value(uid)->actionHandler();
         }
 //        else if(fileID == 0xB3) /// Tag location message
 //        {
+//            /// Send RSSI data to backend
+//            emit sendTagRSSIToBackend(uid, rssi);
 //            /// Check if ATT Timer is running
 //            /// @todo If it's not do we just ignore the message?
 //            if(m_attTimer->isActive())
@@ -284,7 +290,8 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << receivedMsg.DirectiveID() << " DirCMD:" << receivedMsg.DirectiveCMD();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.DirectiveID(), 16)
+                 << " DirCMD:" << QString::number(receivedMsg.DirectiveCMD(), 16);
     }
 }
 

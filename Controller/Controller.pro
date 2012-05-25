@@ -52,7 +52,7 @@ SOURCES  += main.cpp \
     controller_logic/tt_core.cpp
 
 HEADERS  += \
-            common.h \
+            ../Common/common.h \
     lzg/lzg.h \
     lzg/internal.h \
     lzg/datacompressor.h \

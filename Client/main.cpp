@@ -31,6 +31,21 @@ int main(int argc, char *argv[])
 {
 //    qRegisterMetaType<MPipeMessage>("MPipeMessage");
 //    qDBusRegisterMetaType<MPipeMessage>();
+    QFile conf("clientconf");
+    QString serialport;
+
+    if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        serialport = "/dev/ttyUSB0";
+    }
+    else
+    {
+        if(!conf.atEnd())
+        {
+            serialport = conf.readLine();
+        }
+    }
+
     MPipeMessage::registerMetaType();
 
 #if QT_VERSION >= 0x040700
@@ -118,10 +133,11 @@ int main(int argc, char *argv[])
     QObject::connect(endpoint, SIGNAL(logEvent(const QString&)), logger, SLOT(logEvent(const QString&)), Qt::QueuedConnection);
 
 
-    mpipe->setPortName("/dev/ttyUSB0");
+    mpipe->setPortName(serialport);
     if(!mpipe->open())
     {
-        qFatal("Failed to open serial port");
+        serialport.prepend("Failed to open serial port: ");
+        qFatal(serialport.toAscii().data());
     }
 
     return a.exec();

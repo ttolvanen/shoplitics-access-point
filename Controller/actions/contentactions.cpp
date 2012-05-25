@@ -473,6 +473,8 @@ TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : Cont
     QMap <QString, QVariant> content = action.value("TextContent").toMap();
     m_textNumber = content.value("TextNumber").toUInt();
     m_textData   = content.value("TextData").toByteArray();
+    /// @todo Fix this so it works on previous versions also?
+#if QT_VERSION >= 0x040700
     /// Replace "\n" & "\0" with '\n' & '\0'
     char newline = '\n';
     char term    = '\0';
@@ -501,6 +503,7 @@ TextUploadAction::TextUploadAction(const QMap<QString, QVariant> &action) : Cont
 
         i = m_textData.indexOf('\\');
     }
+#endif
     /// Add end 0 to the data
     /// @todo Somehow use the 0 that is already in the QByteArray
     m_textData.append((char)0);

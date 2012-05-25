@@ -62,11 +62,11 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/",1122334455667788 /*, &backendThread*/);
+    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/",1122334455667788ull /*, &backendThread*/);
 
 //    ControllerLogic cLogic;
 //    ControllerCore clientHandler(&comm, &endpoint, &client, &server, &display, &backend, 1122334455667788, &a);
-    TT_Core core(&comm, &endpoint, &client, &server, &display, &backend, 1122334455667788, &a);
+    TT_Core core(&comm, &endpoint, &client, &server, &display, &backend, 1122334455667788ull, &a);
 
 //    /// @test TESTING
 //    QObject::connect(&client, SIGNAL(announcementOfFile(quint64)), &clientHandler, SLOT(test(quint64)));

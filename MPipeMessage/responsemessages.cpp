@@ -25,7 +25,7 @@ bool MPipe_Response_ISFQuery::getPayloadData(quint8& fileID, quint8& offset, QBy
         fileID = (quint8)this->m_payload.data()[9];
         offset = (quint8)this->m_payload.data()[10];
         length = (quint8)this->m_payload.data()[11];
-        data   = this->m_payload.right(length);
+        data   = this->m_payload.mid(12, length);
         return true;
     }
     else

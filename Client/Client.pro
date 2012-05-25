@@ -48,7 +48,7 @@ SOURCES +=  main.cpp \
 
 HEADERS += mpipe.h \
            dash7server.h \
-           common.h \
+           ../Common/common.h \
     dash7client.h \
     sync.h \
     dash7serveradaptor.h \
