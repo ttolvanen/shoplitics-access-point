@@ -42,6 +42,7 @@ int main(int argc, char *argv[])
 //    qRegisterMetaType<QHash<QString,QHash<int,QByteArray> > >("QHash<QString,QHash<int,QByteArray> >");
 //    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
 
+
     QFile conf("controllerconf");
     QString apid;
 
@@ -58,8 +59,8 @@ int main(int argc, char *argv[])
         }
     }
 
-    qDebug() << "apid" << apid;
-    qDebug() << "apid" << apid.toULongLong(NULL, 16);
+//    qDebug() << "apid" << apid;
+//    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
     QCoreApplication a(argc, argv);
 

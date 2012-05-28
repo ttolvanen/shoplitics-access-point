@@ -624,7 +624,7 @@ bool BackendRESTConnection::getAPActionQueue(quint64 apID)
     m_aqRequestPending = true;
     m_aqReply = m_network->get(request);
     connect(m_aqReply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-    connect(m_aqReply,SIGNAL(finished()),this,SLOT(resetAQRequestStatus()));
+    connect(m_aqReply,SIGNAL(destroyed()),this,SLOT(resetAQRequestStatus()));
     /// Set request type to make response parsing easier
     m_aqReply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionQueue));
     connect(m_aqReply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(requestError(QNetworkReply::NetworkError)));
@@ -890,6 +890,7 @@ bool BackendRESTConnection::getRules(quint64 apID)
 
 void BackendRESTConnection::startBackendTimer(int timeout)
 {
+    this->queryBackend();
     m_backendTimer->start(timeout);
 }
 
@@ -1051,5 +1052,6 @@ void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytes
 
 void BackendRESTConnection::resetAQRequestStatus()
 {
+    m_aqReply = NULL;
     m_aqRequestPending = false;
 }
