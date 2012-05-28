@@ -548,7 +548,8 @@ lzg_uint32_t LZG_Encode(const unsigned char *in, lzg_uint32_t insize,
             ++src;
 
             /* Was this symbol equal to any of the markers? */
-            if (UNLIKELY(isMarkerSymbol))
+//            if (UNLIKELY(isMarkerSymbol))
+            if (UNLIKELY(isMarkerSymbolLUT[symbol]))
             {
                 if (UNLIKELY(dst >= outEnd)) goto overflow;
                 *dst++ = 0;
