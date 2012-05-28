@@ -182,8 +182,8 @@ void BackendRESTConnection::getRequestFinished()
     QVariant response = jsonParser.parse(reply->readAll(), &ok);
     if(!ok)
     {
-//                    emit logEvent(Event::error, 12, "Master", "An error occurred during parsing a response from the backend on line "
-//                                  + QString::number(jsonParser.errorLine()), jsonParser.errorString());
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
+                                                                            << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
         return;
     }
 
