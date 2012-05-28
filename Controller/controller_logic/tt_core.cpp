@@ -242,7 +242,7 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
 
 //            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
 //            emit sendTagVoltageToBackend(uid, voltage);
-//            emit sendTagStatusToBackend(uid, rssi, voltage);
+            emit sendTagStatusToBackend(uid, rssi, voltage);
 
             /// Call tag's action handler
             m_tags.value(uid)->actionHandler();

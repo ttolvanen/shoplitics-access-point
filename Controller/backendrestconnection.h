@@ -136,6 +136,8 @@ public slots:
 //    ///Log event to backend
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
 
+    void queryBackend();
+
 private slots:
     void getRequestFinished();
     void putRequestFinished();
@@ -147,7 +149,6 @@ private slots:
     void downloadProgress(qint64, qint64);
     void resetAQRequestStatus();
 
-    void queryBackend();
 };
 
 #endif // BACKENDRESTCONNECTION_H

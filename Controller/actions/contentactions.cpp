@@ -75,6 +75,7 @@ ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Co
 //        file.write(m_imageData);
 //        file.flush();
 //        file.close();
+//        qDebug() << "File written";
     }
     m_compressionType = Client::LZ77;
     m_state           = 2;

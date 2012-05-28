@@ -209,6 +209,8 @@ void BackendRESTConnection::getRequestFinished()
 
         case GetAPActionQueue:
         {
+//            /// Reset backend timer just in case
+//            this->startBackendTimer();
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New action queue received";
             emit newActionListJSON(response);
 
@@ -637,11 +639,11 @@ bool BackendRESTConnection::deleteAPAction(quint64 apID, const QString &actionID
 {
     /// Add action to done actions queue (if not there already)
     /// @todo Should the Action be instead added to the list in the request finished slot if the request fails?
-    if(m_doneActionsList.contains(actionID))
+    if(!m_doneActionsList.contains(actionID))
     {
-        return true;
+        m_doneActionsList.append(actionID);
+//        return true;
     }
-    m_doneActionsList.append(actionID);
 
     QNetworkRequest request;
     QNetworkReply *reply;
@@ -890,16 +892,21 @@ bool BackendRESTConnection::getRules(quint64 apID)
 
 void BackendRESTConnection::startBackendTimer(int timeout)
 {
-    this->queryBackend();
+//    this->queryBackend();
     m_backendTimer->start(timeout);
 }
 
 void BackendRESTConnection::queryBackend()
 {
-    /// Retry deleting done Actions from the BE (Actions are removed from the m_doneActionsList in the deleteRequestFinished slot if successful)
-    foreach(QString id, m_doneActionsList)
+    if(!m_doneActionsList.isEmpty())
     {
-        deleteAPAction(m_apID, id);
+        /// Retry deleting done Actions from the BE (Actions are removed from the m_doneActionsList in the deleteRequestFinished slot if successful)
+        foreach(QString id, m_doneActionsList)
+        {
+            deleteAPAction(m_apID, id);
+        }
+        /// All done actions must be deleted from the backend until new ones can be downloaded!
+        return;
     }
 
     /// Request the default tag parameters
@@ -1046,6 +1053,7 @@ void BackendRESTConnection::requestSslError(QList<QSslError> errorList)
 
 void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytesTotal)
 {
+    m_backendTimer->start(20000);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
              << bytesReceived << "bytes out of" << bytesTotal;
 }
