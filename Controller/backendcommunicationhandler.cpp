@@ -1,7 +1,7 @@
 #include "backendcommunicationhandler.h"
 
 #define STARTUP_TIMEOUT         5000
-#define BACKEND_QUERY_TIMEOUT   10000
+#define BACKEND_QUERY_TIMEOUT   20000
 
 
 BackendCommunicationHandler::BackendCommunicationHandler(QObject *parent) :

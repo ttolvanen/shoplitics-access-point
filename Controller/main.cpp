@@ -58,6 +58,9 @@ int main(int argc, char *argv[])
         }
     }
 
+    qDebug() << "apid" << apid;
+    qDebug() << "apid" << apid.toULongLong(NULL, 16);
+
     QCoreApplication a(argc, argv);
 
     /// Open D-Bus connection

@@ -5,15 +5,17 @@ BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendT
     QObject(parent)
 {
     m_apID = apID;
-
+    m_aqReply = NULL;
+    m_backendTimeoutCounter = 0;
     m_tokenRequestPending = false;
+    m_aqRequestPending = false;
 //    this->moveToThread(backendThread);
     m_network = new QNetworkAccessManager(this);
 //    m_network->moveToThread(backendThread);
 //    m_network->setParent(this);
     m_serverAddress = server;
 //    QObject::connect(m_network, SIGNAL(finished(QNetworkReply *)), SLOT(requestFinished(QNetworkReply *)));
-    QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)),
+    QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
     m_backendTimer = new QTimer(this);
@@ -26,7 +28,11 @@ BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendT
 void BackendRESTConnection::requestToken()
 {
     /// Check if there is already a pending token request
-    if(m_tokenRequestPending) return;
+    if(m_tokenRequestPending)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There is a pending OAuth token request, aborting";
+        return;
+    }
 
     if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
     {
@@ -89,6 +95,8 @@ void BackendRESTConnection::receivedToken()
     {
         m_token = str;
 
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << m_token;
+
         /// split string to get other data out (epoch time, etc..)
         QStringList list = str.split("&");
 
@@ -114,6 +122,10 @@ void BackendRESTConnection::receivedToken()
         }/// end foreach
 //        emit tokenReady(); /// Send token to whoever requested it
     }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << str;
+    }
 }
 
 bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation)
@@ -131,7 +143,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     if(reply->error() > 0)
     {
         /// Don't print ActionQueue not found errors
-        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue && status == 404)
+//        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue && status == 404)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error" << reply->errorString() << ", HTTP status code" << status;
         }
@@ -166,6 +178,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
 
 void BackendRESTConnection::getRequestFinished()
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Get request response received";
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
@@ -196,6 +209,7 @@ void BackendRESTConnection::getRequestFinished()
 
         case GetAPActionQueue:
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New action queue received";
             emit newActionListJSON(response);
 
 //            QVariantList apActions    = response.toMap().value("APAction").toList();
@@ -296,6 +310,7 @@ void BackendRESTConnection::getRequestFinished()
 
         case GetDefaultTagParameters:
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Default tag parameters received";
             QHash<QString, QHash<int, QByteArray> > *defaultTagParametersTable = new QHash<QString, QHash<int, QByteArray> >();
 
             QVariantMap temp = response.toMap();
@@ -533,6 +548,7 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
     request.setRawHeader("Authorization",m_token.toAscii());
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
     return true;
 }
 
@@ -597,17 +613,23 @@ bool BackendRESTConnection::getAPSettings(quint64 apID)
 bool BackendRESTConnection::getAPActionQueue(quint64 apID)
 {
     QNetworkRequest request;
-    QNetworkReply *reply;
+//    QNetworkReply *reply;
+    delete m_aqReply;
     if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
     {
         /// Token has expired
         return false;
     }
 
-    reply = m_network->get(request);
-    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+    m_aqRequestPending = true;
+    m_aqReply = m_network->get(request);
+    connect(m_aqReply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+    connect(m_aqReply,SIGNAL(finished()),this,SLOT(resetAQRequestStatus()));
     /// Set request type to make response parsing easier
-    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionQueue));
+    m_aqReply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionQueue));
+    connect(m_aqReply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(requestError(QNetworkReply::NetworkError)));
+    connect(m_aqReply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(requestSslError(QList<QSslError>)));
+    connect(m_aqReply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
     return true;
 }
 
@@ -746,7 +768,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID)
         return false;
     }
 
-    QByteArray json = ("{ \"ID\" : " + QString::number(tagID).toUpper() + "}").toAscii();
+    QByteArray json = ("{ \"ID\" : " + QString::number(tagID, 16).toUpper() + "}").toAscii();
 
     reply = m_network->put(request, json);
     connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
@@ -759,7 +781,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, quint8 rssi, float voltage)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID).toUpper())))
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16).toUpper())))
     {
         /// Token has expired
         return false;
@@ -779,7 +801,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID) + "/Voltage")))
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16) + "/Voltage")))
     {
         /// Token has expired
         return false;
@@ -798,7 +820,7 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, quint8 rssi)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID).toUpper() + "/RSSI")))
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI")))
     {
         /// Token has expired
         return false;
@@ -817,7 +839,7 @@ bool BackendRESTConnection::getTagLocation(quint64 tagID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID).toUpper() + "/Location")))
+    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16).toUpper() + "/Location")))
     {
         /// Token has expired
         return false;
@@ -880,10 +902,14 @@ void BackendRESTConnection::queryBackend()
     }
 
     /// Request the default tag parameters
-    getDefaultTagParameters(m_apID);
+//    getDefaultTagParameters(m_apID);
 
     /// Request new Actions
-    getAPActionQueue(m_apID);
+    if(!m_aqRequestPending || ++m_backendTimeoutCounter > 5)
+    {
+        m_backendTimeoutCounter = 0;
+        getAPActionQueue(m_apID);
+    }
 }
 //void BackendRESTConnection::postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation)
 //{
@@ -922,3 +948,108 @@ void BackendRESTConnection::queryBackend()
 
 //    reply = m_network->post(request, temp);
 //}
+
+void BackendRESTConnection::requestError(QNetworkReply::NetworkError error)
+{
+    switch(error)
+    {
+        case QNetworkReply::NoError:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: NoError";
+        break;
+
+    case QNetworkReply::ConnectionRefusedError:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ConnectionRefusedError";
+        break;
+    case QNetworkReply::RemoteHostClosedError:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: RemoteHostClosedError";
+        break;
+    case QNetworkReply::HostNotFoundError:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: HostNotFoundError";
+        break;
+    case QNetworkReply::TimeoutError:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: TimeoutError";
+        break;
+    case QNetworkReply::OperationCanceledError:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: OperationCanceledError";
+        break;
+    case QNetworkReply::SslHandshakeFailedError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: SslHandshakeFailedError";
+            break;
+//    case QNetworkReply::TemporaryNetworkFailureError:
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: TemporaryNetworkFailureError";
+//            break;
+    case QNetworkReply::UnknownNetworkError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownNetworkError";
+            break;
+
+    // proxy errors (101-199):
+    case QNetworkReply::ProxyConnectionRefusedError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionRefusedError";
+            break;
+    case QNetworkReply::ProxyConnectionClosedError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionClosedError";
+            break;
+    case QNetworkReply::ProxyNotFoundError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyNotFoundError";
+            break;
+    case QNetworkReply::ProxyTimeoutError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyTimeoutError";
+            break;
+    case QNetworkReply::ProxyAuthenticationRequiredError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyAuthenticationRequiredError";
+            break;
+    case QNetworkReply::UnknownProxyError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownProxyError";
+            break;
+
+    // content errors (201-299):
+    case QNetworkReply::ContentAccessDenied:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentAccessDenied";
+            break;
+    case QNetworkReply::ContentOperationNotPermittedError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentOperationNotPermittedError";
+            break;
+    case QNetworkReply::ContentNotFoundError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentNotFoundError";
+            break;
+    case QNetworkReply::AuthenticationRequiredError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: AuthenticationRequiredError";
+            break;
+    case QNetworkReply::ContentReSendError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentReSendError";
+            break;
+    case QNetworkReply::UnknownContentError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownContentError";
+            break;
+
+    // protocol errors
+    case QNetworkReply::ProtocolUnknownError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolUnknownError";
+            break;
+    case QNetworkReply::ProtocolInvalidOperationError:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolInvalidOperationError";
+            break;
+            case QNetworkReply::ProtocolFailure:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolFailure";
+            break;
+    }
+}
+
+void BackendRESTConnection::requestSslError(QList<QSslError> errorList)
+{
+    foreach(QSslError error, errorList)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "SSL error:" << error.errorString();
+    }
+}
+
+void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytesTotal)
+{
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
+             << bytesReceived << "bytes out of" << bytesTotal;
+}
+
+void BackendRESTConnection::resetAQRequestStatus()
+{
+    m_aqRequestPending = false;
+}

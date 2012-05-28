@@ -16,7 +16,7 @@
 #include <serializer.h>
 #include "actions/action.h"
 
-#define BACKEND_QUERY_TIMEOUT   10000
+#define BACKEND_QUERY_TIMEOUT   20000
 
 class Action;
 
@@ -29,6 +29,10 @@ public:
 private:
     QNetworkAccessManager *m_network;
     QString m_serverAddress;
+
+    QNetworkReply *m_aqReply;
+    int m_backendTimeoutCounter;
+    bool m_aqRequestPending;
 
     QString m_token;
 //    QString m_header;
@@ -138,6 +142,10 @@ private slots:
     void postRequestFinished();
     void deleteRequestFinished();
     void authenticationRequiredError(QNetworkReply *reply, QAuthenticator *authenticator);
+    void requestError(QNetworkReply::NetworkError error);
+    void requestSslError(QList<QSslError> errorList);
+    void downloadProgress(qint64, qint64);
+    void resetAQRequestStatus();
 
     void queryBackend();
 };

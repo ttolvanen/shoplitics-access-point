@@ -16,6 +16,11 @@ void TT_Core::newActions(const QVariant &actionsJSON)
     actions.append(actionsJSON.toMap().value("APAction").toList());
     actions.append(actionsJSON.toMap().value("ContentAction").toList());
 
+    if(actions.isEmpty())
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New action queue empty!";
+    }
+
     /// @todo Figure out which Controller types should accept which Actions
 
     foreach(QVariant a, actions)
@@ -134,6 +139,7 @@ void TT_Core::newActions(const QVariant &actionsJSON)
             {
                 action = new ImageChangeAction(a.toMap());
                 ((ImageChangeAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New image change action";
             }
             else if(a.toMap().value("ActionType").toInt() == 3)  /// IFSBAction (Read/Write)
             {
@@ -167,6 +173,7 @@ void TT_Core::newActions(const QVariant &actionsJSON)
             /// Return value specifies if it was added successfully
             if(m_tags.value(targetID.toULongLong(NULL, 16))->addNewAction(action))
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
                 /// Set interface objects
 //                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
                 // /// Move Action object to this thread
@@ -235,7 +242,7 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
 
 //            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
 //            emit sendTagVoltageToBackend(uid, voltage);
-            emit sendTagStatusToBackend(uid, rssi, voltage);
+//            emit sendTagStatusToBackend(uid, rssi, voltage);
 
             /// Call tag's action handler
             m_tags.value(uid)->actionHandler();
