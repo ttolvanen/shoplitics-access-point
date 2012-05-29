@@ -39,7 +39,7 @@ SOURCES  += main.cpp \
     ../MPipeMessage/agaidiapimessages.cpp \
     backendrestconnection.cpp \
     actions/action.cpp \
-    backendcommunicationhandler.cpp \
+#    backendcommunicationhandler.cpp \
     tag.cpp \
     dbus_interfaces/displaydeviceinterface.cpp \
     dbus_interfaces/dash7serverinterface.cpp \
@@ -58,7 +58,7 @@ HEADERS  += \
     lzg/datacompressor.h \
     backendrestconnection.h \
     actions/action.h \
-    backendcommunicationhandler.h \
+#    backendcommunicationhandler.h \
     tag.h \
     dbus_interfaces/displaydeviceinterface.h \
     dbus_interfaces/dash7serverinterface.h \

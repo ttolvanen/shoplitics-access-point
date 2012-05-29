@@ -81,6 +81,16 @@ private:
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 
+    struct RESTRequest
+    {
+        QUrl                                    url;
+        BackendRESTConnection::RESTRequestTypes requestType;
+        QNetworkAccessManager::Operation        operation;
+        QByteArray                              data;
+    };
+
+    QList<RESTRequest> *m_retryRequests;
+
 signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);
     void newActionList(QList<Action*>);
@@ -133,6 +143,7 @@ public slots:
     bool getContent(quint64 apID);
     bool getRules(quint64 apID);
 
+
 //    ///Log event to backend
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
 
@@ -149,6 +160,13 @@ private slots:
     void downloadProgress(qint64, qint64);
     void resetAQRequestStatus();
 
+    /// These are generic REST request functions, they are mainly used to retry previously failed requests
+    bool getRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
+    bool postRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
+    bool putRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
+    bool deleteRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
+
+    bool isRequestInRetryList(QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
 };
 
 #endif // BACKENDRESTCONNECTION_H

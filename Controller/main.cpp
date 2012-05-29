@@ -48,6 +48,7 @@ int main(int argc, char *argv[])
 
     if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
+        /// Default APID
         apid = QString::number(0x1122334455667788ull, 16);
     }
     else
