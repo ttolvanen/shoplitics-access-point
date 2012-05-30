@@ -45,7 +45,7 @@ private:
     /// Used to time backend queries (deleting done jobs & getting new ones etc.)
     QTimer *m_backendTimer;
     /// Used to store id's of done Actions that we failed to delete from the backend.
-    QList<QString> m_doneActionsList;
+//    QList<QString> m_doneActionsList;
 
     quint64 m_apID;
 
@@ -87,9 +87,10 @@ private:
         BackendRESTConnection::RESTRequestTypes requestType;
         QNetworkAccessManager::Operation        operation;
         QByteArray                              data;
+//        quint64                                 id;
     };
 
-    QList<RESTRequest> *m_retryRequests;
+    QList<RESTRequest*> m_retryRequests;
 
 signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);
