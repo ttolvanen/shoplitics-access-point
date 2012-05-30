@@ -136,9 +136,9 @@ public slots:
     bool getAPMeta(quint64 apID);
 
     bool putNewTag(quint64 tagID);
-    bool putTag(quint64 tagID, quint8 rssi, float voltage);
+    bool putTag(quint64 tagID, qint8 rssi, float voltage);
     bool putTagVoltage(quint64 tagID, float voltage);
-    bool putTagRSSIValue(quint64 tagID, quint8 rssi);
+    bool putTagRSSIValue(quint64 tagID, qint8 rssi);
     bool getTagLocation(quint64 tagID);
 
     bool getContent(quint64 apID);

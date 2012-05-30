@@ -216,7 +216,7 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
             return;
         }
         /// Get RSSI value from AoF message
-        quint8 rssi = aof->getRSSI();
+        qint8 rssi = aof->getRSSI();
 
         /// Check if we have this tag in the tag list
         if(!m_tags.contains(uid))

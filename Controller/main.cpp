@@ -127,7 +127,7 @@ int main(int argc, char *argv[])
     /// "Client handler" to "backend" (Should these go through "backend handler" first?)
 //    QObject::connect(&clientHandler, SIGNAL(sendTagRSSIToBackend(quint64,quint8)), &backend, SLOT(putTagRSSIValue(quint64,quint8)), Qt::QueuedConnection);
 //    QObject::connect(&clientHandler, SIGNAL(sendTagVoltageToBackend(quint64,float)), &backend, SLOT(putTagVoltage(quint64,float)), Qt::QueuedConnection);
-    QObject::connect(&core, SIGNAL(sendTagStatusToBackend(quint64,quint8,float)), &backend, SLOT(putTag(quint64,quint8,float)), Qt::QueuedConnection);
+    QObject::connect(&core, SIGNAL(sendTagStatusToBackend(quint64,qint8,float)), &backend, SLOT(putTag(quint64,qint8,float)), Qt::QueuedConnection);
     QObject::connect(&core, SIGNAL(newTagFound(quint64)), &backend, SLOT(putNewTag(quint64)), Qt::QueuedConnection);
 
     /// "Backend" to "Client handler" signals

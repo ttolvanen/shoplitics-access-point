@@ -113,9 +113,9 @@ public:
 
 public slots:
     /// BasicCommunication write callback
-    void basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
+    void basicCommunicationWriteResult(qulonglong tagID, char rssi, uchar fileID, int errorValue);
     /// BasicCommunication read callback
-    void basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
+    void basicCommunicationReadResult(qulonglong tagID, char rssi, uchar fileID, uchar offset, const QByteArray &data);
     /// Action handler
     virtual void run();
 

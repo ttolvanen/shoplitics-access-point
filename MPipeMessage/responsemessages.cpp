@@ -9,7 +9,7 @@ quint64 MPipe_Response_Message::getID() const
     return qFromBigEndian<quint64>((uchar*)&this->m_payload.data()[0]);
 }
 
-quint8 MPipe_Response_Message::getRSSI() const
+qint8 MPipe_Response_Message::getRSSI() const
 {
     return this->m_payload.data()[8];
 }

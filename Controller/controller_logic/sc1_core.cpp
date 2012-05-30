@@ -253,7 +253,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 for(int i = 3; i+2 < aofData.length(); i+=3)
                 {
                     quint16 vid = qFromBigEndian<quint16>((uchar*)(aofData.data() + i));
-                    quint8 rssi = aofData.data()[i+2];
+                    qint8 rssi = aofData.data()[i+2];
                 }
             }
         }

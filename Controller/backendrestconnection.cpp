@@ -872,7 +872,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID)
     return true;
 }
 
-bool BackendRESTConnection::putTag(quint64 tagID, quint8 rssi, float voltage)
+bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
@@ -918,7 +918,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
     return true;
 }
 
-bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, quint8 rssi)
+bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi)
 {
     QNetworkRequest request;
     QNetworkReply *reply;

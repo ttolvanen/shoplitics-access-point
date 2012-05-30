@@ -31,8 +31,8 @@ public:
 
 signals:
     void actionDone(const QString &actionID);
-    void sendTagStatusToBackend(quint64 uid, quint8 rssi, float voltage);
-    void sendTagRSSIToBackend(quint64 uid, quint8 rssi);
+    void sendTagStatusToBackend(quint64 uid, qint8 rssi, float voltage);
+    void sendTagRSSIToBackend(quint64 uid, qint8 rssi);
     void sendTagVoltageToBackend(quint64 uid, float voltage);
 
     void newTagFound(quint64 tagID);

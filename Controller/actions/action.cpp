@@ -62,7 +62,7 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
     m_state    = 1;
 }
 
-void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
+void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, char rssi, uchar fileID, int errorValue)
 {
     m_actionTimer.stop();
     /// @todo Do something with the RSSI value
@@ -77,7 +77,7 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
     }
 }
 
-void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data)
+void ISFBAction::basicCommunicationReadResult(qulonglong tagID, char rssi, uchar fileID, uchar offset, const QByteArray &data)
 {
 //    m_actionTimer.stop();
 //    /// @todo Do something with the RSSI value
