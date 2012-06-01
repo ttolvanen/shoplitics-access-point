@@ -191,7 +191,6 @@ public:
     quint16 sequenceNumber() const ;
     void setSequenceNumber(quint16 m_seqNum);
 
-    /// @todo Use QByteArray's own qChecksum function in the crc calculation!
     /// Returns the crc value stored in the member variable
     quint16 crc() const ;
     /// Calculates the crc of the message, stores it in the member variable and also returns it

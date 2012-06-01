@@ -16,7 +16,7 @@
 #include <serializer.h>
 #include "actions/action.h"
 
-#define BACKEND_QUERY_TIMEOUT   20000
+#define BACKEND_QUERY_TIMEOUT   10000
 
 class Action;
 

@@ -195,7 +195,8 @@ void BackendRESTConnection::getRequestFinished()
     bool ok;
 
     /// Parse response data into a QVariant object
-    QVariant response = jsonParser.parse(reply->readAll(), &ok);
+    QByteArray test = reply->readAll();
+    QVariant response = jsonParser.parse(test/*reply->readAll()*/, &ok);
     if(!ok)
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
@@ -212,6 +213,7 @@ void BackendRESTConnection::getRequestFinished()
 
         case GetAPActionQueue:
         {
+        qDebug() << test;
 //            /// Reset backend timer just in case
 //            this->startBackendTimer();
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New action queue received";
@@ -402,6 +404,7 @@ void BackendRESTConnection::getRequestFinished()
         break;
 
         case GetContent:
+        qDebug() << test;
         emit newContent(response);
         break;
 
@@ -961,7 +964,7 @@ bool BackendRESTConnection::getContent(quint64 apID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Content")))
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents")))
     {
         /// Token has expired
         return false;
@@ -1000,6 +1003,10 @@ void BackendRESTConnection::startBackendTimer(int timeout)
 
 void BackendRESTConnection::queryBackend()
 {
+    /// @test Test GetContent
+    getContent(m_apID);
+    return;
+
     /// Redo failed requests
 //    foreach (RESTRequest *request, m_retryRequests)
     for(int i = 0; i < m_retryRequests.length(); i++)

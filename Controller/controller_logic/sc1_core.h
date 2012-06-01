@@ -44,7 +44,8 @@ private:
     /// Used to calculate how many AP actions can be run back to back
     quint8 m_currentActionCount;
 
-    /// @todo content & rules list/thingy
+    /// A map containing the current Tag content data as "targetless" ContentUploadActions
+//    QMap<Client::ContentDataType, QMap<quint8, QList<ContentUploadAction*> > m_contentData;
 };
 
 #endif // SC1_CONTROLLERLOGIC_H

@@ -450,32 +450,32 @@ int main(int argc, char *argv[])
             if(dataType == "image")
             {
                 /// Run Command
-                display.deleteImage(ID.toULongLong(NULL, 16), (bool)flood->count, dataIndex->ival[0]);
+                display.deleteContent(ID.toULongLong(NULL, 16), (bool)flood->count, Client::ImageType, dataIndex->ival[0]);
             }
             else if(dataType == "layout")
             {
                 /// Run Command
-                display.deleteLayout(ID.toULongLong(NULL, 16), (bool)flood->count, dataIndex->ival[0]);
+                display.deleteContent(ID.toULongLong(NULL, 16), (bool)flood->count, Client::LayoutType, dataIndex->ival[0]);
             }
             else if(dataType == "text")
             {
                 /// Run Command
-                display.deleteText(ID.toULongLong(NULL, 16), (bool)flood->count, dataIndex->ival[0]);
+                display.deleteContent(ID.toULongLong(NULL, 16), (bool)flood->count, Client::TextType, dataIndex->ival[0]);
             }
             else if(dataType == "image-placeholder")
             {
                 /// Run Command
-                display.deleteImagePlaceholder(ID.toULongLong(NULL, 16), (bool)flood->count, dataIndex->ival[0]);
+                display.deleteContent(ID.toULongLong(NULL, 16), (bool)flood->count, Client::ImagePHType, dataIndex->ival[0]);
             }
             else if(dataType == "text-placeholder")
             {
                 /// Run Command
-                display.deleteTextPlaceholder(ID.toULongLong(NULL, 16), (bool)flood->count, dataIndex->ival[0]);
+                display.deleteContent(ID.toULongLong(NULL, 16), (bool)flood->count, Client::TextPHType, dataIndex->ival[0]);
             }
             else if(dataType == "compression")
             {
                 /// Run Command
-                display.deleteCompression(ID.toULongLong(NULL, 16), (bool)flood->count, dataIndex->ival[0]);
+                display.deleteContent(ID.toULongLong(NULL, 16), (bool)flood->count, Client::CompressionType, dataIndex->ival[0]);
             }
             else
             {

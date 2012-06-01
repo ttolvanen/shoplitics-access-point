@@ -82,7 +82,8 @@ namespace Client
         FontType        = 0x20,
         TextType        = 0x30,
         ImageType       = 0x40,
-        ScreenType      = 0x50
+        ScreenType      = 0x50,
+        RuleType        /*= 0x??*/
     };
 }
 

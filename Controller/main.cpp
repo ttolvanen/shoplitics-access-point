@@ -86,9 +86,14 @@ int main(int argc, char *argv[])
 
     BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/", apid.toULongLong(NULL, 16) /*1122334455667788ull /*, &backendThread*/);
 
-//    ControllerLogic cLogic;
-//    ControllerCore clientHandler(&comm, &endpoint, &client, &server, &display, &backend, 1122334455667788, &a);
+#if CONTROLLER_LOGIC == CL_SC1
+    SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);
+#elif CONTROLLER_LOGIC == CL_SC2
+    SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);
+#elif CONTROLLER_LOGIC == CL_TT
     TT_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16)/*1122334455667788ull*/, &a);
+#endif
+
 
 //    /// @test TESTING
 //    QObject::connect(&client, SIGNAL(announcementOfFile(quint64)), &clientHandler, SLOT(test(quint64)));
@@ -133,6 +138,9 @@ int main(int argc, char *argv[])
     /// "Backend" to "Client handler" signals
     QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
                      Qt::QueuedConnection);
+
+    /// @test Test GetContent
+    QObject::connect(&backend, SIGNAL(newContent(QVariant)), &core, SLOT(newContent(QVariant)), Qt::QueuedConnection);
 
 //    backendThread.start();
 //    backend.requestToken();

@@ -25,87 +25,57 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
     foreach(QVariant a, actions)
     {
         Action *action;
-        switch(a.toMap().value("ActionType").toInt())
-        {/*
-            case 0: /// ImageChangeAction
-            action = new ImageChangeAction(a.toMap());
-            break;
+//        switch(a.toMap().value("ActionType").toInt())
+//        {
+//            case 0: /// ImageChangeAction
+//            action = new ImageChangeAction(a.toMap());
+//            break;
 
-            case 2: /// AP Actions
-            /// Not implemented yet
-            break;
+//            case 2: /// AP Actions
+//            /// Not implemented yet
+//            break;
 
-            case 3: /// ISFBWriteAction
-            /// @todo Check if it's a read or write action!
-            action = new ISFBWriteAction(a.toMap());
-            break;
-*/
-            case 4: /// ContentActions
-            switch(a.toMap().value("ContentType").toInt())
-            {/*
-                /// Show screen
-                case 0:
-                action = new ScreenShowAction(a.toMap());
-                break;
+//            case 3: /// ISFBWriteAction
+//            /// @todo Check if it's a read or write action!
+//            action = new ISFBWriteAction(a.toMap());
+//            break;
 
-                /// Upload screen
-                case 1:
-                action = new ScreenUploadAction(a.toMap());
-                break;
+//            case 4: /// ContentActions
+//            switch(a.toMap().value("ContentType").toInt())
+//            {
+//                /// Show screen
+//                case 0:
+//                action = new ScreenShowAction(a.toMap());
+//                break;
 
-                /// Upload text
-                case 2:
-                action = new TextUploadAction(a.toMap());
-                break;
+//                /// Delete content
+//                case 1:
+//                action = new ContentDeleteAction(a.toMap());
+//                break;
 
-                /// Upload image
-                case 3:
-                action = new ImageUploadAction(a.toMap());
-                break;
+//                /// Upload content
+//                case 1:
+//                action = new ContentUploadAction(a.toMap());
+//                break;
 
-                /// Upload layout
-                case 4:
-                action = new LayoutUploadAction(a.toMap());
-                break;
+//                /// Get content
+//                case 2:
+//                action = new GetContentAction(a.toMap());
+//                /// Connect signals
+//                QObject::connect(action, SIGNAL(newContent(QVariant)), this, SLOT(newContent(QVariant)));
+//                QObject::connect(action, SIGNAL(newRules(QVariant)), this, SLOT(newRules(QVariant)));
+//                break;
 
-                /// Upload image placeholder
-                case 5:
-                action = new ImagePlaceholderUploadAction(a.toMap());
-                break;
+//                default: /// Unknown or unsupported content Action, ignore it
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+//                continue;
+//            }
+//            break;
 
-                /// Upload text placeholder
-                case 6:
-                action = new TextPlaceholderUploadAction(a.toMap());
-                break;
-
-                /// Upload font
-                case 7:
-                action = new FontUploadAction(a.toMap());
-                break;
-
-                /// Delete content
-                case 8:
-                action = new ContentDeleteAction(a.toMap());
-                break;*/
-
-                /// Get content
-                case 9: /// ???
-                action = new GetContentAction(a.toMap());
-                /// Connect signals
-                QObject::connect(action, SIGNAL(newContent(QVariant)), this, SLOT(newContent(QVariant)));
-                QObject::connect(action, SIGNAL(newRules(QVariant)), this, SLOT(newRules(QVariant)));
-                break;
-
-                default: /// Unknown or unsupported content Action, ignore it
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
-                continue;
-            }
-            break;
-
-            default: /// Unknown or unsupported Action, ignore it
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
-            continue;
-        }
+//            default: /// Unknown or unsupported Action, ignore it
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
+//            continue;
+//        }
 
 //        bool ok = false;
         QString targetID = a.toMap().value("TargetID").toString();
@@ -300,7 +270,21 @@ void SC1_Core::actionHandler(Action *action)
 
 void SC1_Core::newContent(QVariant content)
 {
+    qDebug() << content.toString();
 
+    QVariantList contents = content.toMap().value("uploadContents").toList();
+//    QVariantList contents = content.toMap().value("Contents").toList();
+
+    foreach(QVariant content, contents)
+    {/*
+        Client::ContentDataType contentType = (Client::ContentDataType)content.toMap().value("Type").toInt();
+        quint8 contentNumber                = content.toMap().value("Type").toUInt();*/
+
+        /// Must create a "dummy" action for ContentUploadAction constructor to parse the QVariant correctly
+        QVariantMap temp;
+        temp.insert("ContentUpload", content);
+        ContentUploadAction *action = new ContentUploadAction(temp);
+    }
 }
 
 void SC1_Core::newRules(QVariant rules)

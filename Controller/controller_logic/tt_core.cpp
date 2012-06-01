@@ -49,48 +49,18 @@ void TT_Core::newActions(const QVariant &actionsJSON)
 //                action = new ScreenShowAction(a.toMap());
 //                break;
 
-//                /// Upload screen
-//                case 1:
-//                action = new ScreenUploadAction(a.toMap());
-//                break;
-
-//                /// Upload text
-//                case 2:
-//                action = new TextUploadAction(a.toMap());
-//                break;
-
-//                /// Upload image
-//                case 3:
-//                action = new ImageUploadAction(a.toMap());
-//                break;
-
-//                /// Upload layout
-//                case 4:
-//                action = new LayoutUploadAction(a.toMap());
-//                break;
-
-//                /// Upload image placeholder
-//                case 5:
-//                action = new ImagePlaceholderUploadAction(a.toMap());
-//                break;
-
-//                /// Upload text placeholder
-//                case 6:
-//                action = new TextPlaceholderUploadAction(a.toMap());
-//                break;
-
-//                /// Upload font
-//                case 7:
-//                action = new FontUploadAction(a.toMap());
-//                break;
-
 //                /// Delete content
-//                case 8:
+//                case 1:
 //                action = new ContentDeleteAction(a.toMap());
 //                break;
 
+//                /// Upload content
+//                case 1:
+//                action = new ContentUploadAction(a.toMap());
+//                break;*/
+
 //                /// Get content
-//                case 9: /// ???
+//                case 2:
 //                action = new GetContentAction(a.toMap());
 //                break;
 
