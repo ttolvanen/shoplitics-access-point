@@ -10,6 +10,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_attTimer->setInterval(m_att);
 }
 
+
 void SC1_Core::newActions(const QVariant &actionsJSON)
 {
 //    QVariantList isfbWriteActions   = actionsJSON.toMap()["ISFBWriteAction"].toList();
@@ -110,10 +111,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 /// ERROR
             }
-
-
-            /// Action was not in the list
-
         }
         else
         {

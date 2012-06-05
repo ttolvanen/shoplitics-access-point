@@ -56,7 +56,8 @@ private:
         PutAPSettings,
         GetAPSettings,
 
-        GetAPActionQueue,
+        GetAPActionIDList,
+        GetAction,
         DeleteAPActionQueue,
         DeleteAPAction,
 
@@ -96,6 +97,8 @@ signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);
     void newActionList(QList<Action*>);
     void newActionListJSON(const QVariant &actions);
+    void newActionJSON(const QVariant &action);
+    void newActionIDList(const QMap<QString, QString> &actionIDs);
     void actionDeletedFromBackend(const QString &actionID);
     void deleteActionFailed(const QString &actionID);
 
@@ -121,8 +124,10 @@ public slots:
     bool putAPSettings(quint64 apID, const QByteArray &settings);
     /// Get AP settings
     bool getAPSettings(quint64 apID);
-    /// Get a list of all actions for all the tags (in this APs area) from backend
-    bool getAPActionQueue(quint64 apID);
+    /// Get a list of all action IDs for all the tags (in this APs area) from backend
+    bool getAPActionIDList(quint64 apID);
+    /// Get an Action with the give ID
+    bool getAction(const QString &actionID);
     /// Delete single Action
     bool deleteAPAction(quint64 apID, const QString &actionID);
     bool deleteAPAction(const QString &actionID);   /// @todo Should we remove the apID parameter from all requets functions and let thsi class only access this AP's stuff in the BE

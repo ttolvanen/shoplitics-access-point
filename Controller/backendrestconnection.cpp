@@ -211,13 +211,24 @@ void BackendRESTConnection::getRequestFinished()
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GetAPSettings response parsing not implemented yet";
         break;
 
-        case GetAPActionQueue:
+        case GetAPActionIDList:
         {
         qDebug() << test;
 //            /// Reset backend timer just in case
 //            this->startBackendTimer();
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New action queue received";
-            emit newActionListJSON(response);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New Action ID list received";
+            QMap<QString, QString> actionIDList;
+
+            QVariantList actions = response.toMap().value("Actions").toList();
+
+            foreach(QVariant action, actions)
+            {
+                actionIDList.insertMulti(action.toMap().value("TargetDeviceID").toString(), action.toMap().value("ActionID").toString());
+            }
+
+            emit newActionIDList(actionIDList);
+
+//            emit newActionListJSON(response);
 
 //            QVariantList apActions    = response.toMap().value("APAction").toList();
 //            QVariantList isfbWriteActions  = response.toMap().value("ISFBWriteAction").toList();
@@ -312,6 +323,13 @@ void BackendRESTConnection::getRequestFinished()
 //                /// List empty or signal disconnected, delete list here
 //                delete actionList;
 //            }
+        }
+        break;
+
+        case GetAction:
+        {
+//            qDebug() << test;
+            emit newActionJSON(response);
         }
         break;
 
@@ -674,7 +692,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID)
     return true;
 }
 
-bool BackendRESTConnection::getAPActionQueue(quint64 apID)
+bool BackendRESTConnection::getAPActionIDList(quint64 apID)
 {
     QNetworkRequest request;
 //    QNetworkReply *reply;
@@ -690,10 +708,28 @@ bool BackendRESTConnection::getAPActionQueue(quint64 apID)
     connect(m_aqReply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     connect(m_aqReply,SIGNAL(destroyed()),this,SLOT(resetAQRequestStatus()));
     /// Set request type to make response parsing easier
-    m_aqReply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionQueue));
+    m_aqReply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionIDList));
     connect(m_aqReply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(requestError(QNetworkReply::NetworkError)));
     connect(m_aqReply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(requestSslError(QList<QSslError>)));
     connect(m_aqReply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
+    return true;
+}
+
+bool BackendRESTConnection::getAction(const QString &actionID)
+{
+    /// @todo Should this request be stored for retrying?
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID)))
+    {
+        /// Token has expired
+        return false;
+    }
+
+    reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+    /// Set request type to make response parsing easier
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAction));
     return true;
 }
 
@@ -1004,8 +1040,8 @@ void BackendRESTConnection::startBackendTimer(int timeout)
 void BackendRESTConnection::queryBackend()
 {
     /// @test Test GetContent
-    getContent(m_apID);
-    return;
+//    getContent(m_apID);
+//    return;
 
     /// Redo failed requests
 //    foreach (RESTRequest *request, m_retryRequests)
@@ -1059,7 +1095,7 @@ void BackendRESTConnection::queryBackend()
     if(!m_aqRequestPending || ++m_backendTimeoutCounter > 5)
     {
         m_backendTimeoutCounter = 0;
-        getAPActionQueue(m_apID);
+        getAPActionIDList(m_apID);
     }
 }
 //void BackendRESTConnection::postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation)

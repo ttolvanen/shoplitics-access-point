@@ -6,6 +6,153 @@ TT_Core::TT_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
 {
 }
 
+
+void TT_Core::newAction(const QVariant &actionJSON)
+{
+    foreach(QVariant a, actionJSON.toMap())
+    {
+//        qDebug() << a;
+
+        QString targetID = a.toMap().value("TargetDeviceID").toString();
+
+        /// Check if target is this AP
+        /// @todo Find out if AP id's are the same format as tag UID's
+        if(targetID.toULongLong(NULL, 16) == m_apID)
+        {
+            foreach (Action *apAction, m_apActions)
+            {
+                /// Check if we already have this action in the list (we shouldn't have!)
+                if(a.toMap().value("ActionID").toString() == apAction->actionID())
+                {
+                    /// Action was already in the list, return
+                    return;
+                }
+            }
+
+            /// Check if this is a proper accepted action for this type of AP and if it is then construct it
+//            if()
+//            {
+
+//            }
+//            else
+//            {
+//                /// ERROR
+//            }
+        }
+        else
+        {
+            Action *action;
+            /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
+            if(a.toMap().value("ActionType").toInt() == 0)  /// ImageChangeAction
+            {
+                action = new ImageChangeAction(a.toMap());
+                ((ImageChangeAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New image change action";
+            }
+            else if(a.toMap().value("ActionType").toInt() == 3)  /// IFSBAction (Read/Write)
+            {
+                /// @todo ISFBAction is not finished. Finish it!
+                action = new ISFBAction(a.toMap());
+                ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
+            }
+            else if(a.toMap().value("ActionType").toInt() == 4)  /// ContentAction
+            {
+                /// @todo What ContentActions we use in TT case (if any)?
+                continue;
+            }
+            else
+            {
+                /// Unsupported Action for this type of Controller, ignore.
+                continue;
+            }
+
+            /// @note This check is probably obsolete, because this is already done when the action ID list is received
+            if(!m_tags.contains(targetID.toULongLong(NULL, 16)))
+            {
+                /// New tag, add it to the tag list
+                Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
+    //            tag->moveToThread(QThread::currentThread());
+                /// Connect deleteActionFromBackend signal
+                QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
+                m_tags.insert(targetID.toULongLong(NULL, 16), tag);
+            }
+
+
+            /// Add the new Action to the tag's Action list
+            /// Return value specifies if it was added successfully
+            if(m_tags.value(targetID.toULongLong(NULL, 16))->addNewAction(action))
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
+                /// Set interface objects
+//                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
+                // /// Move Action object to this thread
+                // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
+    //            newActions.at(i)->moveToThread(QThread::currentThread());
+                /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
+//                newActions.takeAt(i);
+            }
+            else
+            {
+                delete action;
+            }
+        }
+
+//        switch(a.toMap().value("ActionType").toInt())
+//        {
+//            case 0: /// ImageChangeAction
+//            action = new ImageChangeAction(a.toMap());
+//            break;
+
+//            case 2: /// AP Actions
+//            /// Not implemented yet
+//            break;
+
+//            case 3: /// ISFBWriteAction
+//            /// @todo Check if it's a read or write action!
+//            action = new ISFBAction(a.toMap());
+//            break;
+
+//            case 4: /// ContentActions
+//            switch(a.toMap().value("ContentType").toInt())
+//            {
+//                /// Show screen
+//                case 0:
+//                action = new ScreenShowAction(a.toMap());
+//                break;
+
+//                /// Delete content
+//                case 1:
+//                action = new ContentDeleteAction(a.toMap());
+//                break;
+
+//                /// Upload content
+//                case 1:
+//                action = new ContentUploadAction(a.toMap());
+//                break;
+
+//                /// Get content
+//                case 2:
+//                action = new GetContentAction(a.toMap());
+//                break;
+
+//                default: /// Unknown or unsupported content Action, ignore it
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+//                continue;
+//            }
+//            break;
+
+//            default: /// Unknown or unsupported Action, ignore it
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
+//            continue;
+//        }
+
+        /// There should only be one action in the QVariant, but we return here just in case anyway
+        return;
+    }
+
+}
+
+
 void TT_Core::newActions(const QVariant &actionsJSON)
 {
 //    QVariantList isfbWriteActions   = actionsJSON.toMap()["ISFBWriteAction"].toList();

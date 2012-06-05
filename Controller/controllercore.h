@@ -34,12 +34,15 @@ signals:
     void sendTagStatusToBackend(quint64 uid, qint8 rssi, float voltage);
     void sendTagRSSIToBackend(quint64 uid, qint8 rssi);
     void sendTagVoltageToBackend(quint64 uid, float voltage);
+    void getAction(const QString &actionID);
 
     void newTagFound(quint64 tagID);
 
 public slots:
 //    void newActions(QList<Action *> actions);
+    void newActionIDs(QMap<QString,QString>);
     virtual void newActions(const QVariant &actionsJSON) = 0;
+    virtual void newAction(const QVariant &actionJSON) = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg) = 0;
 

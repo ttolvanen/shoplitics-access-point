@@ -22,6 +22,7 @@ public slots:
 
 
     void newActions(const QVariant &actionsJSON);
+    void newAction(const QVariant &actionJSON){};
 
     /// AP Action handler
     void actionHandler(Action *action);

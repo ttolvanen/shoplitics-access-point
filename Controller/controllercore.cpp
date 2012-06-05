@@ -16,6 +16,71 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_apID              = apID;
 }
 
+void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
+{
+    QList<QString> targetIDs = actionIDs.keys();
+
+    foreach(QString targetID, targetIDs)
+    {
+        if(targetID.toULongLong(NULL, 16) == m_apID)
+        {
+            /// Target was this AP
+            /// Check if there are new actions for this AP in the ActionID list
+            QList<QString> apActionIDs = actionIDs.values(targetID);
+            foreach(QString id, apActionIDs)
+            {
+                bool newAction = true;
+
+                foreach(Action *action, m_apActions)
+                {
+                    if(action->actionID() == id)
+                    {
+                        newAction = false;
+                        break;
+                    }
+                }
+                if(newAction)
+                {
+                    emit getAction(id);
+                }
+            }
+        }
+        else
+        {
+            /// Target was an device/tag (U)ID
+            /// Check if this is a new tag and add it to the list if it is
+            if(!m_tags.contains(targetID.toULongLong(NULL, 16)))
+            {
+                Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
+    //            tag->moveToThread(QThread::currentThread());
+                /// Connect deleteActionFromBackend signal
+                QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
+                m_tags.insert(targetID.toULongLong(NULL, 16), tag);
+
+                /// Since this Tag is new we can safely get all the actions from the backend for it, without checking
+                QList<QString> tagActionIDs = actionIDs.values(targetID);
+                foreach(QString id, tagActionIDs)
+                {
+                    emit getAction(id);
+                }
+            }
+            else
+            {
+                /// Check if there are new actions for this Tag in the ActionID list
+                QList<QString> tagActionIDs = actionIDs.values(targetID);
+
+                foreach(QString id, tagActionIDs)
+                {
+                    if(!m_tags.value(targetID.toULongLong(NULL, 16))->hasAction(id))
+                    {
+                        emit getAction(id);
+                    }
+                }
+            }
+        }
+    }
+}
+
 //void ControllerCore::newActions(QList<Action *> newActions)
 //{
 

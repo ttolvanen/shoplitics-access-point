@@ -32,23 +32,29 @@ bool Tag::addNewAction(Action *action)
 //        }
 //    }
 
-    foreach (Action *a, m_actionQueue)
-    {        
-        if(*a == *action)
-        {
-            /// Action was already in the list, return false
-            return false;
-        }
+    if(!this->hasAction(action->actionID()))
+    {
+        /// Connect actionDone signal
+        QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
+        /// All ok, add new Action to list
+        m_actionQueue.append(action);
+        return true;
     }
-
-    /// Connect actionDone signal
-    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
-    /// All ok, add new Action to list
-    m_actionQueue.append(action);
-    return true;
+    else return false;
 }
 
-
+bool Tag::hasAction(const QString &actionID)
+{
+    foreach (Action *a, m_actionQueue)
+    {
+        if(a->actionID() == actionID)
+        {
+            /// Action was already in the list, return false
+            return true;
+        }
+    }
+    return false;
+}
 
 void Tag::actionDone(const QString &actionID, bool local)
 {

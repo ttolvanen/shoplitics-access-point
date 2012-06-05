@@ -41,7 +41,7 @@ public slots:
 //    bool hasUndoneActions() const;
 
 //    Action* pendingAction();
-//    bool hasAction(const QString &actionID);
+    bool hasAction(const QString &actionID);
 
     void actionHandler();
     /// This is connected to an Action's action done signal. It emits the deleteActionFromBackend signal and calls the actionHandler method

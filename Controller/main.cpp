@@ -39,6 +39,7 @@ int main(int argc, char *argv[])
     MPipeMessage::registerMetaType();
     qRegisterMetaType<QList<Action*> >("QList<Action*>");
     qRegisterMetaType<QVariant>("QVariant");
+    qRegisterMetaType<QMap<QString,QString> >("QMap<QString,QString>");
 //    qRegisterMetaType<QHash<QString,QHash<int,QByteArray> > >("QHash<QString,QHash<int,QByteArray> >");
 //    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
 
@@ -113,6 +114,8 @@ int main(int argc, char *argv[])
     /// "backend" to "backend handler"
 //    QObject::connect(&backend, SIGNAL(newActionList(QList<Action*>)), &core, SLOT(newActions(QList<Action*>)), Qt::QueuedConnection);//&backendHandler, SLOT(newActionList(QList<Action*>)));
     QObject::connect(&backend, SIGNAL(newActionListJSON(QVariant)), &core, SLOT(newActions(QVariant)), Qt::QueuedConnection);//&backendHandler, SIGNAL(newActionsToClientHandler(QVariant)));
+    QObject::connect(&backend, SIGNAL(newActionIDList(QMap<QString,QString>)), &core, SLOT(newActionIDs(QMap<QString,QString>)), Qt::QueuedConnection);
+    QObject::connect(&backend, SIGNAL(newActionJSON(QVariant)), &core, SLOT(newAction(QVariant)), Qt::QueuedConnection);
 //    QObject::connect(&backend, SIGNAL(actionDeletedFromBackend(QString)), &backendHandler, SLOT(actionDeletedFromBackend(QString)));
 //    QObject::connect(&backend, SIGNAL(deleteActionFailed(QString)), &backendHandler, SLOT(actionDone(QString)));
     QObject::connect(&backend, SIGNAL(actionDeletedFromBackend(QString)), &core, SLOT(actionDeletedFromBackend(QString)), Qt::QueuedConnection);
@@ -134,6 +137,7 @@ int main(int argc, char *argv[])
 //    QObject::connect(&clientHandler, SIGNAL(sendTagVoltageToBackend(quint64,float)), &backend, SLOT(putTagVoltage(quint64,float)), Qt::QueuedConnection);
     QObject::connect(&core, SIGNAL(sendTagStatusToBackend(quint64,qint8,float)), &backend, SLOT(putTag(quint64,qint8,float)), Qt::QueuedConnection);
     QObject::connect(&core, SIGNAL(newTagFound(quint64)), &backend, SLOT(putNewTag(quint64)), Qt::QueuedConnection);
+    QObject::connect(&core, SIGNAL(getAction(QString)), &backend, SLOT(getAction(QString)), Qt::QueuedConnection);
 
     /// "Backend" to "Client handler" signals
     QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
