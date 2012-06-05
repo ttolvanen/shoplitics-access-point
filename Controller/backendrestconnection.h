@@ -30,9 +30,9 @@ private:
     QNetworkAccessManager *m_network;
     QString m_serverAddress;
 
-    QNetworkReply *m_aqReply;
-    int m_backendTimeoutCounter;
-    bool m_aqRequestPending;
+//    QNetworkReply *m_aqReply;
+//    int m_backendTimeoutCounter;
+//    bool m_aqRequestPending;
 
     QString m_token;
 //    QString m_header;
@@ -91,7 +91,8 @@ private:
 //        quint64                                 id;
     };
 
-    QList<RESTRequest*> m_retryRequests;
+    QList<RESTRequest*> m_failedRequests;
+    QList<RESTRequest*> m_pendingRequests;
 
 signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);
@@ -164,7 +165,7 @@ private slots:
     void requestError(QNetworkReply::NetworkError error);
     void requestSslError(QList<QSslError> errorList);
     void downloadProgress(qint64, qint64);
-    void resetAQRequestStatus();
+//    void resetAQRequestStatus();
 
     /// These are generic REST request functions, they are mainly used to retry previously failed requests
     bool getRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
@@ -172,7 +173,8 @@ private slots:
     bool putRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
     bool deleteRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
 
-    bool isRequestInRetryList(QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
+    bool isRequestInList(QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
+                              const QList<RESTRequest*> &requestList);
 };
 
 #endif // BACKENDRESTCONNECTION_H

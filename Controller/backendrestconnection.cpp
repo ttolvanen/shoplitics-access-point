@@ -5,10 +5,10 @@ BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendT
     QObject(parent)
 {
     m_apID = apID;
-    m_aqReply = NULL;
-    m_backendTimeoutCounter = 0;
+//    m_aqReply = NULL;
+//    m_backendTimeoutCounter = 0;
     m_tokenRequestPending = false;
-    m_aqRequestPending = false;
+//    m_aqRequestPending = false;
 
 //    m_retryRequests = new QList<RESTRequest>();
 //    this->moveToThread(backendThread);
@@ -327,10 +327,22 @@ void BackendRESTConnection::getRequestFinished()
         break;
 
         case GetAction:
-        {
+
 //            qDebug() << test;
+            /// Remove request from the pending requests list whether it failed or not
+            for(int i = 0; i < m_pendingRequests.length(); i++)
+            {
+                if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::GetOperation &&
+                   m_pendingRequests.at(i)->requestType == BackendRESTConnection::GetAction  &&
+                   m_pendingRequests.at(i)->url         == reply->request().url())
+                {
+                    delete m_pendingRequests.takeAt(i);
+                    break;  /// There shouldn't be duplicate entries in the list
+                }
+            }
+
             emit newActionJSON(response);
-        }
+
         break;
 
         case GetDefaultTagParameters:
@@ -422,7 +434,19 @@ void BackendRESTConnection::getRequestFinished()
         break;
 
         case GetContent:
-        qDebug() << test;
+        /// Remove request from the pending requests list whether it failed or not
+        for(int i = 0; i < m_pendingRequests.length(); i++)
+        {
+            if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::GetOperation &&
+               m_pendingRequests.at(i)->requestType == BackendRESTConnection::GetContent  &&
+               m_pendingRequests.at(i)->url         == reply->request().url())
+            {
+                delete m_pendingRequests.takeAt(i);
+                break;  /// There shouldn't be duplicate entries in the list
+            }
+        }
+
+//        qDebug() << test;
         emit newContent(response);
         break;
 
@@ -462,23 +486,40 @@ void BackendRESTConnection::putRequestFinished()
         break;
 
         case PutTag:
-        /// Check if the request was successful
-        if(!isReplyOK(reply, QNetworkAccessManager::PutOperation))
         {
-            /// In some error cases we don't want to retry the request
-            /// @todo Find out all these error cases!
-            if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("data"))
+            RESTRequest *request = NULL;
+            /// Remove request from the pending requests list
+            for(int i = 0; i < m_pendingRequests.length(); i++)
             {
-                if(!isRequestInRetryList(QNetworkAccessManager::PutOperation, reply->request().url(),
-                                         BackendRESTConnection::PutTag, reply->property("data").toByteArray()))
+                if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::PutOperation &&
+                   m_pendingRequests.at(i)->requestType == BackendRESTConnection::PutTag  &&
+                   m_pendingRequests.at(i)->url         == reply->request().url() &&
+                   m_pendingRequests.at(i)->data        == reply->property("data").toByteArray())
                 {
-                    /// put request was not in the list, add it
-                    RESTRequest *temp = new RESTRequest;
-                    temp->data = reply->property("data").toByteArray();
-                    temp->operation = QNetworkAccessManager::PutOperation;
-                    temp->requestType = BackendRESTConnection::PutTag;
-                    temp->url = reply->request().url();
-                    m_retryRequests.append(temp);
+                    request = m_pendingRequests.takeAt(i);
+                    break;  /// There shouldn't be duplicate entries in the list
+                }
+            }
+
+            /// Check if the request was successful
+            if(isReplyOK(reply, QNetworkAccessManager::PutOperation))
+            {
+                /// Delete request struct
+                delete request;
+            }
+            else
+            {
+                /// In some error cases we don't want to retry the request
+                /// @todo Find out all these error cases!
+                /// @note 400 == Bad Request
+                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("data"))
+                {
+                    /// Request failed, add it to the failed requests list
+                    m_failedRequests.append(request);
+                }
+                else
+                {
+                    delete request;
                 }
             }
         }
@@ -486,23 +527,40 @@ void BackendRESTConnection::putRequestFinished()
         break;
 
         case PutNewTag:
-        /// Check if the request was successful
-        if(!isReplyOK(reply, QNetworkAccessManager::PutOperation))
         {
-            /// In some error cases we don't want to retry the request
-            /// @todo Find out all these error cases!
-            if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("data"))
+            RESTRequest *request = NULL;
+            /// Remove request from the pending requests list
+            for(int i = 0; i < m_pendingRequests.length(); i++)
             {
-                if(!isRequestInRetryList(QNetworkAccessManager::PutOperation, reply->request().url(),
-                                         BackendRESTConnection::PutNewTag, reply->property("data").toByteArray()))
+                if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::PutOperation &&
+                   m_pendingRequests.at(i)->requestType == BackendRESTConnection::PutNewTag  &&
+                   m_pendingRequests.at(i)->url         == reply->request().url() &&
+                   m_pendingRequests.at(i)->data        == reply->property("data").toByteArray())
                 {
-                    /// put request was not in the list, add it
-                    RESTRequest *temp = new RESTRequest;
-                    temp->data = reply->property("data").toByteArray();
-                    temp->operation = QNetworkAccessManager::PutOperation;
-                    temp->requestType = BackendRESTConnection::PutNewTag;
-                    temp->url = reply->request().url();
-                    m_retryRequests.append(temp);
+                    request = m_pendingRequests.takeAt(i);
+                    break;  /// There shouldn't be duplicate entries in the list
+                }
+            }
+
+            /// Check if the request was successful
+            if(isReplyOK(reply, QNetworkAccessManager::PutOperation))
+            {
+                /// Delete request struct
+                delete request;
+            }
+            else
+            {
+                /// In some error cases we don't want to retry the request
+                /// @todo Find out all these error cases!
+                /// @note 400 == Bad Request
+                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("data"))
+                {
+                    /// Request failed, add it to the failed requests list
+                    m_failedRequests.append(request);
+                }
+                else
+                {
+                    delete request;
                 }
             }
         }
@@ -555,55 +613,78 @@ void BackendRESTConnection::deleteRequestFinished()
     switch((RESTRequestTypes)reply->property("RequestType").toInt())
     {
         case DeleteAPAction:
-        /// Check if the request was successful
-        if(isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
         {
-            /// Delete Action from retry requests list
-            for(int i = 0; i < m_retryRequests.length(); i++)
+            RESTRequest *request = NULL;
+            /// Remove request from the pending requests list
+            for(int i = 0; i < m_pendingRequests.length(); i++)
             {
-                if(m_retryRequests.at(i)->operation   == QNetworkAccessManager::DeleteOperation &&
-                   m_retryRequests.at(i)->requestType == BackendRESTConnection::DeleteAPAction  &&
-                   m_retryRequests.at(i)->url         == reply->request().url() &&
-                   m_retryRequests.at(i)->data        == reply->property("ActionID").toString())
+                if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::DeleteOperation &&
+                   m_pendingRequests.at(i)->requestType == BackendRESTConnection::DeleteAPAction  &&
+                   m_pendingRequests.at(i)->url         == reply->request().url() &&
+                   m_pendingRequests.at(i)->data        == reply->property("ActionID").toString())
                 {
-                    delete m_retryRequests.takeAt(i);
+                    request = m_pendingRequests.takeAt(i);
                     break;  /// There shouldn't be duplicate entries in the list
                 }
             }
 
-//            m_doneActionsList.removeAll(reply->property("ActionID").toString());
-            emit actionDeletedFromBackend(reply->property("ActionID").toString());
-        }
-        else
-        {
-            if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 404)
+            /// Check if the request was successful
+            if(isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
             {
-                /// Action not found from backend (probably deleted manually?)
-//                /// Delete it from done actions list
-//                m_doneActionsList.removeAll(reply->property("ActionID").toString());
-                /// Delete request from retry requests list
-                for(int i = 0; i < m_retryRequests.length(); i++)
-                {
-                    if(m_retryRequests.at(i)->operation   == QNetworkAccessManager::DeleteOperation &&
-                       m_retryRequests.at(i)->requestType == BackendRESTConnection::DeleteAPAction  &&
-                       m_retryRequests.at(i)->url         == reply->request().url() &&
-                       m_retryRequests.at(i)->data        == reply->property("ActionID").toString())
-                    {
-                        delete m_retryRequests.takeAt(i);
-                        break;  /// There shouldn't be duplicate entries in the list
-                    }
-                }
-                /// Remove action from tag queue
+    //            /// Delete Action from retry requests list
+    //            for(int i = 0; i < m_failedRequests.length(); i++)
+    //            {
+    //                if(m_failedRequests.at(i)->operation   == QNetworkAccessManager::DeleteOperation &&
+    //                   m_failedRequests.at(i)->requestType == BackendRESTConnection::DeleteAPAction  &&
+    //                   m_failedRequests.at(i)->url         == reply->request().url() &&
+    //                   m_failedRequests.at(i)->data        == reply->property("ActionID").toString())
+    //                {
+    //                    delete m_failedRequests.takeAt(i);
+    //                    break;  /// There shouldn't be duplicate entries in the list
+    //                }
+    //            }
+
+                /// Delete request struct
+                delete request;
+
+    //            m_doneActionsList.removeAll(reply->property("ActionID").toString());
                 emit actionDeletedFromBackend(reply->property("ActionID").toString());
             }
             else
             {
-                /// Not necessary anymore because m_doneActionsList was moved to this class
-//                /// Delete failed for some reason, inform BackendCommunicationHandler to try again
-//                emit deleteActionFailed(reply->property("ActionID").toString());
+                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 404)
+                {
+                    /// Action not found from backend (probably deleted manually?)
+    //                /// Delete it from done actions list
+    //                m_doneActionsList.removeAll(reply->property("ActionID").toString());
+    //                /// Delete request from retry requests list
+    //                for(int i = 0; i < m_failedRequests.length(); i++)
+    //                {
+    //                    if(m_failedRequests.at(i)->operation   == QNetworkAccessManager::DeleteOperation &&
+    //                       m_failedRequests.at(i)->requestType == BackendRESTConnection::DeleteAPAction  &&
+    //                       m_failedRequests.at(i)->url         == reply->request().url() &&
+    //                       m_failedRequests.at(i)->data        == reply->property("ActionID").toString())
+    //                    {
+    //                        delete m_failedRequests.takeAt(i);
+    //                        break;  /// There shouldn't be duplicate entries in the list
+    //                    }
+    //                }
+                    /// Delete request struct
+                    delete request;
+
+                    /// Remove action from tag queue
+                    emit actionDeletedFromBackend(reply->property("ActionID").toString());
+                }
+                else
+                {
+    //                /// Not necessary anymore because m_doneActionsList was moved to this class
+    //                /// Delete failed for some reason, inform BackendCommunicationHandler to try again
+    //                emit deleteActionFailed(reply->property("ActionID").toString());
+                    /// Request failed, add it to the failed requests list
+                    m_failedRequests.append(request);
+                }
             }
         }
-
         break;
 
         case DeleteAPActionQueue:
@@ -695,29 +776,45 @@ bool BackendRESTConnection::getAPSettings(quint64 apID)
 bool BackendRESTConnection::getAPActionIDList(quint64 apID)
 {
     QNetworkRequest request;
-//    QNetworkReply *reply;
-    delete m_aqReply;
+    QNetworkReply *reply;
+//    delete m_aqReply;
     if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
     {
         /// Token has expired
         return false;
     }
 
-    m_aqRequestPending = true;
-    m_aqReply = m_network->get(request);
-    connect(m_aqReply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-    connect(m_aqReply,SIGNAL(destroyed()),this,SLOT(resetAQRequestStatus()));
+//    m_aqRequestPending = true;
+    reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+//    connect(reply,SIGNAL(destroyed()),this,SLOT(resetAQRequestStatus()));
     /// Set request type to make response parsing easier
-    m_aqReply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionIDList));
-    connect(m_aqReply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(requestError(QNetworkReply::NetworkError)));
-    connect(m_aqReply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(requestSslError(QList<QSslError>)));
-    connect(m_aqReply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionIDList));
+    connect(reply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(requestError(QNetworkReply::NetworkError)));
+//    connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(requestSslError(QList<QSslError>)));
+//    connect(m_aqReply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
     return true;
 }
 
 bool BackendRESTConnection::getAction(const QString &actionID)
 {
-    /// @todo Should this request be stored for retrying?
+    if(!isRequestInList(QNetworkAccessManager::GetOperation, QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID),
+                        BackendRESTConnection::GetAction, QByteArray(), m_pendingRequests))
+    {
+        /// delete request not in the list, add it
+        RESTRequest *temp = new RESTRequest;
+//        temp->data = actionID.toAscii();
+        temp->operation = QNetworkAccessManager::GetOperation;
+        temp->requestType = BackendRESTConnection::GetAction;
+        temp->url = QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
+        m_pendingRequests.append(temp);
+    }
+    else
+    {
+        /// Request already pending, return
+        return true;
+    }
+
     QNetworkRequest request;
     QNetworkReply *reply;
     if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID)))
@@ -728,6 +825,7 @@ bool BackendRESTConnection::getAction(const QString &actionID)
 
     reply = m_network->get(request);
     connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+    connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAction));
     return true;
@@ -743,8 +841,8 @@ bool BackendRESTConnection::deleteAPAction(quint64 apID, const QString &actionID
 ////        return true;
 //    }
 
-    if(!isRequestInRetryList(QNetworkAccessManager::DeleteOperation, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID),
-                            BackendRESTConnection::DeleteAPAction, actionID.toAscii()))
+    if(!isRequestInList(QNetworkAccessManager::DeleteOperation, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID),
+                            BackendRESTConnection::DeleteAPAction, actionID.toAscii(), m_pendingRequests))
     {
         /// delete request not in the list, add it
         RESTRequest *temp = new RESTRequest;
@@ -752,7 +850,12 @@ bool BackendRESTConnection::deleteAPAction(quint64 apID, const QString &actionID
         temp->operation = QNetworkAccessManager::DeleteOperation;
         temp->requestType = BackendRESTConnection::DeleteAPAction;
         temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID);
-        m_retryRequests.append(temp);
+        m_pendingRequests.append(temp);
+    }
+    else
+    {
+        /// Request already pending, return
+        return true;
     }
 
     QNetworkRequest request;
@@ -768,7 +871,7 @@ bool BackendRESTConnection::deleteAPAction(quint64 apID, const QString &actionID
     /// Set request type, AP ID & Action ID to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPAction));
 //    reply->setProperty("APID", QVariant(apID));
-    /// This is used to delete the correct request from the m_failedRequests list
+    /// This is used to delete the correct request from the m_pendingRequests list
     reply->setProperty("ActionID", QVariant(actionID));
     return true;
 }
@@ -783,8 +886,8 @@ bool BackendRESTConnection::deleteAPAction(const QString &actionID)
 ////        return true;
 //    }
 
-    if(!isRequestInRetryList(QNetworkAccessManager::DeleteOperation, QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID),
-                            BackendRESTConnection::DeleteAPAction, actionID.toAscii()))
+    if(!isRequestInList(QNetworkAccessManager::DeleteOperation, QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID),
+                            BackendRESTConnection::DeleteAPAction, actionID.toAscii(), m_pendingRequests))
     {
         /// delete request not in the list, add it
         RESTRequest *temp = new RESTRequest;
@@ -792,7 +895,12 @@ bool BackendRESTConnection::deleteAPAction(const QString &actionID)
         temp->operation = QNetworkAccessManager::DeleteOperation;
         temp->requestType = BackendRESTConnection::DeleteAPAction;
         temp->url = QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
-        m_retryRequests.append(temp);
+        m_pendingRequests.append(temp);
+    }
+    else
+    {
+        /// Request already pending, return
+        return true;
     }
 
     QNetworkRequest request;
@@ -998,6 +1106,23 @@ bool BackendRESTConnection::getTagLocation(quint64 tagID)
 
 bool BackendRESTConnection::getContent(quint64 apID)
 {
+    if(!isRequestInList(QNetworkAccessManager::GetOperation, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents"),
+                        BackendRESTConnection::GetContent, QByteArray(), m_pendingRequests))
+    {
+        /// delete request not in the list, add it
+        RESTRequest *temp = new RESTRequest;
+//        temp->data = actionID.toAscii();
+        temp->operation = QNetworkAccessManager::GetOperation;
+        temp->requestType = BackendRESTConnection::GetContent;
+        temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents");
+        m_pendingRequests.append(temp);
+    }
+    else
+    {
+        /// Request already pending, return
+        return true;
+    }
+
     QNetworkRequest request;
     QNetworkReply *reply;
     if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents")))
@@ -1015,6 +1140,7 @@ bool BackendRESTConnection::getContent(quint64 apID)
 
 bool BackendRESTConnection::getRules(quint64 apID)
 {
+    /// @obsolete Rules are now just a type of content
     QNetworkRequest request;
     QNetworkReply *reply;
     if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID,16).toUpper() + "/Rules")))
@@ -1045,30 +1171,30 @@ void BackendRESTConnection::queryBackend()
 
     /// Redo failed requests
 //    foreach (RESTRequest *request, m_retryRequests)
-    for(int i = 0; i < m_retryRequests.length(); i++)
+    for(int i = 0; i < m_failedRequests.length(); i++)
     {
-        switch(m_retryRequests.at(i)->operation)
+        switch(m_failedRequests.at(i)->operation)
         {
             case QNetworkAccessManager::GetOperation:
-            this->getRequest(m_retryRequests.at(i)->url, m_retryRequests.at(i)->requestType);
-            delete m_retryRequests.takeAt(i);
+            this->getRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType);
+            delete m_failedRequests.takeAt(i);
             break;
 
             case QNetworkAccessManager::PutOperation:
-            this->putRequest(m_retryRequests.at(i)->url, m_retryRequests.at(i)->requestType, m_retryRequests.at(i)->data);
-            delete m_retryRequests.takeAt(i);
+            this->putRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType, m_failedRequests.at(i)->data);
+            delete m_failedRequests.takeAt(i);
             break;
 
             case QNetworkAccessManager::PostOperation:
-            this->postRequest(m_retryRequests.at(i)->url, m_retryRequests.at(i)->requestType, m_retryRequests.at(i)->data);
-            delete m_retryRequests.takeAt(i);
+            this->postRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType, m_failedRequests.at(i)->data);
+            delete m_failedRequests.takeAt(i);
             break;
 
             case QNetworkAccessManager::DeleteOperation:
-            this->deleteRequest(m_retryRequests.at(i)->url, m_retryRequests.at(i)->requestType);
-            /// Delete Action requests are deleted only when they are succesful!
-            /// @todo But what about other delete requests?
-//            delete m_retryRequests.takeAt(i);
+            this->deleteRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType);
+//            /// Delete Action requests are deleted only when they are succesful!
+//            /// @todo But what about other delete requests?
+            delete m_failedRequests.takeAt(i);
             break;
 
             default:
@@ -1092,11 +1218,11 @@ void BackendRESTConnection::queryBackend()
 //    getDefaultTagParameters(m_apID);
 
     /// Request new Actions
-    if(!m_aqRequestPending || ++m_backendTimeoutCounter > 5)
-    {
-        m_backendTimeoutCounter = 0;
+//    if(!m_aqRequestPending || ++m_backendTimeoutCounter > 5)
+//    {
+//        m_backendTimeoutCounter = 0;
         getAPActionIDList(m_apID);
-    }
+//    }
 }
 //void BackendRESTConnection::postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation)
 //{
@@ -1240,11 +1366,11 @@ void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytes
              << bytesReceived << "bytes out of" << bytesTotal;
 }
 
-void BackendRESTConnection::resetAQRequestStatus()
-{
-    m_aqReply = NULL;
-    m_aqRequestPending = false;
-}
+//void BackendRESTConnection::resetAQRequestStatus()
+//{
+//    m_aqReply = NULL;
+//    m_aqRequestPending = false;
+//}
 
 
 bool BackendRESTConnection::getRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType)
@@ -1316,9 +1442,10 @@ bool BackendRESTConnection::deleteRequest(QUrl url, BackendRESTConnection::RESTR
 }
 
 
-bool BackendRESTConnection::isRequestInRetryList(QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data)
+bool BackendRESTConnection::isRequestInList(QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
+                                            const QList<RESTRequest*> &requestList)
 {
-    foreach (RESTRequest *request, m_retryRequests)
+    foreach (RESTRequest *request, requestList)
     {
         if(request->operation   == operation   &&
            request->data        == data        &&
