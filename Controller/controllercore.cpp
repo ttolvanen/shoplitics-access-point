@@ -18,7 +18,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
 void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
 {
-    QList<QString> targetIDs = actionIDs.keys();
+    QList<QString> targetIDs = actionIDs.uniqueKeys();
 
     foreach(QString targetID, targetIDs)
     {

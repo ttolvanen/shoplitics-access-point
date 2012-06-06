@@ -185,25 +185,26 @@ void BackendRESTConnection::getRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the request was successful
-    if(!isReplyOK(reply, QNetworkAccessManager::GetOperation))
-    {
-        return;
-    }
-
     QJson::Parser jsonParser;
-    bool ok;
-
-    /// Parse response data into a QVariant object
-    QByteArray test = reply->readAll();
-    QVariant response = jsonParser.parse(test/*reply->readAll()*/, &ok);
-    if(!ok)
+    /// Check if the request was successful
+    bool replyOK = isReplyOK(reply, QNetworkAccessManager::GetOperation);
+    if(replyOK)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
-                                                                            << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
-        return;
-    }
+//        return;
+//    }
 
+        bool ok;
+
+        /// Parse response data into a QVariant object
+//        QByteArray test = reply->readAll();
+        QVariant response = jsonParser.parse(reply->readAll(), &ok);
+        if(!ok)
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
+                                                                                << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
+//            return;
+        }
+    }
     /// Check what was the request that we made
     switch((RESTRequestTypes)reply->property("RequestType").toInt())
     {
@@ -213,7 +214,8 @@ void BackendRESTConnection::getRequestFinished()
 
         case GetAPActionIDList:
         {
-        qDebug() << test;
+            if(!replyOK) return;
+//        qDebug() << test;
 //            /// Reset backend timer just in case
 //            this->startBackendTimer();
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New Action ID list received";
@@ -341,13 +343,17 @@ void BackendRESTConnection::getRequestFinished()
                     break;  /// There shouldn't be duplicate entries in the list
                 }
             }
-
-            emit newActionJSON(response);
+            if(replyOK)
+            {
+                emit newActionJSON(response);
+            }
 
         break;
 
         case GetDefaultTagParameters:
         {
+            if(!replyOK) return;
+
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Default tag parameters received";
             QHash<QString, QHash<int, QByteArray> > *defaultTagParametersTable = new QHash<QString, QHash<int, QByteArray> >();
 
@@ -448,11 +454,14 @@ void BackendRESTConnection::getRequestFinished()
             }
         }
 
-//        qDebug() << test;
-        emit newContent(response);
+        if(!replyOK)
+        {
+            emit newContent(response);
+        }
         break;
 
         case GetRules:
+        if(!replyOK) return;
         emit newRules(response);
         break;
 
