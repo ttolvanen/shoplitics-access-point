@@ -228,22 +228,36 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     /// Check if this was a TX Done message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
     {
-        /// @todo Decide the TXDone sent message value with Antti
-//        if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->sentMessage == 0xA0)     /// Sync message
+        /// @todo Create an enum for all the different Agaidi ISF files
+        if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_AoF
+                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA0)     /// Sync message
         {
-            /// Check if ATT timer is already running (shouldn't be)
-            if(!m_attTimer->isActive())
-            {
-                m_attTimer->start();
-            }
-            else
-            {
-                /// @todo Timer already running, what should we do?
-            }
+//            /// Check if ATT timer is already running (shouldn't be)
+//            if(!m_attTimer->isActive())
+//            {
+//                m_attTimer->start();
+//            }
+//            else
+//            {
+//                /// @todo Timer already running, what should we do?
+//            }
         }
-//        else if() /// Show content
+        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_AoF
+                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9)   /// ATT
         {
-
+            /** @todo
+              * Create a local ISFB Write AP Action to write ATT file
+              * Then create X amount of Upload content Actions to send data to tags
+              * All of this based on data received from Tag AoFs received after the sync TX Done
+              * I hate my life
+              */
+        }
+        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
+                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)   /// Upload content shell command
+        {
+            /** @todo
+              * Do these come here or are they handled in the Action's own handler? :(
+              */
         }
     }
     else
@@ -267,17 +281,16 @@ void SC1_Core::actionHandler(Action *action)
 
 void SC1_Core::newContent(QVariant content)
 {
-    qDebug() << content.toString();
+//    qDebug() << content.toString();
 
-    QVariantList contents = content.toMap().value("uploadContents").toList();
-//    QVariantList contents = content.toMap().value("Contents").toList();
+    QVariantList contents = content.toMap().value("Contents").toList();
 
     foreach(QVariant content, contents)
     {/*
         Client::ContentDataType contentType = (Client::ContentDataType)content.toMap().value("Type").toInt();
         quint8 contentNumber                = content.toMap().value("Type").toUInt();*/
 
-        /// Must create a "dummy" action for ContentUploadAction constructor to parse the QVariant correctly
+        /// Must create a "dummy" wrapper for ContentUploadAction constructor to parse the QVariant correctly
         QVariantMap temp;
         temp.insert("ContentUpload", content);
         ContentUploadAction *action = new ContentUploadAction(temp);

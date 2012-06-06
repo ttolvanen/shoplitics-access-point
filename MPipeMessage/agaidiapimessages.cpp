@@ -229,3 +229,20 @@ quint16 MPipe_Agaidi_SendDataMessage::length() const
     /// 6 == header length, 4 == footer length
     return 6 + m_payload.length() + m_payload1.length() + m_payload2.length() + m_payload3.length() + 4;
 }*/
+
+QueryAPI::CommandType MPipe_Agaidi_TXDone::commandType() const
+{
+    /// Mask out the other bits
+    return (QueryAPI::CommandType)(0x70 & m_payload.data()[0]);
+}
+
+QueryAPI::Opcode MPipe_Agaidi_TXDone::opCode() const
+{
+    /// Mask out the other bits
+    return (QueryAPI::CommandType)(0x0F & m_payload.data()[0]);
+}
+
+quint8 MPipe_Agaidi_TXDone::commandData() const
+{
+    return (quint8)m_payload.data()[1];
+}

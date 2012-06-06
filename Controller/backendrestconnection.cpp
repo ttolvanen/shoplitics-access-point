@@ -338,7 +338,7 @@ void BackendRESTConnection::getRequestFinished()
                 if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::GetOperation &&
                    m_pendingRequests.at(i)->requestType == BackendRESTConnection::GetAction  &&
                    m_pendingRequests.at(i)->url         == reply->request().url() &&
-                   m_pendingRequests.at(i)->parameters  == reply->property("data").toList())
+                   m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
                 {
                     delete m_pendingRequests.takeAt(i);
                     break;  /// There shouldn't be duplicate entries in the list
@@ -431,7 +431,7 @@ void BackendRESTConnection::getRequestFinished()
             if(!defaultTagParametersTable->isEmpty() &&  QObject::receivers(SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*))) > 0)
             {
                 emit defaultTagParameters(defaultTagParametersTable);
-                /// Table will (/should!) be deleted in the receiving slot
+                /// Table will(/should!) be deleted in the receiving slot
             }
             else
             {
@@ -448,14 +448,14 @@ void BackendRESTConnection::getRequestFinished()
             if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::GetOperation &&
                m_pendingRequests.at(i)->requestType == BackendRESTConnection::GetContent  &&
                m_pendingRequests.at(i)->url         == reply->request().url() &&
-               m_pendingRequests.at(i)->parameters  == reply->property("data").toList())
+               m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
             {
                 delete m_pendingRequests.takeAt(i);
                 break;  /// There shouldn't be duplicate entries in the list
             }
         }
 
-        if(!replyOK)
+        if(replyOK)
         {
             emit newContent(response);
         }
@@ -506,7 +506,7 @@ void BackendRESTConnection::putRequestFinished()
                 if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::PutOperation &&
                    m_pendingRequests.at(i)->requestType == BackendRESTConnection::PutTag  &&
                    m_pendingRequests.at(i)->url         == reply->request().url() &&
-                   m_pendingRequests.at(i)->parameters  == reply->property("data").toList())
+                   m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
                 {
                     request = m_pendingRequests.takeAt(i);
                     break;  /// There shouldn't be duplicate entries in the list
@@ -524,7 +524,7 @@ void BackendRESTConnection::putRequestFinished()
                 /// In some error cases we don't want to retry the request
                 /// @todo Find out all these error cases!
                 /// @note 400 == Bad Request
-                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("data"))
+                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("Parameters"))
                 {
                     /// Request failed, add it to the failed requests list
                     m_failedRequests.append(request);
@@ -547,7 +547,7 @@ void BackendRESTConnection::putRequestFinished()
                 if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::PutOperation &&
                    m_pendingRequests.at(i)->requestType == BackendRESTConnection::PutNewTag  &&
                    m_pendingRequests.at(i)->url         == reply->request().url() &&
-                   m_pendingRequests.at(i)->parameters  == reply->property("data").toList())
+                   m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
                 {
                     request = m_pendingRequests.takeAt(i);
                     break;  /// There shouldn't be duplicate entries in the list
@@ -565,7 +565,7 @@ void BackendRESTConnection::putRequestFinished()
                 /// In some error cases we don't want to retry the request
                 /// @todo Find out all these error cases!
                 /// @note 400 == Bad Request
-                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("data"))
+                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("Parameters"))
                 {
                     /// Request failed, add it to the failed requests list
                     m_failedRequests.append(request);
@@ -1083,7 +1083,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID)
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutNewTag));
     /// Set data property to enable request deletion when done
-    reply->setProperty("data", QVariant(json));
+    reply->setProperty("Parameters", QVariant(temp->parameters));
     return true;
 }
 
@@ -1140,7 +1140,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage)
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTag));
     /// Set data property to enable request deletion when done
-    reply->setProperty("data", QVariant(temp->parameters));
+    reply->setProperty("Parameters", QVariant(temp->parameters));
     return true;
 }
 
@@ -1198,7 +1198,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagVoltage));
     /// Set data property to enable request deletion when done
-    reply->setProperty("data", QVariant(json));
+    reply->setProperty("Parameters", QVariant(temp->parameters));
     return true;
 }
 
@@ -1258,7 +1258,7 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi)
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagRSSIValue));
     /// Set data property to enable request deletion when done
-    reply->setProperty("data", QVariant(temp->parameters));
+    reply->setProperty("Parameters", QVariant(temp->parameters));
     return true;
 }
 
@@ -1312,6 +1312,7 @@ bool BackendRESTConnection::getContent(quint64 apID)
     connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetContent));
+    reply->setProperty("Parameters", QVariant(temp->parameters));
     return true;
 }
 
@@ -1343,7 +1344,7 @@ void BackendRESTConnection::startBackendTimer(int timeout)
 
 void BackendRESTConnection::queryBackend()
 {
-    /// @test Test GetContent
+//    /// @test Test GetContent
 //    getContent(m_apID);
 //    return;
 

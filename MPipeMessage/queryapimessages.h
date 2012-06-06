@@ -17,10 +17,10 @@ namespace QueryAPI
 
     enum Opcode
     {
-        Opcode_FileAnnouncement         = 0,
-        Opcode_FileSeriesAnnouncement   = 1,
-        Opcode_FileInventory            = 2,
-        Opcode_FileSeriesInventory      = 3,
+        Opcode_AoF                      = 0,
+        Opcode_AoFS                     = 1,
+        Opcode_InvFromFile              = 2,
+        Opcode_InvFromFileSeries        = 3,
         Opcode_FileFileCollection       = 4,
         Opcode_SeriesFileCollection     = 5,
         Opcode_FileSeriesCollection     = 6,

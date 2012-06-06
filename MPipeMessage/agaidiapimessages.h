@@ -3,6 +3,7 @@
 
 #include "mpipemessage.h"
 #include "systemapimessages.h"
+#include "queryapimessages.h"
 
 class MPipe_Agaidi_SendDataMessage : public ALPMessage
 {
@@ -81,6 +82,23 @@ class MPipe_Agaidi_TXDone : public ALPMessage
 {
 private:
     MPipe_Agaidi_TXDone();
+public:
+    QueryAPI::CommandType commandType() const;
+    QueryAPI::Opcode opCode() const;
+
+    quint8 commandData() const;
+};
+
+class MPipe_Agaidi_ATTRequest : public ALPMessage
+{
+private:
+    MPipe_Agaidi_ATTRequest();
+};
+
+class MPipe_Agaidi_BeaconListenDone : public ALPMessage
+{
+private:
+    MPipe_Agaidi_BeaconListenDone();
 };
 
 #endif // AGAIDIALPMESSAGES_H

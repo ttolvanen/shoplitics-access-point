@@ -51,7 +51,7 @@ bool MPipe_Query_PutCommand::getCommandData(QueryAPI::CommandType& cmdType, Quer
     else
     {
         cmdType   = QueryAPI::CmdType_Response;
-        cmdOpcode = QueryAPI::Opcode_FileAnnouncement;
+        cmdOpcode = QueryAPI::Opcode_AoF;
         cmdExt    = 0;
         return false;
     }

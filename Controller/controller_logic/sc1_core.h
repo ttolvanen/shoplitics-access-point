@@ -39,7 +39,7 @@ private:
 
 //    bool constructAction(, Action *action);
 
-    QTimer *m_attTimer;
+//    QTimer *m_attTimer;
     int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
 
     /// Used to calculate how many AP actions can be run back to back

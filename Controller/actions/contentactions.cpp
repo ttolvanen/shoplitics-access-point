@@ -121,7 +121,6 @@ void ImageChangeAction::run()
 
 ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
-    /// @note These qjson values are still preliminary!
     QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
     m_pktNum            = content.value("PacketNumber").toUInt();
     m_totalPktNum       = content.value("TotalPacketNumber").toUInt();

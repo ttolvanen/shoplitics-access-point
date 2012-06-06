@@ -154,7 +154,7 @@ void BasicCommunication::inventory(QObject *caller, const bool flood, const quin
     job->connectCallbacks(caller);
 
     /// 2. New session
-    newRequest(job, 0, true, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileInventory, QueryAPI::CAType_RAIND, true, true);
+    newRequest(job, 0, true, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_InvFromFile, QueryAPI::CAType_RAIND, true, true);
 
     /// 3. ALP messages unique for this action
     /// ISF comparison template
