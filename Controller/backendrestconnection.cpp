@@ -186,6 +186,7 @@ void BackendRESTConnection::getRequestFinished()
     reply->deleteLater();
 
     QJson::Parser jsonParser;
+    QVariant response;
     /// Check if the request was successful
     bool replyOK = isReplyOK(reply, QNetworkAccessManager::GetOperation);
     if(replyOK)
@@ -197,7 +198,7 @@ void BackendRESTConnection::getRequestFinished()
 
         /// Parse response data into a QVariant object
 //        QByteArray test = reply->readAll();
-        QVariant response = jsonParser.parse(reply->readAll(), &ok);
+        response = jsonParser.parse(reply->readAll(), &ok);
         if(!ok)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
