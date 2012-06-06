@@ -87,7 +87,8 @@ private:
         QUrl                                    url;
         BackendRESTConnection::RESTRequestTypes requestType;
         QNetworkAccessManager::Operation        operation;
-        QByteArray                              data;
+        QList<QVariant>                         parameters;
+//        QByteArray                              data;
 //        quint64                                 id;
     };
 
@@ -173,7 +174,7 @@ private slots:
     bool putRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
     bool deleteRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
 
-    bool isRequestInList(QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
+    bool isRequestInList(RESTRequest *request, //QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
                               const QList<RESTRequest*> &requestList);
 };
 
