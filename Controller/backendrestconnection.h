@@ -149,6 +149,7 @@ public slots:
     bool getTagLocation(quint64 tagID);
 
     bool getContent(quint64 apID);
+    bool getContent(quint64 apID, quint16 latestSerialNo);
     bool getRules(quint64 apID);
 
 

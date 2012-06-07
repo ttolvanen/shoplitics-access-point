@@ -239,7 +239,7 @@ QueryAPI::CommandType MPipe_Agaidi_TXDone::commandType() const
 QueryAPI::Opcode MPipe_Agaidi_TXDone::opCode() const
 {
     /// Mask out the other bits
-    return (QueryAPI::CommandType)(0x0F & m_payload.data()[0]);
+    return (QueryAPI::Opcode)(0x0F & m_payload.data()[0]);
 }
 
 quint8 MPipe_Agaidi_TXDone::commandData() const

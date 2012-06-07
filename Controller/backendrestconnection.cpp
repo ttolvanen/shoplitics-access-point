@@ -333,6 +333,7 @@ void BackendRESTConnection::getRequestFinished()
 
 //            qDebug() << test;
             /// Remove request from the pending requests list whether it failed or not
+            /// Get Action requests are stored in the m_pendingRequests list only to prevent downloading the same action more than once
             for(int i = 0; i < m_pendingRequests.length(); i++)
             {
                 if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::GetOperation &&
@@ -842,6 +843,7 @@ bool BackendRESTConnection::getAction(const QString &actionID)
     connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAction));
+    reply->setProperty("Parameters", QVariant(temp->parameters));
     return true;
 }
 
@@ -1290,32 +1292,68 @@ bool BackendRESTConnection::getContent(quint64 apID)
         return false;
     }
 
-    RESTRequest *temp = new RESTRequest;
-    temp->parameters.append(QVariant(apID));
-    temp->operation = QNetworkAccessManager::GetOperation;
-    temp->requestType = BackendRESTConnection::GetContent;
-    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents");
+//    RESTRequest *temp = new RESTRequest;
+//    temp->parameters.append(QVariant(apID));
+//    temp->operation = QNetworkAccessManager::GetOperation;
+//    temp->requestType = BackendRESTConnection::GetContent;
+//    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents");
 
-    if(!isRequestInList(temp, m_pendingRequests))
-    {
-        /// Request not in the list, add it
-        m_pendingRequests.append(temp);
-    }
-    else
-    {
-        /// Request already pending, return
-        delete temp;
-        return true;
-    }
+//    if(!isRequestInList(temp, m_pendingRequests))
+//    {
+//        /// Request not in the list, add it
+//        m_pendingRequests.append(temp);
+//    }
+//    else
+//    {
+//        /// Request already pending, return
+//        delete temp;
+//        return true;
+//    }
 
     reply = m_network->get(request);
     connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
     /// Set request type to make response parsing easier
     reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetContent));
-    reply->setProperty("Parameters", QVariant(temp->parameters));
+//    reply->setProperty("Parameters", QVariant(temp->parameters));
     return true;
 }
 
+bool BackendRESTConnection::getContent(quint64 apID, quint16 latestSerialNo)
+{
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents?serialnumber=" + QString::number(latestSerialNo))))
+    {
+        /// Token has expired
+        return false;
+    }
+
+//    RESTRequest *temp = new RESTRequest;
+//    temp->parameters.append(QVariant(apID));
+//    temp->parameters.append(QVariant(latestSerialNo));
+//    temp->operation = QNetworkAccessManager::GetOperation;
+//    temp->requestType = BackendRESTConnection::GetContent;
+//    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents");
+
+//    if(!isRequestInList(temp, m_pendingRequests))
+//    {
+//        /// Request not in the list, add it
+//        m_pendingRequests.append(temp);
+//    }
+//    else
+//    {
+//        /// Request already pending, return
+//        delete temp;
+//        return true;
+//    }
+
+    reply = m_network->get(request);
+    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+    /// Set request type to make response parsing easier
+    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetContent));
+//    reply->setProperty("Parameters", QVariant(temp->parameters));
+    return true;
+}
 
 /// @obsolete Rules are now just a type of content
 bool BackendRESTConnection::getRules(quint64 apID)

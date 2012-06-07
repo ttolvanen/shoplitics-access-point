@@ -5,9 +5,9 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_att = 300;
-    m_attTimer = new QTimer(this);
-    m_attTimer->setSingleShot(true);
-    m_attTimer->setInterval(m_att);
+//    m_attTimer = new QTimer(this);
+//    m_attTimer->setSingleShot(true);
+//    m_attTimer->setInterval(m_att);
 }
 
 
@@ -202,10 +202,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
         else if(fileID == 0xB3) /// Tag location message
         {
-            /// Check if ATT Timer is running
-            /// @todo If it's not do we just ignore the message?
-            if(m_attTimer->isActive())
-            {
+//            /// Check if ATT Timer is running
+//            /// @todo If it's not do we just ignore the message?
+//            if(m_attTimer->isActive())
+//            {
                 /// Check if there is enough data in the message to parse from
                 if(aofData.length() < 3) return;
                 /// Get the tag's current content serial number from the message data and update the Tag object's value
@@ -222,7 +222,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     quint16 vid = qFromBigEndian<quint16>((uchar*)(aofData.data() + i));
                     qint8 rssi = aofData.data()[i+2];
                 }
-            }
+//            }
         }
     }
     /// Check if this was a TX Done message
@@ -247,7 +247,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         {
             /** @todo
               * Create a local ISFB Write AP Action to write ATT file
-              * Then create X amount of Upload content Actions to send data to tags
+              * Then, if needed, create X amount of Upload content Actions to send data to tags
               * All of this based on data received from Tag AoFs received after the sync TX Done
               * I hate my life
               */
@@ -259,6 +259,16 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
               * Do these come here or are they handled in the Action's own handler? :(
               */
         }
+    }
+    /// Check if this was a ATT Request message
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ATTRequest)
+    {
+
+    }
+    /// Check if this was a Beacon listen done message
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_BeaconListenDone)
+    {
+
     }
     else
     {
