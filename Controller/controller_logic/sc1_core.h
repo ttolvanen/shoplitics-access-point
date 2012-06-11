@@ -51,4 +51,12 @@ private:
     QMap<quint16, ContentUploadAction*> m_contentData;
 };
 
+//class ContentList
+//{
+
+//private:
+//    /// Key is serial number, value is a "targetless" ContentUploadAction
+//    QMap<quint16, ContentUploadAction*> m_contentData;
+//};
+
 #endif // SC1_CONTROLLERLOGIC_H

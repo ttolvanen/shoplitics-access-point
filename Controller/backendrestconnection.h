@@ -177,6 +177,8 @@ private slots:
 
     bool isRequestInList(RESTRequest *request, //QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
                               const QList<RESTRequest*> &requestList);
+
+    bool unCompressResponse(QByteArray &data);
 };
 
 #endif // BACKENDRESTCONNECTION_H

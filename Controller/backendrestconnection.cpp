@@ -187,18 +187,22 @@ void BackendRESTConnection::getRequestFinished()
 
     QJson::Parser jsonParser;
     QVariant response;
+    QByteArray temp;
+
     /// Check if the request was successful
     bool replyOK = isReplyOK(reply, QNetworkAccessManager::GetOperation);
     if(replyOK)
     {
 //        return;
 //    }
-
         bool ok;
 
+        temp = reply->readAll();
+        /// @note unCompressResponse only returns true at the moment
+        if(!unCompressResponse(temp)) return;
         /// Parse response data into a QVariant object
 //        QByteArray test = reply->readAll();
-        response = jsonParser.parse(reply->readAll(), &ok);
+        response = jsonParser.parse(temp, &ok);
         if(!ok)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
@@ -1382,9 +1386,9 @@ void BackendRESTConnection::startBackendTimer(int timeout)
 
 void BackendRESTConnection::queryBackend()
 {
-//    /// @test Test GetContent
-//    getContent(m_apID);
-//    return;
+    /// @test Test GetContent
+    getContent(m_apID);
+    return;
 
     /// Redo failed requests
 //    foreach (RESTRequest *request, m_retryRequests)
@@ -1722,4 +1726,39 @@ bool BackendRESTConnection::isRequestInList(RESTRequest *request, //QNetworkAcce
         }
     }
     return false;
+}
+
+bool BackendRESTConnection::unCompressResponse(QByteArray &data)
+{
+//    QByteArray temp = data;
+//    qDebug() << data;
+    /// Remove XML header&footer
+    data = data.replace("<base64Binary xmlns=\"http://schemas.microsoft.com/2003/10/Serialization/\">", "");
+    data = data.replace("</base64Binary>", "");
+//        temp = temp.mid(74, 217 - 74 + 1);
+//    qDebug() << data;
+    /// Base64 decoding
+    data = QByteArray::fromBase64(data);
+
+//    /** This is a temporary fix for the wrong endianess of the size header **/
+//    quint32 size = qFromLittleEndian<quint32>((uchar*)data.left(4).data());
+////    qDebug() << size;
+//    data = data.remove(0, 4);
+//    data.prepend(*(quint8*)&size);
+//    data.prepend(*((quint8*)(&size)+1));
+//    data.prepend(*((quint8*)(&size)+2));
+//    data.prepend(*((quint8*)(&size)+3));
+//    /** This is a temporary fix for the wrong endianess of the size header **/
+
+//    qDebug() << data;
+    /// zlib decompression
+    data = qUncompress(data);
+
+//    /// Remove possible zero bytes from the end (which shouldn't be there...)
+//    data = data.trimmed();
+
+    qDebug() << data;
+//    qDebug() << qCompress(data);
+    return true;
+//    return data;
 }

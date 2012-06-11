@@ -8,6 +8,7 @@
 namespace DataCompressor
 {
     bool compressData(int compressionType, QByteArray &data);
+    bool unCompressData(int compressionType, QByteArray &data);
 }
 
 #endif // DATACOMPRESSOR_H

@@ -65,14 +65,13 @@ ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Co
             m_imageData.append((char*)image.bits(), image.byteCount());
 //    #endif
         }
-
         /// @note Is it ok to do this compression here in the constructor or should it be done later elsewhere?
         /// @todo Check return value!
         DataCompressor::compressData(0x02, m_imageData);
 
 //        QFile file("data");
 //        file.open(QFile::WriteOnly | QFile::Truncate);
-//        file.write(m_imageData);
+//        file.write(temp);
 //        file.flush();
 //        file.close();
 //        qDebug() << "File written";
