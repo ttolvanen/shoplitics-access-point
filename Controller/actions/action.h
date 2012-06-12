@@ -28,6 +28,7 @@ public:
     Action();
     Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType);
     Action(const QMap<QString, QVariant> &action);
+    Action(const Action &action);
 
     virtual ~Action(){}
 
@@ -41,6 +42,7 @@ public:
     bool isDone() const { return m_done; }
     void setDone(bool state) { m_done = state; }
     bool local() const { return m_local; }
+    void setLocal(const bool state) { m_local = state; }
     bool broadcast() const { return m_broadcast; }
     void setBroadcast(const bool state) { m_broadcast = state; }
 //    void setLocal(bool state) { m_local = state; }

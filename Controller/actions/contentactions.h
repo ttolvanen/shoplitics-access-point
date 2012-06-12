@@ -37,6 +37,11 @@ class ContentUploadAction : public ContentAction
 public:
     ContentUploadAction();
     ContentUploadAction(const QMap<QString, QVariant> &action);
+//    ContentUploadAction(const ContentUploadAction &action);
+
+    quint16 serialNumber() const { return m_contentSerialNum; }
+    Client::ContentDataType contentType() const { return m_contentType; }
+    quint8 contentNumber() const { return m_contentNumber; }
 
 public slots:
     virtual void run();
@@ -98,7 +103,7 @@ public:
 
 signals:
     void newContent(QVariant data);
-    void newRules(QVariant data);
+//    void newRules(QVariant data);
 
 public slots:
     virtual void run();
@@ -109,7 +114,7 @@ public slots:
     }
 
     void backendNewContentCallback(QVariant data);
-    void backendNewRulesCallback(QVariant data);
+//    void backendNewRulesCallback(QVariant data);
 
 protected:
     BackendRESTConnection *m_backend;
@@ -124,19 +129,9 @@ protected:
 
 
 
-
-
-
-
-
-
-
-
-
-
-
 /** All of these Actions below are obsolete and will not be used in the future. **/
 /** They are left here for backwards compatibility's sake.                      **/
+/*
 
 class ImageUploadAction : public ContentAction
 {
@@ -295,5 +290,5 @@ protected:
     quint8 m_screenNumber;
 };
 
-
+*/
 #endif // CONTENTACTIONS_H

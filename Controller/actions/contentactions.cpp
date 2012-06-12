@@ -134,6 +134,10 @@ ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) 
     m_state = 1;
 }
 
+//ContentUploadAction::ContentUploadAction(const ContentUploadAction &action)
+//{
+//}
+
 void ContentUploadAction::run()
 {
     if(m_running) return;
@@ -221,7 +225,7 @@ void ContentDeleteAction::run()
 
 GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Action(action)
 {
-    m_state = 2;
+    m_state = 1;
 }
 
 void GetContentAction::run()
@@ -229,7 +233,7 @@ void GetContentAction::run()
     if(m_running) return;
     switch(m_state)
     {
-        case 2:
+        case 1:
         /// Connect callback
         QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
         m_backend->getContent(m_targetID.toULongLong(NULL, 16));
@@ -237,13 +241,13 @@ void GetContentAction::run()
         m_actionTimer.start();
         break;
 
-        case 1:
-        /// Connect callback
-        QObject::connect(m_backend, SIGNAL(newRules(QVariant)), this, SLOT(backendNewRulesCallback(QVariant)), Qt::QueuedConnection);
-        m_backend->getRules(m_targetID.toULongLong(NULL, 16));
-        m_running = true;
-        m_actionTimer.start();
-        break;
+//        case 1:
+//        /// Connect callback
+//        QObject::connect(m_backend, SIGNAL(newRules(QVariant)), this, SLOT(backendNewRulesCallback(QVariant)), Qt::QueuedConnection);
+//        m_backend->getRules(m_targetID.toULongLong(NULL, 16));
+//        m_running = true;
+//        m_actionTimer.start();
+//        break;
 
         case 0:
         /// Action done, inform Tag object
@@ -267,18 +271,16 @@ void GetContentAction::backendNewContentCallback(QVariant data)
     this->stateDone();
 }
 
-void GetContentAction::backendNewRulesCallback(QVariant data)
-{
-    /// Disconnect callback
-    QObject::disconnect(this, SLOT(backendNewRulesCallback(QVariant)));
-    m_running = false;
+//void GetContentAction::backendNewRulesCallback(QVariant data)
+//{
+//    /// Disconnect callback
+//    QObject::disconnect(this, SLOT(backendNewRulesCallback(QVariant)));
+//    m_running = false;
 
-    emit newRules(data);
+//    emit newRules(data);
 
-    this->stateDone();
-}
-
-
+//    this->stateDone();
+//}
 
 
 
@@ -287,7 +289,9 @@ void GetContentAction::backendNewRulesCallback(QVariant data)
 
 
 
+/*** Obsolete Actions ***/
 
+/*
 ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("ImageContent").toMap();
@@ -660,3 +664,4 @@ void ScreenShowAction::run()
     }
 }
 
+*/

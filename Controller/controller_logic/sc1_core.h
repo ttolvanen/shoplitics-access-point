@@ -4,8 +4,8 @@
 #include <QObject>
 #include "controllercore.h"
 #include "actions/contentactions.h"
+#include "contentlist.h"
 
-class ContentList;
 
 class SC1_Core : public ControllerCore
 {
@@ -31,7 +31,7 @@ public slots:
 
     void newContent(QVariant content);
 
-    void newRules(QVariant rules);
+//    void newRules(QVariant rules);
 
 
 private slots:
@@ -45,31 +45,16 @@ private:
     int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
 
     /// Used to calculate how many AP actions can be run back to back
-    quint8 m_currentActionCount;
+    quint8 m_maxActionCount;
 
 //    /// A map containing the current Tag content data as "targetless" ContentUploadActions
 //    QMap<Client::ContentDataType, QMap<quint8, QList<ContentUploadAction*> > m_contentData;
 //    /// Key is serial number, value is a "targetless" ContentUploadAction
 //    QMap<quint16, ContentUploadAction*> m_contentData;
-//    ContentList m_contentList;
+    ContentList m_contentList;
+
+    QList<Action*> m_tempContentActions;
 };
 
-class ContentList : public QObject
-{
-    Q_OBJECT
-public slots:
-    void addContent(QMap<quint16, ContentUploadAction*> &contentData);
-    void addContent(QVariant contentData);
-
-signals:
-    void contentUnlocked();
-
-private:
-    bool m_contentLocked;
-    /// Key is serial number, value is a "targetless" ContentUploadAction
-    QMap<quint16, ContentUploadAction*> m_contentData;
-    /// Used to store new content temporarily when the m_contentData is locked
-    QList<QMap<quint16, ContentUploadAction*> > m_tempNewContent;
-};
 
 #endif // SC1_CONTROLLERLOGIC_H

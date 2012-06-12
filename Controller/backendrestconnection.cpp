@@ -1296,7 +1296,7 @@ bool BackendRESTConnection::getContent(quint64 apID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content")))
     {
         /// Token has expired
         return false;
@@ -1306,7 +1306,7 @@ bool BackendRESTConnection::getContent(quint64 apID)
 //    temp->parameters.append(QVariant(apID));
 //    temp->operation = QNetworkAccessManager::GetOperation;
 //    temp->requestType = BackendRESTConnection::GetContent;
-//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents");
+//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content");
 
 //    if(!isRequestInList(temp, m_pendingRequests))
 //    {
@@ -1328,11 +1328,11 @@ bool BackendRESTConnection::getContent(quint64 apID)
     return true;
 }
 
-bool BackendRESTConnection::getContent(quint64 apID, quint16 latestSerialNo)
+bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents?serialnumber=" + QString::number(latestSerialNo))))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content?min=" + QString::number(minSerialNo))))
     {
         /// Token has expired
         return false;
@@ -1392,9 +1392,9 @@ void BackendRESTConnection::startBackendTimer(int timeout)
 
 void BackendRESTConnection::queryBackend()
 {
-//    /// @test Test GetContent
-//    getContent(m_apID);
-//    return;
+    /// @test Test GetContent
+    getContent(m_apID);
+    return;
 
     /// Redo failed requests
 //    foreach (RESTRequest *request, m_retryRequests)

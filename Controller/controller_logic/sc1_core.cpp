@@ -242,28 +242,51 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                /// @todo Timer already running, what should we do?
 //            }
         }
-        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_AoF
-                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9)   /// ATT
+        else if( ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_AoF
+                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9 )                      /// ATT
+                 ||
+                 ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_ApplicationShell
+                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort ))   /// Upload content shell command
         {
-            /** @todo
-              * Create a local ISFB Write AP Action to write ATT file
-              * Then, if needed, create X amount of Upload content Actions to send data to tags
-              * All of this based on data received from Tag AoFs received after the sync TX Done
-              * I hate my life
-              */
-        }
-        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
-                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)   /// Upload content shell command
-        {
+
+//        }
+//        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
+//                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)
+//        {
             /** @todo
               * Do these come here or are they handled in the Action's own handler? :(
               */
+            if(m_tempContentActions.isEmpty())
+            {
+                m_contentList.unlockContent();
+            }
+            else
+            {
+                /// Delete done action
+                delete m_tempContentActions.at(0);
+                if(!m_tempContentActions.isEmpty())
+                {
+                    m_tempContentActions.at(0)->run();
+                }
+            }
         }
     }
     /// Check if this was a ATT Request message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ATTRequest)
     {
-
+        /** @todo
+          * Create a local ISFB Write AP Action to write ATT file
+          * Then, if needed, create X amount of Upload content Actions to send data to tags
+          * All of this based on data received from Tag AoFs received after the sync TX Done
+          * I hate my life
+          */
+        m_tempContentActions = m_contentList.getActions(1,3);
+        foreach (ContentUploadAction *action, m_tempContents)
+        {
+            action->setBroadcast(true);
+            action->setLocal(true);
+        }
+        m_tempContentActions.prepend();
     }
     /// Check if this was a Beacon listen done message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_BeaconListenDone)
@@ -295,33 +318,30 @@ void SC1_Core::newContent(QVariant content)
 
     QVariantList contents = content.toMap().value("Contents").toList();
 
+    QMap<quint16, ContentUploadAction*> tempList;
     foreach(QVariant content, contents)
     {/*
         Client::ContentDataType contentType = (Client::ContentDataType)content.toMap().value("Type").toInt();
         quint8 contentNumber                = content.toMap().value("Type").toUInt();*/
 
-        /// Must create a "dummy" wrapper for ContentUploadAction constructor to parse the QVariant correctly
+        /// Must create a "dummy" wrapper for the QVariant so that the ContentUploadAction constructor parses it correctly
         QVariantMap temp;
         temp.insert("ContentUpload", content);
         ContentUploadAction *action = new ContentUploadAction(temp);
+        tempList.insert(action->serialNumber(), action);
+    }
+
+    if(!tempList.isEmpty())
+    {
+        m_contentList.addContent(tempList);
     }
 }
 
-void SC1_Core::newRules(QVariant rules)
-{
+//void SC1_Core::newRules(QVariant rules)
+//{
 
-}
-
-
+//}
 
 
 
-void ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData)
-{
 
-}
-
-void ContentList::addContent(QVariant contentData)
-{
-
-}

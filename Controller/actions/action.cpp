@@ -45,7 +45,22 @@ Action::Action(const QMap<QString, QVariant> &action)
 }
 
 
+Action::Action(const Action &action)
+{
+    this->m_actionID = action.m_actionID;
 
+    this->m_actionTimer.setInterval(action.m_actionTimer.interval());
+    this->m_actionTimer.setSingleShot(action.m_actionTimer.isSingleShot());
+
+    this->m_apID = action.m_apID;
+    this->m_broadcast = action.m_broadcast;
+    this->m_done = action.m_done;
+    this->m_local = action.m_local;
+    this->m_running = action.m_running;
+    this->m_state = action.m_state;
+    this->m_targetID = action.m_targetID;
+    this->m_type = action.m_type;
+}
 
 ISFBAction::ISFBAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID)
     : Action(local, apID, actionID, targetID, actionType)
