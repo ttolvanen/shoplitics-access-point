@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc/", apid.toULongLong(NULL, 16) /*1122334455667788ull /*, &backendThread*/);
+    BackendRESTConnection backend("http://d862fcd9ee414be0b88bb4865e36b7ed.cloudapp.net/APRestService.svc", apid.toULongLong(NULL, 16) /*1122334455667788ull /*, &backendThread*/);
 
 #if CONTROLLER_LOGIC == CL_SC1
     SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);

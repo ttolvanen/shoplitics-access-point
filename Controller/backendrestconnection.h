@@ -114,7 +114,7 @@ signals:
 
 public slots:
     /// Token fetching functions
-    void requestToken();
+    void requestToken(bool force = false);
     void receivedToken();
 
     /// Start backend query timer

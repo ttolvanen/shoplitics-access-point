@@ -27,7 +27,7 @@ BackendRESTConnection::BackendRESTConnection(QString server, /*QThread *backendT
 //    requestToken();
 }
 
-void BackendRESTConnection::requestToken()
+void BackendRESTConnection::requestToken(bool force)
 {
     /// Check if there is already a pending token request
     if(m_tokenRequestPending)
@@ -35,17 +35,21 @@ void BackendRESTConnection::requestToken()
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There is a pending OAuth token request, aborting";
         return;
     }
-
-    if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
+    /// Forced request are done regardless of expiration time
+    if(force)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token has not expired yet";
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Time Left: " <<
-                    (m_tokenTimeStamp.toTime_t() - m_tokenTimeStamp.currentDateTime().toTime_t()) << "seconds";
-        return;
+        if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token has not expired yet";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Time Left: " <<
+                        (m_tokenTimeStamp.toTime_t() - m_tokenTimeStamp.currentDateTime().toTime_t()) << "seconds";
+            return;
+        }
     }
 
 //    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/WRAPv0.9/"));
-    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/v2/OAuth2-13"));
+//    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/v2/OAuth2-13"));
+    QNetworkRequest request(QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"));
     request.setHeader(QNetworkRequest::ContentTypeHeader,"application/x-www-form-urlencoded");
 //    QSslConfiguration config;
 //    config.setProtocol(QSsl::SslV3);
@@ -55,10 +59,12 @@ void BackendRESTConnection::requestToken()
 //    values.addQueryItem("wrap_name","APClient");
 //    values.addQueryItem("wrap_password","APPassword");
 //    values.addQueryItem("wrap_scope","http://localhost:81/APRestService.svc/AP");
+
     values.addQueryItem("grant_type","client_credentials");
     values.addQueryItem("client_id","APClient");
     values.addQueryItem("client_secret","APPassword");
-    values.addQueryItem("scope", m_serverAddress + "AP"
+    values.addQueryItem("scope", m_serverAddress
+                        /* + "AP"*/
                         /*"http://localhost:81/APRestService.svc/AP"*/);
 
     data = values.encodedQuery();
@@ -144,8 +150,8 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     /// Check if there was something wrong with the authentication (OAuth token expired)
     if(status == 401)
     {
-        requestToken();
-        return false;
+        requestToken(true);
+//        return false;
     }
 
     /// Check error
@@ -741,7 +747,7 @@ bool BackendRESTConnection::putAP(quint64 apID)
     QNetworkRequest request;
     QNetworkReply *reply;
 
-    if(!newRequest(request, QUrl(m_serverAddress + "AP")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP")))
     {
         /// Token has expired
         return false;
@@ -760,7 +766,7 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
     {
         /// Token has expired
         return false;
@@ -777,7 +783,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
     {
         /// Token has expired
         return false;
@@ -795,7 +801,7 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID)
     QNetworkRequest request;
     QNetworkReply *reply;
 //    delete m_aqReply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
     {
         /// Token has expired
         return false;
@@ -817,7 +823,7 @@ bool BackendRESTConnection::getAction(const QString &actionID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID)))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID)))
     {
         /// Token has expired
         return false;
@@ -827,7 +833,7 @@ bool BackendRESTConnection::getAction(const QString &actionID)
     temp->parameters.append(QVariant(actionID));
     temp->operation = QNetworkAccessManager::GetOperation;
     temp->requestType = BackendRESTConnection::GetAction;
-    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
+    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
 
     if(!isRequestInList(temp, m_pendingRequests))
     {
@@ -869,7 +875,7 @@ bool BackendRESTConnection::deleteAPAction(quint64 apID, const QString &actionID
     temp->parameters.append(QVariant(actionID));
     temp->operation = QNetworkAccessManager::DeleteOperation;
     temp->requestType = BackendRESTConnection::DeleteAPAction;
-    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID);
+    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID);
 
     if(!newRequest(request, temp->url))
     {
@@ -921,7 +927,7 @@ bool BackendRESTConnection::deleteAPAction(const QString &actionID)
     temp->parameters.append(QVariant(actionID));
     temp->operation = QNetworkAccessManager::DeleteOperation;
     temp->requestType = BackendRESTConnection::DeleteAPAction;
-    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
+    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
 
     if(!newRequest(request, temp->url))
     {
@@ -968,7 +974,7 @@ bool BackendRESTConnection::deleteAPAction(const QString &actionID)
 //{
 //    QNetworkRequest request;
 //    QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID) + "/ActionQueue")))
+//    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID) + "/ActionQueue")))
 //    {
 //        /// Token has expired
 //        return false;
@@ -985,7 +991,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/DefaultTagParameters")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/DefaultTagParameters")))
     {
         /// Token has expired
         return false;
@@ -1003,7 +1009,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */)
     QNetworkRequest request;
     QNetworkReply *reply;
     QByteArray json = "{ \"Alert\" : \"0\"}";
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Alert")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Alert")))
     {
         /// Token has expired, store request to list for later retrial
 
@@ -1011,7 +1017,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */)
 //        temp.data = json;
 //        temp.operation = QNetworkAccessManager::PostOperation;
 //        temp.requestType = BackendRESTConnection::PostAPAlert;
-//        temp.url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/DefaultTagParameters");
+//        temp.url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/DefaultTagParameters");
 //        m_retryRequests->append(temp);
         return false;
     }
@@ -1028,7 +1034,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Meta")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Meta")))
     {
         /// Token has expired
         return false;
@@ -1052,7 +1058,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID)
     temp->parameters.append(QVariant(tagID));
     temp->operation = QNetworkAccessManager::PutOperation;
     temp->requestType = BackendRESTConnection::PutNewTag;
-    temp->url = QUrl(m_serverAddress + "Tag");
+    temp->url = QUrl(m_serverAddress + "/Tag");
 
     if(!newRequest(request, temp->url))
     {
@@ -1108,7 +1114,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage)
     temp->parameters.append(QVariant(voltage));
     temp->operation = QNetworkAccessManager::PutOperation;
     temp->requestType = BackendRESTConnection::PutTag;
-    temp->url = QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16).toUpper());
+    temp->url = QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper());
 
     if(!newRequest(request, temp->url))
     {
@@ -1154,7 +1160,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16) + "/Voltage")))
+//    if(!newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16) + "/Voltage")))
 //    {
 //        /// Token has expired
 //        return false;
@@ -1167,7 +1173,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
     temp->parameters.append(QVariant(voltage));
     temp->operation = QNetworkAccessManager::PutOperation;
     temp->requestType = BackendRESTConnection::PutTagVoltage;
-    temp->url = QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16) + "/Voltage");
+    temp->url = QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16) + "/Voltage");
 
     if(!newRequest(request, temp->url))
     {
@@ -1212,7 +1218,7 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI")))
+//    if(!newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI")))
 //    {
 //        /// Token has expired
 //        return false;
@@ -1226,7 +1232,7 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi)
     temp->parameters.append(QVariant(rssi));
     temp->operation = QNetworkAccessManager::PutOperation;
     temp->requestType = BackendRESTConnection::PutTagRSSIValue;
-    temp->url = QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI");
+    temp->url = QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI");
 
     if(!newRequest(request, temp->url))
     {
@@ -1272,7 +1278,7 @@ bool BackendRESTConnection::getTagLocation(quint64 tagID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "Tag/" + QString::number(tagID, 16).toUpper() + "/Location")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper() + "/Location")))
     {
         /// Token has expired
         return false;
@@ -1290,7 +1296,7 @@ bool BackendRESTConnection::getContent(quint64 apID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents")))
     {
         /// Token has expired
         return false;
@@ -1300,7 +1306,7 @@ bool BackendRESTConnection::getContent(quint64 apID)
 //    temp->parameters.append(QVariant(apID));
 //    temp->operation = QNetworkAccessManager::GetOperation;
 //    temp->requestType = BackendRESTConnection::GetContent;
-//    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents");
+//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents");
 
 //    if(!isRequestInList(temp, m_pendingRequests))
 //    {
@@ -1326,7 +1332,7 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 latestSerialNo)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents?serialnumber=" + QString::number(latestSerialNo))))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents?serialnumber=" + QString::number(latestSerialNo))))
     {
         /// Token has expired
         return false;
@@ -1337,7 +1343,7 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 latestSerialNo)
 //    temp->parameters.append(QVariant(latestSerialNo));
 //    temp->operation = QNetworkAccessManager::GetOperation;
 //    temp->requestType = BackendRESTConnection::GetContent;
-//    temp->url = QUrl(m_serverAddress + "AP/" + QString::number(apID, 16).toUpper() + "/Contents");
+//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents");
 
 //    if(!isRequestInList(temp, m_pendingRequests))
 //    {
@@ -1364,7 +1370,7 @@ bool BackendRESTConnection::getRules(quint64 apID)
 {
     QNetworkRequest request;
     QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "AP/" + QString::number(apID,16).toUpper() + "/Rules")))
+    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID,16).toUpper() + "/Rules")))
     {
         /// Token has expired
         return false;
@@ -1386,9 +1392,9 @@ void BackendRESTConnection::startBackendTimer(int timeout)
 
 void BackendRESTConnection::queryBackend()
 {
-    /// @test Test GetContent
-    getContent(m_apID);
-    return;
+//    /// @test Test GetContent
+//    getContent(m_apID);
+//    return;
 
     /// Redo failed requests
 //    foreach (RESTRequest *request, m_retryRequests)
@@ -1520,7 +1526,7 @@ void BackendRESTConnection::queryBackend()
 
 //    QNetworkRequest request;
 
-//    request.setUrl(QUrl(m_serverAddress + "log"));
+//    request.setUrl(QUrl(m_serverAddress + "/log"));
 //    QNetworkReply *reply;
 
 //    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -1757,7 +1763,7 @@ bool BackendRESTConnection::unCompressResponse(QByteArray &data)
 //    /// Remove possible zero bytes from the end (which shouldn't be there...)
 //    data = data.trimmed();
 
-    qDebug() << data;
+//    qDebug() << data;
 //    qDebug() << qCompress(data);
     return true;
 //    return data;

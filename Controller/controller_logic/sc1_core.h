@@ -5,6 +5,8 @@
 #include "controllercore.h"
 #include "actions/contentactions.h"
 
+class ContentList;
+
 class SC1_Core : public ControllerCore
 {
     Q_OBJECT
@@ -47,16 +49,27 @@ private:
 
 //    /// A map containing the current Tag content data as "targetless" ContentUploadActions
 //    QMap<Client::ContentDataType, QMap<quint8, QList<ContentUploadAction*> > m_contentData;
-    /// Key is serial number, value is a "targetless" ContentUploadAction
-    QMap<quint16, ContentUploadAction*> m_contentData;
-};
-
-//class ContentList
-//{
-
-//private:
 //    /// Key is serial number, value is a "targetless" ContentUploadAction
 //    QMap<quint16, ContentUploadAction*> m_contentData;
-//};
+//    ContentList m_contentList;
+};
+
+class ContentList : public QObject
+{
+    Q_OBJECT
+public slots:
+    void addContent(QMap<quint16, ContentUploadAction*> &contentData);
+    void addContent(QVariant contentData);
+
+signals:
+    void contentUnlocked();
+
+private:
+    bool m_contentLocked;
+    /// Key is serial number, value is a "targetless" ContentUploadAction
+    QMap<quint16, ContentUploadAction*> m_contentData;
+    /// Used to store new content temporarily when the m_contentData is locked
+    QList<QMap<quint16, ContentUploadAction*> > m_tempNewContent;
+};
 
 #endif // SC1_CONTROLLERLOGIC_H

@@ -311,3 +311,17 @@ void SC1_Core::newRules(QVariant rules)
 {
 
 }
+
+
+
+
+
+void ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData)
+{
+
+}
+
+void ContentList::addContent(QVariant contentData)
+{
+
+}

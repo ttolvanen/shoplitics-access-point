@@ -38,6 +38,7 @@ ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Co
     else
     {
         m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
+
 //        QImage image((uchar*)m_imageData.data(), m_width, m_height, 128, QImage::Format_Mono);
 //        image.save("downloaded.bmp");
 //        QFile image("data");
@@ -45,7 +46,9 @@ ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Co
 //        image.write(m_imageData);
 //        image.flush();
 //        image.close();
+
         QImage image = QImage::fromData(m_imageData).mirrored(true, false);
+//        image.save("downloaded.bmp");
         m_imageData.clear();
         /// Remove possible extra 0-bytes from end of each line
         if((image.bytesPerLine() - (image.width() / 8)) > 0)
