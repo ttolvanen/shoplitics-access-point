@@ -22,7 +22,7 @@ void ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData)
 //        /// Lock content (unnecessary in non-multithreaded environment, and even then a mutex should be used instead)
 //        m_contentLocked = true;
 
-        /// Check if the maps contain content with the same serial number. If they do remove the duplicates from m_contentData.
+        /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
         QList<quint16> currentKeys = m_contentData.keys();
         QList<quint16> newKeys     =   contentData.keys();
         foreach (quint16 sNum, newKeys)
@@ -50,7 +50,7 @@ void ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData)
 
         /// Finally insert the new content(s) into m_contentList
         m_contentData.unite(contentData);
-        /// Unlock content
+//        /// Unlock content
 //        m_contentLocked = false;
 //        emit contentUnlocked();
 //    }
@@ -117,20 +117,30 @@ QList</*ContentUpload*/Action*> ContentList::getActions(quint16 minSerialNo, int
 //    {
 //        m_contentLocked = true;
 
+        /// Iterator that points to the next content from the given minSerialNo
         QMap<quint16, ContentUploadAction*>::Iterator ite = m_contentData.upperBound(minSerialNo);
 
-        int previousSerialNo = ite.key();
-
-        for(int i = 0; i < count; i++)
+        /// Check if the iterator actually points to a proper value
+        if(ite == m_contentData.end())
         {
-            tempList.append(new ContentUploadAction(*ite.value()));
-            ite++;
-            /// @todo CHECK FOR SERIAL NUMBER INTEGER OVERFLOW!!!
-            /// Check if we jumped over any serial numbers
-            if(++previousSerialNo != ite.key())
+
+        }
+        else
+        {
+            int previousSerialNo = ite.key();
+
+            for(int i = 0; i < count; i++)
             {
-                /// The next content doesn't have a consecutive serial number, don't add any more Content Actions in the list
-                break;
+                /// Make a copy of the Content Action
+                tempList.append(new ContentUploadAction(*ite.value()));
+                ite++;
+                /// @todo CHECK FOR SERIAL NUMBER INTEGER OVERFLOW!!!
+                /// Check if we jumped over any serial numbers
+                if(++previousSerialNo != ite.key())
+                {
+                    /// The next content doesn't have a consecutive serial number, don't add any more Content Actions in the list
+                    break;
+                }
             }
         }
 //    }

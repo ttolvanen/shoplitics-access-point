@@ -35,7 +35,7 @@ void SC1_Core::newAction(const QVariant &actionJSON)
             }
 
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
-            if(a.toMap().value("ActionType").toInt() == 4 && a.toMap().value("ContentActionType") == 3)  /// GetContentAction
+            if(a.toMap().value("ActionType").toInt() == 3 && a.toMap().value("ContentActionType") == 3)  /// GetContentAction
             {
                 action = new GetContentAction(a.toMap());
                 /// Set interface objects

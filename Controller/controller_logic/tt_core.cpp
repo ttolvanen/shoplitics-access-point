@@ -49,13 +49,13 @@ void TT_Core::newAction(const QVariant &actionJSON)
                 ((ImageChangeAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New image change action";
             }
-            else if(a.toMap().value("ActionType").toInt() == 3)  /// IFSBAction (Read/Write)
+            else if(a.toMap().value("ActionType").toInt() == 2)  /// IFSBAction (Read/Write)
             {
                 /// @todo ISFBAction is not finished. Finish it!
                 action = new ISFBAction(a.toMap());
                 ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
             }
-            else if(a.toMap().value("ActionType").toInt() == 4)  /// ContentAction
+            else if(a.toMap().value("ActionType").toInt() == 3)  /// ContentAction
             {
                 /// @todo What ContentActions we use in TT case (if any)?
                 continue;
