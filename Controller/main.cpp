@@ -144,7 +144,7 @@ int main(int argc, char *argv[])
                      Qt::QueuedConnection);
 
     /// @test Test GetContent
-    QObject::connect(&backend, SIGNAL(newContent(QVariant)), &core, SLOT(newContent(QVariant)), Qt::QueuedConnection);
+//    QObject::connect(&backend, SIGNAL(newContent(QVariant)), &core, SLOT(newContent(QVariant)), Qt::QueuedConnection);
 
 //    backendThread.start();
 //    backend.requestToken();

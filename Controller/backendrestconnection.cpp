@@ -1392,9 +1392,9 @@ void BackendRESTConnection::startBackendTimer(int timeout)
 
 void BackendRESTConnection::queryBackend()
 {
-    /// @test Test GetContent
-    getContent(m_apID);
-    return;
+//    /// @test Test GetContent
+//    getContent(m_apID);
+//    return;
 
     /// Redo failed requests
 //    foreach (RESTRequest *request, m_retryRequests)
@@ -1757,11 +1757,21 @@ bool BackendRESTConnection::unCompressResponse(QByteArray &data)
 //    /** This is a temporary fix for the wrong endianess of the size header **/
 
 //    qDebug() << data;
+
+//    qDebug() << "Size header:" << qFromBigEndian<quint32>((uchar*)data.left(4).data());
+
+//    QByteArray temp;
+
+//    temp = qUncompress(data);
+
     /// zlib decompression
     data = qUncompress(data);
 
-//    /// Remove possible zero bytes from the end (which shouldn't be there...)
-//    data = data.trimmed();
+
+//    qDebug() << "data length:" << data.length();
+//    qDebug() << "temp length:" << temp.length();
+
+
 
 //    qDebug() << data;
 //    qDebug() << qCompress(data);

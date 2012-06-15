@@ -252,7 +252,7 @@ void DisplayDevice::uploadTextPlaceholder(qulonglong tagID, bool flood, uchar in
     uploadData(tagID, flood, index, temp, Client::TextPHType);
 }
 
-void DisplayDevice::uploadData(quint64 tagID, bool flood, quint8 index, QByteArray payloadData, Client::ContentDataType dataType)
+void DisplayDevice::uploadData(quint64 tagID, bool flood, quint8 index, QByteArray payloadData, Client::ContentType dataType)
 {
     /// Create new display job
     DisplayJob job(tagID, Client::UploadDataPort, Client::UploadDataPort, dataType, flood);
@@ -296,7 +296,7 @@ void DisplayDevice::uploadData(quint64 tagID, bool flood, quint8 index, QByteArr
 }
 
 
-void DisplayDevice::deleteContent(qulonglong tagID, bool flood, Client::ContentDataType contentType, uchar index)
+void DisplayDevice::deleteContent(qulonglong tagID, bool flood, Client::ContentType contentType, uchar index)
 {
     DisplayJob job(tagID, Client::DeleteDataPort, Client::DeleteDataPort, contentType, flood);
     QByteArray temp;

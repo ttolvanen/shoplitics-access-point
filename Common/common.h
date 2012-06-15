@@ -73,7 +73,7 @@ namespace Client
     };
 
 
-    enum ContentDataType
+    enum ContentType
     {
         ImagePHType     = 0x01,
         TextPHType      = 0x02,

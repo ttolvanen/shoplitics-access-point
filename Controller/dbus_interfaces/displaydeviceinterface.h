@@ -40,7 +40,7 @@ public:
 
 public Q_SLOTS: // METHODS
 
-    inline QDBusPendingReply<> deleteContent(qulonglong tagID, bool flood, Client::ContentDataType contentType, uchar index)
+    inline QDBusPendingReply<> deleteContent(qulonglong tagID, bool flood, Client::ContentType contentType, uchar index)
     {
         QList<QVariant> argumentList;
         argumentList << qVariantFromValue(tagID) << qVariantFromValue(flood) << qVariantFromValue((int)contentType) << qVariantFromValue(index);

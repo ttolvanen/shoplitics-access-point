@@ -24,10 +24,10 @@ public slots:
 
 
     void newActions(const QVariant &actionsJSON);
-    void newAction(const QVariant &actionJSON){};
+    void newAction(const QVariant &actionJSON);
 
     /// AP Action handler
-    void actionHandler(Action *action);
+//    void actionHandler();
 
     void newContent(QVariant content);
 
@@ -54,6 +54,7 @@ private:
     ContentList m_contentList;
 
     QList<Action*> m_tempContentActions;
+    quint32        m_tempLowestSerNum;
 };
 
 

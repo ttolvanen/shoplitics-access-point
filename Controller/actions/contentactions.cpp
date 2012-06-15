@@ -126,7 +126,7 @@ ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) 
     QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
     m_pktNum            = content.value("PacketNumber").toUInt();
     m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentDataType)content.value("Type").toInt();
+    m_contentType       = (Client::ContentType)content.value("ContentType").toInt();
     m_contentNumber     = content.value("ContentNumber").toUInt();
     m_contentSerialNum  = content.value("SerialNumber").toUInt();
     m_contentData       = QByteArray::fromBase64(content.value("Payload").toByteArray());
@@ -191,7 +191,7 @@ void ContentUploadAction::run()
 
 ContentDeleteAction::ContentDeleteAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
-    m_contentType = (Client::ContentDataType)action.value("DeleteContent").toMap().value("TargetType").toUInt();
+    m_contentType = (Client::ContentType)action.value("DeleteContent").toMap().value("TargetType").toUInt();
     m_dataNumber  = action.value("DeleteContent").toMap().value("TargetNumber").toUInt();
 
     m_state = 1;
@@ -226,6 +226,7 @@ void ContentDeleteAction::run()
 GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     m_state = 1;
+    m_currentSerNum = 0;
 }
 
 void GetContentAction::run()
@@ -236,7 +237,7 @@ void GetContentAction::run()
         case 1:
         /// Connect callback
         QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
-        m_backend->getContent(m_targetID.toULongLong(NULL, 16));
+        m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum);
         m_running = true;
         m_actionTimer.start();
         break;
@@ -265,6 +266,7 @@ void GetContentAction::backendNewContentCallback(QVariant data)
     /// Disconnect callback
     QObject::disconnect(this, SLOT(backendNewContentCallback(QVariant)));
     m_running = false;
+    m_actionTimer.stop();
 
     emit newContent(data);
 

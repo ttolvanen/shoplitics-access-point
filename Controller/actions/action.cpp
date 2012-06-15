@@ -29,6 +29,21 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
 }
 
+Action::Action(bool local, quint64 apID, const QString &actionID, ActionType actionType)
+{
+    m_local     = local;
+    m_apID      = apID;
+    m_actionID  = actionID;
+//    m_targetID  = targetID;
+    m_type      = actionType;
+    m_done      = false;
+    m_running   = false;
+    m_broadcast = true;
+    m_actionTimer.setSingleShot(true);
+    m_actionTimer.setInterval(ACTION_TIMEOUT);
+    QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
+}
+
 Action::Action(const QMap<QString, QVariant> &action)
 {
     m_apID      = action.value("AccessPoint").toULongLong();
@@ -62,17 +77,27 @@ Action::Action(const Action &action)
     this->m_type = action.m_type;
 }
 
-ISFBAction::ISFBAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID)
-    : Action(local, apID, actionID, targetID, actionType)
+ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
+    : Action(local, apID, actionID, targetID, Action::ISFBActionType)
 {
-    m_fileID   = fileID;
+//    m_fileID   = fileID;
 //    m_writeData = data;
-    m_state    = 1;
+    m_isfbActionType = isfbActionType;
+    m_data           = data;
+    m_state          = 1;
+}
+
+ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
+    : Action(local, apID, actionID, Action::ISFBActionType)
+{
+    m_isfbActionType = isfbActionType;
+    m_data           = data;
+    m_state          = 1;
 }
 
 ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 {
-    m_fileID   = action["ISFBNumber"].toUInt();
+//    m_fileID   = action["ISFBNumber"].toUInt();
 //    m_writeData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
     m_state    = 1;
 }
@@ -83,11 +108,22 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, char rssi, ucha
     /// @todo Do something with the RSSI value
     m_comm->disconnectCallbacks(this);
     m_running = false;
-    if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_fileID)
+    if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_data.begin().key())
     {
         if((ALP::FileError)errorValue == ALP::FileError_NoError)
         {
-            this->stateDone();
+            /// Remove the data we just wrote
+            m_data.take(m_data.begin().key());
+            /// If there is no more data to write we are done
+            if(m_data.isEmpty())
+            {
+                this->stateDone();
+            }
+            else
+            {
+                /// There are still more data to write
+                this->run();
+            }
         }
     }
 }
@@ -113,13 +149,61 @@ void ISFBAction::run()
     switch(m_state)
     {
         case 1:
-        m_comm->connectCallbacks(this);
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
-        m_comm->setClientResponseTimeout(100);
-//        m_comm->write(m_targetID.toULongLong(NULL, 16), m_fileID, ALP::ISFB, 0, m_fileData, false);
-        m_running = true;
-        m_actionTimer.start();
+        if(m_remote)
+        {
+            m_comm->connectCallbacks(this);
+            m_comm->setFlags(0x80);
+            m_comm->setFlagMask(0x80);
+            m_comm->setClientResponseTimeout(100);
+            /// @todo check m_broadcast!
+            if(m_isfbActionType == 1)
+            {
+                m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), false);
+            }
+            else
+            {
+                m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 256, false);
+            }
+            m_running = true;
+            m_actionTimer.start();
+        }
+        else
+        {
+            m_actionTimer.start();
+            m_running = true;
+
+            if(m_isfbActionType == 1)
+            {
+                while(!m_data.isEmpty())
+                {
+                    /// write data
+                    if(m_server->writeToISF(m_data.begin().key(), 0, m_data.begin().value()))
+                    {
+                        /// remove written data from the list
+                        m_data.take(m_data.begin().key());
+                    }
+                }
+            }
+            else
+            {
+                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
+                QByteArray temp;
+                while(ite != m_data.end())
+                {
+                    /// read data
+                    if(m_server->readFromISF(ite.key(), 0, 0, temp))
+                    {
+                        /// store read data into m_data
+                        ite.value() == temp;
+                        ite++;
+                    }
+                }
+                /// @todo emit callback
+            }
+
+            m_actionTimer.stop();
+            this->stateDone();
+        }
         break;
 
         case 0:

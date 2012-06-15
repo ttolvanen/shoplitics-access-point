@@ -36,7 +36,7 @@ DisplayDeviceAdaptor::~DisplayDeviceAdaptor()
 void DisplayDeviceAdaptor::deleteContent(qulonglong tagID, bool flood, int contentType, uchar index)
 {
     // handle method call com.agaidi.DisplayDevice.deleteContent
-    QMetaObject::invokeMethod(parent(), "deleteScreen", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(Client::ContentDataType, (Client::ContentDataType)contentType), Q_ARG(uchar, index));
+    QMetaObject::invokeMethod(parent(), "deleteScreen", Q_ARG(qulonglong, tagID), Q_ARG(bool, flood), Q_ARG(Client::ContentType, (Client::ContentType)contentType), Q_ARG(uchar, index));
 }
 
 void DisplayDeviceAdaptor::showImage(qulonglong tagID, bool flood, uchar index)

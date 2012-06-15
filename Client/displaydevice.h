@@ -17,7 +17,7 @@ class DisplayJob
 public:
 
     DisplayJob(quint64 tagID, Client::ShellCommandPort sourcePort, Client::ShellCommandPort destinationPort,
-               Client::ContentDataType dataType, bool flood)
+               Client::ContentType dataType, bool flood)
     {
         m_tagID               = tagID;
         m_sourcePort          = sourcePort;
@@ -32,7 +32,7 @@ public:
     quint64                     m_tagID;
     Client::ShellCommandPort    m_sourcePort;
     Client::ShellCommandPort    m_destinationPort;
-    Client::ContentDataType     m_dataType;
+    Client::ContentType     m_dataType;
     bool                        m_flood;
     QList<QByteArray>           m_shellDataList;
     int                         m_currentMessageIndex;
@@ -79,7 +79,7 @@ public slots:
     void uploadTextPlaceholder(qulonglong tagID, bool flood, uchar index, ushort x, ushort y, uchar orientation, uchar fontNo,
                                ushort maxLength/*, uchar textNo*/);
 
-    void deleteContent(qulonglong tagID, bool flood, Client::ContentDataType contentType, uchar index);
+    void deleteContent(qulonglong tagID, bool flood, Client::ContentType contentType, uchar index);
 
 private slots:
     /// Callbacks, only the shell command & error callbacks are used but the others are implemented as well to remove warning messages when connecting the callbacks
@@ -90,7 +90,7 @@ private slots:
     void messageSent(bool){}
     void error(Client::ErrorCode);
 
-    void uploadData(quint64 tagID, bool flood, quint8 index, QByteArray data, Client::ContentDataType dataType);
+    void uploadData(quint64 tagID, bool flood, quint8 index, QByteArray data, Client::ContentType dataType);
 
 signals:
     void sendShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);

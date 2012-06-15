@@ -111,13 +111,15 @@ public Q_SLOTS: // METHODS
         return asyncCallWithArgumentList(QLatin1String("inventory"), argumentList);
     }
 
-    inline QDBusPendingReply<> read(qulonglong tagID, uchar fileID, ALP::FileBlock fileBlock, ushort offset, ushort length, bool flood)
+    inline void /*QDBusReply<>*/ read(qulonglong tagID, uchar fileID, ALP::FileBlock fileBlock, ushort offset, ushort length, bool flood)
     {
         QList<QVariant> argumentList;
         argumentList << qVariantFromValue(tagID) << qVariantFromValue(fileID) << qVariantFromValue((int)fileBlock) << qVariantFromValue(offset) << qVariantFromValue(length) << qVariantFromValue(flood);
-        return asyncCallWithArgumentList(QLatin1String("read"), argumentList);
+//        return asyncCallWithArgumentList(QLatin1String("read"), argumentList);
+        callWithArgumentList(QDBus::NoBlock, QLatin1String("read"), argumentList);
     }
-    inline QDBusReply<ushort> read(qulonglong tagID, uchar fileID, ALP::FileBlock fileBlock, bool flood, ushort &length)
+
+    inline QDBusReply<ushort> read(qulonglong tagID, uchar fileID, ALP::FileBlock fileBlock, ushort &length, bool flood)
     {
         QList<QVariant> argumentList;
         argumentList << qVariantFromValue(tagID) << qVariantFromValue(fileID) << qVariantFromValue((int)fileBlock) << qVariantFromValue(flood);

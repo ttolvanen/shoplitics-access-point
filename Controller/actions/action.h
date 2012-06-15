@@ -19,14 +19,16 @@ public:
     enum ActionType
     {
         ImageChangeActionType   = 0,
-        ISFBWriteActionType     = 1,
-        APParameterActionType,
+        APActionType            = 2,
+        ISFBActionType          = 3,
+        ContentActionType       = 4,
 
         InvalidType
     };
 
     Action();
     Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType);
+    Action(bool local, quint64 apID, const QString &actionID, ActionType actionType);
     Action(const QMap<QString, QVariant> &action);
     Action(const Action &action);
 
@@ -107,10 +109,11 @@ protected:
 class ISFBAction : public Action
 {
     Q_OBJECT
-    /// Write (whole?) ISF file
+    /// Write a whole ISF file
 public:
     ISFBAction();
-    ISFBAction(bool local, const QString &targetID, ActionType actionType, quint8 fileID, const QByteArray &data, quint64 apID, const QString &actionID);
+    ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
     ISFBAction(const QMap<QString, QVariant> &action);
 
 public slots:
@@ -129,25 +132,36 @@ public slots:
         m_server = server;
     }
 
+    void setRemote(const bool state = true)
+    {
+        m_remote = state;
+    }
+
+    bool isRemote() const
+    {
+        return m_remote;
+    }
+
 private:
-    QList<QByteArray> m_writeData;
-    quint8 m_fileID;
+    QMap<quint8, QByteArray> m_data;
+//    quint8 m_fileID;
     quint8 m_isfbActionType;
+    bool m_remote;
 
     /// pointers to D-BUS interface objects
     com::agaidi::BasicCommunication *m_comm;
     com::agaidi::DASH7Client *m_client;
     com::agaidi::DASH7Endpoint *m_endpoint;
-    com::agaidi::DASH7Server *m_server; /// ?
+    com::agaidi::DASH7Server *m_server;
 };
 
 
-class APParameterAction : public Action
+class APAction : public Action
 {
     Q_OBJECT
 public:
-    APParameterAction();
-    APParameterAction(const QMap<QString, QVariant> &action);
+    APAction();
+    APAction(const QMap<QString, QVariant> &action);
 
 private:
 

@@ -40,7 +40,7 @@ public:
 //    ContentUploadAction(const ContentUploadAction &action);
 
     quint16 serialNumber() const { return m_contentSerialNum; }
-    Client::ContentDataType contentType() const { return m_contentType; }
+    Client::ContentType contentType() const { return m_contentType; }
     quint8 contentNumber() const { return m_contentNumber; }
 
 public slots:
@@ -49,7 +49,7 @@ public slots:
 protected:
     quint16 m_pktNum;
     quint16 m_totalPktNum;
-    Client::ContentDataType m_contentType;
+    Client::ContentType m_contentType;
     quint8 m_contentNumber;
     quint16 m_contentSerialNum;
     QByteArray m_contentData;
@@ -66,7 +66,7 @@ public slots:
     virtual void run();
 
 protected:
-    Client::ContentDataType m_contentType;
+    Client::ContentType m_contentType;
     quint8 m_dataNumber;
 };
 
@@ -113,11 +113,17 @@ public slots:
         m_backend = backend;
     }
 
+    void setCurrentSerialNum(const quint16 serialNumber)
+    {
+        m_currentSerNum = serialNumber;
+    }
+
     void backendNewContentCallback(QVariant data);
 //    void backendNewRulesCallback(QVariant data);
 
 protected:
     BackendRESTConnection *m_backend;
+    quint16 m_currentSerNum;
 
 };
 

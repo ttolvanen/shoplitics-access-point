@@ -277,7 +277,16 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
 
 void ControllerCore::actionHandler()
 {
-
+    foreach (Action *a, m_apActions)
+    {
+        /// Get the next undone action
+        if(!a->isDone())
+        {
+            /// Run the action
+            a->run();
+            return;
+        }
+    }
 }
 
 bool ControllerCore::removeDoneAPAction(const QString &actionID)
