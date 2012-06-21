@@ -9,7 +9,7 @@ ContentList::ContentList(QObject *parent) :
 
 
 
-void ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData)
+void ContentList::addContent(QMap<quint16, UploadContentAction*> &contentData)
 {
     if(contentData.isEmpty()) return;
 
@@ -34,9 +34,9 @@ void ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData)
         }
 
         /// Remove old content from m_contentList that is replaced by the new stuff
-        foreach (ContentUploadAction* newAction, contentData)
+        foreach (UploadContentAction* newAction, contentData)
         {
-            foreach (ContentUploadAction* oldAction, m_contentData)
+            foreach (UploadContentAction* oldAction, m_contentData)
             {
                 if(newAction->contentType()   == oldAction->contentType() &&
                    newAction->contentNumber() == oldAction->contentNumber())
@@ -118,7 +118,7 @@ QList</*ContentUpload*/Action*> ContentList::getActions(quint16 minSerialNo, int
 //        m_contentLocked = true;
 
         /// Iterator that points to the next content from the given minSerialNo
-        QMap<quint16, ContentUploadAction*>::Iterator ite = m_contentData.upperBound(minSerialNo);
+        QMap<quint16, UploadContentAction*>::Iterator ite = m_contentData.upperBound(minSerialNo);
 
         /// Check if the iterator actually points to a proper value
         if(ite == m_contentData.end())
@@ -132,7 +132,7 @@ QList</*ContentUpload*/Action*> ContentList::getActions(quint16 minSerialNo, int
             for(int i = 0; i < count; i++)
             {
                 /// Make a copy of the Content Action
-                tempList.append(new ContentUploadAction(*ite.value()));
+                tempList.append(new UploadContentAction(*ite.value()));
                 ite++;
                 /// @todo CHECK FOR SERIAL NUMBER INTEGER OVERFLOW!!!
                 /// Check if we jumped over any serial numbers

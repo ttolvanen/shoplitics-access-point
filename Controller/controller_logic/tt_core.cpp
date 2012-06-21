@@ -309,6 +309,9 @@ void TT_Core::newActions(const QVariant &actionsJSON)
 
 void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
 {
+    /// Call base class handler first
+    ControllerCore::messageHandler(receivedMsg);
+
     /// Check if this was an announcement of file message
     if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
     {

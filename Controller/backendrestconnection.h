@@ -82,18 +82,18 @@ private:
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 
-    struct RESTRequest
-    {
-        QUrl                                    url;
-        BackendRESTConnection::RESTRequestTypes requestType;
-        QNetworkAccessManager::Operation        operation;
-        QList<QVariant>                         parameters;
-//        QByteArray                              data;
-//        quint64                                 id;
-    };
+//    struct RESTRequest
+//    {
+//        QUrl                                    url;
+//        BackendRESTConnection::RESTRequestTypes requestType;
+//        QNetworkAccessManager::Operation        operation;
+//        QList<QVariant>                         parameters;
+////        QByteArray                              data;
+////        quint64                                 id;
+//    };
 
-    QList<RESTRequest*> m_failedRequests;
-    QList<RESTRequest*> m_pendingRequests;
+//    QList<RESTRequest*> m_failedRequests;
+//    QList<RESTRequest*> m_pendingRequests;
 
 signals:
 //    void logEvent(Event::e_eventCategory, quint16 eventCode, const QString& source, const QString& message, const QString& explanation);

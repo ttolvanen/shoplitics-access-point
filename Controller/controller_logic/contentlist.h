@@ -17,7 +17,7 @@ public:
     }
 
 public slots:
-    void addContent(QMap<quint16, ContentUploadAction*> &contentData);
+    void addContent(QMap<quint16, UploadContentAction*> &contentData);
     void addContent(QVariant contentData);
 
     QList</*ContentUpload*/Action*> getActions(quint16 minSerialNo, int count);
@@ -34,9 +34,9 @@ signals:
 private:
 //    bool m_contentLocked;
     /// Key is serial number, value is a "targetless" ContentUploadAction
-    QMap<quint16, ContentUploadAction*> m_contentData;
+    QMap<quint16, UploadContentAction*> m_contentData;
     /// Used to store new content temporarily when the m_contentData is locked
-    QList<QMap<quint16, ContentUploadAction*> > m_tempNewContent;
+    QList<QMap<quint16, UploadContentAction*> > m_tempNewContent;
 
     quint16 m_currentSerNum;
 };

@@ -32,6 +32,29 @@ bool Tag::addNewAction(Action *action)
 //        }
 //    }
 
+    /// Check if this is a part of a series of UploadContentActions
+    /// In which case we store it in a temporary list
+    if(action->type() == Action::ContentActionType)
+    {
+        if(((ContentAction*)action)->contentActionType() == ContentAction::UploadContentActionType)
+        {
+            if(((UploadContentAction*)action)->totalPacketNumber() > 1)
+            {
+                if(m_tempActionQueue.isEmpty())
+                {
+                    /// Temp list is empty. Create a new QQueue object and insert the action in it.
+                    QMap<quint16, Action*> temp;
+                    temp.insert(((UploadContentAction*)action)->packetNumber(), action);
+                    m_tempActionQueue.insert(temp);
+                }
+                else
+                {
+
+                }
+            }
+        }
+    }
+
     if(!this->hasAction(action->actionID()))
     {
         /// Connect actionDone signal

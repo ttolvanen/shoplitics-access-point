@@ -57,7 +57,7 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
                 m_tags.insert(targetID.toULongLong(NULL, 16), tag);
 
-                /// Since this Tag is new we can safely get all the actions from the backend for it, without checking
+                /// Since this Tag is new we can safely get all the actions from the backend for it, without checking if they already exist in the tag's Action list
                 QList<QString> tagActionIDs = actionIDs.values(targetID);
                 foreach(QString id, tagActionIDs)
                 {
@@ -144,8 +144,16 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
 
 
 
-//void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
-//{
+void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
+{
+    if(receivedMsg.DirectiveID() == ALP::DirID_Logger)
+    {
+        /// @todo Check logger message type
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
+        /// @todo Send logger message to backend
+    }
+}
+
 ////    m_cLogic.messageHandler(receivedMsg);
 
 //    /// Check if this was an announcement of file message

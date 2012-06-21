@@ -204,6 +204,9 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 
 void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 {
+    /// Call base class handler first
+    ControllerCore::messageHandler(receivedMsg);
+
     /// Check if this was an announcement of file message
     if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
     {
@@ -358,8 +361,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             m_tempContentActions = m_contentList.getActions((quint16)m_tempLowestSerNum,3);
             foreach (Action *action, m_tempContentActions)
             {
-                ((ContentUploadAction*)action)->setBroadcast(true);
-                ((ContentUploadAction*)action)->setLocal(true);
+                ((UploadContentAction*)action)->setBroadcast(true);
+                ((UploadContentAction*)action)->setLocal(true);
             }
         }
         /// Create AP Action that writes the ATT file
@@ -369,7 +372,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(m_tempContentActions.count())
         {
             /// The serial number of the first content we are sending
-            quint16 firstSerial = ((ContentUploadAction*)m_tempContentActions.at(0))->serialNumber();
+            quint16 firstSerial = ((UploadContentAction*)m_tempContentActions.at(0))->serialNumber();
             attData.append(*((quint8*)(&firstSerial)+1));
             attData.append(*(quint8*)&firstSerial);
         }
@@ -431,7 +434,7 @@ void SC1_Core::newContent(QVariant content)
 
     QVariantList contents = content.toMap().value("Contents").toList();
 
-    QMap<quint16, ContentUploadAction*> tempList;
+    QMap<quint16, UploadContentAction*> tempList;
     foreach(QVariant content, contents)
     {/*
         Client::ContentDataType contentType = (Client::ContentDataType)content.toMap().value("Type").toInt();
@@ -440,7 +443,7 @@ void SC1_Core::newContent(QVariant content)
         /// Must create a "dummy" wrapper for the QVariant so that the ContentUploadAction constructor parses it correctly
         QVariantMap temp;
         temp.insert("ContentUpload", content);
-        ContentUploadAction *action = new ContentUploadAction(temp);
+        UploadContentAction *action = new UploadContentAction(temp);
         tempList.insert(action->serialNumber(), action);
     }
 

@@ -1,5 +1,9 @@
 #include "contentactions.h"
 
+ContentAction::ContentAction(const QMap<QString, QVariant> &action) : Action(action)
+{
+    m_contentActionType = (ContentAction::ContentActionType)action.value("ContentActionType").toInt();
+}
 
 void ContentAction::displayDeviceResult(bool status)
 {
@@ -121,7 +125,7 @@ void ImageChangeAction::run()
 }
 
 
-ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
     QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
     m_pktNum            = content.value("PacketNumber").toUInt();
@@ -138,7 +142,7 @@ ContentUploadAction::ContentUploadAction(const QMap<QString, QVariant> &action) 
 //{
 //}
 
-void ContentUploadAction::run()
+void UploadContentAction::run()
 {
     if(m_running) return;
     switch(m_state)

@@ -527,11 +527,13 @@ void BackendRESTConnection::putRequestFinished()
             /// Check if the request was successful
             if(isReplyOK(reply, QNetworkAccessManager::PutOperation))
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Tag status data PUT successful";
                 /// Delete request struct
                 delete request;
             }
             else
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Tag status data PUT failed";
                 /// In some error cases we don't want to retry the request
                 /// @todo Find out all these error cases!
                 /// @note 400 == Bad Request
@@ -546,7 +548,6 @@ void BackendRESTConnection::putRequestFinished()
                 }
             }
         }
-//        qDebug() << "Tag status data PUT successful";
         break;
 
         case PutNewTag:

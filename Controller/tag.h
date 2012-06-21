@@ -4,6 +4,7 @@
 #include "controller_conf.h"
 #include <QQueue>
 #include "actions/action.h"
+#include "actions/contentactions.h"
 #include "dash7endpointinterface.h"
 #include "basiccommunicationinterface.h"
 
@@ -59,6 +60,10 @@ protected:
     /// @todo Undone actions should get deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     QQueue<Action*> m_actionQueue;
+
+    /// Used to temporarily store Content that consist of several UploadContentActions (images)
+    /// When all Actions are downloaded from the backend the actions are moved to m_actionQueue
+    QList<QMap<quint16, Action*> > m_tempActionQueue;
 
     /// The tag's battery voltage base value (max voltage / 0xFF). Used when calculating current battery voltage from received value
     float m_voltageBase;

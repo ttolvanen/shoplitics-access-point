@@ -6,6 +6,17 @@
 class ContentAction : public Action
 {
     Q_OBJECT
+public:
+    enum ContentActionType
+    {
+        ShowScreenActionType      = 0,
+        DeleteContentActionType   = 1,
+        UploadContentActionType   = 2,
+        GetContentActionType      = 3
+    };
+
+    ContentAction::ContentActionType contentActionType() const { return m_contentActionType; }
+
 public slots:
     void displayDeviceResult(bool status);
     void basicCommunicationMessageSent(bool status);
@@ -22,7 +33,9 @@ public slots:
 
 protected:
     ContentAction();
-    ContentAction(const QMap<QString, QVariant> &action) : Action(action){}
+    ContentAction(const QMap<QString, QVariant> &action);
+
+    ContentAction::ContentActionType m_contentActionType;
 
     /// pointers to D-BUS interface objects
     com::agaidi::BasicCommunication *m_comm;
@@ -31,17 +44,19 @@ protected:
     com::agaidi::DisplayDevice *m_display;
 };
 
-class ContentUploadAction : public ContentAction
+class UploadContentAction : public ContentAction
 {
     Q_OBJECT
 public:
-    ContentUploadAction();
-    ContentUploadAction(const QMap<QString, QVariant> &action);
+    UploadContentAction();
+    UploadContentAction(const QMap<QString, QVariant> &action);
 //    ContentUploadAction(const ContentUploadAction &action);
 
     quint16 serialNumber() const { return m_contentSerialNum; }
     Client::ContentType contentType() const { return m_contentType; }
     quint8 contentNumber() const { return m_contentNumber; }
+    quint16 packetNumber() const { return m_pktNum; }
+    quint16 totalPacketNumber() const { return m_totalPktNum; }
 
 public slots:
     virtual void run();

@@ -133,6 +133,8 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
     {
         emit logEvent("DASH7Client: Received a logger message: " + msg.payload());
         qDebug() << "DASH7Client: Received a logger message: " << msg.payload();
+        /// Forward message to Controller
+        emit messageToController(msg);
     }
     /// Announcement of file messages should be sent straight to the Controller
     else if(msg.DirectiveID() == ALP::DirID_Response && msg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)

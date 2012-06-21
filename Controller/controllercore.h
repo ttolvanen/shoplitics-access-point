@@ -44,7 +44,7 @@ public slots:
     virtual void newActions(const QVariant &actionsJSON) = 0;
     virtual void newAction(const QVariant &actionJSON) = 0;
     /// Handles messages sent by the DASH7Client interface
-    virtual void messageHandler(const MPipeMessage &receivedMsg) = 0;
+    virtual void messageHandler(const MPipeMessage &receivedMsg);
 
     /// Connected to Backend Handler's actionDeletedFromBackend signal, removes done and deleted Actions from tag's action queue
     void actionDeletedFromBackend(const QString &actionID);
@@ -80,10 +80,28 @@ protected:
     DASH7Server *m_server;
     DisplayDevice *m_display;
     /// Backend REST connection class
-    /// @note This is here just to connect signals (from Actions) to the backend's slots when needed (and vice versa).
-    /// @note All communication between the BackendRESTConnection object & other objects should be through signals connected with Qt:QueuedConnection (?)
-    /// @todo We should test if the QueuedConnection actually helps or not
+    // /// @note This is here just to connect signals (from Actions) to the backend's slots when needed (and vice versa).
+    // /// @note All communication between the BackendRESTConnection object & other objects should be through signals connected with Qt:QueuedConnection (?)
+    // /// @todo We should test if the QueuedConnection actually helps or not
     BackendRESTConnection *m_backend;
+
+
+    struct RESTRequest
+    {
+//        enum RequestState
+//        {
+//            failed  = 0,
+//            pending = 1
+//        };
+
+        BackendRESTConnection::RESTRequestTypes requestType;
+        QList<QVariant>                         parameters;
+        quint32                                 requestID;  /// This is given by the called request method if the request done successfully. It's used to identify the response
+        QDateTime                               timestamp;
+        bool                                    pending;
+    };
+
+    /// A list of pending/unresolved REST requests
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H
