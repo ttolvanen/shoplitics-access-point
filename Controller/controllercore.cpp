@@ -16,6 +16,82 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_apID              = apID;
 }
 
+void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant responseData)
+{
+    if(!m_backendRequests.isEmpty())
+    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
+        /// Find the corresponding RESTRequest struct from the list
+        BackendRESTConnection::RESTRequest *request = NULL;
+        int i;
+        for (i = 0; i < m_backendRequests.length(); i++)
+        {
+            if(m_backendRequests.at(i)->requestID == requestID)
+            {
+                /// Request found, jump out of the for loop
+                request = m_backendRequests.takeAt(i);
+                break;
+            }
+        }
+        if(request == NULL)
+        {
+            /// :(
+        }
+
+        /// Check if the request was successful
+        if(ok)
+        {
+            /// Check the request type and handle the response accordingly
+            switch(request->requestType)
+            {
+                case BackendRESTConnection::GetAPActionIDList:
+                {
+                    /// Parse json
+                    /// @note Should this parsing be done in the newActionIDs method
+                    QMap<QString, QString> actionIDList;
+
+                    QVariantList actions = responseData.toMap().value("Actions").toList();
+
+                    foreach(QVariant action, actions)
+                    {
+                        actionIDList.insertMulti(action.toMap().value("TargetDeviceID").toString(), action.toMap().value("ActionID").toString());
+                    }
+                    this->newActionIDs(actionIDList);
+                }
+                break;
+
+                case BackendRESTConnection::GetAction:
+                    this->newAction(responseData);
+                break;
+
+                case BackendRESTConnection::DeleteAPAction:
+                    this->actionDeletedFromBackend(request->parameters.at(1).toString());
+                break;
+
+                case BackendRESTConnection::PutTag:
+                    /// Do nothing
+                break;
+
+                case BackendRESTConnection::PutNewTag:
+                    /// Do nothing
+                break;
+
+                default:
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
+                break;
+            }
+        }
+        else
+        {
+            /// @todo Request failed, retry
+            /// @note The ok-variable should probably be checked inside the above switch-case, because the error handling is different for different requests as well
+        }
+
+        /// Delete the handled request
+        if(request != NULL) delete request;
+    }
+}
+
 void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
 {
     QList<QString> targetIDs = actionIDs.uniqueKeys();
@@ -41,7 +117,8 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
                 }
                 if(newAction)
                 {
-                    emit getAction(id);
+//                    emit getAction(id);
+                    m_backendRequests(m_backend->getAction(m_apID, id));
                 }
             }
         }
@@ -49,19 +126,20 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
         {
             /// Target was an device/tag (U)ID
             /// Check if this is a new tag and add it to the list if it is
-            if(!m_tags.contains(targetID.toULongLong(NULL, 16)))
+            if(!m_tags.contains(targetID/*.toULongLong(NULL, 16)*/))
             {
                 Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-                m_tags.insert(targetID.toULongLong(NULL, 16), tag);
+                m_tags.insert(targetID/*.toULongLong(NULL, 16)*/, tag);
 
                 /// Since this Tag is new we can safely get all the actions from the backend for it, without checking if they already exist in the tag's Action list
                 QList<QString> tagActionIDs = actionIDs.values(targetID);
                 foreach(QString id, tagActionIDs)
                 {
-                    emit getAction(id);
+//                    emit getAction(id);
+                    m_backendRequests(m_backend->getAction(m_apID, id));
                 }
             }
             else
@@ -71,9 +149,10 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
 
                 foreach(QString id, tagActionIDs)
                 {
-                    if(!m_tags.value(targetID.toULongLong(NULL, 16))->hasAction(id))
+                    if(!m_tags.value(targetID/*.toULongLong(NULL, 16)*/)->hasAction(id))
                     {
-                        emit getAction(id);
+//                        emit getAction(id);
+                        m_backendRequests(m_backend->getAction(m_apID, id));
                     }
                 }
             }
@@ -278,7 +357,8 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
     }
     else
     {
-        emit actionDone(actionID);
+        m_backendRequests.append(m_backend->deleteAction(m_apID, actionID));
+//        emit actionDone(actionID);
     }
     this->actionHandler();
 }

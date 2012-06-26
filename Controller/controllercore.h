@@ -30,26 +30,28 @@ public:
                                         DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
 
 signals:
-    void actionDone(const QString &actionID);
-    void sendTagStatusToBackend(quint64 uid, qint8 rssi, float voltage);
-    void sendTagRSSIToBackend(quint64 uid, qint8 rssi);
-    void sendTagVoltageToBackend(quint64 uid, float voltage);
-    void getAction(const QString &actionID);
+//    void actionDone(const QString &actionID);
+//    void sendTagStatusToBackend(quint64 uid, qint8 rssi, float voltage);
+//    void sendTagRSSIToBackend(quint64 uid, qint8 rssi);
+//    void sendTagVoltageToBackend(quint64 uid, float voltage);
+//    void getAction(const QString &actionID);
 
-    void newTagFound(quint64 tagID);
+//    void newTagFound(quint64 tagID);
 
 public slots:
 //    void newActions(QList<Action *> actions);
-    void newActionIDs(QMap<QString,QString>);
+    virtual void newActionIDs(QMap<QString,QString>);
     virtual void newActions(const QVariant &actionsJSON) = 0;
     virtual void newAction(const QVariant &actionJSON) = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
+    /// Handles backend responses
+    virtual void backendResponseHandler(bool ok, quint32 responseID, QVariant responseData = 0);
 
-    /// Connected to Backend Handler's actionDeletedFromBackend signal, removes done and deleted Actions from tag's action queue
+    /// Removes done and deleted Actions from tag's action queue
     void actionDeletedFromBackend(const QString &actionID);
 
-    /// Connected to BackendRESTConnection's defaultTagParameters signal
+//    /// Connected to BackendRESTConnection's defaultTagParameters signal
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
 
     /// Connected to an AP Action's actionDone signal
@@ -61,10 +63,12 @@ public slots:
     /// Removes a done AP action
     bool removeDoneAPAction(const QString &actionID);
 
+    ///
+
 protected:
     quint64 m_apID;
     /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
-    QHash<quint64, Tag*> m_tags;
+    QHash<QString, Tag*> m_tags;
     /// Used to store AP related actions
     QList<Action*> m_apActions;
     /// Currently pending AP Action
@@ -86,22 +90,12 @@ protected:
     BackendRESTConnection *m_backend;
 
 
-    struct RESTRequest
-    {
-//        enum RequestState
-//        {
-//            failed  = 0,
-//            pending = 1
-//        };
 
-        BackendRESTConnection::RESTRequestTypes requestType;
-        QList<QVariant>                         parameters;
-        quint32                                 requestID;  /// This is given by the called request method if the request done successfully. It's used to identify the response
-        QDateTime                               timestamp;
-        bool                                    pending;
-    };
 
     /// A list of pending/unresolved REST requests
+    QList<BackendRESTConnection::RESTRequest*> m_backendRequests;
+    /// Used for periodical backend queries (e.g. Querying the ActionQueue)
+    QTimer *m_backendTimer;
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

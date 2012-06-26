@@ -142,3 +142,31 @@ bool Tag::removeDoneAction(const QString &actionID)
     /// Action not found
     return false;
 }
+
+void TT_Tag::actionHandler()
+{
+    foreach (Action *a, m_actionQueue)
+    {
+        /// @todo Should the undone actions be stored in another queue?
+        /// Get the next undone action
+        if(!a->isDone())
+        {
+//            m_comm->setFlags(0x80);
+//            m_comm->setFlagMask(0x80);
+            /// Run the action
+            a->run();
+            idle = false;
+            return;
+        }
+    }
+    /// All actions done, check idle-variable to see if we need to send an endpacket
+    /// @todo Connect callback(?)
+    m_comm->setFlags(0x00);
+    m_comm->setFlagMask(0x00);
+    m_endpoint->endPacket(m_uid, false);
+}
+
+void TT_Tag::actionDone(const QString &actionID, bool local)
+{
+
+}

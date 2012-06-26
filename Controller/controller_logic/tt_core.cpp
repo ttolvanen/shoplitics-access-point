@@ -6,6 +6,45 @@ TT_Core::TT_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
 {
 }
 
+void TT_Core::newActionIDs(QMap<QString,QString> actionIDs) : ControllerCore::newActionIDs(actionIDs)
+{
+//    /// Check if there are tags that don't have any new actions
+//    /// If there aren't, we can start their action handlers
+//    QList<QString> targetIDs = actionIDs.uniqueKeys();
+//    QList<QString> tempTagIDs = m_tags.keys();
+//    foreach (QString id, targetIDs)
+//    {
+//        if(tempTagIDs.contains(id)) tempTagIDs.removeAll(id);
+//    }
+
+//    /// We must also check that if there are any pending "get action" backend requests for these tags
+
+    /// Check if there are any tags that don't have any pending "get action" backend requests
+    /// and call their actionHandlers
+    foreach (QString id, m_tags)
+    {
+        ok = true;
+        foreach(BackendRESTConnection::RESTRequest *request, m_backendRequests)
+        {
+            if(request->requestType == BackendRESTConnection::GetAction)
+            {
+                if(request->parameters.at(1) == id)
+                {
+                    ok = false;
+                    /// We can stop searching
+                    break;
+                }
+            }
+        }
+        if(ok)
+        {
+            /// @todo Put the actions that are in the tag's tempActionList into its actual actionList before calling the actionHandler
+            /// @todo We should probably still query for the actionIDList once before starting the actionHandler?
+            /// No pending stuff for this tag, start action handler
+            m_tags.value(id)->actionHandler();
+        }
+    }
+}
 
 void TT_Core::newAction(const QVariant &actionJSON)
 {
@@ -67,20 +106,20 @@ void TT_Core::newAction(const QVariant &actionJSON)
             }
 
             /// @note This check is probably obsolete, because this is already done when the action ID list is received
-            if(!m_tags.contains(targetID.toULongLong(NULL, 16)))
+            if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
                 Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-                m_tags.insert(targetID.toULongLong(NULL, 16), tag);
+                m_tags.insert(targetID, tag);
             }
 
 
             /// Add the new Action to the tag's Action list
             /// Return value specifies if it was added successfully
-            if(m_tags.value(targetID.toULongLong(NULL, 16))->addNewAction(action))
+            if(m_tags.value(targetID)->addNewAction(action))
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
                 /// Set interface objects
@@ -275,20 +314,20 @@ void TT_Core::newActions(const QVariant &actionsJSON)
                 continue;
             }
 
-            if(!m_tags.contains(targetID.toULongLong(NULL, 16)))
+            if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
                 Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-                m_tags.insert(targetID.toULongLong(NULL, 16), tag);
+                m_tags.insert(targetID, tag);
             }
 
 
             /// Add the new Action to the tag's Action list
             /// Return value specifies if it was added successfully
-            if(m_tags.value(targetID.toULongLong(NULL, 16))->addNewAction(action))
+            if(m_tags.value(targetID)->addNewAction(action))
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
                 /// Set interface objects
@@ -324,7 +363,7 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
 
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
         /// Get tag id
-        quint64 uid = aof->getID();
+        QString uid = QString::number(aof->getID(), 16);
         /// Get AoF data
         QByteArray aofData;
         quint8     fileID;
@@ -346,7 +385,7 @@ void TT_Core::messageHandler(const MPipeMessage &receivedMsg)
 //            emit newTagFound(uid);
 
             /// Add new tag to list
-            Tag* tag = new Tag(uid, m_endpoint, m_comm);
+            Tag* tag = new Tag(uid.toULongLong(NULL, 16), m_endpoint, m_comm);
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
             m_tags.insert(uid, tag);

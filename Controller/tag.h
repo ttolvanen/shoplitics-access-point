@@ -24,27 +24,27 @@ public:
         m_voltageBase = voltage;
     }
 
-    quint8 currentScreenNo() const
-    {
-        return m_currentScreenNo;
-    }
+//    quint8 currentScreenNo() const
+//    {
+//        return m_currentScreenNo;
+//    }
 
-    void setCurrentScreenNo(const quint8 screenNo)
-    {
-        m_currentScreenNo = screenNo;
-    }
+//    void setCurrentScreenNo(const quint8 screenNo)
+//    {
+//        m_currentScreenNo = screenNo;
+//    }
 
 public slots:
     /// Adds a new Action to the Tag's Action list.
     /// @return Returns true if action is added successfully, if there already is an Action with the same action ID returns false
     bool addNewAction(Action *action);
 
-//    bool hasUndoneActions() const;
+    bool hasUndoneActions() const;
 
 //    Action* pendingAction();
     bool hasAction(const QString &actionID);
 
-    void actionHandler();
+    virtual void actionHandler();
     /// This is connected to an Action's action done signal. It emits the deleteActionFromBackend signal and calls the actionHandler method
     void actionDone(const QString &actionID, bool local);
     /// This is called when a done action has been deleted in the backend
@@ -61,26 +61,24 @@ protected:
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     QQueue<Action*> m_actionQueue;
 
-    /// Used to temporarily store Content that consist of several UploadContentActions (images)
-    /// When all Actions are downloaded from the backend the actions are moved to m_actionQueue
-    QList<QMap<quint16, Action*> > m_tempActionQueue;
+
 
     /// The tag's battery voltage base value (max voltage / 0xFF). Used when calculating current battery voltage from received value
     float m_voltageBase;
     /// Display size
     quint16 m_displayHeight;
     quint16 m_displayWidth;
-    /// Currently shown screen
-    quint8 m_currentScreenNo;
-    /// @todo Add other tag parameters like display pixel depth, max image count etc...
+//    /// Currently shown screen
+//    quint8 m_currentScreenNo;
+    /// @todo Add other tag parameters like display pixel depth, max image count etc...?
 
 
     /// Pointers to dbus interface objects
     com::agaidi::BasicCommunication *m_comm;
-    com::agaidi::DASH7Client *m_client;
-    com::agaidi::DASH7Endpoint *m_endpoint;
-    com::agaidi::DASH7Server *m_server;
-    com::agaidi::DisplayDevice *m_display;
+    com::agaidi::DASH7Client        *m_client;
+    com::agaidi::DASH7Endpoint      *m_endpoint;
+    com::agaidi::DASH7Server        *m_server;
+    com::agaidi::DisplayDevice      *m_display;
 };
 
 class SC_Tag : public Tag
@@ -97,6 +95,27 @@ public:
 
 protected:
     quint16 m_contentSerialNo;
+};
+
+class TT_Tag : public Tag
+{
+    Q_OBJECT
+public:
+    TT_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
+    {
+        idle = true;
+    }
+
+    void actionHandler();
+
+//    void actionDone(const QString &actionID, bool local);
+
+private:
+    bool idle;
+
+    /// Used to temporarily store Content that consist of several UploadContentActions (images)
+    /// When all Actions are downloaded from the backend the actions are moved to m_actionQueue
+    QList<QMap<quint16, Action*> > m_tempActionQueue;
 };
 
 #endif // TAG_H
