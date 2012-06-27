@@ -69,6 +69,7 @@ void TT_Core::newAction(const QVariant &actionJSON)
             }
 
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling are not yet implemented in TT_Controller";
 //            if()
 //            {
 
@@ -90,13 +91,181 @@ void TT_Core::newAction(const QVariant &actionJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == 2)  /// IFSBAction (Read/Write)
             {
-                /// @todo ISFBAction is not finished. Finish it!
+                /// @todo ISFBAction class is not finished. Finish it!
                 action = new ISFBAction(a.toMap());
                 ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
             }
             else if(a.toMap().value("ActionType").toInt() == 3)  /// ContentAction
             {
-                /// @todo What ContentActions we use in TT case (if any)?
+                /// Check ContentActionType
+                if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::ShowScreenActionType)
+                {
+                    /// Add action to the temporary actions list/table thingy
+                    action = new ShowScreenAction(a.toMap());
+                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+                    /// Check if there is even a queue for this tag in the table
+                    if(!m_tempTagActionTable.contains(targetID))
+                    {
+                        /// Tag wasn't in the table
+                        m_tempTagActionTable.insert(targetID, QQueue<QQueue<Action*> >());
+                        /// Create a new Queue and append it to the Tag's Queue
+                        QQueue<Action*> temp;
+                        temp.append(action);
+                        m_tempTagActionTable.value(targetID).append(temp);
+                    }
+                    else
+                    {
+                        /// Check if this was a "solitary" ShowScreenAction, in which case we can just add a new Queue in the Tag's Queue
+                        if(((ShowScreenAction*)action)->contentSerialNumber() == -1)
+                        {
+                            QQueue<Action*> temp;
+                            temp.append(action);
+                            m_tempTagActionTable.value(targetID).append(temp);
+                        }
+                        else
+                        {
+                            /// This ShowScreenAction has (a) related ContentUploadAction(s)
+
+                            /// Check if there is already Queue with this content serial number
+                            bool newContent = true;
+                            foreach(QQueue<Action*> actionQueue, m_tempTagActionTable.value(targetID))
+                            {
+                                /// There shouldn't be any empty queues, but let's check anyway
+                                if(!actionQueue.isEmpty())
+                                {
+                                    /// We check the Content serial number of the first Action in the Queue
+                                    /// (which can be either a ShowScreenAction or an UploadContentAction hence the ContentActionType check)
+                                    if(((ContentAction*)actionQueue.at(i))->contentActionType() == ContentAction::ShowScreenActionType)
+                                    {
+                                        if(((ShowScreenAction*)actionQueue.at(i))->contentSerialNumber() == ((ShowScreenAction*)action)->contentSerialNumber())
+                                        {
+                                            /// There was some sort of error, there shouldn't be two ShowScreenActions with the same content serial number (or what?)
+                                            /// We ignore this situation at the moment
+                                            newContent = false;
+                                            break;
+                                        }
+                                    }
+                                    else if(((ContentAction*)actionQueue.at(i))->contentActionType() == ContentAction::UploadContentActionType)
+                                    {
+                                        if(((UploadContentAction*)actionQueue.at(i))->contentSerialNumber() == ((UploadContentAction*)action)->contentSerialNumber())
+                                        {
+                                            /// The ShowScreenContent ALWAYS comes after the UploadContentActions (?) so we can just safely append it to the end of the Queue
+                                            actionQueue.append(action);
+                                            newContent = false;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if(newContent)
+                            {
+                                /// The Action was for new content
+                                /// Create a new Queue and append it to the Tag's Queue
+                                QQueue<Action*> temp;
+                                temp.append(action);
+                                m_tempTagActionTable.value(targetID).append(temp);
+                            }
+                        }
+                    }
+                }
+                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::DeleteContentActionType)
+                {
+
+                }
+                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadContentActionType)
+                {
+                    action = new UploadContentAction(a.toMap());
+                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+                    /// Add action to temporary actions list/table thingy
+                    if(!m_tempTagActionTable.contains(targetID))
+                    {
+                        /// Tag wasn't in the table
+                        m_tempTagActionTable.insert(targetID, QQueue<QQueue<Action*> >());
+                        /// Create a new Queue and append it to the Tag's Queue
+                        QQueue<Action*> temp;
+                        temp.append(action);
+                        m_tempTagActionTable.value(targetID).append(temp);
+                    }
+                    else
+                    {
+                        /// Check if there is already Queue with this content serial number
+                        bool newContent = true;
+                        foreach(QQueue<Action*> actionQueue, m_tempTagActionTable.value(targetID))
+                        {
+                            /// There shouldn't be any empty queues, but let's check anyway
+                            if(!actionQueue.isEmpty())
+                            {
+                                /// We check the Content serial number of the first Action in the Queue
+                                /// (which can be either a ShowScreenAction or an UploadContentAction hence the ContentActionType check)
+                                if(((ContentAction*)actionQueue.at(i))->contentActionType() == ContentAction::ShowScreenActionType)
+                                {
+                                    if(((ShowScreenAction*)actionQueue.at(i))->contentSerialNumber() == ((ShowScreenAction*)action)->contentSerialNumber())
+                                    {
+                                        /// If the first Action was ShowScreenAction then we can safely just prepend the new action in front
+                                        /// because the ShowScreenAction should always be the last action (which means it's the only Action in the Queue in this situation)
+                                        actionQueue.prepend(action);
+                                        newContent = false;
+                                        break;
+                                    }
+                                }
+                                else if(((ContentAction*)actionQueue.at(i))->contentActionType() == ContentAction::UploadContentActionType)
+                                {
+                                    if(((UploadContentAction*)actionQueue.at(i))->contentSerialNumber() == ((UploadContentAction*)action)->contentSerialNumber())
+                                    {
+                                        /// We found a Queue for this Action. Next we must find the right place in the Queue according to the packet serial number
+                                        int i;
+                                        for(i = 0; i < actionQueue.length(); i++)
+                                        {
+                                            /// Again we have to first check the ContentActionType, because fuck yeah bad design!
+                                            if(((ContentAction*)actionQueue.at(i))->contentActionType() == ContentAction::UploadContentActionType)
+                                            {
+                                                if(((UploadContentAction*)actionQueue.at(i))->packetSerialNumber() > ((UploadContentAction*)action)->packetSerialNumber())
+                                                {
+                                                    actionQueue.insert(i, action);
+                                                    /// Get out of the for-loop
+                                                    break;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                /// The Action at "i" was a ShowScreenContent, add new Action in front of it
+                                                actionQueue.insert(i, action);
+                                                /// Get out of the for-loop
+                                                break;
+                                            }
+                                        }
+                                        /// Check if we found a place for the Action in the for-loop
+                                        /// If not then append the Action to the list
+                                        if(i == actionQueue.length())
+                                        {
+                                            actionQueue.append(action);
+                                        }
+                                        newContent = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        if(newContent)
+                        {
+                            /// The Action was for new content
+                            /// Create a new Queue and append it to the Tag's Queue
+                            QQueue<Action*> temp;
+                            temp.append(action);
+                            m_tempTagActionTable.value(targetID).append(temp);
+                        }
+                    }
+                }
+                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::GetContentActionType)
+                {
+                    /// @note This is an AP action not a Tag action, something is wrong if you got in here!
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported ContentAction received";
+                }
                 continue;
             }
             else
@@ -105,7 +274,7 @@ void TT_Core::newAction(const QVariant &actionJSON)
                 continue;
             }
 
-            /// @note This check is probably obsolete, because this is already done when the action ID list is received
+            /// @note This check is probably unnecessary, because this is already done when the action ID list is received
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list

@@ -22,7 +22,7 @@ public slots:
 
     QList</*ContentUpload*/Action*> getActions(quint16 minSerialNo, int count);
 
-    /// Should this be public at all? (How else can unlock it after the actions are done?)
+    /// Should this be public at all? (How else can the Core unlock it after the actions are done?)
     void unlockContent();
 
 //private slots:
@@ -33,7 +33,7 @@ signals:
 
 private:
 //    bool m_contentLocked;
-    /// Key is serial number, value is a "targetless" ContentUploadAction
+    /// Key is packet serial number, value is a "targetless" ContentUploadAction
     QMap<quint16, UploadContentAction*> m_contentData;
     /// Used to store new content temporarily when the m_contentData is locked
     QList<QMap<quint16, UploadContentAction*> > m_tempNewContent;

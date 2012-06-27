@@ -132,7 +132,8 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
     m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
     m_contentType       = (Client::ContentType)content.value("ContentType").toInt();
     m_contentNumber     = content.value("ContentNumber").toUInt();
-    m_contentSerialNum  = content.value("SerialNumber").toUInt();
+    m_packetSerialNum  = content.value("PacketSerialNumber").toUInt();
+    m_contentSerialNum  = content.value("ContentSerialNumber").toUInt();
     m_contentData       = QByteArray::fromBase64(content.value("Payload").toByteArray());
 
     m_state = 1;
@@ -161,8 +162,8 @@ void UploadContentAction::run()
             tempData.append(*(quint8*)&m_totalPktNum);
             tempData.append((char)m_contentType);
             tempData.append((char)m_contentNumber);
-            tempData.append(*((quint8*)(&m_contentSerialNum)+1));
-            tempData.append(*(quint8*)&m_contentSerialNum);
+            tempData.append(*((quint8*)(&m_packetSerialNum)+1));
+            tempData.append(*(quint8*)&m_packetSerialNum);
             tempData.append(m_contentData);
             /// Bypass the DisplayDevice interface and use the BasicCommunication interface straight
             if(m_broadcast)
@@ -636,16 +637,25 @@ void ScreenUploadAction::run()
         break;
     }
 }
-
-ScreenShowAction::ScreenShowAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+*/
+ShowScreenAction::ShowScreenAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
 //    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
     m_screenNumber = action.value("ShowScreenContent").toMap().value("ScreenNumber").toUInt();
 
+    if(action.value("ShowScreenContent").toMap().contains("ContentSerialNumber"))
+    {
+        m_contentSerialNumber = action.value("ShowScreenContent").toMap().value("ContentSerialNumber").toInt();
+    }
+    else
+    {
+        m_contentSerialNumber = -1;
+    }
+
     m_state = 1;
 }
 
-void ScreenShowAction::run()
+void ShowScreenAction::run()
 {
     if(m_running) return;
     switch(m_state)
@@ -670,4 +680,4 @@ void ScreenShowAction::run()
     }
 }
 
-*/
+

@@ -24,8 +24,13 @@ public slots:
     void actionHandler(Action *action);
 
 private:
-    /// Used to temporarily store actions that are related (e.g. Image ContentUpload Actions) until they have all been downloaded from the backend
-    QHash<QString, QList<QList<Action*> > > m_tempTagActionTable;
+    /// Used to temporarily store actions that are related (e.g. All UploadContentActions for a single image) until they have all been downloaded from the backend
+    /// @note Feels kind of strange to have two different tag keyed hash tables here in the Core, should each (TT_)Tag have its own tempActionList which the Core can operate instead?
+    QHash<QString,           /// TagID
+        QQueue<
+            QQueue<Action*>  /// ActionQueue
+        >
+    > m_tempTagActionTable;
 };
 
 #endif // TT_CORE_H

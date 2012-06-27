@@ -52,7 +52,8 @@ public:
     UploadContentAction(const QMap<QString, QVariant> &action);
 //    ContentUploadAction(const ContentUploadAction &action);
 
-    quint16 serialNumber() const { return m_contentSerialNum; }
+    quint16 contentSerialNumber() const { return m_contentSerialNum; }
+    quint16 packetSerialNumber() const { return m_packetSerialNum; }
     Client::ContentType contentType() const { return m_contentType; }
     quint8 contentNumber() const { return m_contentNumber; }
     quint16 packetNumber() const { return m_pktNum; }
@@ -66,6 +67,7 @@ protected:
     quint16 m_totalPktNum;
     Client::ContentType m_contentType;
     quint8 m_contentNumber;
+    quint16 m_packetSerialNum;
     quint16 m_contentSerialNum;
     QByteArray m_contentData;
 };
@@ -296,20 +298,31 @@ protected:
     quint8     m_textNumber;
     QByteArray m_imageNumbers;
 };
-
-class ScreenShowAction : public ContentAction
+*/
+class ShowScreenAction : public ContentAction
 {
     Q_OBJECT
 public:
-    ScreenShowAction();
-    ScreenShowAction(const QMap<QString, QVariant> &action);
+    ShowScreenAction();
+    ShowScreenAction(const QMap<QString, QVariant> &action);
+
+    quint8 screenNumber() const
+    {
+        return m_screenNumber;
+    }
+
+    int contentSerialNumber() const
+    {
+        return m_contentSerialNumber;
+    }
 
 public slots:
     virtual void run();
 
 protected:
-    quint8 m_screenNumber;
+    quint8  m_screenNumber;
+    int m_contentSerialNumber;
 };
 
-*/
+
 #endif // CONTENTACTIONS_H
