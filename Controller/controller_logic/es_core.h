@@ -16,15 +16,15 @@ public slots:
     /// Handles messages sent from Client
     void messageHandler(const MPipeMessage &receivedMsg);
 
-    void newActionIDs(QMap<QString,QString>);
+//    void newActionIDs(QMap<QString,QString>);
     void newActions(const QVariant &actionsJSON);
-    void newAction(const QVariant &actionJSON);
+//    void newAction(const QVariant &actionJSON);
 
     /// AP Action handler
     void actionHandler(Action *action);
 
 private:
-    bool tempActionTableContainsAction(const QString &actionID, const QString &targetID);
+//    bool tempActionTableContainsAction(const QString &actionID, const QString &targetID);
 
     /// Used to temporarily store actions that are related (e.g. All UploadContentActions for a single image) until they have all been downloaded from the backend
     /// @note Feels kind of strange to have two different tag keyed hash tables here in the Core, should each (TT_)Tag have its own tempActionList which the Core can operate instead?

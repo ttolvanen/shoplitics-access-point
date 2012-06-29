@@ -40,7 +40,7 @@ signals:
 
 public slots:
 //    void newActions(QList<Action *> actions);
-    virtual void newActionIDs(QMap<QString,QString>);
+//    virtual void newActionIDs(QMap<QString,QString>);
     virtual void newActions(const QVariant &actionsJSON) = 0;
     virtual void newAction(const QVariant &actionJSON) = 0;
     /// Handles messages sent by the DASH7Client interface

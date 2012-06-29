@@ -53,15 +53,15 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 {
                     /// Parse json
                     /// @note Should this parsing be done in the newActionIDs method?
-                    QMap<QString, QString> actionIDList;
+//                    QMap<QString, QString> actionIDList;
 
-                    QVariantList actions = responseData.toMap().value("Actions").toList();
+//                    QVariantList actions = responseData.toMap().value("Actions").toList();
 
-                    foreach(QVariant action, actions)
-                    {
-                        actionIDList.insertMulti(action.toMap().value("TargetDeviceID").toString(), action.toMap().value("ActionID").toString());
-                    }
-                    this->newActionIDs(actionIDList);
+//                    foreach(QVariant action, actions)
+//                    {
+//                        actionIDList.insertMulti(action.toMap().value("TargetDeviceID").toString(), action.toMap().value("ActionID").toString());
+//                    }
+//                    this->newActionIDs(actionIDList);
                 }
                 break;
 
@@ -101,136 +101,6 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
     }
 }
 
-void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
-{
-    QList<QString> targetIDs = actionIDs.uniqueKeys();
-
-    foreach(QString targetID, targetIDs)
-    {
-        if(targetID.toULongLong(NULL, 16) == m_apID)
-        {
-            /// Target was this AP
-            /// Check if there are new actions for this AP in the ActionID list
-            QList<QString> apActionIDs = actionIDs.values(targetID);
-            foreach(QString id, apActionIDs)
-            {
-                bool newAction = true;
-
-                foreach(Action *action, m_apActions)
-                {
-                    if(action->actionID() == id)
-                    {
-                        newAction = false;
-                        break;
-                    }
-                }
-                if(newAction)
-                {
-//                    emit getAction(id);
-                    m_backendRequests.append(m_backend->getAction(m_apID, id));
-                }
-            }
-        }
-        else
-        {
-            /// Target was an device/tag (U)ID
-            /// Check if this is a new tag and add it to the list if it is
-            if(!m_tags.contains(targetID/*.toULongLong(NULL, 16)*/))
-            {
-                Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
-    //            tag->moveToThread(QThread::currentThread());
-                /// Connect deleteActionFromBackend signal
-                QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-                m_tags.insert(targetID/*.toULongLong(NULL, 16)*/, tag);
-
-                /// Since this Tag is new we can safely get all the actions from the backend for it, without checking if they already exist in the tag's Action list
-                QList<QString> tagActionIDs = actionIDs.values(targetID);
-                foreach(QString id, tagActionIDs)
-                {
-//                    emit getAction(id);
-                    m_backendRequests.append(m_backend->getAction(m_apID, id));
-                }
-            }
-            else
-            {
-                /// Check if there are new actions for this Tag in the ActionID list
-                QList<QString> tagActionIDs = actionIDs.values(targetID);
-
-                foreach(QString id, tagActionIDs)
-                {
-                    if(!m_tags.value(targetID/*.toULongLong(NULL, 16)*/)->hasAction(id))
-//                    if(!actionRequested(id, targetID))
-                    {
-//                        emit getAction(id);
-                        m_backendRequests.append(m_backend->getAction(m_apID, id));
-                    }
-                }
-            }
-        }
-    }
-}
-
-//void ControllerCore::newActions(QList<Action *> newActions)
-//{
-
-
-//    for(int i = 0; i < newActions.count(); i++)
-//    {
-//        /// @todo Check action type. AP Actions are stored in their own queue!
-//        bool ok = false;
-//        quint64 uid = newActions.at(i)->targetID().toULongLong(&ok, 16);
-//        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
-
-//        /// Check if target is this AP
-//        /// @todo Find out if AP id's are the same format as tag UID's
-//        if(uid == m_apID)
-//        {
-//            foreach (Action *a, m_apActions)
-//            {
-//                if(*a == *newActions.at(i))
-//                {
-//                    /// Action was already in the list, start next loop iteration
-//                    continue;
-//                }
-//            }
-//            /// Set interface objects
-////            newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
-//            /// Action was not in the list
-//            m_apActions.append(newActions.takeAt(i));
-//        }
-//        else
-//        {
-//            if(!m_tags.contains(uid))
-//            {
-//                /// New tag, add it to the tag list
-//                Tag* tag = new Tag(uid, m_endpoint, m_comm);
-//    //            tag->moveToThread(QThread::currentThread());
-//                /// Connect deleteActionFromBackend signal
-//                QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-//                m_tags.insert(uid, tag);
-//            }
-//            /// Add the new Action to the tag's Action list
-//            /// Return value specifies if it was added successfully
-//            if(m_tags.value(uid)->addNewAction(newActions.at(i)))
-//            {
-//                /// Set interface objects
-////                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
-//                // /// Move Action object to this thread
-//                // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
-//    //            newActions.at(i)->moveToThread(QThread::currentThread());
-//                /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
-//                newActions.takeAt(i);
-//            }
-//        }
-//    }
-
-//    /// Delete all duplicate actions
-//    qDeleteAll(newActions);
-//    /// Delete the QList itself
-////    delete newActions;
-//}
-
-
 
 
 void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
@@ -242,95 +112,6 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         /// @todo Send logger message to backend
     }
 }
-
-////    m_cLogic.messageHandler(receivedMsg);
-
-//    /// Check if this was an announcement of file message
-//    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
-//    {
-//        /// Check if there is already a pending AP action
-//        if(m_pendingAction != NULL)
-//        {
-//            /// @todo Something?
-//            return;
-//        }
-
-//        MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
-//        /// Get tag id
-//        quint64 uid = aof->getID();
-//        /// Get AoF data
-//        QByteArray aofData;
-//        quint8     fileID;
-//        quint8     offset;
-//        if(!aof->getPayloadData(fileID, offset, aofData))
-//        {
-//            /// Failed to extract AoF data from message (erroneous message?). Ignore message
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
-//            return;
-//        }
-
-//        /// Check if we have this tag in the tag list
-//        if(!m_tags.contains(uid))
-//        {
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from an new tag. UID:" << uid;
-//            /// New tag found, inform backend
-////            emit newTagFound(uid);
-
-//            /// Add new tag to list
-//            Tag* tag = new Tag(uid, m_endpoint, m_comm);
-//            /// Connect deleteActionFromBackend signal
-//            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-//            m_tags.insert(uid, tag);
-//        }
-
-//        /// Check what file was sent in AoF
-//        if(fileID == 0x20)  /// Normal AoF (flags & voltage)
-//        {
-//            /// Send tag status data to backend
-////            emit sendTagRSSIToBackend(uid, aof->getRSSI());
-//            /// Calculate voltage from received relative value
-//            float voltage = m_tags.value(uid)->getVoltageBase() * (float)aofData.data()[1];
-////            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
-////            emit sendTagVoltageToBackend(uid, voltage);
-////            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
-
-//            /// Call tag's action handler
-//            m_tags.value(uid)->actionHandler();
-//        }
-//        else if(fileID == 0xB3) /// Tag location message
-//        {
-//            /// Check if there is enough data in the message to parse from
-//            if(aofData.length() < 3) return;
-//            /// Get the tag's current content serial number from the message data and update the Tag object's value
-//            quint16 contentSerialNo = qFromBigEndian<quint16>((uchar*)aofData.data());
-//            ((SC_Tag*)m_tags.value(uid))->setContentSerialNo(contentSerialNo);
-
-//            /// Get the tag's currently shown screen number from the message data
-//            quint8 currentScreen = aofData.data()[2];
-
-//            /// Extract the (possible) beacon data from the message
-////            int beaconCount = (aofData.length() - 3) / 3;
-//            for(int i = 3; i+2 < aofData.length(); i+=3)
-//            {
-//                quint16 vid = qFromBigEndian<quint16>((uchar*)(aofData.data() + i));
-//                quint8 rssi = aofData.data()[i+2];
-//            }
-//        }
-//    }
-//    /// Check if this was a TX Done message
-//    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
-//    {
-////        if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->sentMessage == 0xA0)     /// Sync message
-//        {
-
-//        }
-//    }
-//    else
-//    {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << receivedMsg.DirectiveID() << " DirCMD:" << receivedMsg.DirectiveCMD();
-//    }
-//}
-
 
 void ControllerCore::actionDeletedFromBackend(const QString &actionID)
 {
