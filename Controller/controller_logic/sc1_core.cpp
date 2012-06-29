@@ -219,7 +219,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
         /// Get tag id
-        quint64 uid = aof->getID();
+        QString uid = QString::number(aof->getID(), 16);
         /// Get AoF data
         QByteArray aofData;
         quint8     fileID;
@@ -239,7 +239,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //            emit newTagFound(uid);
 
             /// Add new tag to list
-            Tag* tag = new Tag(uid, m_endpoint, m_comm);
+            Tag* tag = new Tag(uid.toULongLong(NULL, 16), m_endpoint, m_comm);
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
             m_tags.insert(uid, tag);
@@ -372,7 +372,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(m_tempContentActions.count())
         {
             /// The serial number of the first content we are sending
-            quint16 firstSerial = ((UploadContentAction*)m_tempContentActions.at(0))->serialNumber();
+            quint16 firstSerial = ((UploadContentAction*)m_tempContentActions.at(0))->packetSerialNumber();
             attData.append(*((quint8*)(&firstSerial)+1));
             attData.append(*(quint8*)&firstSerial);
         }
@@ -444,7 +444,7 @@ void SC1_Core::newContent(QVariant content)
         QVariantMap temp;
         temp.insert("ContentUpload", content);
         UploadContentAction *action = new UploadContentAction(temp);
-        tempList.insert(action->serialNumber(), action);
+        tempList.insert(action->packetSerialNumber(), action);
     }
 
     if(!tempList.isEmpty())

@@ -1,14 +1,14 @@
-#ifndef TT_CORE_H
-#define TT_CORE_H
+#ifndef ES_CORE_H
+#define ES_CORE_H
 
 #include "controllercore.h"
 #include "actions/contentactions.h"
 
-class TT_Core : public ControllerCore
+class ES_Core : public ControllerCore
 {
     Q_OBJECT
 public:
-    explicit TT_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
 
 
@@ -24,13 +24,15 @@ public slots:
     void actionHandler(Action *action);
 
 private:
+    bool tempActionTableContainsAction(const QString &actionID, const QString &targetID);
+
     /// Used to temporarily store actions that are related (e.g. All UploadContentActions for a single image) until they have all been downloaded from the backend
     /// @note Feels kind of strange to have two different tag keyed hash tables here in the Core, should each (TT_)Tag have its own tempActionList which the Core can operate instead?
     QHash<QString,           /// TagID
-        QQueue<
+//        QQueue<
             QQueue<Action*>  /// ActionQueue
-        >
+//        >
     > m_tempTagActionTable;
 };
 
-#endif // TT_CORE_H
+#endif // ES_CORE_H

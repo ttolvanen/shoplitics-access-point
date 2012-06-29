@@ -66,7 +66,7 @@ bool Tag::addNewAction(Action *action)
     else return false;
 }
 
-void Tag::addNewActions(const QQueue& actions)
+void Tag::addNewActions(const QQueue<Action *> &actions)
 {
     m_actionQueue.append(actions);
 }
@@ -150,6 +150,11 @@ bool Tag::removeDoneAction(const QString &actionID)
 
 void TT_Tag::actionHandler()
 {
+//    if(!this->hasUndoneActions())
+//    {
+//        /// @todo Check m_tempActionQueue for comple
+//    }
+
     foreach (Action *a, m_actionQueue)
     {
         /// @todo Should the undone actions be stored in another queue?

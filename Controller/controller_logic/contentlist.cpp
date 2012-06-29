@@ -41,7 +41,7 @@ void ContentList::addContent(QMap<quint16, UploadContentAction*> &contentData)
                 if(newAction->contentType()   == oldAction->contentType() &&
                    newAction->contentNumber() == oldAction->contentNumber())
                 {
-                    delete m_contentData.take(oldAction->serialNumber());
+                    delete m_contentData.take(oldAction->packetSerialNumber());
                 }
             }
         }

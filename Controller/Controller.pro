@@ -49,8 +49,8 @@ SOURCES  += main.cpp \
     controllercore.cpp \
     controller_logic/sc1_core.cpp \
     actions/contentactions.cpp \
-    controller_logic/tt_core.cpp \
-    controller_logic/contentlist.cpp
+    controller_logic/contentlist.cpp \
+    controller_logic/es_core.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -71,7 +71,7 @@ HEADERS  += \
     controllercore.h \
     controller_logic/sc1_core.h \
     actions/contentactions.h \
-    controller_logic/tt_core.h \
-    controller_logic/contentlist.h
+    controller_logic/contentlist.h \
+    controller_logic/es_core.h
 
 LIBS  += -lqjson

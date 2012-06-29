@@ -195,13 +195,13 @@ void BackendRESTConnection::getRequestFinished()
 
     QJson::Parser jsonParser;
     QVariant responseData;
-    QByteArray temp;
+    QByteArray temp = reply->readAll();
 
     /// Check if the request was successful
     if(isReplyOK(reply, QNetworkAccessManager::GetOperation))
     {
         bool ok;
-        temp = reply->readAll();
+//        temp = reply->readAll();
         /// @note unCompressResponse only returns true at the moment
         if(!unCompressResponse(temp)) return;
         /// Parse response data into a QVariant object
@@ -218,6 +218,7 @@ void BackendRESTConnection::getRequestFinished()
         }
     }
     /// Error occurred
+    qDebug() << temp;
     emit response(false, reply->property("RequestID").toUInt(), responseData);
 }
 
@@ -943,6 +944,34 @@ BackendRESTConnection::RESTRequest *BackendRESTConnection::getAction(quint64 apI
 //        /// Set request type to make response parsing easier
 //        reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAction));
 //        reply->setProperty("Parameters", QVariant(temp->parameters));
+    }
+    return temp;
+}
+
+BackendRESTConnection::RESTRequest *BackendRESTConnection::getActions(quint64 apID, const QString &minActionID)
+{
+    RESTRequest *temp = new RESTRequest;
+    temp->requestType = BackendRESTConnection::GetActions;
+    temp->parameters.append(QVariant(apID));
+    temp->parameters.append(QVariant(minActionID));
+    temp->timestamp = QDateTime::currentDateTime();
+    temp->requestID = 0;
+    temp->pending   = false;
+
+    QNetworkRequest request;
+    QNetworkReply *reply;
+    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue?min=" + minActionID)))
+    {
+        /// Set request ID (request ID 0 == failed, so we skip that)
+        if(++m_requestID == 0) m_requestID++;
+        temp->requestID   = m_requestID;
+        temp->pending     = true;
+
+        reply = m_network->get(request);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+        connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
+        /// Set Request ID property type for response parsing
+        reply->setProperty("RequestID", QVariant(temp->requestID));
     }
     return temp;
 }
@@ -1812,26 +1841,16 @@ void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytes
 bool BackendRESTConnection::unCompressResponse(QByteArray &data)
 {
 //    QByteArray temp = data;
-//    qDebug() << data;
+    qDebug() << data;
     /// Remove XML header&footer
     data = data.replace("<base64Binary xmlns=\"http://schemas.microsoft.com/2003/10/Serialization/\">", "");
     data = data.replace("</base64Binary>", "");
 //        temp = temp.mid(74, 217 - 74 + 1);
-//    qDebug() << data;
+    qDebug() << data;
     /// Base64 decoding
     data = QByteArray::fromBase64(data);
 
-//    /** This is a temporary fix for the wrong endianess of the size header **/
-//    quint32 size = qFromLittleEndian<quint32>((uchar*)data.left(4).data());
-////    qDebug() << size;
-//    data = data.remove(0, 4);
-//    data.prepend(*(quint8*)&size);
-//    data.prepend(*((quint8*)(&size)+1));
-//    data.prepend(*((quint8*)(&size)+2));
-//    data.prepend(*((quint8*)(&size)+3));
-//    /** This is a temporary fix for the wrong endianess of the size header **/
-
-//    qDebug() << data;
+    qDebug() << data;
 
 //    qDebug() << "Size header:" << qFromBigEndian<quint32>((uchar*)data.left(4).data());
 
@@ -1848,7 +1867,7 @@ bool BackendRESTConnection::unCompressResponse(QByteArray &data)
 
 
 
-//    qDebug() << data;
+    qDebug() << data;
 //    qDebug() << qCompress(data);
     return true;
 //    return data;

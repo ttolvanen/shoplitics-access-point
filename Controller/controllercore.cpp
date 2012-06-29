@@ -14,6 +14,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     m_apID              = apID;
+
+    m_backendTimer      = new QTimer(this);
+    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    m_backendTimer->setInterval(BACKEND_QUERY_TIMEOUT);
+    m_backendTimer->start();
 }
 
 void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant responseData)
@@ -47,7 +52,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 case BackendRESTConnection::GetAPActionIDList:
                 {
                     /// Parse json
-                    /// @note Should this parsing be done in the newActionIDs method
+                    /// @note Should this parsing be done in the newActionIDs method?
                     QMap<QString, QString> actionIDList;
 
                     QVariantList actions = responseData.toMap().value("Actions").toList();
@@ -61,7 +66,11 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 break;
 
                 case BackendRESTConnection::GetAction:
-                    this->newAction(responseData);
+//                    this->newAction(responseData);
+//                break;
+
+                case BackendRESTConnection::GetActions:
+                    this->newActions(responseData);
                 break;
 
                 case BackendRESTConnection::DeleteAPAction:
@@ -118,7 +127,7 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
                 if(newAction)
                 {
 //                    emit getAction(id);
-                    m_backendRequests(m_backend->getAction(m_apID, id));
+                    m_backendRequests.append(m_backend->getAction(m_apID, id));
                 }
             }
         }
@@ -139,7 +148,7 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
                 foreach(QString id, tagActionIDs)
                 {
 //                    emit getAction(id);
-                    m_backendRequests(m_backend->getAction(m_apID, id));
+                    m_backendRequests.append(m_backend->getAction(m_apID, id));
                 }
             }
             else
@@ -150,9 +159,10 @@ void ControllerCore::newActionIDs(QMap<QString, QString> actionIDs)
                 foreach(QString id, tagActionIDs)
                 {
                     if(!m_tags.value(targetID/*.toULongLong(NULL, 16)*/)->hasAction(id))
+//                    if(!actionRequested(id, targetID))
                     {
 //                        emit getAction(id);
-                        m_backendRequests(m_backend->getAction(m_apID, id));
+                        m_backendRequests.append(m_backend->getAction(m_apID, id));
                     }
                 }
             }
@@ -403,4 +413,20 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
     }
     /// Action not found
     return false;
+}
+
+void ControllerCore::queryBackend()
+{
+//    m_backend->getAction(m_apID, "57bfbd0c-b433-43e9-8767-4721ba1d1ce2");
+//    m_backend->getActions(m_apID, "0");
+    m_backend->getAPActionIDList(m_apID);
+    return;
+
+    /// Check if there already is a pending GetActions request, if there is don't make a new one
+    foreach(BackendRESTConnection::RESTRequest *request, m_backendRequests)
+    {
+        if(request->requestType == BackendRESTConnection::GetActions) return;
+    }
+
+    m_backendRequests.append(m_backend->getActions(m_apID, QString::number(m_latestActionID, 16)));
 }

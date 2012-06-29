@@ -16,7 +16,7 @@
 #include <serializer.h>
 #include "actions/action.h"
 
-#define BACKEND_QUERY_TIMEOUT   10000
+//#define BACKEND_QUERY_TIMEOUT   10000
 
 class Action;
 
@@ -35,6 +35,7 @@ public:
 
         GetAPActionIDList,
         GetAction,
+        GetActions,
         DeleteAPActionQueue,
         DeleteAPAction,
 
@@ -137,8 +138,8 @@ public slots:
     void requestToken(bool force = false);
     void receivedToken();
 
-    /// Start backend query timer
-    void startBackendTimer(int timeout = BACKEND_QUERY_TIMEOUT);
+//    /// Start backend query timer
+//    void startBackendTimer(int timeout = BACKEND_QUERY_TIMEOUT);
 
     /// Put new AP
     RESTRequest *putAP(quint64 apID);
@@ -148,8 +149,10 @@ public slots:
     RESTRequest *getAPSettings(quint64 apID);
     /// Get a list of all action IDs for all the tags (in this APs area) from backend
     RESTRequest *getAPActionIDList(quint64 apID);
-    /// Get an Action with the give ID
+    /// Get an Action with the given ID
     RESTRequest *getAction(quint64 apID, const QString &actionID);
+    /// Get all Actions for this AP that are newer than the given ActionID
+    RESTRequest *getActions(quint64 apID, const QString &minActionID);
     /// Delete single Action
     RESTRequest *deleteAction(quint64 apID, const QString &actionID);
 //    bool deleteAPAction(const QString &actionID);   /// @todo Should we remove the apID parameter from all requets functions and let thsi class only access this AP's stuff in the BE
@@ -166,7 +169,7 @@ public slots:
     RESTRequest *putTag(quint64 tagID, qint8 rssi, float voltage);
     RESTRequest *putTagVoltage(quint64 tagID, float voltage);
     RESTRequest *putTagRSSIValue(quint64 tagID, qint8 rssi);
-    RESTRequest *getTagLocation(quint64 tagID);
+//    RESTRequest *getTagLocation(quint64 tagID);
 
     RESTRequest *getContent(quint64 apID);
     RESTRequest *getContent(quint64 apID, quint16 latestSerialNo);

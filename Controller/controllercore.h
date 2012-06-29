@@ -16,7 +16,7 @@
 
 //class ControllerLogic;
 
-
+#define BACKEND_QUERY_TIMEOUT   10000
 
 
 using namespace com::agaidi;
@@ -63,7 +63,16 @@ public slots:
     /// Removes a done AP action
     bool removeDoneAPAction(const QString &actionID);
 
-    ///
+    /// Queries the backend for more actions
+    void queryBackend();
+
+//    void startBackendTimer()
+//    {
+
+//    }
+
+//    /// Checks if the Action with the given ID has already been requested from the backend
+//    virtual bool actionRequested(const QString &actionID, const QString &targetID);
 
 protected:
     quint64 m_apID;
@@ -90,7 +99,8 @@ protected:
     BackendRESTConnection *m_backend;
 
 
-
+    /// Latest ActionID/SerialNum
+    quint64 m_latestActionID;
 
     /// A list of pending/unresolved REST requests
     QList<BackendRESTConnection::RESTRequest*> m_backendRequests;

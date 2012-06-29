@@ -41,9 +41,9 @@ public slots:
 
     /// Appends the given queue to the tag's actionqueue
     /// @warning Does not check for duplicate Action ID's at the moment!
-    void addNewActions(const QQueue& actions);
+    void addNewActions(const QQueue<Action*>& actions);
 
-    bool hasUndoneActions() const;
+//    bool hasUndoneActions() const;
 
 //    Action* pendingAction();
     bool hasAction(const QString &actionID);
@@ -119,7 +119,7 @@ private:
 
 //    /// Used to temporarily store Content that consist of several UploadContentActions (images)
 //    /// When all Actions are downloaded from the backend the actions are moved to m_actionQueue
-//    QList<QMap<quint16, Action*> > m_tempActionQueue;
+//    QQueue<QQueue<Action*> > m_tempActionQueue;
 };
 
 #endif // TAG_H

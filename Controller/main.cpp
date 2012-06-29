@@ -22,8 +22,8 @@
 #include "sc1_core.h"
 #elif CONTROLLER_LOGIC == CL_SC2
 #include "sc2_core.h"
-#elif CONTROLLER_LOGIC == CL_TT
-#include "tt_core.h"
+#elif CONTROLLER_LOGIC == CL_ES
+#include "es_core.h"
 #endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
@@ -91,8 +91,8 @@ int main(int argc, char *argv[])
     SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);
 #elif CONTROLLER_LOGIC == CL_SC2
     SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);
-#elif CONTROLLER_LOGIC == CL_TT
-    TT_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16)/*1122334455667788ull*/, &a);
+#elif CONTROLLER_LOGIC == CL_ES
+    ES_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16)/*1122334455667788ull*/, &a);
 #endif
 
 
@@ -152,8 +152,10 @@ int main(int argc, char *argv[])
 //    backend.deleteAPAction(1122334455667788, "e1e257b7-d18e-4218-9476-4ea56e454e9f");
 
     /// Start backend timer
-    backend.queryBackend();
-    backend.startBackendTimer();
+//    backend.queryBackend();
+//    backend.startBackendTimer();
+
+
 
     int retval = a.exec();
 
