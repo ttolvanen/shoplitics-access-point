@@ -76,66 +76,11 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
     actions.append(actionsJSON.toMap().value("APAction").toList());
     actions.append(actionsJSON.toMap().value("ContentAction").toList());
 
-    /// @todo Figure out which Controller types should accept which Actions
 
     foreach(QVariant a, actions)
     {
         Action *action;
-//        switch(a.toMap().value("ActionType").toInt())
-//        {
-//            case 0: /// ImageChangeAction
-//            action = new ImageChangeAction(a.toMap());
-//            break;
-
-//            case 2: /// AP Actions
-//            /// Not implemented yet
-//            break;
-
-//            case 3: /// ISFBWriteAction
-//            /// @todo Check if it's a read or write action!
-//            action = new ISFBWriteAction(a.toMap());
-//            break;
-
-//            case 4: /// ContentActions
-//            switch(a.toMap().value("ContentType").toInt())
-//            {
-//                /// Show screen
-//                case 0:
-//                action = new ScreenShowAction(a.toMap());
-//                break;
-
-//                /// Delete content
-//                case 1:
-//                action = new ContentDeleteAction(a.toMap());
-//                break;
-
-//                /// Upload content
-//                case 1:
-//                action = new ContentUploadAction(a.toMap());
-//                break;
-
-//                /// Get content
-//                case 2:
-//                action = new GetContentAction(a.toMap());
-//                /// Connect signals
-//                QObject::connect(action, SIGNAL(newContent(QVariant)), this, SLOT(newContent(QVariant)));
-//                QObject::connect(action, SIGNAL(newRules(QVariant)), this, SLOT(newRules(QVariant)));
-//                break;
-
-//                default: /// Unknown or unsupported content Action, ignore it
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
-//                continue;
-//            }
-//            break;
-
-//            default: /// Unknown or unsupported Action, ignore it
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
-//            continue;
-//        }
-
-//        bool ok = false;
         QString targetID = a.toMap().value("TargetID").toString();
-//        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
 
         /// Check if target is this AP
         /// @todo Find out if AP id's are the same format as tag UID's
@@ -171,34 +116,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         else
         {
             /// No tag specific actions for this Controller type!
-
-//            if(!m_tags.contains(uid))
-//            {
-//                /// New tag, add it to the tag list
-//                Tag* tag = new Tag(uid, m_endpoint, m_comm);
-//    //            tag->moveToThread(QThread::currentThread());
-//                /// Connect deleteActionFromBackend signal
-//                QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-//                m_tags.insert(uid, tag);
-//            }
-//            /// Add the new Action to the tag's Action list
-//            /// Return value specifies if it was added successfully
-//            if(m_tags.value(uid)->addNewAction(action))
-//            {
-//                /// Set interface objects
-////                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
-//                // /// Move Action object to this thread
-//                // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
-//    //            newActions.at(i)->moveToThread(QThread::currentThread());
-//                /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
-//                newActions.takeAt(i);
-//            }
-//            else
-//            {
-//                delete action;
-//            }
+            /// @todo inform backend of erroneous Action
         }
-
     }
 }
 
@@ -269,7 +188,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 if(aofData.length() < 3) return;
                 /// Get the tag's current content serial number from the message data and update the Tag object's value
                 quint16 contentSerialNo = qFromBigEndian<quint16>((uchar*)aofData.data());
-                ((SC_Tag*)m_tags.value(uid))->setContentSerialNo(contentSerialNo);
+//                ((SC_Tag*)m_tags.value(uid))->setContentSerialNo(contentSerialNo);
                 /// Update the lowest serial number variable
                 if(m_tempLowestSerNum > contentSerialNo)
                 {
@@ -372,9 +291,9 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(m_tempContentActions.count())
         {
             /// The serial number of the first content we are sending
-            quint16 firstSerial = ((UploadContentAction*)m_tempContentActions.at(0))->packetSerialNumber();
-            attData.append(*((quint8*)(&firstSerial)+1));
-            attData.append(*(quint8*)&firstSerial);
+//            quint16 firstSerial = ((UploadContentAction*)m_tempContentActions.at(0))->packetSerialNumber();
+//            attData.append(*((quint8*)(&firstSerial)+1));
+//            attData.append(*(quint8*)&firstSerial);
         }
         else
         {
@@ -444,7 +363,7 @@ void SC1_Core::newContent(QVariant content)
         QVariantMap temp;
         temp.insert("ContentUpload", content);
         UploadContentAction *action = new UploadContentAction(temp);
-        tempList.insert(action->packetSerialNumber(), action);
+//        tempList.insert(action->packetSerialNumber(), action);
     }
 
     if(!tempList.isEmpty())

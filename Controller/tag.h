@@ -85,41 +85,37 @@ protected:
     com::agaidi::DisplayDevice      *m_display;
 };
 
-class SC_Tag : public Tag
-{
-    Q_OBJECT
-public:
-    SC_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
-    {
-        m_contentSerialNo = 0;
-    }
+//class SC_Tag : public Tag
+//{
+//    Q_OBJECT
+//public:
+//    SC_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
+//    {
+//        m_contentSerialNo = 0;
+//    }
 
-    void setContentSerialNo(const quint16 serialNo) { m_contentSerialNo = serialNo; }
-    quint16 contentSerialNo() const { return m_contentSerialNo; }
+//    void setContentSerialNo(const quint16 serialNo) { m_contentSerialNo = serialNo; }
+//    quint16 contentSerialNo() const { return m_contentSerialNo; }
 
-protected:
-    quint16 m_contentSerialNo;
-};
+//protected:
+//    quint16 m_contentSerialNo;
+//};
 
-class TT_Tag : public Tag
-{
-    Q_OBJECT
-public:
-    TT_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
-    {
-        idle = true;
-    }
+//class TT_Tag : public Tag
+//{
+//    Q_OBJECT
+//public:
+//    TT_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
+//    {
+//        idle = true;
+//    }
 
-    void actionHandler();
+//    void actionHandler();
 
-//    void actionDone(const QString &actionID, bool local);
 
-private:
-    bool idle;
+//private:
+//    bool idle;
 
-//    /// Used to temporarily store Content that consist of several UploadContentActions (images)
-//    /// When all Actions are downloaded from the backend the actions are moved to m_actionQueue
-//    QQueue<QQueue<Action*> > m_tempActionQueue;
-};
+//};
 
 #endif // TAG_H

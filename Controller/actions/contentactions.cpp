@@ -125,18 +125,51 @@ void ImageChangeAction::run()
 }
 
 
+
+
+void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
+{
+    m_actionTimer.stop();
+    m_display->disconnectCallbacks(this);
+    m_running = false;
+    /// Check source-/destination ports?
+//    if(status)
+//    {
+        /// Check if we have sent all packets
+        if(++m_currentPktNum < m_totalPktNum - 1)
+        {
+            this->run();
+        }
+        else
+        {
+            /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
+            if(!m_showScreen) m_state--;
+            this->stateDone();
+        }
+//    }
+}
+
 UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
-    QMap <QString, QVariant> content = action.value("ContentUpload").toMap();
-    m_pktNum            = content.value("PacketNumber").toUInt();
-    m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentType)content.value("ContentType").toInt();
-    m_contentNumber     = content.value("ContentNumber").toUInt();
-    m_packetSerialNum  = content.value("PacketSerialNumber").toUInt();
-    m_contentSerialNum  = content.value("ContentSerialNumber").toUInt();
-    m_contentData       = QByteArray::fromBase64(content.value("Payload").toByteArray());
+    QVariantList contents = action.value("UploadContent").toList();
 
-    m_state = 1;
+    /// Parse the common data
+//    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
+    m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
+    m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
+//    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
+    m_packetSerialNum  = contents.at(0).toMap().value("SerialNumber").toUInt();
+//    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
+    m_contentData.reserve(m_totalPktNum);
+    /// Parse the payload chunks
+    foreach(QVariant content, contents)
+    {
+        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
+    }
+
+    m_state = 2;
+    m_currentPktNum = 0;
 }
 
 //ContentUploadAction::ContentUploadAction(const ContentUploadAction &action)
@@ -148,7 +181,7 @@ void UploadContentAction::run()
     if(m_running) return;
     switch(m_state)
     {
-        case 1:
+        case 2:
         {
             m_comm->connectCallbacks(this);
             m_comm->setClientResponseTimeout(100);
@@ -156,15 +189,15 @@ void UploadContentAction::run()
             QByteArray tempData;
             tempData.reserve(m_contentData.length() + 9);   /// Does this help at all?
             tempData.append((char)m_contentData.length());
-            tempData.append(*((quint8*)(&m_pktNum)+1));
-            tempData.append(*(quint8*)&m_pktNum);
+            tempData.append(*((quint8*)(&m_currentPktNum)+1));
+            tempData.append(*(quint8*)&m_currentPktNum);
             tempData.append(*((quint8*)(&m_totalPktNum)+1));
             tempData.append(*(quint8*)&m_totalPktNum);
             tempData.append((char)m_contentType);
             tempData.append((char)m_contentNumber);
             tempData.append(*((quint8*)(&m_packetSerialNum)+1));
             tempData.append(*(quint8*)&m_packetSerialNum);
-            tempData.append(m_contentData);
+            tempData.append(m_contentData.at(m_currentPktNum));
             /// Bypass the DisplayDevice interface and use the BasicCommunication interface straight
             if(m_broadcast)
             {
@@ -181,6 +214,16 @@ void UploadContentAction::run()
             m_running = true;
             m_actionTimer.start();
         }
+        break;
+
+        case 1:
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(100);
+        m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, 0);  /// Always show screen 0 (?)
+        m_running = true;
+        m_actionTimer.start();
         break;
 
         case 0:
@@ -240,9 +283,10 @@ void GetContentAction::run()
     switch(m_state)
     {
         case 1:
+        /// @todo This doesn't work anymore! All backend requests (that we want a response to) must be made from the Core(?)
         /// Connect callback
         QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
-        m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum);
+        m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum, NULL);
         m_running = true;
         m_actionTimer.start();
         break;

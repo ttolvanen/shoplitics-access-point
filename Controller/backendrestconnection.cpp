@@ -197,29 +197,36 @@ void BackendRESTConnection::getRequestFinished()
     QVariant responseData;
     QByteArray temp = reply->readAll();
 
-    /// Check if the request was successful
-    if(isReplyOK(reply, QNetworkAccessManager::GetOperation))
+    /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response (This should obviously be set for all get-requests, but we check it anyway)
+    if(reply->dynamicPropertyNames().contains("RequestID"))
     {
-        bool ok;
-//        temp = reply->readAll();
-        /// @note unCompressResponse only returns true at the moment
-        if(!unCompressResponse(temp)) return;
-        /// Parse response data into a QVariant object
-        responseData = jsonParser.parse(temp, &ok);
-        if(ok)
+        /// Check if the request was successful
+        if(isReplyOK(reply, QNetworkAccessManager::GetOperation))
         {
-            emit response(true, reply->property("RequestID").toUInt(), responseData);
-            return;
+            bool ok;
+    //        temp = reply->readAll();
+            /// @note unCompressResponse only returns true at the moment
+            if(!unCompressResponse(temp)) return;
+            /// Parse response data into a QVariant object
+            responseData = jsonParser.parse(temp, &ok);
+
+            if(ok)
+            {
+                emit response(true, reply->property("RequestID").toUInt(), responseData);
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
+                                                                                    << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
+            }
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
-                                                                                << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
+            /// Error occurred
+            qDebug() << temp;
+            emit response(false, reply->property("RequestID").toUInt(), responseData);
         }
     }
-    /// Error occurred
-    qDebug() << temp;
-    emit response(false, reply->property("RequestID").toUInt(), responseData);
 }
 
 //    bool replyOK = isReplyOK(reply, QNetworkAccessManager::GetOperation);
@@ -524,11 +531,14 @@ void BackendRESTConnection::putRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the request was successful
-    bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
+    /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
+    if(reply->dynamicPropertyNames().contains("RequestID"))
+    {
+        /// Check if the request was successful
+        bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
 
-    emit response(replyOK, reply->property("RequestType").toUInt());
-
+        emit response(replyOK, reply->property("RequestType").toUInt());
+    }
 //    /// Check what was the request that we made
 //    switch((RESTRequestTypes)reply->property("RequestType").toInt())
 //    {
@@ -633,10 +643,14 @@ void BackendRESTConnection::postRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the request was successful
-    bool replyOK = isReplyOK(reply, QNetworkAccessManager::PostOperation);
+    /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
+    if(reply->dynamicPropertyNames().contains("RequestID"))
+    {
+        /// Check if the request was successful
+        bool replyOK = isReplyOK(reply, QNetworkAccessManager::PostOperation);
 
-    emit response(replyOK, reply->property("RequestID").toUInt());
+        emit response(replyOK, reply->property("RequestID").toUInt());
+    }
 
 
 //    /// Check what was the request that we made
@@ -658,10 +672,14 @@ void BackendRESTConnection::deleteRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the request was successful
-    bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
+    /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
+    if(reply->dynamicPropertyNames().contains("RequestID"))
+    {
+        /// Check if the request was successful
+        bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
 
-    emit response(replyOK, reply->property("RequestID").toUInt());
+        emit response(replyOK, reply->property("RequestID").toUInt());
+    }
 //    /// Check if the request was successful
 //    if(!isReplyOK(reply, QNetworkAccessManager::DeleteOperation))
 //    {
@@ -778,721 +796,568 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
     return true;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::putAP(quint64 apID)
+bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::PutAP;
-    temp->parameters.append(QVariant(apID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
+    if(request != NULL)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::PutAP;
+        request->parameters.append(QVariant(apID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-    QNetworkRequest request;
+    QNetworkRequest netreq;
     QNetworkReply *reply;
 
-    if(newRequest(request, QUrl(m_serverAddress + "/AP")))
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP")))
     {
-    //        return temp;
-
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
 
         QByteArray json = ("{ \"AP\" : " + QString::number(apID, 16).toUpper() + "}").toAscii();
 
-        reply = m_network->put(request, json);
+        reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
         /// Set Request ID property type for response parsing
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-    //    /// Set request type to make response parsing easier
-    //    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPSettings));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settings)
+bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settings, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::PutAPSettings;
-    temp->parameters.append(QVariant(apID));
-    temp->parameters.append(QVariant(settings));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    if(request != NULL)
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::PutAPSettings;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(settings));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-        reply = m_network->put(request, settings);
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    {
+        reply = m_network->put(netreq, settings);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
         /// Set Request ID property type for response parsing
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//        /// Set request type to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutAPSettings));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getAPSettings(quint64 apID)
+bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetAPSettings;
-    temp->parameters.append(QVariant(apID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    if(request != NULL)
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetAPSettings;
+        request->parameters.append(QVariant(apID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-        reply = m_network->get(request);
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    {
+        reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+
         /// Set Request ID property type for response parsing
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-    //    /// Set request type to make response parsing easier
-    //    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPSettings));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getAPActionIDList(quint64 apID)
+bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetAPActionIDList;
-    temp->parameters.append(QVariant(apID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
+    if(request != NULL)
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetAPActionIDList;
+        request->parameters.append(QVariant(apID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-        reply = m_network->get(request);
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
+    {
+
+        reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+
         /// Set Request ID property type for response parsing
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPActionIDList));
-//    connect(reply, SIGNAL(error(QNetworkReply::NetworkError)), this, SLOT(requestError(QNetworkReply::NetworkError)));
-//    connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(requestSslError(QList<QSslError>)));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getAction(quint64 apID, const QString &actionID)
+bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetAction;
-    temp->parameters.append(QVariant(apID));
-    temp->parameters.append(QVariant(actionID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)))
+    if(request != NULL)
     {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetAction;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(actionID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-//    RESTRequest *temp = new RESTRequest;
-//    temp->parameters.append(QVariant(actionID));
-//    temp->operation = QNetworkAccessManager::GetOperation;
-//    temp->requestType = BackendRESTConnection::GetAction;
-//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
-
-//    if(!isRequestInList(temp, m_pendingRequests))
-//    {
-//        /// request not in the list, add it
-
-//        m_pendingRequests.append(temp);
-//    }
-//    else
-//    {
-//        /// Request already pending, return
-//        delete temp;
-//        return true;
-//    }
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->get(request);
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)))
+    {
+        reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
         connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
+
         /// Set Request ID property type for response parsing
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//        /// Set request type to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAction));
-//        reply->setProperty("Parameters", QVariant(temp->parameters));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getActions(quint64 apID, const QString &minActionID)
+bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetActions;
-    temp->parameters.append(QVariant(apID));
-    temp->parameters.append(QVariant(minActionID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue?min=" + minActionID)))
+    if(request != NULL)
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetActions;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(minActionID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-        reply = m_network->get(request);
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue?min=" + minActionID)))
+    {
+        reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
         connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
+
         /// Set Request ID property type for response parsing
-        reply->setProperty("RequestID", QVariant(temp->requestID));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID)
+bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::DeleteAPAction;
-    temp->parameters.append(QVariant(apID));
-    temp->parameters.append(QVariant(actionID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
+    if(request != NULL)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetActions;
+        request->parameters.append(QVariant(apID));
+//        request->parameters.append(QVariant(minActionID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-//    /// Add action to done actions queue (if not there already)
-//    /// @todo Should the Action be instead added to the list in the request finished slot if the request fails?
-//    if(!m_doneActionsList.contains(actionID))
-//    {
-//        m_doneActionsList.append(actionID);
-////        return true;
-//    }
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+        connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
+
+        /// Set Request ID property type for response parsing
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
+    }
+    else return false;
+}
 
 
-    QNetworkRequest request;
+bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, RESTRequest *request)
+{
+    if(request != NULL)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::DeleteAPAction;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(actionID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
+
+
+    QNetworkRequest netreq;
     QNetworkReply *reply;
 
-//    RESTRequest *temp = new RESTRequest;
-//    temp->parameters.append(QVariant(actionID));
-//    temp->operation = QNetworkAccessManager::DeleteOperation;
-//    temp->requestType = BackendRESTConnection::DeleteAPAction;
-//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID);
-
-//    if(!newRequest(request, temp->url))
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)))
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)))
     {
-//        /// Token has expired
-//        /// Add request to failed requests list for later retrial
-//        if(!isRequestInList(temp, m_failedRequests))
-//        {
-//            /// Request not in the list, add it
-//            m_failedRequests.append(temp);
-//        }
-//        else
-//        {
-//            delete temp;
-//        }
-
-//        return false;
-//    }
-//    else
-//    {
-//        if(!isRequestInList(temp, m_pendingRequests))
-//        {
-//            /// delete request not in the list, add it
-//            m_pendingRequests.append(temp);
-//        }
-//        else
-//        {
-//            /// Request already pending, return
-//            delete temp;
-//            return true;
-//        }
-//    }
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->deleteResource(request);
+        reply = m_network->deleteResource(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
-//        /// Set request type, AP ID & Action ID to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPAction));
+
         /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-    //    reply->setProperty("APID", QVariant(apID));
-//        /// This is used to delete the correct request from the m_pendingRequests list
-//        reply->setProperty("ActionID", QVariant(actionID));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-//bool BackendRESTConnection::deleteAPAction(const QString &actionID)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-
-//    RESTRequest *temp = new RESTRequest;
-//    temp->parameters.append(QVariant(actionID));
-//    temp->operation = QNetworkAccessManager::DeleteOperation;
-//    temp->requestType = BackendRESTConnection::DeleteAPAction;
-//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(m_apID, 16).toUpper() + "/ActionQueue/" + actionID);
-
-//    if(!newRequest(request, temp->url))
-//    {
-//        /// Token has expired
-//        /// Add request to failed requests list for later retrial
-//        if(!isRequestInList(temp, m_failedRequests))
-//        {
-//            /// Request not in the list, add it
-//            m_failedRequests.append(temp);
-//        }
-//        else
-//        {
-//            delete temp;
-//        }
-
-//        return false;
-//    }
-//    else
-//    {
-//        if(!isRequestInList(temp, m_pendingRequests))
-//        {
-//            /// delete request not in the list, add it
-//            m_pendingRequests.append(temp);
-//        }
-//        else
-//        {
-//            /// Request already pending, return
-//            delete temp;
-//            return true;
-//        }
-//    }
-
-//    reply = m_network->deleteResource(request);
-//    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
-//    /// Set request type, AP ID & Action ID to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPAction));
-////    reply->setProperty("APID", QVariant(apID));
-//    reply->setProperty("ActionID", QVariant(actionID));
-//    return true;
-//}
-
-// /// @deprecated Actions are deleted one by one
-//bool BackendRESTConnection::deleteAPActionQueue(quint64 apID)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID) + "/ActionQueue")))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
-
-//    reply = m_network->deleteResource(request);
-//    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::DeleteAPActionQueue));
-//    return true;
-//}
-
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getDefaultTagParameters(quint64 apID)
+bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetDefaultTagParameters;
-    temp->parameters.append(QVariant(apID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/DefaultTagParameters")))
+    if(request != NULL)
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->get(request);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetDefaultTagParameters));
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetDefaultTagParameters;
+        request->parameters.append(QVariant(apID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
     }
-    return temp;
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/DefaultTagParameters")))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
+    }
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::postAPAlert(quint64 apID/* alert */)
+bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::PostAPAlert;
-    temp->parameters.append(QVariant(apID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
+    if(request != NULL)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::PostAPAlert;
+        request->parameters.append(QVariant(apID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-    QNetworkRequest request;
+    QNetworkRequest netreq;
     QNetworkReply *reply;
     QByteArray json = "{ \"Alert\" : \"0\"}";
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Alert")))
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Alert")))
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->post(request, json);
+        reply = m_network->post(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
         /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PostAPAlert));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getAPMeta(quint64 apID)
+bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetAPMeta;
-    temp->parameters.append(QVariant(apID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Meta")))
+    if(request != NULL)
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->get(request);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//        /// Set request type to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetAPMeta));
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetAPMeta;
+        request->parameters.append(QVariant(apID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
     }
-    return temp;
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(!newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Meta")))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
+    }
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::putNewTag(quint64 tagID)
+bool BackendRESTConnection::putNewTag(quint64 tagID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::PutNewTag;
-    temp->parameters.append(QVariant(tagID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
+    if(request != NULL)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::PutNewTag;
+        request->parameters.append(QVariant(tagID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-    QNetworkRequest request;
+    QNetworkRequest netreq;
     QNetworkReply *reply;
 
     QByteArray json = ("{ \"ID\" : " + QString::number(tagID, 16).toUpper() + "}").toAscii();
 
-    if(newRequest(request, QUrl(m_serverAddress + "/Tag")))
+    if(newRequest(netreq, QUrl(m_serverAddress + "/Tag")))
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->put(request, json);
+        reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
         /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutNewTag));
-//    /// Set data property to enable request deletion when done
-//    reply->setProperty("Parameters", QVariant(temp->parameters));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage)
+bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::PutTag;
-    temp->parameters.append(QVariant(tagID));
-    temp->parameters.append(QVariant(rssi));
-    temp->parameters.append(QVariant(voltage));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
+    if(request != NULL)
+    {
+        request  = new RESTRequest;
+        request->requestType = BackendRESTConnection::PutTag;
+        request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(rssi));
+        request->parameters.append(QVariant(voltage));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-    QNetworkRequest request;
+    QNetworkRequest netreq;
     QNetworkReply *reply;
 
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) +
                        ", \"Rssi\" : " + QString::number(rssi) + "}").toAscii();
 
 
-    if(newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper())))
+    if(newRequest(netreq, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper())))
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->put(request, json);
+        reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
         /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTag));
-//    /// Set data property to enable request deletion when done
-//    reply->setProperty("Parameters", QVariant(temp->parameters));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage)
+bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::PutTagVoltage;
-    temp->parameters.append(QVariant(tagID));
-    temp->parameters.append(QVariant(voltage));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
+    if(request != NULL)
+    {
+        request  = new RESTRequest;
+        request->requestType = BackendRESTConnection::PutTagVoltage;
+        request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(voltage));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-    QNetworkRequest request;
+    QNetworkRequest netreq;
     QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16) + "/Voltage")))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
 
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) + "}").toAscii();
 
-    if(newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16) + "/Voltage")))
+    if(newRequest(netreq, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16) + "/Voltage")))
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->put(request, json);
+        reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
         /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//        /// Set request type to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagVoltage));
-//        /// Set data property to enable request deletion when done
-//        reply->setProperty("Parameters", QVariant(temp->parameters));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi)
+bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::PutTagRSSIValue;
-    temp->parameters.append(QVariant(tagID));
-    temp->parameters.append(QVariant(rssi));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
+    if(request != NULL)
+    {
+        request  = new RESTRequest;
+        request->requestType = BackendRESTConnection::PutTagRSSIValue;
+        request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(rssi));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
+    }
 
-    QNetworkRequest request;
+    QNetworkRequest netreq;
     QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI")))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
 
     QByteArray json = ("{ \"Rssi\" : " + QString::number(rssi) + "}").toAscii();
 
-    if(newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI")))
+    if(newRequest(netreq, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI")))
     {
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->put(request, json);
+        reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
         /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//        /// Set request type to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::PutTagRSSIValue));
-//        /// Set data property to enable request deletion when done
-//        reply->setProperty("Parameters", QVariant(temp->parameters));
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
     }
-    return temp;
+    else return false;
 }
 
-//BackendRESTConnection::RESTRequest *BackendRESTConnection::getTagLocation(quint64 tagID)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "/Tag/" + QString::number(tagID, 16).toUpper() + "/Location")))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
-
-//    reply = m_network->get(request);
-//    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetTagLocation));
-//    return true;
-//}
-
-
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getContent(quint64 apID)
+bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetContent;
-    temp->parameters.append(QVariant(apID));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content")))
+    if(request != NULL)
     {
-
-//    RESTRequest *temp = new RESTRequest;
-//    temp->parameters.append(QVariant(apID));
-//    temp->operation = QNetworkAccessManager::GetOperation;
-//    temp->requestType = BackendRESTConnection::GetContent;
-//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content");
-
-//    if(!isRequestInList(temp, m_pendingRequests))
-//    {
-//        /// Request not in the list, add it
-//        m_pendingRequests.append(temp);
-//    }
-//    else
-//    {
-//        /// Request already pending, return
-//        delete temp;
-//        return true;
-//    }
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->get(request);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//        /// Set request type to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetContent));
-//    reply->setProperty("Parameters", QVariant(temp->parameters));
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetContent;
+        request->parameters.append(QVariant(apID));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
     }
-    return temp;
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content")))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
+    }
+    else return false;
 }
 
-BackendRESTConnection::RESTRequest *BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo)
+bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRequest *request)
 {
-    RESTRequest *temp = new RESTRequest;
-    temp->requestType = BackendRESTConnection::GetContent;
-    temp->parameters.append(QVariant(apID));
-    temp->parameters.append(QVariant(minSerialNo));
-    temp->timestamp = QDateTime::currentDateTime();
-    temp->requestID = 0;
-    temp->pending   = false;
-
-    QNetworkRequest request;
-    QNetworkReply *reply;
-    if(newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content?min=" + QString::number(minSerialNo))))
+    if(request != NULL)
     {
-
-//    RESTRequest *temp = new RESTRequest;
-//    temp->parameters.append(QVariant(apID));
-//    temp->parameters.append(QVariant(latestSerialNo));
-//    temp->operation = QNetworkAccessManager::GetOperation;
-//    temp->requestType = BackendRESTConnection::GetContent;
-//    temp->url = QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Contents");
-
-//    if(!isRequestInList(temp, m_pendingRequests))
-//    {
-//        /// Request not in the list, add it
-//        m_pendingRequests.append(temp);
-//    }
-//    else
-//    {
-//        /// Request already pending, return
-//        delete temp;
-//        return true;
-//    }
-        /// Set request ID (request ID 0 == failed, so we skip that)
-        if(++m_requestID == 0) m_requestID++;
-        temp->requestID   = m_requestID;
-        temp->pending     = true;
-
-        reply = m_network->get(request);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Set Request ID property type for response
-        reply->setProperty("RequestID", QVariant(temp->requestID));
-//        /// Set request type to make response parsing easier
-//        reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetContent));
-//    reply->setProperty("Parameters", QVariant(temp->parameters));
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::GetContent;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(minSerialNo));
+        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = 0;
+        request->pending   = false;
     }
-    return temp;
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + "/AP/" + QString::number(apID, 16).toUpper() + "/Content?min=" + QString::number(minSerialNo))))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != NULL)
+        {
+            request->requestID   = m_requestID++;
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+        }
+        return true;
+    }
+    else return false;
 }
-
-///// @obsolete Rules are now just a type of content
-//BackendRESTConnection::RESTRequest BackendRESTConnection::getRules(quint64 apID)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-//    if(!newRequest(request, QUrl(m_serverAddress + "/AP/" + QString::number(apID,16).toUpper() + "/Rules")))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
-
-//    reply = m_network->get(request);
-//    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", QVariant(BackendRESTConnection::GetRules));
-//    return true;
-//}
-
-
-//void BackendRESTConnection::startBackendTimer(int timeout)
-//{
-////    this->queryBackend();
-//    m_backendTimer->start(timeout);
-//}
 
 void BackendRESTConnection::queryBackend()
 {

@@ -95,6 +95,11 @@ void Tag::actionDone(const QString &actionID, bool local)
     {
         emit deleteActionFromBackend(actionID);
     }
+    /// Action done, send endpacket!
+    m_comm->setFlags(0x00);
+    m_comm->setFlagMask(0x00);
+    m_endpoint->endPacket(m_uid, false);
+    /// @todo Should this be called after the response to the endpacket is received? (is the response even implemented?)
     this->actionHandler();
 }
 
@@ -113,11 +118,11 @@ void Tag::actionHandler()
             return;
         }
     }
-    /// All actions done, send endpacket!
-    /// @todo Connect callback(?)
-    m_comm->setFlags(0x00);
-    m_comm->setFlagMask(0x00);
-    m_endpoint->endPacket(m_uid, false);
+//    /// All actions done, send endpacket!
+//    /// @todo Connect callback(?)
+//    m_comm->setFlags(0x00);
+//    m_comm->setFlagMask(0x00);
+//    m_endpoint->endPacket(m_uid, false);
 }
 
 bool Tag::removeDoneAction(const QString &actionID)
@@ -148,30 +153,30 @@ bool Tag::removeDoneAction(const QString &actionID)
     return false;
 }
 
-void TT_Tag::actionHandler()
-{
-//    if(!this->hasUndoneActions())
-//    {
-//        /// @todo Check m_tempActionQueue for comple
-//    }
+//void TT_Tag::actionHandler()
+//{
+////    if(!this->hasUndoneActions())
+////    {
+////        /// @todo Check m_tempActionQueue for comple
+////    }
 
-    foreach (Action *a, m_actionQueue)
-    {
-        /// @todo Should the undone actions be stored in another queue?
-        /// Get the next undone action
-        if(!a->isDone())
-        {
-//            m_comm->setFlags(0x80);
-//            m_comm->setFlagMask(0x80);
-            /// Run the action
-            a->run();
-            idle = false;
-            return;
-        }
-    }
-    /// All actions done, check idle-variable to see if we need to send an endpacket
-    /// @todo Connect callback(?)
-    m_comm->setFlags(0x00);
-    m_comm->setFlagMask(0x00);
-    m_endpoint->endPacket(m_uid, false);
-}
+//    foreach (Action *a, m_actionQueue)
+//    {
+//        /// @todo Should the undone actions be stored in another queue?
+//        /// Get the next undone action
+//        if(!a->isDone())
+//        {
+////            m_comm->setFlags(0x80);
+////            m_comm->setFlagMask(0x80);
+//            /// Run the action
+//            a->run();
+//            idle = false;
+//            return;
+//        }
+//    }
+//    /// All actions done, check idle-variable to see if we need to send an endpacket
+//    /// @todo Connect callback(?)
+//    m_comm->setFlags(0x00);
+//    m_comm->setFlagMask(0x00);
+//    m_endpoint->endPacket(m_uid, false);
+//}

@@ -88,8 +88,6 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 continue;
             }
 
-
-            /// @note This check is probably unnecessary, because this is already done when the action ID list is received
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list

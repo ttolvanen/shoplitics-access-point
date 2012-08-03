@@ -18,8 +18,8 @@ public:
     ContentAction::ContentActionType contentActionType() const { return m_contentActionType; }
 
 public slots:
-    void displayDeviceResult(bool status);
-    void basicCommunicationMessageSent(bool status);
+    virtual void displayDeviceResult(bool status);
+    virtual void basicCommunicationMessageSent(bool status);
 
     virtual void run() {Action::run();}
 
@@ -52,24 +52,30 @@ public:
     UploadContentAction(const QMap<QString, QVariant> &action);
 //    ContentUploadAction(const ContentUploadAction &action);
 
-    quint16 contentSerialNumber() const { return m_contentSerialNum; }
+//    quint16 contentSerialNumber() const { return m_contentSerialNum; }
     quint16 packetSerialNumber() const { return m_packetSerialNum; }
     Client::ContentType contentType() const { return m_contentType; }
     quint8 contentNumber() const { return m_contentNumber; }
-    quint16 packetNumber() const { return m_pktNum; }
+    quint16 currentPacketNumber() const { return m_currentPktNum; }
     quint16 totalPacketNumber() const { return m_totalPktNum; }
 
 public slots:
     virtual void run();
+    virtual void basicCommunicationMessageSent(bool /*status*/) {}  /// This method is blank because we want to ignore these callback signals(?)
+    virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
 
 protected:
-    quint16 m_pktNum;
+
+
+//    quint16 m_pktNum;
+    quint16 m_currentPktNum;    /// Used to determine the pending packet
     quint16 m_totalPktNum;
     Client::ContentType m_contentType;
     quint8 m_contentNumber;
     quint16 m_packetSerialNum;
-    quint16 m_contentSerialNum;
-    QByteArray m_contentData;
+//    quint16 m_contentSerialNum;
+    bool m_showScreen;
+    QList<QByteArray> m_contentData;
 };
 
 class ContentDeleteAction : public ContentAction
