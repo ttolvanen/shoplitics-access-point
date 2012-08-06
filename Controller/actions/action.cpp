@@ -47,7 +47,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
 Action::Action(const QMap<QString, QVariant> &action)
 {
     m_apID      = action.value("AccessPoint").toULongLong();
-    m_actionID  = action.value("ActionID").toString();
+    m_actionID  = action.value("ActionSerialNumber").toString();
     m_targetID  = action.value("TargetDeviceID").toString();
     m_type      = (ActionType)action.value("ActionType").toInt();
     m_done      = false;

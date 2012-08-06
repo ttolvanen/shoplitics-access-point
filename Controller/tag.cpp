@@ -95,12 +95,24 @@ void Tag::actionDone(const QString &actionID, bool local)
     {
         emit deleteActionFromBackend(actionID);
     }
-    /// Action done, send endpacket!
-    m_comm->setFlags(0x00);
-    m_comm->setFlagMask(0x00);
-    m_endpoint->endPacket(m_uid, false);
-    /// @todo Should this be called after the response to the endpacket is received? (is the response even implemented?)
-    this->actionHandler();
+//    /// Action done, send endpacket!
+//    m_comm->setFlags(0x00);
+//    m_comm->setFlagMask(0x00);
+//    m_endpoint->endPacket(m_uid, false);
+//    /// @todo Should this be called after the response to the endpacket is received? (is the response even implemented?)
+//    this->actionHandler();
+}
+
+bool Tag::hasUndoneActions() const
+{
+    foreach (Action *a, m_actionQueue)
+    {
+        if(!a->isDone())
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void Tag::actionHandler()

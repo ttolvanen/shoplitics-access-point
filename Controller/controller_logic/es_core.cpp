@@ -4,13 +4,18 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
                    BackendRESTConnection *backend, quint64 apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
+    m_IDOfCurrentTarget = "";
 }
 
 
 void ES_Core::newActions(const QVariant &actionsJSON)
 {
-    foreach(QVariant a, actionsJSON.toMap())
+    foreach(QVariant a, actionsJSON.toList())
     {
+        /** @todo There is something funky in the JSON.
+          * There is an "extra level" in the array that we receive so we have to jump through hoops a bit here to get the actual QVariant that we want
+          * Figure out with Shahin how to fix this in the backend */
+        a = a.toMap().begin().value();
 //        qDebug() << a;
 
         QString targetID = a.toMap().value("TargetDeviceID").toString();
@@ -22,7 +27,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list (we shouldn't have!)
-                if(a.toMap().value("ActionID").toString() == apAction->actionID())
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
                 {
                     /// Action was already in the list, continue to next action
                     continue;
@@ -31,32 +36,31 @@ void ES_Core::newActions(const QVariant &actionsJSON)
 
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling are not yet implemented in ES_Core";
-//            if()
-//            {
 
-//            }
-//            else
-//            {
-//                /// ERROR
-//            }
+            /// Update m_latestActionID
+            /// @todo HANDLE INT OVERFLOW!
+//            if(a.toMap().value("ActionSerialNumber").toString() > m_latestActionID) m_latestActionID = action->actionID().toULongLong();
+
         }
         else
         {
             Action *action;
-            /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
-            if(a.toMap().value("ActionType").toInt() == 0)  /// ImageChangeAction
-            {
-                action = new ImageChangeAction(a.toMap());
-                ((ImageChangeAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New image change action";
-            }
-            else if(a.toMap().value("ActionType").toInt() == 2)  /// IFSBAction (Read/Write)
+            /// Check if this is a proper accepted action for this type of AP and if it is then construct it
+//            if(a.toMap().value("ActionType").toInt() == 0)  /// ImageChangeAction
+//            {
+//                action = new ImageChangeAction(a.toMap());
+//                ((ImageChangeAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New image change action";
+//            }
+//            else if(a.toMap().value("ActionType").toInt() == 2)  /// IFSBAction (Read/Write)
+            /*else*/ if(a.toMap().value("ActionType").toInt() == 1)  /// IFSBAction (Read/Write)
             {
                 /// @todo ISFBAction class is not finished. Finish it!
                 action = new ISFBAction(a.toMap());
                 ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
             }
-            else if(a.toMap().value("ActionType").toInt() == 3)  /// ContentAction
+//            else if(a.toMap().value("ActionType").toInt() == 3)  /// ContentAction
+            else if(a.toMap().value("ActionType").toInt() == 2)  /// ContentAction
             {
                 /// Check ContentActionType
                 if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::ShowScreenActionType)
@@ -88,6 +92,9 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 continue;
             }
 
+            /// Set synctrain variable
+            action->setSyncTrain(true);
+
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
@@ -103,6 +110,10 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             /// Return value specifies if it was added successfully
             if(m_tags.value(targetID)->addNewAction(action))
             {
+                /// Update m_latestActionID
+                /// @todo HANDLE INT OVERFLOW!
+                if(action->actionID().toULongLong() > m_latestActionID) m_latestActionID = action->actionID().toULongLong();
+
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
                 /// Set interface objects
 //                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
@@ -119,9 +130,8 @@ void ES_Core::newActions(const QVariant &actionsJSON)
         }
     }
 
-    /// @todo Update m_latestActionID
     /// @todo Check if we can start a Tag's (or AP's) action handler
-
+    this->startHandler();
 }
 
 void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
@@ -239,7 +249,54 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
 }
 
-void ES_Core::actionHandler(Action *action)
+void ES_Core::actionHandler(/*Action *action*/)
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "AP Action handler not implemented yet!";
+}
 
+void ES_Core::startHandler()
+{
+    /// Check if there is a running action handler
+    if(m_IDOfCurrentTarget.isEmpty())
+    {
+
+        /// First we check if there are any AP Actions, they have priority over Tag actions(?)
+        if(m_apActions.isEmpty())
+        {
+            /// No AP Actions. Check if there is any Tag actions
+
+            /// @todo Should most likely devise a fancier algorithm to determine which actionHandler should be started.
+            /// Current way gives precedence to the tags that are first in the table
+            /// (Though the items in a QHash are arbitarily ordered they (probably?!) don't change order between each check unless the hash table is modified. (SHOULD TEST THIS!))
+            foreach(Tag *t, m_tags)
+            {
+                if(t->hasUndoneActions())
+                {
+                    /// Set m_IDOfCurrentTarget variable
+                    m_IDOfCurrentTarget = QString::number(t->ID(), 16);
+                    /// Start action handler
+                    /// @todo Can we start the handler here or do we have to do it later?
+                    t->actionHandler();
+                    /// Get out of the foreach-loop
+                    break;
+                }
+            }
+        }
+        else
+        {
+            /// There were AP actions. Now we check if there are any UNDONE AP actions
+            foreach (Action *a, m_apActions)
+            {
+                if(!a->isDone())
+                {
+                    /// Set m_IDOfCurrentTarget variable
+                    m_IDOfCurrentTarget = QString::number(m_apID, 16);
+                    /// Start action handler
+                    this->actionHandler();
+                    /// Get out of the foreach-loop
+                    break;
+                }
+            }
+        }
+    }
 }

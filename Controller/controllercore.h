@@ -54,6 +54,8 @@ public slots:
 //    /// Connected to BackendRESTConnection's defaultTagParameters signal
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
 
+    /// These two methods should probably be combined
+    void actionDone(const QString &actionID);
     /// Connected to an AP Action's actionDone signal
     void apActionDone(const QString &actionID, bool local);
 

@@ -18,10 +18,10 @@ class Action : public QObject
 public:
     enum ActionType
     {
-        ImageChangeActionType   = 0,
-        APActionType            = 2,
-        ISFBActionType          = 3,
-        ContentActionType       = 4,
+//        ImageChangeActionType   = 0,
+        APActionType            = 0,
+        ISFBActionType          = 1,
+        ContentActionType       = 2,
 
         InvalidType
     };
@@ -86,6 +86,16 @@ public slots:
         this->m_running = false;
     }
 
+    bool sendSyncTrain() const
+    {
+        return m_syncTrain;
+    }
+
+    void setSyncTrain(const bool state)
+    {
+        m_syncTrain = state;
+    }
+
 signals:
     void actionDone(const QString &actionID, bool local);
 
@@ -100,6 +110,7 @@ protected:
     int  m_state;
     bool m_local;
     bool m_broadcast;
+    bool m_syncTrain;
 
     QTimer m_actionTimer;
 //    QByteArray m_data;

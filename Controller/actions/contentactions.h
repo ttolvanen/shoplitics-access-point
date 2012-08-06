@@ -9,10 +9,11 @@ class ContentAction : public Action
 public:
     enum ContentActionType
     {
-        ShowScreenActionType      = 0,
-        DeleteContentActionType   = 1,
-        UploadContentActionType   = 2,
-        GetContentActionType      = 3
+        ShowScreenActionType            = 0,
+        DeleteContentActionType         = 1,
+        UploadContentActionType         = 2,
+        GetContentActionType            = 3,
+        UploadAndShowContentActionType  = 4
     };
 
     ContentAction::ContentActionType contentActionType() const { return m_contentActionType; }

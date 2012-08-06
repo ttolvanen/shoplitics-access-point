@@ -21,9 +21,15 @@ public slots:
 //    void newAction(const QVariant &actionJSON);
 
     /// AP Action handler
-    void actionHandler(Action *action);
+    void actionHandler(/*Action *action*/);
+
+    /// Checks if there is an action handler running (Tag or AP) and if there isn't starts one
+    void startHandler();
 
 private:
+    /// Used to store the ID of the target that the Controller is currently communicating with (AP/Tag ID)
+    /// Must be cleared when there is no ongoing communication
+    QString m_IDOfCurrentTarget;
 //    bool tempActionTableContainsAction(const QString &actionID, const QString &targetID);
 
 //    /// Used to temporarily store actions that are related (e.g. All UploadContentActions for a single image) until they have all been downloaded from the backend

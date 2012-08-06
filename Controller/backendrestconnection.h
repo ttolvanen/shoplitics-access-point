@@ -12,18 +12,20 @@
 #include <QNetworkReply>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QDateTime>
+#include <QStringList>
 #include <parser.h>
 #include <serializer.h>
-#include "actions/action.h"
+//#include "actions/action.h"
 
 
-class Action;
+//class Action;
 
 class BackendRESTConnection : public QObject
 {
     Q_OBJECT
 public:
-    explicit BackendRESTConnection(QString server, quint64 apID, QObject *parent = 0);
+    explicit BackendRESTConnection(QString serverAddress, int serverPort, quint64 apID, QObject *parent = 0);
 
     enum RESTRequestTypes
     {
@@ -68,13 +70,14 @@ private:
 
     QNetworkAccessManager *m_network;
     QString m_serverAddress;
+    QString m_serverPath;
+    int m_serverPort;
 
 
     QString m_token;
     QDateTime m_tokenTimeStamp;
     /// Used to check if there is already a pending token request
     bool m_tokenRequestPending;
-
 
 
 

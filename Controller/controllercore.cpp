@@ -100,6 +100,10 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
         /// Delete the handled request
         if(request != NULL) delete request;
     }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
+    }
 }
 
 
@@ -140,6 +144,20 @@ void ControllerCore::updateDefaultTagParameters(QHash<QString, QHash<int, QByteA
     }
 }
 
+void ControllerCore::actionDone(const QString &actionID)
+{
+    BackendRESTConnection::RESTRequest *request = new BackendRESTConnection::RESTRequest;
+
+    if(m_backend->deleteAction(m_apID, actionID, request))
+    {
+        m_backendRequests.append(request);
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
+    }
+}
+
 void ControllerCore::apActionDone(const QString &actionID, bool local)
 {
     /// Local Actions should be deleted immediately
@@ -149,18 +167,19 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
     }
     else
     {
-        /// Send a delete request to the backend
-        BackendRESTConnection::RESTRequest *request;
-        if(m_backend->deleteAction(m_apID, actionID, request))
-        {
-            m_backendRequests.append(request);
-        }
-        else
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
-        }
+        this->actionDone(actionID);
+//        /// Send a delete request to the backend
+//        BackendRESTConnection::RESTRequest *request;
+//        if(m_backend->deleteAction(m_apID, actionID, request))
+//        {
+//            m_backendRequests.append(request);
+//        }
+//        else
+//        {
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
+//        }
     }
-    this->actionHandler();
+//    this->actionHandler();
 }
 
 void ControllerCore::actionHandler()
@@ -217,9 +236,9 @@ void ControllerCore::queryBackend()
     BackendRESTConnection::RESTRequest *request = new BackendRESTConnection::RESTRequest;
 //    if(m_backend->getActions(m_apID, QString::number(m_latestActionID, 16), request))
     /// Testing
-    if(m_backend->getAction(m_apID, "5", request))      /// .../AP/APID/ActionQueue/5
-//    if(m_backend->getActions(m_apID, "4", request))     /// .../AP/APID/ActionQueue?min=4
-//    if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
+//    if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
+//    if(m_backend->getActions(m_apID, "0", request))     /// .../AP/APID/ActionQueue?min=0
+    if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
     {
         m_backendRequests.append(request);
     }

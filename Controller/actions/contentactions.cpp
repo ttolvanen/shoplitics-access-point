@@ -132,26 +132,26 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     m_actionTimer.stop();
     m_display->disconnectCallbacks(this);
     m_running = false;
-    /// Check source-/destination ports?
-//    if(status)
-//    {
-        /// Check if we have sent all packets
-        if(++m_currentPktNum < m_totalPktNum - 1)
-        {
-            this->run();
-        }
-        else
-        {
-            /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
-            if(!m_showScreen) m_state--;
-            this->stateDone();
-        }
-//    }
+    /// @todo Check source-/destination ports?
+
+    /// Check if we have sent all packets
+    if(++m_currentPktNum < m_totalPktNum - 1)
+    {
+        this->run();
+    }
+    else
+    {
+        /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
+//            if(!m_showScreen) m_state--;
+        if(m_contentActionType == ContentAction::UploadAndShowContentActionType && m_state == 2) m_state--;
+        this->stateDone();
+    }
 }
 
 UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
-    QVariantList contents = action.value("UploadContent").toList();
+//    m_showScreen = action.value("ShowScreen").toBool();
+    QVariantList contents = action.value("UploadContents").toList();
 
     /// Parse the common data
 //    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
@@ -159,7 +159,7 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
     m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
     m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
 //    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
-    m_packetSerialNum  = contents.at(0).toMap().value("SerialNumber").toUInt();
+    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
 //    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
     m_contentData.reserve(m_totalPktNum);
     /// Parse the payload chunks
@@ -203,13 +203,29 @@ void UploadContentAction::run()
             {
                 m_comm->setFlags(0x00);
                 m_comm->setFlagMask(0x00);
-                m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+                /// Check if we need to send a synctrain
+                if(m_syncTrain && m_currentPktNum == 0)
+                {
+                    m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, true, true);
+                }
+                else
+                {
+                    m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+                }
             }
             else
             {
                 m_comm->setFlags(0x80);
                 m_comm->setFlagMask(0x80);
-                m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+                /// Check if we need to send a synctrain
+                if(m_syncTrain && m_currentPktNum == 0)
+                {
+                    m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, true, true);
+                }
+                else
+                {
+                    m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
+                }
             }
             m_running = true;
             m_actionTimer.start();
@@ -227,8 +243,9 @@ void UploadContentAction::run()
         break;
 
         case 0:
-        /// Action done, inform parent object
-        Action::run();
+        m_endpoint->endPacket(m_targetID.toULongLong(), false);
+//        /// Action done, inform parent object
+//        Action::run();
         break;
 
         default:

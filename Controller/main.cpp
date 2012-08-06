@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-    BackendRESTConnection backend("http://e2e93336ac7e4b35b033a87b947049ba.cloudapp.net/APRestService.svc", apid.toULongLong(NULL, 16) /*1122334455667788ull /*, &backendThread*/);
+    BackendRESTConnection backend("http://e2e93336ac7e4b35b033a87b947049ba.cloudapp.net" /*/APRestService.svc,*/, 81,  apid.toULongLong(NULL, 16) /*1122334455667788ull /*, &backendThread*/);
 //    BackendRESTConnection backend("http://testing1agaidibe.cloudapp.net/", apid.toULongLong(NULL, 16) /*1122334455667788ull /*, &backendThread*/);
 
 #if CONTROLLER_LOGIC == CL_SC1
@@ -141,6 +141,7 @@ int main(int argc, char *argv[])
 //    QObject::connect(&core, SIGNAL(getAction(QString)), &backend, SLOT(getAction(QString)), Qt::QueuedConnection);
 
     /// "Backend" to "Client handler" signals
+    QObject::connect(&backend, SIGNAL(response(bool,quint32,QVariant)), &core, SLOT(backendResponseHandler(bool,quint32,QVariant)));
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
 

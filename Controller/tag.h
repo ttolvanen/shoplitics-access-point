@@ -24,6 +24,11 @@ public:
         m_voltageBase = voltage;
     }
 
+    quint64 ID() const
+    {
+        return m_uid;
+    }
+
 //    quint8 currentScreenNo() const
 //    {
 //        return m_currentScreenNo;
@@ -43,7 +48,7 @@ public slots:
     /// @warning Does not check for duplicate Action ID's at the moment!
     void addNewActions(const QQueue<Action*>& actions);
 
-//    bool hasUndoneActions() const;
+    bool hasUndoneActions() const;
 
 //    Action* pendingAction();
     bool hasAction(const QString &actionID);
@@ -101,21 +106,17 @@ protected:
 //    quint16 m_contentSerialNo;
 //};
 
-//class TT_Tag : public Tag
-//{
-//    Q_OBJECT
-//public:
-//    TT_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
-//    {
-//        idle = true;
-//    }
-
+class ES_Tag : public Tag
+{
+    Q_OBJECT
+public slots:
 //    void actionHandler();
+    void announcementOfFile();
 
 
-//private:
-//    bool idle;
+private:
+    bool idle;
 
-//};
+};
 
 #endif // TAG_H
