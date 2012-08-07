@@ -14,7 +14,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
     {
         /** @todo There is something funky in the JSON.
           * There is an "extra level" in the array that we receive so we have to jump through hoops a bit here to get the actual QVariant that we want
-          * Figure out with Shahin how to fix this in the backend */
+          * Figure out with Shahin how to fix this in the backend if possible */
         a = a.toMap().begin().value();
 //        qDebug() << a;
 
@@ -72,7 +72,8 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 {
 
                 }
-                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadContentActionType)
+                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadContentActionType
+                     || (ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadAndShowContentActionType)
                 {
                     action = new UploadContentAction(a.toMap());
                     ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
@@ -98,10 +99,10 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
-                Tag* tag = new Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
+                Tag* tag = new ES_Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
-                QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
+                QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
                 m_tags.insert(targetID, tag);
             }
 
@@ -142,16 +143,11 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     /// Check if this was an announcement of file message
     if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
     {
-        /// Check if there is already a pending AP action
-//        if(m_pendingAction != NULL)
-//        {
-//            /// @todo Something?
-//            return;
-//        }
-
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
+
         /// Get tag id
         QString uid = QString::number(aof->getID(), 16);
+
         /// Get AoF data
         QByteArray aofData;
         quint8     fileID;
@@ -162,37 +158,33 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
             return;
         }
+
         /// Get RSSI value from AoF message
         qint8 rssi = aof->getRSSI();
 
         /// Check if we have this tag in the tag list
-        if(!m_tags.contains(uid))
+        if(m_tags.contains(uid))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from an new tag. UID:" << uid;
-            /// New tag found, inform backend
-//            emit newTagFound(uid);
+            /// Check what file was sent in AoF
+            if(fileID == 0x20)  /// Normal AoF (flags & voltage)
+            {
+                /// Send tag status data to backend
+    //            emit sendTagRSSIToBackend(uid, aof->getRSSI());
+                /// Calculate voltage from received relative value
+                float voltage = m_tags.value(uid)->getVoltageBase() * (quint8)aofData.data()[1];
 
-            /// Add new tag to list
-            Tag* tag = new Tag(uid.toULongLong(NULL, 16), m_endpoint, m_comm);
-            /// Connect deleteActionFromBackend signal
-            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-            m_tags.insert(uid, tag);
+    //            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
+    //            emit sendTagVoltageToBackend(uid, voltage);
+//                emit sendTagStatusToBackend(uid, rssi, voltage);
+                /// @todo Store request
+                m_backend->putTag(uid.toULongLong(NULL, 16), rssi, voltage);
+            }
+            /// forward message to the (ES_)Tag object
+            ((ES_Tag*)m_tags.value(uid))->announcementOfFile(aof);
         }
-
-        /// Check what file was sent in AoF
-        if(fileID == 0x20)  /// Normal AoF (flags & voltage)
+        else
         {
-            /// Send tag status data to backend
-//            emit sendTagRSSIToBackend(uid, aof->getRSSI());
-            /// Calculate voltage from received relative value
-            float voltage = m_tags.value(uid)->getVoltageBase() * (quint8)aofData.data()[1];
-
-//            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
-//            emit sendTagVoltageToBackend(uid, voltage);
-//            emit sendTagStatusToBackend(uid, rssi, voltage);
-
-            /// Call tag's action handler
-            m_tags.value(uid)->actionHandler();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << uid << "Ignoring";
         }
 //        else if(fileID == 0xB3) /// Tag location message
 //        {

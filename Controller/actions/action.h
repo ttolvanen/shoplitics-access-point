@@ -80,10 +80,11 @@ public slots:
     }
 
 
-    void actionTimeout()
+    virtual void actionTimeout()
     {
-        /// @todo Should we disconnect the callbacks here also? And if we should then how do we know which callbacks to disconnect? :(
         this->m_running = false;
+        /// @todo Should we inform the core/Tag object of the timeout instead of just retrying?
+        this->run();
     }
 
     bool sendSyncTrain() const
@@ -153,6 +154,17 @@ public slots:
         return m_remote;
     }
 
+//    virtual void actionTimeout()
+//    {
+//        /// Disconnect all(?) callbacks
+//        m_comm->disconnectCallbacks(this);
+////        m_client->disconnectCallbacks(this);
+//        m_endpoint->disconnectCallbacks(this);
+////        m_server->disconnectCallbacks(this);
+//        /// Call base class timeout slot
+//        Action::actionTimeout();
+//    }
+
 private:
     QMap<quint8, QByteArray> m_data;
 //    quint8 m_fileID;
@@ -173,6 +185,17 @@ class APAction : public Action
 public:
     APAction();
     APAction(const QMap<QString, QVariant> &action);
+
+public slots:
+//    virtual void actionTimeout()
+//    {
+//        /// Disconnect all(?) callbacks
+//        m_comm->disconnectCallbacks(this);
+////        m_client->disconnectCallbacks(this);
+////        m_server->disconnectCallbacks(this);
+//        /// Call base class timeout slot
+//        Action::actionTimeout();
+//    }
 
 private:
 

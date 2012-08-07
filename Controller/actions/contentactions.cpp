@@ -5,6 +5,8 @@ ContentAction::ContentAction(const QMap<QString, QVariant> &action) : Action(act
     m_contentActionType = (ContentAction::ContentActionType)action.value("ContentActionType").toInt();
 }
 
+
+
 void ContentAction::displayDeviceResult(bool status)
 {
     m_actionTimer.stop();
@@ -14,6 +16,22 @@ void ContentAction::displayDeviceResult(bool status)
     {
         this->stateDone();
     }
+}
+
+void ContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+{
+    m_actionTimer.stop();
+    /// @todo FIX THIS!!!
+//    m_comm->disconnectCallbacks(this);
+    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    m_running = false;
+    /// @todo check errorCode
+    qDebug() << "basicCommunicationError Error code:" << errorCode;
+    /// Should we do something else than just call run again?
+    this->run();
 }
 
 void ContentAction::basicCommunicationMessageSent(bool status)
@@ -124,13 +142,31 @@ void ImageChangeAction::run()
     }
 }
 
-
+void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+{
+    m_actionTimer.stop();
+    /// @todo FIX THIS!!!
+//    m_comm->disconnectCallbacks(this);
+//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    m_running = false;
+    /// @todo check errorCode
+    qDebug() << "basicCommunicationError Error code:" << errorCode;
+    /// Should we do something else than just call run again?
+    this->run();
+}
 
 
 void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
     m_actionTimer.stop();
-    m_display->disconnectCallbacks(this);
+//    m_comm->disconnectCallbacks(this);
+    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_running = false;
     /// @todo Check source-/destination ports?
 
@@ -153,6 +189,11 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
 //    m_showScreen = action.value("ShowScreen").toBool();
     QVariantList contents = action.value("UploadContents").toList();
 
+    if(contents.isEmpty())
+    {
+        /// ERROR!!!!
+        return;
+    }
     /// Parse the common data
 //    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
     m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
@@ -167,7 +208,6 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
     {
         m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
     }
-
     m_state = 2;
     m_currentPktNum = 0;
 }
@@ -183,12 +223,21 @@ void UploadContentAction::run()
     {
         case 2:
         {
-            m_comm->connectCallbacks(this);
-            m_comm->setClientResponseTimeout(100);
+//            m_comm->connectCallbacks(this);
+            QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+            QObject::connect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+            if(m_syncTrain && m_currentPktNum == 0)
+            {
+                m_comm->setClientResponseTimeout(2500);
+            }
+            else
+            {
+                m_comm->setClientResponseTimeout(100);
+            }
             /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
             QByteArray tempData;
-            tempData.reserve(m_contentData.length() + 9);   /// Does this help at all?
-            tempData.append((char)m_contentData.length());
+            tempData.reserve(m_contentData.at(m_currentPktNum).length() + 9);   /// Does this help at all?
+            tempData.append((char)m_contentData.at(m_currentPktNum).length());
             tempData.append(*((quint8*)(&m_currentPktNum)+1));
             tempData.append(*(quint8*)&m_currentPktNum);
             tempData.append(*((quint8*)(&m_totalPktNum)+1));
@@ -740,5 +789,6 @@ void ShowScreenAction::run()
         break;
     }
 }
+
 
 

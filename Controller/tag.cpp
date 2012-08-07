@@ -9,6 +9,7 @@ Tag::Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCo
     m_voltageBase   = 3.0 / 0xFF;
     m_displayHeight = 1280;
     m_displayWidth  = 1024;
+    m_currentAction = NULL;
 }
 
 bool Tag::addNewAction(Action *action)
@@ -86,6 +87,8 @@ bool Tag::hasAction(const QString &actionID)
 
 void Tag::actionDone(const QString &actionID, bool local)
 {
+    /// Reset m_currentAction pointer
+    m_currentAction = NULL;
     /// Local Actions should be deleted immediately
     if(local)
     {
@@ -105,6 +108,12 @@ void Tag::actionDone(const QString &actionID, bool local)
 
 bool Tag::hasUndoneActions() const
 {
+    /// Check if there already is a running Action
+    if(m_currentAction != NULL)
+    {
+        return true;
+    }
+
     foreach (Action *a, m_actionQueue)
     {
         if(!a->isDone())
@@ -117,17 +126,25 @@ bool Tag::hasUndoneActions() const
 
 void Tag::actionHandler()
 {
-    foreach (Action *a, m_actionQueue)
+    /// Check if there already is a running Action
+    /// @note this might cause problems in other cases that ES(?)
+    if(m_currentAction == NULL)
     {
-        /// @todo Should the undone actions be stored in another queue?
-        /// Get the next undone action
-        if(!a->isDone())
+        /// Check if there are any undone Actions
+        foreach (Action *a, m_actionQueue)
         {
-//            m_comm->setFlags(0x80);
-//            m_comm->setFlagMask(0x80);
-            /// Run the action
-            a->run();
-            return;
+            /// @todo Should the undone actions be stored in another queue?
+            /// Get the next undone action
+            if(!a->isDone())
+            {
+    //            m_comm->setFlags(0x80);
+    //            m_comm->setFlagMask(0x80);
+                /// Set the m_currentAction pointer
+                m_currentAction = a;
+                /// Run the action
+                a->run();
+                return;
+            }
         }
     }
 //    /// All actions done, send endpacket!
@@ -192,3 +209,33 @@ bool Tag::removeDoneAction(const QString &actionID)
 //    m_comm->setFlagMask(0x00);
 //    m_endpoint->endPacket(m_uid, false);
 //}
+
+void ES_Tag::announcementOfFile(MPipe_AnnouncementOfFile *aof)
+{
+//    /// Get AoF data
+//    /// @note Could we just pass these values instead of doing this twice (once in the Core messageHandler and again here?)
+//    QByteArray aofData;
+//    quint8     fileID;
+//    quint8     offset;
+//    if(!aof->getPayloadData(fileID, offset, aofData))
+//    {
+//        /// Failed to extract AoF data from message (erroneous message?). Ignore message
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
+//        return;
+//    }
+
+//    /// Check file ID
+//    if()
+    /// We should probably check the file ID here first...
+
+    /// Check current Action type
+    if(m_currentAction->type() == Action::ContentActionType)
+    {
+        if(((ContentAction*)m_currentAction)->contentActionType() == ContentAction::UploadAndShowContentActionType)
+        {
+            /// @todo Check flags!
+            /// Action is done
+            m_currentAction->run();
+        }
+    }
+}

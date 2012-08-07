@@ -144,6 +144,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
 //        m_test.restart();
         /// @todo Should this message have its own signal?
         emit messageToController(msg);
+//        emit announcementOfFile(msg);
     }
     else
     {

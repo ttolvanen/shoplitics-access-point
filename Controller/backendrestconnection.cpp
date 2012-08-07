@@ -192,7 +192,8 @@ void BackendRESTConnection::getRequestFinished()
     QVariant responseData;
     QByteArray temp = reply->readAll();
     qDebug() << temp;
-    /// Check if the request was successful
+    /// Check if the request was successfuly
+
     if(isReplyOK(reply, QNetworkAccessManager::GetOperation))
     {
         /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response (This should obviously be set for all get-requests, but we check it anyway)
@@ -797,7 +798,7 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
 
 bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PutAP;
@@ -819,7 +820,7 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
         /// Set Request ID property type for response parsing
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -832,7 +833,7 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
 
 bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settings, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PutAPSettings;
@@ -851,7 +852,7 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
         /// Set Request ID property type for response parsing
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -864,7 +865,7 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
 
 bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetAPSettings;
@@ -882,7 +883,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
 
         /// Set Request ID property type for response parsing
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -895,7 +896,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
 
 bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetAPActionIDList;
@@ -914,7 +915,7 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
 
         /// Set Request ID property type for response parsing
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -927,7 +928,7 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
 
 bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetAction;
@@ -947,7 +948,7 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
         connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
 
         /// Set Request ID property type for response parsing
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -960,7 +961,7 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
 
 bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetActions;
@@ -980,7 +981,7 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
         connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
 
         /// Set Request ID property type for response parsing
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -993,7 +994,7 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
 
 bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetActions;
@@ -1013,7 +1014,7 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
         connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
 
         /// Set Request ID property type for response parsing
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1027,7 +1028,7 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
 
 bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::DeleteAPAction;
@@ -1048,7 +1049,7 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
         connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1061,7 +1062,7 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
 
 bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetDefaultTagParameters;
@@ -1079,7 +1080,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1092,7 +1093,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
 
 bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PostAPAlert;
@@ -1111,7 +1112,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
         connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1124,7 +1125,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
 
 bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetAPMeta;
@@ -1142,7 +1143,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1155,7 +1156,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
 
 bool BackendRESTConnection::putNewTag(quint64 tagID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PutNewTag;
@@ -1176,7 +1177,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID, RESTRequest *request)
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1189,7 +1190,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID, RESTRequest *request)
 
 bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
         request  = new RESTRequest;
         request->requestType = BackendRESTConnection::PutTag;
@@ -1214,7 +1215,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RES
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1227,7 +1228,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RES
 
 bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
         request  = new RESTRequest;
         request->requestType = BackendRESTConnection::PutTagVoltage;
@@ -1249,7 +1250,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage, RESTRequ
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1262,7 +1263,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage, RESTRequ
 
 bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
         request  = new RESTRequest;
         request->requestType = BackendRESTConnection::PutTagRSSIValue;
@@ -1284,7 +1285,7 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi, RESTReque
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1297,7 +1298,7 @@ bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi, RESTReque
 
 bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetContent;
@@ -1315,7 +1316,7 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;
@@ -1328,7 +1329,7 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
 
 bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRequest *request)
 {
-    if(request != NULL)
+    if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetContent;
@@ -1347,7 +1348,7 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRe
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
 
         /// Set Request ID property type for response
-        if(request != NULL)
+        if(request != 0)
         {
             request->requestID   = m_requestID++;
             request->pending     = true;

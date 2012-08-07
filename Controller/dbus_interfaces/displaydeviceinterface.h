@@ -238,7 +238,7 @@ public Q_SLOTS: // METHODS
 //        if(!m_reserved)
         if(QObject::receivers(SIGNAL(result(bool))) == 0)
         {
-            QObject::connect(this, SIGNAL(result(bool)), action, SLOT(displayDeviceResult(bool)));
+            QObject::connect(this, SIGNAL(result(bool)), action, SLOT(displayDeviceResult(bool)), Qt::UniqueConnection);
             return true;
         }
         else

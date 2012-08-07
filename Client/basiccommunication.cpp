@@ -5,7 +5,7 @@
 BasicCommunication::BasicCommunication(QObject *parent) :
     QObject(parent)
 {
-    m_channelID             = 0x10;
+    m_channelID             = 0x1E;
     m_sessionTimeout        = 200;
     m_dialogResponseTimeout = 150;
     m_clientResponseTimeout = 2000;
@@ -13,7 +13,7 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_subnetMask            = 0xFF;
     m_flags                 = 0x00;
     m_flagMask              = 0x00;
-    m_syncTrainLength       = 2000;
+    m_syncTrainLength       = 1000;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
     m_inventoryTimer.setSingleShot(true);

@@ -100,35 +100,35 @@ public slots:
 
 
     /// Put new AP
-    bool putAP(quint64 apID, RESTRequest *request);
+    bool putAP(quint64 apID, RESTRequest *request = 0);
     /// Put AP settings
-    bool putAPSettings(quint64 apID, const QByteArray &settings, RESTRequest *request);
+    bool putAPSettings(quint64 apID, const QByteArray &settings, RESTRequest *request = 0);
     /// Get AP settings
-    bool getAPSettings(quint64 apID, RESTRequest *request);
+    bool getAPSettings(quint64 apID, RESTRequest *request = 0);
     /// Get a list of all action IDs for all the tags (in this APs area) from backend
-    bool getAPActionIDList(quint64 apID, RESTRequest *request);
+    bool getAPActionIDList(quint64 apID, RESTRequest *request = 0);
     /// Get an Action with the given ID
-    bool getAction(quint64 apID, const QString &actionID, RESTRequest *request);
+    bool getAction(quint64 apID, const QString &actionID, RESTRequest *request = 0);
     /// Get all Actions for this AP that are newer than the given ActionID
-    bool getActions(quint64 apID, const QString &minActionID, RESTRequest *request);
+    bool getActions(quint64 apID, const QString &minActionID, RESTRequest *request = 0);
     /// Get all Actions for this AP
-    bool getActions(quint64 apID, RESTRequest *request);
+    bool getActions(quint64 apID, RESTRequest *request = 0);
     /// Delete single Action
-    bool deleteAction(quint64 apID, const QString &actionID, RESTRequest *request);
+    bool deleteAction(quint64 apID, const QString &actionID, RESTRequest *request = 0);
     /// Get default tag parameters for tags in this AP's area
-    bool getDefaultTagParameters(quint64 apID, RESTRequest *request);
+    bool getDefaultTagParameters(quint64 apID, RESTRequest *request = 0);
     /// Put AP Alert
-    bool postAPAlert(quint64 apID/* alert */, RESTRequest *request);
+    bool postAPAlert(quint64 apID/* alert */, RESTRequest *request = 0);
     /// Get AP Meta (?)
-    bool getAPMeta(quint64 apID, RESTRequest *request);
+    bool getAPMeta(quint64 apID, RESTRequest *request = 0);
 
     bool putNewTag(quint64 tagID, RESTRequest *request);
-    bool putTag(quint64 tagID, qint8 rssi, float voltage, RESTRequest *request);
-    bool putTagVoltage(quint64 tagID, float voltage, RESTRequest *request);
-    bool putTagRSSIValue(quint64 tagID, qint8 rssi, RESTRequest *request);
+    bool putTag(quint64 tagID, qint8 rssi, float voltage, RESTRequest *request = 0);
+    bool putTagVoltage(quint64 tagID, float voltage, RESTRequest *request = 0);
+    bool putTagRSSIValue(quint64 tagID, qint8 rssi, RESTRequest *request = 0);
 
-    bool getContent(quint64 apID, RESTRequest *request);
-    bool getContent(quint64 apID, quint16 latestSerialNo, RESTRequest *request);
+    bool getContent(quint64 apID, RESTRequest *request = 0);
+    bool getContent(quint64 apID, quint16 latestSerialNo, RESTRequest *request = 0);
 
 
 //    ///Log event to backend

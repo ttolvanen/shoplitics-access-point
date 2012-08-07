@@ -19,6 +19,7 @@ public:
     ContentAction::ContentActionType contentActionType() const { return m_contentActionType; }
 
 public slots:
+    virtual void basicCommunicationError(int errorCode);
     virtual void displayDeviceResult(bool status);
     virtual void basicCommunicationMessageSent(bool status);
 
@@ -31,6 +32,17 @@ public slots:
         m_endpoint = endpoint;
         m_display  = display;
     }
+
+//    virtual void actionTimeout()
+//    {
+//        /// Disconnect all(?) callbacks
+//        m_comm->disconnectCallbacks(this);
+////        m_client->disconnectCallbacks(this);
+//        m_endpoint->disconnectCallbacks(this);
+//        m_display->disconnectCallbacks(this);
+//        /// Call base class timeout slot
+//        Action::actionTimeout();
+//    }
 
 protected:
     ContentAction();
@@ -62,6 +74,7 @@ public:
 
 public slots:
     virtual void run();
+    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
     virtual void basicCommunicationMessageSent(bool /*status*/) {}  /// This method is blank because we want to ignore these callback signals(?)
     virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
 

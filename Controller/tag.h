@@ -70,7 +70,8 @@ protected:
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     QQueue<Action*> m_actionQueue;
 
-
+    /// A pointer to the currently running Action
+    Action *m_currentAction;
 
     /// The tag's battery voltage base value (max voltage / 0xFF). Used when calculating current battery voltage from received value
     float m_voltageBase;
@@ -109,9 +110,12 @@ protected:
 class ES_Tag : public Tag
 {
     Q_OBJECT
+public:
+    ES_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm) {}
+
 public slots:
 //    void actionHandler();
-    void announcementOfFile();
+    void announcementOfFile(MPipe_AnnouncementOfFile*);
 
 
 private:

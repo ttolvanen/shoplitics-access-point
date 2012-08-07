@@ -84,10 +84,10 @@ public Q_SLOTS: // METHODS
     {
 //        if(!m_reserved)
 //        {
-            QObject::connect(this, SIGNAL(error(/*int*/)), action, SLOT(endpointError(/*int*/)));
-            QObject::connect(this, SIGNAL(readResult(qulonglong,bool,QByteArray)), action, SLOT(endpointReadResult(qulonglong,bool,QByteArray)));
-            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,bool,QByteArray)), action, SLOT(endpointShellCommandResult(qulonglong,uchar,uchar,bool,QByteArray)));
-            QObject::connect(this, SIGNAL(writeResult(qulonglong,bool)), action, SLOT(endpointWriteResult(qulonglong,bool)));
+            QObject::connect(this, SIGNAL(error(/*int*/)), action, SLOT(endpointError(/*int*/)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(readResult(qulonglong,bool,QByteArray)), action, SLOT(endpointReadResult(qulonglong,bool,QByteArray)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,bool,QByteArray)), action, SLOT(endpointShellCommandResult(qulonglong,uchar,uchar,bool,QByteArray)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(writeResult(qulonglong,bool)), action, SLOT(endpointWriteResult(qulonglong,bool)), Qt::UniqueConnection);
             return true;
 //        }
 //        else

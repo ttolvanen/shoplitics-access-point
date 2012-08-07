@@ -194,12 +194,12 @@ public Q_SLOTS: // METHODS
     {
         if(!m_reserved)
         {
-            QObject::connect(this, SIGNAL(error(int)), action, SLOT(basicCommunicationError(int)));
-            QObject::connect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)));
-            QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-            QObject::connect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)));
+            QObject::connect(this, SIGNAL(error(int)), action, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)), Qt::UniqueConnection);
             return true;
         }
         else
