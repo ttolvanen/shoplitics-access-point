@@ -234,8 +234,9 @@ void ES_Tag::announcementOfFile(MPipe_AnnouncementOfFile *aof)
         if(((ContentAction*)m_currentAction)->contentActionType() == ContentAction::UploadAndShowContentActionType)
         {
             /// @todo Check flags!
+            /// @todo Find out how to call Action base class run!
             /// Action is done
-            m_currentAction->run();
+//            m_currentAction->run();
         }
     }
 }

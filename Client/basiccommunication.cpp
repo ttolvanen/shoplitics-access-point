@@ -6,8 +6,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     QObject(parent)
 {
     m_channelID             = 0x1E;
-    m_sessionTimeout        = 200;
-    m_dialogResponseTimeout = 150;
+    m_sessionTimeout        = 2000;
+    m_dialogResponseTimeout = 900;
     m_clientResponseTimeout = 2000;
     m_subnet                = 0xFF;
     m_subnetMask            = 0xFF;

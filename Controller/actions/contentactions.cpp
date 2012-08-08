@@ -152,7 +152,13 @@ void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode 
     QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
     QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_running = false;
-    /// @todo check errorCode
+    /// check errorCode
+    if((Client::ErrorCode)errorCode == Client::Timeout)
+    {
+        /// Restart from the first packet (testing)
+        m_currentPktNum = 0;
+    }
+
     qDebug() << "basicCommunicationError Error code:" << errorCode;
     /// Should we do something else than just call run again?
     this->run();
@@ -163,15 +169,15 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 {
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
-    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_running = false;
     /// @todo Check source-/destination ports?
 
     /// Check if we have sent all packets
-    if(++m_currentPktNum < m_totalPktNum - 1)
+    if(++m_currentPktNum < m_totalPktNum)
     {
         this->run();
     }
@@ -179,7 +185,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     {
         /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
 //            if(!m_showScreen) m_state--;
-        if(m_contentActionType == ContentAction::UploadAndShowContentActionType && m_state == 2) m_state--;
+        if(m_contentActionType != ContentAction::UploadAndShowContentActionType && m_state == 2) m_state--;
         this->stateDone();
     }
 }
@@ -292,7 +298,9 @@ void UploadContentAction::run()
         break;
 
         case 0:
-        m_endpoint->endPacket(m_targetID.toULongLong(), false);
+        m_comm->setFlags(0x00);
+        m_comm->setFlagMask(0x00);
+        m_endpoint->endPacket(m_targetID.toULongLong(NULL,16), false);
 //        /// Action done, inform parent object
 //        Action::run();
         break;

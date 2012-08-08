@@ -227,6 +227,9 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
+//    m_backend->deleteAction(m_apID, "1");
+//    return;
+
     /// Check if there already is a pending GetActions request, if there is don't make a new one
     foreach(BackendRESTConnection::RESTRequest *request, m_backendRequests)
     {
