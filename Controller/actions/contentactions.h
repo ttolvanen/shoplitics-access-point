@@ -74,7 +74,7 @@ public:
 
 public slots:
     virtual void run();
-    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
+//    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
     virtual void basicCommunicationMessageSent(bool /*status*/) {}  /// This method is blank because we want to ignore these callback signals(?)
     virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
 
@@ -165,6 +165,31 @@ protected:
 };
 
 
+
+class ShowScreenAction : public ContentAction
+{
+    Q_OBJECT
+public:
+    ShowScreenAction();
+    ShowScreenAction(const QMap<QString, QVariant> &action);
+
+    quint8 screenNumber() const
+    {
+        return m_screenNumber;
+    }
+
+    int contentSerialNumber() const
+    {
+        return m_contentSerialNumber;
+    }
+
+public slots:
+    virtual void run();
+
+protected:
+    quint8  m_screenNumber;
+    int m_contentSerialNumber;
+};
 
 
 
@@ -319,30 +344,5 @@ protected:
     QByteArray m_imageNumbers;
 };
 */
-class ShowScreenAction : public ContentAction
-{
-    Q_OBJECT
-public:
-    ShowScreenAction();
-    ShowScreenAction(const QMap<QString, QVariant> &action);
-
-    quint8 screenNumber() const
-    {
-        return m_screenNumber;
-    }
-
-    int contentSerialNumber() const
-    {
-        return m_contentSerialNumber;
-    }
-
-public slots:
-    virtual void run();
-
-protected:
-    quint8  m_screenNumber;
-    int m_contentSerialNumber;
-};
-
 
 #endif // CONTENTACTIONS_H

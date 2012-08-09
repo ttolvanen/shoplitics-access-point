@@ -82,7 +82,7 @@ public slots:
 
     virtual void actionTimeout()
     {
-        this->m_running = false;
+        this->m_waitingForResponse = false;
         /// @todo Should we inform the core/Tag object of the timeout instead of just retrying?
         this->run();
     }
@@ -106,11 +106,11 @@ protected:
     QString m_targetID;
     ActionType m_type;
     bool m_done;
-    /// Used to check if the action is running
-    bool m_running;
+    bool m_waitingForResponse;  /// Used to check if we are waiting for a response to a sent message
     int  m_state;
     bool m_local;
     bool m_broadcast;
+    bool m_running;             /// Used to check if we need to send synctrain before a message or not
     bool m_syncTrain;
 
     QTimer m_actionTimer;

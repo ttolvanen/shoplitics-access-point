@@ -5,10 +5,11 @@
 Action::Action()
 {
     m_done      = false;
-    m_running   = false;
+    m_waitingForResponse   = false;
     m_local     = false;
     m_type      = InvalidType;
     m_broadcast = false;
+    m_running   = false;
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
@@ -22,8 +23,9 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     m_targetID  = targetID;
     m_type      = actionType;
     m_done      = false;
-    m_running   = false;
+    m_waitingForResponse   = false;
     m_broadcast = false;
+    m_running   = false;
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
@@ -37,8 +39,9 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
 //    m_targetID  = targetID;
     m_type      = actionType;
     m_done      = false;
-    m_running   = false;
+    m_waitingForResponse   = false;
     m_broadcast = true;
+    m_running   = false;
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
@@ -51,9 +54,10 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_targetID  = action.value("TargetDeviceID").toString();
     m_type      = (ActionType)action.value("ActionType").toInt();
     m_done      = false;
-    m_running   = false;
+    m_waitingForResponse   = false;
     m_local     = false;
     m_broadcast = false;
+    m_running   = false;
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
@@ -71,7 +75,7 @@ Action::Action(const Action &action)
     this->m_broadcast = action.m_broadcast;
     this->m_done = action.m_done;
     this->m_local = action.m_local;
-    this->m_running = action.m_running;
+    this->m_waitingForResponse = action.m_waitingForResponse;
     this->m_state = action.m_state;
     this->m_targetID = action.m_targetID;
     this->m_type = action.m_type;
@@ -107,7 +111,7 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, char rssi, ucha
     m_actionTimer.stop();
     /// @todo Do something with the RSSI value
     m_comm->disconnectCallbacks(this);
-    m_running = false;
+    m_waitingForResponse = false;
     if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_data.begin().key())
     {
         if((ALP::FileError)errorValue == ALP::FileError_NoError)
@@ -145,7 +149,7 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, char rssi, uchar
 
 void ISFBAction::run()
 {
-    if(m_running) return;
+    if(m_waitingForResponse) return;
     switch(m_state)
     {
         case 1:
@@ -156,21 +160,40 @@ void ISFBAction::run()
             m_comm->setFlagMask(0x80);
             m_comm->setClientResponseTimeout(100);
             /// @todo check m_broadcast!
-            if(m_isfbActionType == 1)
+            /// Check if we need to send a synctrain
+            if(m_syncTrain && !m_running)
             {
-                m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), false);
+                m_comm->setClientResponseTimeout(2500);
+                if(m_isfbActionType == 1)
+                {
+                    m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), true);
+                }
+                else
+                {
+                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 256, true);
+                }
             }
             else
             {
-                m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 256, false);
+                m_comm->setClientResponseTimeout(100);
+                if(m_isfbActionType == 1)
+                {
+                    m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), false);
+                }
+                else
+                {
+                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 256, false);
+                }
             }
-            m_running = true;
+
+            m_waitingForResponse = true;
+//            m_running = true;
             m_actionTimer.start();
         }
         else
         {
             m_actionTimer.start();
-            m_running = true;
+            m_waitingForResponse = true;
 
             if(m_isfbActionType == 1)
             {

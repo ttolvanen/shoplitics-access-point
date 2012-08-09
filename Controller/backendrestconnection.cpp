@@ -192,7 +192,7 @@ void BackendRESTConnection::getRequestFinished()
     QVariant responseData;
     QByteArray temp = reply->readAll();
     qDebug() << temp;
-    /// Check if the request was successfuly
+    /// Check if the request was successfully
 
     if(isReplyOK(reply, QNetworkAccessManager::GetOperation))
     {

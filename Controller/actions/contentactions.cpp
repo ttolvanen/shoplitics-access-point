@@ -11,7 +11,7 @@ void ContentAction::displayDeviceResult(bool status)
 {
     m_actionTimer.stop();
     m_display->disconnectCallbacks(this);
-    m_running = false;
+    m_waitingForResponse = false;
     if(status)
     {
         this->stateDone();
@@ -21,14 +21,20 @@ void ContentAction::displayDeviceResult(bool status)
 void ContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
 {
     m_actionTimer.stop();
-    /// @todo FIX THIS!!!
 //    m_comm->disconnectCallbacks(this);
-    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    m_running = false;
-    /// @todo check errorCode
+//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    m_waitingForResponse = false;
+
+    /// check errorCode
+    if((Client::ErrorCode)errorCode == Client::Timeout)
+    {
+        /// We need to send the synctrain again if there was an error
+        if(m_syncTrain) m_running = false;
+    }
+
     qDebug() << "basicCommunicationError Error code:" << errorCode;
     /// Should we do something else than just call run again?
     this->run();
@@ -38,7 +44,7 @@ void ContentAction::basicCommunicationMessageSent(bool status)
 {
     m_actionTimer.stop();
     m_comm->disconnectCallbacks(this);
-    m_running = false;
+    m_waitingForResponse = false;
     if(status)
     {
         this->stateDone();
@@ -109,7 +115,7 @@ ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : Co
 
 void ImageChangeAction::run()
 {
-    if(m_running) return;
+    if(m_waitingForResponse) return;
     switch(m_state)
     {
         case 2:
@@ -118,7 +124,7 @@ void ImageChangeAction::run()
         m_comm->setFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
-        m_running = true;
+        m_waitingForResponse = true;
         m_actionTimer.start();
         break;
 
@@ -127,7 +133,7 @@ void ImageChangeAction::run()
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(100);
         m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber);
-        m_running = true;
+        m_waitingForResponse = true;
         m_actionTimer.start();
         break;
 
@@ -142,27 +148,30 @@ void ImageChangeAction::run()
     }
 }
 
-void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
-{
-    m_actionTimer.stop();
-    /// @todo FIX THIS!!!
-//    m_comm->disconnectCallbacks(this);
-//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    m_running = false;
-    /// check errorCode
-    if((Client::ErrorCode)errorCode == Client::Timeout)
-    {
-        /// Restart from the first packet (testing)
-        m_currentPktNum = 0;
-    }
+//void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+//{
+//    m_actionTimer.stop();
+//    /// @todo FIX THIS!!!
+////    m_comm->disconnectCallbacks(this);
+////    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+////    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    m_waitingForResponse = false;
 
-    qDebug() << "basicCommunicationError Error code:" << errorCode;
-    /// Should we do something else than just call run again?
-    this->run();
-}
+
+//    /// check errorCode
+//    if((Client::ErrorCode)errorCode == Client::Timeout)
+//    {
+//        /// We need to send the synctrain again if there was an error
+//        if(m_syncTrain) m_running = false;
+//        m_currentPktNum = 0;
+//    }
+
+//    qDebug() << "basicCommunicationError Error code:" << errorCode;
+//    /// Should we do something else than just call run again?
+//    this->run();
+//}
 
 
 void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
@@ -173,7 +182,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 //    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
     QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    m_running = false;
+    m_waitingForResponse = false;
     /// @todo Check source-/destination ports?
 
     /// Check if we have sent all packets
@@ -224,7 +233,7 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
 
 void UploadContentAction::run()
 {
-    if(m_running) return;
+    if(m_waitingForResponse) return;
     switch(m_state)
     {
         case 2:
@@ -232,14 +241,7 @@ void UploadContentAction::run()
 //            m_comm->connectCallbacks(this);
             QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
             QObject::connect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-            if(m_syncTrain && m_currentPktNum == 0)
-            {
-                m_comm->setClientResponseTimeout(2500);
-            }
-            else
-            {
-                m_comm->setClientResponseTimeout(100);
-            }
+
             /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
             QByteArray tempData;
             tempData.reserve(m_contentData.at(m_currentPktNum).length() + 9);   /// Does this help at all?
@@ -259,12 +261,15 @@ void UploadContentAction::run()
                 m_comm->setFlags(0x00);
                 m_comm->setFlagMask(0x00);
                 /// Check if we need to send a synctrain
-                if(m_syncTrain && m_currentPktNum == 0)
+                if(m_syncTrain && !m_running)
+//                if(m_syncTrain && m_currentPktNum == 0)
                 {
+                    m_comm->setClientResponseTimeout(2500);
                     m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, true, true);
                 }
                 else
                 {
+                    m_comm->setClientResponseTimeout(100);
                     m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
                 }
             }
@@ -273,15 +278,19 @@ void UploadContentAction::run()
                 m_comm->setFlags(0x80);
                 m_comm->setFlagMask(0x80);
                 /// Check if we need to send a synctrain
-                if(m_syncTrain && m_currentPktNum == 0)
+                if(m_syncTrain && !m_running)
+//                if(m_syncTrain && m_currentPktNum == 0)
                 {
+                    m_comm->setClientResponseTimeout(2500);
                     m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, true, true);
                 }
                 else
                 {
+                    m_comm->setClientResponseTimeout(100);
                     m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
                 }
             }
+            m_waitingForResponse = true;
             m_running = true;
             m_actionTimer.start();
         }
@@ -291,8 +300,17 @@ void UploadContentAction::run()
         m_comm->setFlags(0x80);
         m_comm->setFlagMask(0x80);
         m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(100);
-        m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, 0);  /// Always show screen 0 (?)
+        if(m_syncTrain && !m_running)
+        {
+            m_comm->setClientResponseTimeout(2500);
+            m_display->showScreen(m_targetID.toULongLong(NULL, 16), true, 0);  /// Always show screen 0 (?)
+        }
+        else
+        {
+            m_comm->setClientResponseTimeout(100);
+            m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, 0);  /// Always show screen 0 (?)
+        }
+        m_waitingForResponse = true;
         m_running = true;
         m_actionTimer.start();
         break;
@@ -300,7 +318,18 @@ void UploadContentAction::run()
         case 0:
         m_comm->setFlags(0x00);
         m_comm->setFlagMask(0x00);
-        m_endpoint->endPacket(m_targetID.toULongLong(NULL,16), false);
+        m_comm->setClientResponseTimeout(100);
+        if(m_syncTrain && !m_running)
+        {
+            m_endpoint->endPacket(m_targetID.toULongLong(NULL,16), true);
+        }
+        else
+        {
+            m_endpoint->endPacket(m_targetID.toULongLong(NULL,16), false);
+        }
+        m_running = true;
+//        m_waitingForResponse = false;
+
 //        /// Action done, inform parent object
 //        Action::run();
         break;
@@ -321,17 +350,67 @@ ContentDeleteAction::ContentDeleteAction(const QMap<QString, QVariant> &action) 
 
 void ContentDeleteAction::run()
 {
-    if(m_running) return;
+    if(m_waitingForResponse) return;
     switch(m_state)
     {
         case 1:
         m_display->connectCallbacks(this);
         m_comm->setFlags(0x80);
         m_comm->setFlagMask(0x80);
-        m_comm->setClientResponseTimeout(100);
-        m_display->deleteContent(m_targetID.toULongLong(NULL, 16), false, m_contentType, m_dataNumber);
-        m_running = true;
+        if(m_syncTrain && !m_running)
+        {
+            m_comm->setClientResponseTimeout(1100);
+            m_display->deleteContent(m_targetID.toULongLong(NULL, 16), true, m_contentType, m_dataNumber);
+        }
+        else
+        {
+            m_comm->setClientResponseTimeout(100);
+            m_display->deleteContent(m_targetID.toULongLong(NULL, 16), false, m_contentType, m_dataNumber);
+        }
+        m_waitingForResponse = true;
         m_actionTimer.start();
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
+ShowScreenAction::ShowScreenAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+{
+//    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
+    m_screenNumber = action.value("ShowScreenContent").toMap().value("ScreenNumber").toUInt();
+
+    if(action.value("ShowScreenContent").toMap().contains("ContentSerialNumber"))
+    {
+        m_contentSerialNumber = action.value("ShowScreenContent").toMap().value("ContentSerialNumber").toInt();
+    }
+    else
+    {
+        m_contentSerialNumber = -1;
+    }
+
+    m_state = 1;
+}
+
+void ShowScreenAction::run()
+{
+    if(m_waitingForResponse) return;
+    switch(m_state)
+    {
+        case 1:
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(100);
+        m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
+        m_waitingForResponse = true;
         break;
 
         case 0:
@@ -353,7 +432,7 @@ GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Acti
 
 void GetContentAction::run()
 {
-    if(m_running) return;
+    if(m_waitingForResponse) return;
     switch(m_state)
     {
         case 1:
@@ -361,7 +440,7 @@ void GetContentAction::run()
         /// Connect callback
         QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
         m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum, NULL);
-        m_running = true;
+        m_waitingForResponse = true;
         m_actionTimer.start();
         break;
 
@@ -388,7 +467,7 @@ void GetContentAction::backendNewContentCallback(QVariant data)
 {
     /// Disconnect callback
     QObject::disconnect(this, SLOT(backendNewContentCallback(QVariant)));
-    m_running = false;
+    m_waitingForResponse = false;
     m_actionTimer.stop();
 
     emit newContent(data);
@@ -756,47 +835,7 @@ void ScreenUploadAction::run()
     }
 }
 */
-ShowScreenAction::ShowScreenAction(const QMap<QString, QVariant> &action) : ContentAction(action)
-{
-//    QMap <QString, QVariant> content = action.value("ScreenContent").toMap();
-    m_screenNumber = action.value("ShowScreenContent").toMap().value("ScreenNumber").toUInt();
 
-    if(action.value("ShowScreenContent").toMap().contains("ContentSerialNumber"))
-    {
-        m_contentSerialNumber = action.value("ShowScreenContent").toMap().value("ContentSerialNumber").toInt();
-    }
-    else
-    {
-        m_contentSerialNumber = -1;
-    }
-
-    m_state = 1;
-}
-
-void ShowScreenAction::run()
-{
-    if(m_running) return;
-    switch(m_state)
-    {
-        case 1:
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
-        m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(100);
-        m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
-        m_running = true;
-        break;
-
-        case 0:
-        /// Action done, inform Tag object
-        Action::run();
-        break;
-
-        default:
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
-        break;
-    }
-}
 
 
 
