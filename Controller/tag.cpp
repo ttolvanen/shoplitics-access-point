@@ -212,30 +212,38 @@ bool Tag::removeDoneAction(const QString &actionID)
 
 void ES_Tag::announcementOfFile(MPipe_AnnouncementOfFile *aof)
 {
-//    /// Get AoF data
-//    /// @note Could we just pass these values instead of doing this twice (once in the Core messageHandler and again here?)
-//    QByteArray aofData;
-//    quint8     fileID;
-//    quint8     offset;
-//    if(!aof->getPayloadData(fileID, offset, aofData))
-//    {
-//        /// Failed to extract AoF data from message (erroneous message?). Ignore message
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
-//        return;
-//    }
-
-//    /// Check file ID
-//    if()
-    /// We should probably check the file ID here first...
-
-    /// Check current Action type
-    if(m_currentAction->type() == Action::ContentActionType)
+    /// Get AoF data
+    /// @note Could we just pass these values instead of doing this twice (once in the Core messageHandler and again here?)
+    QByteArray aofData;
+    quint8     fileID;
+    quint8     offset;
+    if(!aof->getPayloadData(fileID, offset, aofData))
     {
-        if(((ContentAction*)m_currentAction)->contentActionType() == ContentAction::UploadAndShowContentActionType)
+        /// Failed to extract AoF data from message (erroneous message?). Ignore message
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << QString::number(aof->getID(), 16).toUpper() << "Ignoring";
+        return;
+    }
+
+    /// Check file ID
+    if(fileID == 0x20)
+    {
+        /// Check current Action type
+        if(m_currentAction->type() == Action::ContentActionType)
         {
-            /// @todo Check flags!
-            /// Action is done
-            m_currentAction->endPacketResult(true);
+            if(((ContentAction*)m_currentAction)->contentActionType() == ContentAction::UploadAndShowContentActionType)
+            {
+                /// Check flags
+                if((aofData.data()[0] & 0x33) == 0x03)
+                {
+                    /// Action is done
+                    m_currentAction->endPacketResult(true);
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "UploadAndShowContentAction failed!";
+                    m_currentAction->endPacketResult(false);
+                }
+            }
         }
     }
 }

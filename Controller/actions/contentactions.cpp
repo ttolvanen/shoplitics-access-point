@@ -256,11 +256,6 @@ void UploadContentAction::run()
     {
         case 2:
         {
-            /// @test Testing the resuming thingy
-        if(m_currentPktNum == 15)
-                {
-            qDebug() << "KAKKA";
-        }
 
 //            m_comm->connectCallbacks(this);
             QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
