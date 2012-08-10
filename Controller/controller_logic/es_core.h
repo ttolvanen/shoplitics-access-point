@@ -26,6 +26,8 @@ public slots:
     /// Checks if there is an action handler running (Tag or AP) and if there isn't starts one
     void startHandler();
 
+    virtual void actionDone(const QString &actionID);
+
 private:
     /// Used to store the ID of the target that the Controller is currently communicating with (AP/Tag ID)
     /// Must be cleared when there is no ongoing communication

@@ -97,8 +97,11 @@ public slots:
         m_syncTrain = state;
     }
 
+    virtual void endPacketResult(bool /*ok*/){}
+
 signals:
     void actionDone(const QString &actionID, bool local);
+    void uploadRSSI(const QString &tagID, qint8 rssi);
 
 protected:
     QString m_actionID;

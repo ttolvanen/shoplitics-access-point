@@ -55,7 +55,7 @@ public slots:
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
 
     /// These two methods should probably be combined
-    void actionDone(const QString &actionID);
+    virtual void actionDone(const QString &actionID);
     /// Connected to an AP Action's actionDone signal
     void apActionDone(const QString &actionID, bool local);
 
@@ -67,6 +67,8 @@ public slots:
 
     /// Queries the backend for more actions
     void queryBackend();
+
+    void uploadRSSI(const QString &tagID, qint8 rssi);
 
 //    void startBackendTimer()
 //    {

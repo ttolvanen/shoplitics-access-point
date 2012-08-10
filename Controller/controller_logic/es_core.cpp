@@ -106,6 +106,8 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 m_tags.insert(targetID, tag);
             }
 
+            /// Connect RSSI upload signal
+            QObject::connect(action, SIGNAL(uploadRSSI(QString,qint8)), this, SLOT(uploadRSSI(QString,qint8)));
 
             /// Add the new Action to the tag's Action list
             /// Return value specifies if it was added successfully
@@ -113,7 +115,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             {
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
-                if(action->actionID().toULongLong() > m_latestActionID) m_latestActionID = action->actionID().toULongLong();
+                if(action->actionID().toULongLong() > m_latestActionID + 1) m_latestActionID = action->actionID().toULongLong();
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
                 /// Set interface objects
@@ -265,7 +267,7 @@ void ES_Core::startHandler()
                 if(t->hasUndoneActions())
                 {
                     /// Set m_IDOfCurrentTarget variable
-                    m_IDOfCurrentTarget = QString::number(t->ID(), 16);
+                    m_IDOfCurrentTarget = QString::number(t->ID(), 16).toUpper();
                     /// Start action handler
                     /// @todo Can we start the handler here or do we have to do it later?
                     t->actionHandler();
@@ -282,7 +284,7 @@ void ES_Core::startHandler()
                 if(!a->isDone())
                 {
                     /// Set m_IDOfCurrentTarget variable
-                    m_IDOfCurrentTarget = QString::number(m_apID, 16);
+                    m_IDOfCurrentTarget = QString::number(m_apID, 16).toUpper();
                     /// Start action handler
                     this->actionHandler();
                     /// Get out of the foreach-loop
@@ -291,4 +293,11 @@ void ES_Core::startHandler()
             }
         }
     }
+}
+
+void ES_Core::actionDone(const QString &actionID)
+{
+    /// @todo We MUST forward the target ID to this function for checking in the future!
+    m_IDOfCurrentTarget.clear();
+    ControllerCore::actionDone(actionID);
 }

@@ -531,11 +531,13 @@ void BackendRESTConnection::putRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
+
+    /// Check if the request was successful
+    bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
+
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
-        /// Check if the request was successful
-        bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
 
         emit response(replyOK, reply->property("RequestType").toUInt());
     }
@@ -672,11 +674,13 @@ void BackendRESTConnection::deleteRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
+
+    /// Check if the request was successful
+    bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
+
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
-        /// Check if the request was successful
-        bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
 
         qDebug() << replyOK;
         emit response(replyOK, reply->property("RequestID").toUInt());
@@ -1115,7 +1119,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RES
     QNetworkReply *reply;
 
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) +
-                       ", \"Rssi\" : " + QString::number(rssi) + "}").toAscii();
+                       ", \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
 
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + QString::number(tagID, 16).toUpper())))
@@ -1170,39 +1174,67 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage, RESTRequ
     else return false;
 }
 
-bool BackendRESTConnection::putTagRSSIValue(quint64 tagID, qint8 rssi, RESTRequest *request)
+ bool BackendRESTConnection::putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request)
 {
-    if(request != 0)
-    {
-        request  = new RESTRequest;
-        request->requestType = BackendRESTConnection::PutTagRSSIValue;
-        request->parameters.append(QVariant(tagID));
-        request->parameters.append(QVariant(rssi));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
-        request->pending   = false;
-    }
+     if(request != 0)
+     {
+         request  = new RESTRequest;
+         request->requestType = BackendRESTConnection::PutTagRSSIValue;
+         request->parameters.append(QVariant(tagID));
+         request->parameters.append(QVariant(rssi));
+         request->timestamp = QDateTime::currentDateTime();
+         request->requestID = 0;
+         request->pending   = false;
+     }
+     QNetworkRequest netreq;
+     QNetworkReply *reply;
 
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
+     QByteArray json = ( /*"{ \"Voltage\" : " + QString::number(voltage) +*/
+                        /*",*/ "{ \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
 
-    QByteArray json = ("{ \"Rssi\" : " + QString::number(rssi) + "}").toAscii();
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + QString::number(tagID, 16).toUpper() + "/RSSI")))
-    {
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID)))
+     {
+         reply = m_network->put(netreq, json);
+         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            request->requestID   = m_requestID++;
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-        }
-        return true;
-    }
-    else return false;
+         /// Set Request ID property type for response
+         if(request != 0)
+         {
+             request->requestID   = m_requestID++;
+             request->pending     = true;
+             reply->setProperty("RequestID", QVariant(request->requestID));
+         }
+         return true;
+     }
+     else return false;
+
+
+
+
+
+
+
+//    QNetworkRequest netreq;
+//    QNetworkReply *reply;
+
+//    QByteArray json = ("{ \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
+
+//    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID + "/RSSI")))
+//    {
+//        reply = m_network->put(netreq, json);
+//        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
+//        /// Set Request ID property type for response
+//        if(request != 0)
+//        {
+//            request->requestID   = m_requestID++;
+//            request->pending     = true;
+//            reply->setProperty("RequestID", QVariant(request->requestID));
+//        }
+//        return true;
+//    }
+//    else return false;
 }
 
 bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
