@@ -79,6 +79,22 @@ public slots:
     virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
     virtual void endPacketResult(bool ok);
 
+
+    virtual void actionTimeout()
+    {
+        if(m_syncTrain) m_running = false;
+        /// Check Action state. If the timeout occurred after we sent the endpacket, restart the Action
+        /// @todo Do something fancier here in the future instead of just restarting?
+        if(m_state == 0)
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: UploadContentAction endpacket timeout! Restarting.";
+            m_state = 2;
+            m_currentPktNum = 0;
+        }
+        /// Call base class timeout
+        Action::actionTimeout();
+    }
+
 protected:
 
 

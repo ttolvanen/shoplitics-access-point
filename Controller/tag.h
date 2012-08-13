@@ -68,7 +68,9 @@ protected:
     /// Used to store tag's actions (both done & undone)
     /// @todo Undone actions should get deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
-    QQueue<Action*> m_actionQueue;
+    /// We use a QMap instead of QQueue because then we can insert the Actions in an arbitary order and they are guaranteed to be in order when iterated
+//    QQueue<Action*> m_actionQueue;
+    QMap<quint64, Action*> m_actionQueue;
 
     /// A pointer to the currently running Action
     Action *m_currentAction;

@@ -10,6 +10,8 @@
 /// @test Used to check if the image was downloaded properly
 #include <QImage>
 
+#define ACTION_TIMEOUT 5000
+
 class BackendRESTConnection;
 
 class Action : public QObject

@@ -42,18 +42,22 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
         if(request == NULL)
         {
             /// :(
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
+            return;
         }
 
-        /// Check if the request was successful
-        if(ok)
+
+        /// Check the request type and handle the response accordingly
+        switch(request->requestType)
         {
-            /// Check the request type and handle the response accordingly
-            switch(request->requestType)
+            /// @obsolete Obsolete request
+            case BackendRESTConnection::GetAPActionIDList:
             {
-                case BackendRESTConnection::GetAPActionIDList:
+                /// Check if the request was successful
+                if(ok)
                 {
-                    /// Parse json
-                    /// @note Should this parsing be done in the newActionIDs method?
+                /// Parse json
+                /// @note Should this parsing be done in the newActionIDs method?
 //                    QMap<QString, QString> actionIDList;
 
 //                    QVariantList actions = responseData.toMap().value("Actions").toList();
@@ -64,42 +68,85 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                    }
 //                    this->newActionIDs(actionIDList);
                 }
-                break;
+                else
+                {
+                    /// Request failed
+                }
+            }
+            break;
 
-                case BackendRESTConnection::GetAction:
+            case BackendRESTConnection::GetAction:
 //                    this->newAction(responseData);
+                /// @obsolete We might not need to query single actions(?)
+                /// Check if the request was successful
+                if(ok)
+                {
                     this->newActions(responseData);
+                }
+                else
+                {
+                    /// Request failed
+                    delete request;
+                }
 //                break;
 
-                case BackendRESTConnection::GetActions:
+            case BackendRESTConnection::GetActions:
+                if(ok)
+                {
                     this->newActions(responseData);
-                break;
+                }
+                else
+                {
+                    /// Request failed
+                    /// We don't need to retry the request here, it will be automatically retried when m_backendTimer times out
+                    delete request;
+                }
+            break;
 
-                case BackendRESTConnection::DeleteAPAction:
+            case BackendRESTConnection::DeleteAPAction:
+                if(ok)
+                {
                     this->actionDeletedFromBackend(request->parameters.at(1).toString());
-                break;
+                }
+                else
+                {
+                    /// Request failed
+                    m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request);
+                    /// Put the request object back in the list
+                    m_backendRequests.append(request);
+                }
+            break;
 
-                case BackendRESTConnection::PutTag:
-                    /// Do nothing
-                break;
+            case BackendRESTConnection::PutTag:
+                if(!ok)
+                {
+                    /// Request failed
+                    m_backend->putTag(request->parameters.at(0).toULongLong(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request);
+                    /// Put the request object back in the list
+                    m_backendRequests.append(request);
+                }
+            break;
 
-                case BackendRESTConnection::PutNewTag:
-                    /// Do nothing
-                break;
+            case BackendRESTConnection::PutNewTag:
+                if(!ok)
+                {
+                    /// Request failed
+                    m_backend->putNewTag(request->parameters.at(0).toULongLong(), request);
+                    /// Put the request object back in the list
+                    m_backendRequests.append(request);
+                }
+            break;
 
-                default:
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
-                break;
-            }
+            default:
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
+            break;
         }
-        else
+
+        /// If the the request was ok, delete it
+        if(ok)
         {
-            /// @todo Request failed, retry
-            /// @note The ok-variable should probably be checked inside the above switch-case, because the error handling is different for different requests as well
+            if(request != NULL) delete request;
         }
-
-        /// Delete the handled request
-        if(request != NULL) delete request;
     }
     else
     {
@@ -251,6 +298,6 @@ void ControllerCore::queryBackend()
 
 void ControllerCore::uploadRSSI(const QString &tagID, qint8 rssi)
 {
-    /// @todo Store request struct
+    /// @todo Store request struct (?)
     m_backend->putTagRSSIValue(tagID, rssi);
 }

@@ -61,15 +61,16 @@ bool Tag::addNewAction(Action *action)
         /// Connect actionDone signal
         QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
         /// All ok, add new Action to list
-        m_actionQueue.append(action);
+//        m_actionQueue.append(action);
+        m_actionQueue.insert(action->actionID().toULongLong(0, 16), action);
         return true;
     }
     else return false;
 }
 
-void Tag::addNewActions(const QQueue<Action *> &actions)
+void Tag::addNewActions(const QQueue<Action *> &/*actions*/)
 {
-    m_actionQueue.append(actions);
+//    m_actionQueue.append(actions);
 }
 
 bool Tag::hasAction(const QString &actionID)
@@ -156,30 +157,45 @@ void Tag::actionHandler()
 
 bool Tag::removeDoneAction(const QString &actionID)
 {
+    bool retval = false;
     if(m_actionQueue.isEmpty()) return true; /// or false?
     else
     {
         /// Find the right Action object in the queue
-        for(int i = 0; i < m_actionQueue.count(); i++)
+//        for(int i = 0; i < m_actionQueue.count(); i++)
+        foreach(Action *a, m_actionQueue)
         {
-            if(m_actionQueue.at(i)->actionID() == actionID)
+//            if(m_actionQueue.at(i)->actionID() == actionID)
+            if(a->actionID() == actionID)
             {
                 /// Action found, check if it is actually done (should always be?), then remove & delete it
-                if(m_actionQueue.at(i)->isDone())
+//                if(m_actionQueue.at(i)->isDone())
+                if(a->isDone())
                 {
-                    delete m_actionQueue.takeAt(i);
-                    return true;
+                    /// Can't remove stuff from the QMap inside the foreach-loop
+//                    delete m_actionQueue.takeAt(i);
+//                    return true;
+                    retval = true;
+                    break;
                 }
                 else
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
-                    return false;
+//                    return false;
+                    retval = false;
+                    break;
                 }
             }
         }
     }
-    /// Action not found
-    return false;
+    /// Check if the action was found and it was done
+    if(retval)
+    {
+        delete m_actionQueue.take(actionID.toULongLong(0, 16));
+    }
+    return retval;
+//    /// Action not found
+//    return false;
 }
 
 //void TT_Tag::actionHandler()

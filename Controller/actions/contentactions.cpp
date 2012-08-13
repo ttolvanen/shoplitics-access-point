@@ -51,102 +51,7 @@ void ContentAction::basicCommunicationMessageSent(bool status)
     }
 }
 
-ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : ContentAction(action)
-{
-    m_height      = action.value("Height").toUInt();
-    m_width       = action.value("Width").toUInt();
-    m_depth       = action.value("PixelDepth").toUInt();
-    m_imageNumber = 0;
 
-    if(action.value("Compression").toInt())
-    {
-        /// Already compressed
-        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
-    }
-    else
-    {
-        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
-
-//        QImage image((uchar*)m_imageData.data(), m_width, m_height, 128, QImage::Format_Mono);
-//        image.save("downloaded.bmp");
-//        QFile image("data");
-//        image.open(QFile::WriteOnly | QFile::Truncate);
-//        image.write(m_imageData);
-//        image.flush();
-//        image.close();
-
-        QImage image = QImage::fromData(m_imageData).mirrored(true, false);
-//        image.save("downloaded.bmp");
-        m_imageData.clear();
-        /// Remove possible extra 0-bytes from end of each line
-        if((image.bytesPerLine() - (image.width() / 8)) > 0)
-        {
-            /// Allocate memory for the QByteArray beforehand
-            m_imageData.reserve((image.width() / 8) * image.height() + 1);
-            for(int i = 0; i < image.height(); i++)
-            {
-                m_imageData.append((char*)image.scanLine(i), (image.width() / 8));
-            }
-        }
-        else
-        {
-//    #if QT_VERSION >= 0x040700
-//            m_imageData.setRawData((char*)m_image.bits(), m_image.byteCount());
-//    #else
-            m_imageData.append((char*)image.bits(), image.byteCount());
-//    #endif
-        }
-        /// @note Is it ok to do this compression here in the constructor or should it be done later elsewhere?
-        /// @todo Check return value!
-        DataCompressor::compressData(0x02, m_imageData);
-
-//        QFile file("data");
-//        file.open(QFile::WriteOnly | QFile::Truncate);
-//        file.write(temp);
-//        file.flush();
-//        file.close();
-//        qDebug() << "File written";
-    }
-    m_compressionType = Client::LZ77;
-    m_state           = 2;
-}
-
-
-
-void ImageChangeAction::run()
-{
-    if(m_waitingForResponse) return;
-    switch(m_state)
-    {
-        case 2:
-        m_display->connectCallbacks(this);
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
-        m_comm->setClientResponseTimeout(100);
-        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
-        m_waitingForResponse = true;
-        m_actionTimer.start();
-        break;
-
-        /// @todo Use "show screen" instead of "show image"
-        case 1:
-        m_display->connectCallbacks(this);
-        m_comm->setClientResponseTimeout(100);
-        m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber);
-        m_waitingForResponse = true;
-        m_actionTimer.start();
-        break;
-
-        case 0:
-        /// Action done, inform Tag object
-        Action::run();
-        break;
-
-        default:
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
-        break;
-    }
-}
 
 void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
 {
@@ -311,7 +216,7 @@ void UploadContentAction::run()
             }
             m_waitingForResponse = true;
             m_running = true;
-            m_actionTimer.start();
+            m_actionTimer.start(ACTION_TIMEOUT);
         }
         break;
 
@@ -331,7 +236,7 @@ void UploadContentAction::run()
         }
         m_waitingForResponse = true;
         m_running = true;
-        m_actionTimer.start();
+        m_actionTimer.start(ACTION_TIMEOUT);
         break;
 
         case 0:
@@ -347,6 +252,7 @@ void UploadContentAction::run()
             m_endpoint->endPacket(m_targetID.toULongLong(NULL,16), false);
 //        }
         m_running = true;
+        m_actionTimer.start(25000);
 //        m_waitingForResponse = false;
 
 //        /// Action done, inform parent object
@@ -387,7 +293,7 @@ void ContentDeleteAction::run()
             m_display->deleteContent(m_targetID.toULongLong(NULL, 16), false, m_contentType, m_dataNumber);
         }
         m_waitingForResponse = true;
-        m_actionTimer.start();
+        m_actionTimer.start(ACTION_TIMEOUT);
         break;
 
         case 0:
@@ -460,7 +366,7 @@ void GetContentAction::run()
         QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
         m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum, NULL);
         m_waitingForResponse = true;
-        m_actionTimer.start();
+        m_actionTimer.start(ACTION_TIMEOUT);
         break;
 
 //        case 1:
@@ -513,6 +419,105 @@ void GetContentAction::backendNewContentCallback(QVariant data)
 
 
 /*** Obsolete Actions ***/
+
+
+ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+{
+    m_height      = action.value("Height").toUInt();
+    m_width       = action.value("Width").toUInt();
+    m_depth       = action.value("PixelDepth").toUInt();
+    m_imageNumber = 0;
+
+    if(action.value("Compression").toInt())
+    {
+        /// Already compressed
+        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
+    }
+    else
+    {
+        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
+
+//        QImage image((uchar*)m_imageData.data(), m_width, m_height, 128, QImage::Format_Mono);
+//        image.save("downloaded.bmp");
+//        QFile image("data");
+//        image.open(QFile::WriteOnly | QFile::Truncate);
+//        image.write(m_imageData);
+//        image.flush();
+//        image.close();
+
+        QImage image = QImage::fromData(m_imageData).mirrored(true, false);
+//        image.save("downloaded.bmp");
+        m_imageData.clear();
+        /// Remove possible extra 0-bytes from end of each line
+        if((image.bytesPerLine() - (image.width() / 8)) > 0)
+        {
+            /// Allocate memory for the QByteArray beforehand
+            m_imageData.reserve((image.width() / 8) * image.height() + 1);
+            for(int i = 0; i < image.height(); i++)
+            {
+                m_imageData.append((char*)image.scanLine(i), (image.width() / 8));
+            }
+        }
+        else
+        {
+//    #if QT_VERSION >= 0x040700
+//            m_imageData.setRawData((char*)m_image.bits(), m_image.byteCount());
+//    #else
+            m_imageData.append((char*)image.bits(), image.byteCount());
+//    #endif
+        }
+        /// @note Is it ok to do this compression here in the constructor or should it be done later elsewhere?
+        /// @todo Check return value!
+        DataCompressor::compressData(0x02, m_imageData);
+
+//        QFile file("data");
+//        file.open(QFile::WriteOnly | QFile::Truncate);
+//        file.write(temp);
+//        file.flush();
+//        file.close();
+//        qDebug() << "File written";
+    }
+    m_compressionType = Client::LZ77;
+    m_state           = 2;
+}
+
+
+
+void ImageChangeAction::run()
+{
+    if(m_waitingForResponse) return;
+    switch(m_state)
+    {
+        case 2:
+        m_display->connectCallbacks(this);
+        m_comm->setFlags(0x80);
+        m_comm->setFlagMask(0x80);
+        m_comm->setClientResponseTimeout(100);
+        m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
+        m_waitingForResponse = true;
+        m_actionTimer.start(ACTION_TIMEOUT);
+        break;
+
+        /// @todo Use "show screen" instead of "show image"
+        case 1:
+        m_display->connectCallbacks(this);
+        m_comm->setClientResponseTimeout(100);
+        m_display->showImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber);
+        m_waitingForResponse = true;
+        m_actionTimer.start(ACTION_TIMEOUT);
+        break;
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+        break;
+    }
+}
+
 
 /*
 ImageUploadAction::ImageUploadAction(const QMap<QString, QVariant> &action) : ContentAction(action)

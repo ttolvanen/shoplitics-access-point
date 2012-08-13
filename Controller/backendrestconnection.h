@@ -57,7 +57,7 @@ public:
 
     struct RESTRequest
     {
-
+        /// @todo Add a counter that we can use to check how many times have we tried a Request
         BackendRESTConnection::RESTRequestTypes requestType;
         QList<QVariant>                         parameters;
         quint32                                 requestID;  /// This is used to identify the response

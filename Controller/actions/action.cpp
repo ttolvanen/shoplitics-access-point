@@ -1,6 +1,5 @@
 #include "action.h"
 
-#define ACTION_TIMEOUT 5000
 
 Action::Action()
 {
@@ -188,11 +187,11 @@ void ISFBAction::run()
 
             m_waitingForResponse = true;
 //            m_running = true;
-            m_actionTimer.start();
+            m_actionTimer.start(ACTION_TIMEOUT);
         }
         else
         {
-            m_actionTimer.start();
+            m_actionTimer.start(ACTION_TIMEOUT);
             m_waitingForResponse = true;
 
             if(m_isfbActionType == 1)
