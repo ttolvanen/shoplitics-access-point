@@ -103,11 +103,13 @@ void ES_Core::newActions(const QVariant &actionsJSON)
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
+                /// Connect Tag status signal(s)
+                QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
+                /// Connect RSSI upload signal
+                QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
                 m_tags.insert(targetID, tag);
             }
 
-            /// Connect RSSI upload signal
-            QObject::connect(action, SIGNAL(uploadRSSI(QString,qint8)), this, SLOT(uploadRSSI(QString,qint8)));
 
             /// Add the new Action to the tag's Action list
             /// Return value specifies if it was added successfully
@@ -179,7 +181,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     //            emit sendTagVoltageToBackend(uid, voltage);
 //                emit sendTagStatusToBackend(uid, rssi, voltage);
                 /// @todo Store request
-                m_backend->putTag(uid.toULongLong(NULL, 16), rssi, voltage);
+                m_backend->putTag(uid, rssi, voltage);
             }
             /// forward message to the (ES_)Tag object
             ((ES_Tag*)m_tags.value(uid))->announcementOfFile(aof);

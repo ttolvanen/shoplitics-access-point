@@ -1,10 +1,13 @@
 #include "tag.h"
 
-Tag::Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm)
+Tag::Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm)
 {
     m_uid = uid;
     m_endpoint = endpoint;
     m_comm = comm;
+    m_client = client;
+    m_server = server;
+    m_display = display;
     /// @note These default values are for testing
     m_voltageBase   = 3.0 / 0xFF;
     m_displayHeight = 1280;
@@ -60,6 +63,11 @@ bool Tag::addNewAction(Action *action)
     {
         /// Connect actionDone signal
         QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
+        /// Connect uploadRSSI signal
+        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
+        /// Connect uploadRawStatus signal
+        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
+
         /// All ok, add new Action to list
 //        m_actionQueue.append(action);
         m_actionQueue.insert(action->actionID().toULongLong(0, 16), action);
@@ -195,7 +203,20 @@ bool Tag::removeDoneAction(const QString &actionID)
     }
     return retval;
 //    /// Action not found
-//    return false;
+    //    return false;
+}
+
+void Tag::newRawTagStatus(qint8 rssi, qint16 rawVoltage)
+{
+    /// Check if we got just the rssi value
+    if(rawVoltage < 0)
+    {
+        emit updateTagRSSI(m_uid, rssi);
+    }
+    else
+    {
+        emit updateTagStatus(m_uid, rssi, m_voltageBase * rawVoltage);
+    }
 }
 
 //void TT_Tag::actionHandler()

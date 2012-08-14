@@ -68,7 +68,9 @@ public slots:
     /// Queries the backend for more actions
     void queryBackend();
 
-    void uploadRSSI(const QString &tagID, qint8 rssi);
+
+    void updateRSSI(const QString &tagID, qint8 rssi);
+    void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
 //    void startBackendTimer()
 //    {

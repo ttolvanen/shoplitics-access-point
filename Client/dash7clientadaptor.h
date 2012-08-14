@@ -38,6 +38,10 @@ class DASH7ClientAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"out\" type=\"ay\" name=\"message\"/>\n"
 "      <annotation value=\"MPipeMessage\" name=\"com.trolltech.QtDBus.QtTypeName.Out0\"/>\n"
 "    </signal>\n"
+"    <signal name=\"announcementOfFile\">\n"
+"      <arg direction=\"out\" type=\"ay\" name=\"message\"/>\n"
+"      <annotation value=\"MPipeMessage\" name=\"com.trolltech.QtDBus.QtTypeName.Out0\"/>\n"
+"    </signal>\n"
 "    <method name=\"openSerialport\">\n"
 "      <arg direction=\"out\" type=\"b\"/>\n"
 "    </method>\n"
@@ -83,6 +87,7 @@ public Q_SLOTS: // METHODS
 Q_SIGNALS: // SIGNALS
 //    void error(int errorCode);
     void messageToController(const MPipeMessage &message);
+    void announcementOfFile(const MPipeMessage &message);
 };
 
 #endif

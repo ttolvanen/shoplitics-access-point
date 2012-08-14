@@ -47,7 +47,7 @@ signals:
     /// Relays messages directly to the Controller
     void messageToController(const MPipeMessage& message);
     /// Special case. Relays announcement of file messages directly to Controller
-//    void announcementOfFile(const MPipeMessage& message);
+    void announcementOfFile(const MPipe_AnnouncementOfFile& message);
 
     /// Relays messages to the Active Communication object
     void messageToActiveCommObject(const MPipeMessage& message);

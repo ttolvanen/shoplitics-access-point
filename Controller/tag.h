@@ -12,7 +12,8 @@ class Tag : public QObject
 {
     Q_OBJECT
 public:
-    Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm);
+    Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
+                            com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display);
 
     float getVoltageBase() const
     {
@@ -24,7 +25,7 @@ public:
         m_voltageBase = voltage;
     }
 
-    quint64 ID() const
+    const QString &ID() const
     {
         return m_uid;
     }
@@ -40,6 +41,8 @@ public:
 //    }
 
 public slots:
+
+
     /// Adds a new Action to the Tag's Action list.
     /// @return Returns true if action is added successfully, if there already is an Action with the same action ID returns false
     bool addNewAction(Action *action);
@@ -59,12 +62,21 @@ public slots:
     /// This is called when a done action has been deleted in the backend
     bool removeDoneAction(const QString &actionID);
 
+private slots:
+    /// Connected to a signal in Actions that can receive Tag status data (Voltage)
+    void newRawTagStatus(qint8 rssi, qint16 rawVoltage = -1);
+
 signals:
-    /// Used to inform backend communication handler that an action should be deleted in the backend
+    /// Used to the core that an action should be deleted in the backend
     void deleteActionFromBackend(const QString &actionID);
 
+    /// Used to inform core/backend of the tag's status information
+    void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
+    void updateTagRSSI(const QString &tagID, qint8 rssi);
+
 protected:
-    quint64 m_uid;
+//    quint64 m_uid;
+    QString m_uid;
     /// Used to store tag's actions (both done & undone)
     /// @todo Undone actions should get deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case

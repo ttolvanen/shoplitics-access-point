@@ -122,6 +122,11 @@ void UploadContentAction::endPacketResult(bool ok)
     }
 }
 
+void UploadContentAction::announcementOfFile(const MPipeMessage &message)
+{
+    emit uploadRawStatus();
+}
+
 UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
 //    m_showScreen = action.value("ShowScreen").toBool();

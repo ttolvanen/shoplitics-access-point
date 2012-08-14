@@ -103,7 +103,8 @@ public slots:
 
 signals:
     void actionDone(const QString &actionID, bool local);
-    void uploadRSSI(const QString &tagID, qint8 rssi);
+    void uploadRSSI(qint8 rssi);
+    void uploadRawStatus(qint8 rssi, qint16 voltage);
 
 protected:
     QString m_actionID;

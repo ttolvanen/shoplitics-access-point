@@ -142,9 +142,9 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
         Client::SleeperThread::msleep(50);
         emit logEvent("DASH7Client: Received an announcement of file message: " + msg.payload());
 //        m_test.restart();
-        /// @todo Should this message have its own signal?
-        emit messageToController(msg);
-//        emit announcementOfFile(msg);
+//        /// @todo Should this message have its own signal?
+//        emit messageToController(msg);
+        emit announcementOfFile(msg);
     }
     else
     {

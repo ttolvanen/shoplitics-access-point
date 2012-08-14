@@ -121,7 +121,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 if(!ok)
                 {
                     /// Request failed
-                    m_backend->putTag(request->parameters.at(0).toULongLong(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request);
+                    m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request);
                     /// Put the request object back in the list
                     m_backendRequests.append(request);
                 }
@@ -131,7 +131,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 if(!ok)
                 {
                     /// Request failed
-                    m_backend->putNewTag(request->parameters.at(0).toULongLong(), request);
+                    m_backend->putNewTag(request->parameters.at(0).toString(), request);
                     /// Put the request object back in the list
                     m_backendRequests.append(request);
                 }
@@ -296,8 +296,21 @@ void ControllerCore::queryBackend()
     }
 }
 
-void ControllerCore::uploadRSSI(const QString &tagID, qint8 rssi)
+void ControllerCore::updateRSSI(const QString &tagID, qint8 rssi)
 {
     /// @todo Store request struct (?)
     m_backend->putTagRSSIValue(tagID, rssi);
+}
+
+void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float voltage)
+{
+    BackendRESTConnection::RESTRequest *request = new BackendRESTConnection::RESTRequest;
+    if(m_backend->putTag(tagID, rssi, voltage, request))
+    {
+        m_backendRequests.append(request);
+    }
+    else
+    {
+        /// :(
+    }
 }

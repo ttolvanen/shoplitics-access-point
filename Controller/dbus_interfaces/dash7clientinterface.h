@@ -147,8 +147,7 @@ private:
 
 Q_SIGNALS: // SIGNALS
     void messageToController(const MPipeMessage &message);
-    /// @test TESTING!
-    void announcementOfFile(quint64 uid);
+    void announcementOfFile(const MPipeMessage &message);
 };
 
 namespace com {

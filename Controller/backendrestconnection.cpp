@@ -1067,7 +1067,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::putNewTag(quint64 tagID, RESTRequest *request)
+bool BackendRESTConnection::putNewTag(const QString &tagID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -1082,7 +1082,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID, RESTRequest *request)
     QNetworkRequest netreq;
     QNetworkReply *reply;
 
-    QByteArray json = ("{ \"ID\" : " + QString::number(tagID, 16).toUpper() + "}").toAscii();
+    QByteArray json = ("{ \"ID\" : " + tagID.toUpper() + "}").toAscii();
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag")))
     {
@@ -1101,7 +1101,7 @@ bool BackendRESTConnection::putNewTag(quint64 tagID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RESTRequest *request)
+bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float voltage, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -1122,7 +1122,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RES
                        ", \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
 
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + QString::number(tagID, 16).toUpper())))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper())))
     {
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
@@ -1139,7 +1139,7 @@ bool BackendRESTConnection::putTag(quint64 tagID, qint8 rssi, float voltage, RES
     else return false;
 }
 
-bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage, RESTRequest *request)
+bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -1157,7 +1157,7 @@ bool BackendRESTConnection::putTagVoltage(quint64 tagID, float voltage, RESTRequ
 
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) + "}").toAscii();
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + QString::number(tagID, 16) + "/Voltage")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID + "/Voltage")))
     {
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));

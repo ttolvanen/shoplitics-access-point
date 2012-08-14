@@ -122,9 +122,9 @@ public slots:
     /// Get AP Meta (?)
     bool getAPMeta(quint64 apID, RESTRequest *request = 0);
 
-    bool putNewTag(quint64 tagID, RESTRequest *request);
-    bool putTag(quint64 tagID, qint8 rssi, float voltage, RESTRequest *request = 0);
-    bool putTagVoltage(quint64 tagID, float voltage, RESTRequest *request = 0);
+    bool putNewTag(const QString &tagID, RESTRequest *request);
+    bool putTag(const QString &tagID, qint8 rssi, float voltage, RESTRequest *request = 0);
+    bool putTagVoltage(const QString &tagID, float voltage, RESTRequest *request = 0);
     bool putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request = 0);
 
     bool getContent(quint64 apID, RESTRequest *request = 0);
