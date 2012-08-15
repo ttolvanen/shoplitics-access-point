@@ -6,8 +6,8 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
 {
     m_IDOfCurrentTarget = "";
     /// @test Testing the m_statusTimer
-    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
-    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
+//    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
+//    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
 }
 
 
@@ -60,7 +60,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             {
                 /// @todo ISFBAction class is not finished. Finish it!
                 action = new ISFBAction(a.toMap());
-                ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
+                ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
             }
 //            else if(a.toMap().value("ActionType").toInt() == 3)  /// ContentAction
             else if(a.toMap().value("ActionType").toInt() == 2)  /// ContentAction
@@ -69,7 +69,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::ShowScreenActionType)
                 {
                     action = new ShowScreenAction(a.toMap());
-                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::DeleteContentActionType)
                 {
@@ -79,7 +79,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                      || (ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadAndShowContentActionType)
                 {
                     action = new UploadContentAction(a.toMap());
-                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
+                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::GetContentActionType)
                 {

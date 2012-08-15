@@ -213,14 +213,20 @@ public Q_SLOTS: // METHODS
         /// Check if reserved, no need to disconnect anything if not
 //        if(m_reserved)
 //        {
-            /// Check if callback signals are actually connected to this object
-            if(this->disconnect(action))
-            {
-                m_reserved = false;
-                return true;
-            }
-//        }
-        return false;
+//            /// Check if callback signals are actually connected to this object
+//            if(this->disconnect(action))
+//            {
+//                m_reserved = false;
+//                return true;
+//            }
+////        }
+//        return false;
+        QObject::disconnect(this, SIGNAL(error(int)), action, SLOT(basicCommunicationError(int)));
+        QObject::disconnect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)));
+        QObject::disconnect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+        QObject::disconnect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+        QObject::disconnect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+        QObject::disconnect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)));
     }
 
 private:

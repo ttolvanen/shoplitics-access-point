@@ -99,7 +99,19 @@ public slots:
         m_syncTrain = state;
     }
 
-//    virtual void endPacketResult(bool /*ok*/){}
+    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint,
+                             com::agaidi::DisplayDevice *display, com::agaidi::DASH7Server *server)
+    {
+        m_comm = comm;
+        m_client = client;
+        m_endpoint = endpoint;
+        m_display = display;
+        m_server = server;
+    }
+
+protected slots:
+    void basicCommunicationError(int errorCode);
+
 
 signals:
     void actionDone(const QString &actionID, bool local);
@@ -121,6 +133,13 @@ protected:
     bool m_syncTrain;
 
     QTimer m_actionTimer;
+
+    /// pointers to D-BUS interface objects
+    com::agaidi::BasicCommunication *m_comm;
+    com::agaidi::DASH7Client *m_client;
+    com::agaidi::DASH7Endpoint *m_endpoint;
+    com::agaidi::DisplayDevice *m_display;
+    com::agaidi::DASH7Server *m_server;
 //    QByteArray m_data;
 };
 
@@ -142,13 +161,13 @@ public slots:
     /// Action handler
     virtual void run();
 
-    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::DASH7Server *server)
-    {
-        m_comm = comm;
-        m_client = client;
-        m_endpoint = endpoint;
-        m_server = server;
-    }
+//    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::DASH7Server *server)
+//    {
+//        m_comm = comm;
+//        m_client = client;
+//        m_endpoint = endpoint;
+//        m_server = server;
+//    }
 
     void setRemote(const bool state = true)
     {
@@ -180,11 +199,11 @@ protected:
     quint8 m_isfbActionType;
     bool m_remote;
 
-    /// pointers to D-BUS interface objects
-    com::agaidi::BasicCommunication *m_comm;
-    com::agaidi::DASH7Client *m_client;
-    com::agaidi::DASH7Endpoint *m_endpoint;
-    com::agaidi::DASH7Server *m_server;
+//    /// pointers to D-BUS interface objects
+//    com::agaidi::BasicCommunication *m_comm;
+//    com::agaidi::DASH7Client *m_client;
+//    com::agaidi::DASH7Endpoint *m_endpoint;
+//    com::agaidi::DASH7Server *m_server;
 };
 
 
@@ -208,10 +227,10 @@ public slots:
 
 private:
 
-    /// pointers to D-BUS interface objects
-    com::agaidi::BasicCommunication *m_comm;
-    com::agaidi::DASH7Client *m_client;
-    com::agaidi::DASH7Server *m_server; /// ?
+//    /// pointers to D-BUS interface objects
+//    com::agaidi::BasicCommunication *m_comm;
+//    com::agaidi::DASH7Client *m_client;
+//    com::agaidi::DASH7Server *m_server; /// ?
 };
 
 

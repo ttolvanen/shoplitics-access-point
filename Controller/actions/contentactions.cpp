@@ -18,27 +18,27 @@ void ContentAction::displayDeviceResult(bool status)
     }
 }
 
-void ContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
-{
-    m_actionTimer.stop();
-//    m_comm->disconnectCallbacks(this);
-//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    m_waitingForResponse = false;
+//void ContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+//{
+//    m_actionTimer.stop();
+////    m_comm->disconnectCallbacks(this);
+////    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+////    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    m_waitingForResponse = false;
 
-    /// check errorCode
-    if((Client::ErrorCode)errorCode == Client::Timeout)
-    {
-        /// We need to send the synctrain again if there was an error
-//        if(m_syncTrain) m_running = false;
-    }
+//    /// check errorCode
+//    if((Client::ErrorCode)errorCode == Client::Timeout)
+//    {
+//        /// We need to send the synctrain again if there was an error
+////        if(m_syncTrain) m_running = false;
+//    }
 
-    qDebug() << "basicCommunicationError Error code:" << errorCode;
-    /// Should we do something else than just call run again?
-    this->run();
-}
+//    qDebug() << "basicCommunicationError Error code:" << errorCode;
+//    /// Should we do something else than just call run again?
+//    this->run();
+//}
 
 void ContentAction::basicCommunicationMessageSent(bool status)
 {
@@ -53,38 +53,38 @@ void ContentAction::basicCommunicationMessageSent(bool status)
 
 
 
-void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
-{
-    m_actionTimer.stop();
-    /// @todo FIX THIS!!!
-//    m_comm->disconnectCallbacks(this);
-//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    m_waitingForResponse = false;
+//void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+//{
+//    m_actionTimer.stop();
+//    /// @todo FIX THIS!!!
+////    m_comm->disconnectCallbacks(this);
+////    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+////    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    m_waitingForResponse = false;
 
 
-    /// check errorCode
-    if((Client::ErrorCode)errorCode == Client::Timeout)
-    {
-        /// We need to send the synctrain again if there was an error
-        if(m_syncTrain) m_running = false;
-//        m_currentPktNum = 0;
-    }
+//    /// check errorCode
+//    if((Client::ErrorCode)errorCode == Client::Timeout)
+//    {
+//        /// We need to send the synctrain again if there was an error
+//        if(m_syncTrain) m_running = false;
+////        m_currentPktNum = 0;
+//    }
 
-    qDebug() << "basicCommunicationError Error code:" << errorCode;
-    /// Should we do something else than just call run again?
-    this->run();
-}
+//    qDebug() << "basicCommunicationError Error code:" << errorCode;
+//    /// Should we do something else than just call run again?
+//    this->run();
+//}
 
 
 void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
     m_actionTimer.stop();
-//    m_comm->disconnectCallbacks(this);
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    m_comm->disconnectCallbacks(this);
+//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
     /// @todo Check source-/destination ports?
     /// Send rssi data to backend

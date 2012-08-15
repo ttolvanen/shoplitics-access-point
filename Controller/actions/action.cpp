@@ -80,6 +80,32 @@ Action::Action(const Action &action)
     this->m_type = action.m_type;
 }
 
+void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+{
+    m_actionTimer.stop();
+    /// @todo FIX THIS!!!
+    m_comm->disconnectCallbacks(this);
+//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
+//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    m_waitingForResponse = false;
+
+
+    /// check errorCode
+    if((Client::ErrorCode)errorCode == Client::Timeout)
+    {
+        /// We need to send the synctrain again if there was an error
+        if(m_syncTrain) m_running = false;
+//        m_currentPktNum = 0;
+    }
+
+    qDebug() << "basicCommunicationError Error code:" << errorCode;
+    /// Should we do something else than just call run again?
+    this->run();
+}
+
+
 ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
     : Action(local, apID, actionID, targetID, Action::ISFBActionType)
 {

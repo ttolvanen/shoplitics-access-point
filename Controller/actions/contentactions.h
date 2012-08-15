@@ -19,19 +19,19 @@ public:
     ContentAction::ContentActionType contentActionType() const { return m_contentActionType; }
 
 public slots:
-    virtual void basicCommunicationError(int errorCode);
+//    virtual void basicCommunicationError(int errorCode);
     virtual void displayDeviceResult(bool status);
     virtual void basicCommunicationMessageSent(bool status);
 
     virtual void run() {Action::run();}
 
-    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::DisplayDevice *display)
-    {
-        m_comm     = comm;
-        m_client   = client;
-        m_endpoint = endpoint;
-        m_display  = display;
-    }
+//    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::DisplayDevice *display)
+//    {
+//        m_comm     = comm;
+//        m_client   = client;
+//        m_endpoint = endpoint;
+//        m_display  = display;
+//    }
 
 //    virtual void actionTimeout()
 //    {
@@ -50,11 +50,11 @@ protected:
 
     ContentAction::ContentActionType m_contentActionType;
 
-    /// pointers to D-BUS interface objects
-    com::agaidi::BasicCommunication *m_comm;
-    com::agaidi::DASH7Client *m_client;
-    com::agaidi::DASH7Endpoint *m_endpoint;
-    com::agaidi::DisplayDevice *m_display;
+//    /// pointers to D-BUS interface objects
+//    com::agaidi::BasicCommunication *m_comm;
+//    com::agaidi::DASH7Client *m_client;
+//    com::agaidi::DASH7Endpoint *m_endpoint;
+//    com::agaidi::DisplayDevice *m_display;
 };
 
 class UploadContentAction : public ContentAction
@@ -74,7 +74,7 @@ public:
 
 public slots:
     virtual void run();
-    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
+//    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
     virtual void basicCommunicationMessageSent(bool /*status*/) {}  /// This method is blank because we want to ignore these callback signals(?)
     virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
 //    virtual void endPacketResult(bool ok);

@@ -298,7 +298,7 @@ void ES_Tag::statusTimeout()
     QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
     /// Connect uploadRawStatus signal
     QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
-    action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
+    action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
     action->setRemote(true);
     action->setSyncTrain(true);
     m_actionQueue.insertMulti(0, action);
