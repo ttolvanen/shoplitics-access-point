@@ -104,27 +104,85 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     }
 }
 
-void UploadContentAction::endPacketResult(bool ok)
-{
-    m_actionTimer.stop();
-    m_waitingForResponse = false;
-    m_running = false;
-    if(ok)
-    {
-        /// Action is done, call base class run()
-        Action::run();
-    }
-    else
-    {
-        /// Restart Action(?)
-        m_currentPktNum = 0;
-        this->run();
-    }
-}
+
+
+//void UploadContentAction::endPacketResult(bool ok)
+//{
+//    m_actionTimer.stop();
+//    m_waitingForResponse = false;
+//    m_running = false;
+//    if(ok)
+//    {
+//        /// Action is done, call base class run()
+//        Action::run();
+//    }
+//    else
+//    {
+//        /// Restart Action(?)
+//        m_currentPktNum = 0;
+//        this->run();
+//    }
+//}
 
 void UploadContentAction::announcementOfFile(const MPipeMessage &message)
 {
-    emit uploadRawStatus();
+    m_actionTimer.stop();
+    MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&message;
+
+    /// Get tag id
+    QString uid = QString::number(aof->getID(), 16).toUpper();
+    /// Check uid
+    if(m_targetID == uid)
+    {
+        /// Get AoF data
+        QByteArray aofData;
+        quint8     fileID;
+        quint8     offset;
+        if(!aof->getPayloadData(fileID, offset, aofData))
+        {
+            /// Failed to extract AoF data from message (erroneous message?). Ignore message
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
+            return;
+        }
+
+        /// Check what file was sent in AoF
+        if(fileID == 0x20)  /// flags & voltage
+        {
+            /// Get RSSI value from AoF message
+            qint8 rssi = aof->getRSSI();
+
+            /// Extract raw voltage data from read data
+            qint16 voltage = aofData.data()[1];
+
+            /// Send status data to backend
+            emit uploadRawStatus(rssi, voltage);
+
+            m_waitingForResponse = false;
+            m_running = false;
+
+            /// Check flags
+            if((aofData.data()[0] & 0x33) == 0x03)
+            {
+                /// Action is done, call base class run()
+                Action::run();
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "UploadAndShowContentAction failed, restarting!";
+                /// Restart Action(?)
+                m_currentPktNum = 0;
+                this->run();
+            }
+        }
+        else
+        {
+            /// Wrong AoF, wat happen? O_o
+        }
+    }
+    else
+    {
+        /// AoF was from a different tag, ignore
+    }
 }
 
 UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)

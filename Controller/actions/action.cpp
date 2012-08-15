@@ -90,6 +90,13 @@ ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const 
     m_state          = 1;
 }
 
+ISFBAction::ISFBAction(const QMap<quint8, QByteArray> &data, quint8 isfbActionType) : Action(true, 0, "", targetID, Action::ISFBActionType)
+{
+    m_isfbActionType = isfbActionType;
+    m_data           = data;
+    m_state          = 1;
+}
+
 ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
     : Action(local, apID, actionID, Action::ISFBActionType)
 {
@@ -131,19 +138,43 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, char rssi, ucha
     }
 }
 
-void ISFBAction::basicCommunicationReadResult(qulonglong tagID, char rssi, uchar fileID, uchar offset, const QByteArray &data)
+void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data)
 {
-//    m_actionTimer.stop();
-//    /// @todo Do something with the RSSI value
-//    m_comm->disconnectCallbacks(this);
-//    m_running = false;
-//    if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_fileID)
-//    {
-//        if((ALP::FileError)errorValue == ALP::FileError_NoError)
-//        {
-//            this->stateDone();
-//        }
-//    }
+    m_actionTimer.stop();
+    /// Check tagID
+    if(QString::number(tagID, 16) == m_targetID)
+    {
+        /// Check if we read the Voltage ISFB, we report it to a different REST endpoint than the rest of the files
+        /// @todo Should we have a separate Action for this with it's own basicCommunicationReadResult callback? We might need to upload this file through the normal endpoint in some case?
+        if(fileID == 0x20)  /// @todo Put all these different file ID's in an enum somewhere (steal the enum from the embedded code?)
+        {
+            /// Extract raw voltage data from read data
+            qint16 voltage = aofData.data()[1];
+
+            /// Send status data to backend
+            emit uploadRawStatus(rssi, voltage);
+        }
+        else
+        {
+            /// Send RSSI data to backend
+            emit uploadRSSI(rssi);
+            /// Send read data to backend
+            emit readResult(fileID, data);
+        }
+        m_waitingForResponse = false;
+        m_running = false;
+
+        /// @todo Check if the read was successful somehow before removing the file ID from the QMap
+        /// Remove read fileID from m_data QMap
+        m_data.remove(fileID);
+        /// Check if there are more files to be read in m_data, if not decrement m_state
+        if(m_data.isEmpty()) m_state--;
+        this->run();
+    }
+    else
+    {
+        /// Wrong tag!
+    }
 }
 
 void ISFBAction::run()
@@ -152,6 +183,7 @@ void ISFBAction::run()
     switch(m_state)
     {
         case 1:
+        /// @todo Should non-remote ISFB actions be made as their own separate Actions
         if(m_remote)
         {
             m_comm->connectCallbacks(this);
@@ -204,6 +236,7 @@ void ISFBAction::run()
                         /// remove written data from the list
                         m_data.take(m_data.begin().key());
                     }
+                    /// @todo emit callback!
                 }
             }
             else
@@ -215,12 +248,13 @@ void ISFBAction::run()
                     /// read data
                     if(m_server->readFromISF(ite.key(), 0, 0, temp))
                     {
-                        /// store read data into m_data
-                        ite.value() == temp;
+//                        /// store read data into m_data
+//                        ite.value() == temp;
+                        /// send read data to backend
+                        emit readResult(ite.key(), temp);
                         ite++;
                     }
                 }
-                /// @todo emit callback
             }
 
             m_actionTimer.stop();
@@ -238,3 +272,4 @@ void ISFBAction::run()
         break;
     }
 }
+

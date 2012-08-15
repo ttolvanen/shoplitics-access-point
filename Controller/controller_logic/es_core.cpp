@@ -183,8 +183,8 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                 /// @todo Store request
                 m_backend->putTag(uid, rssi, voltage);
             }
-            /// forward message to the (ES_)Tag object
-            ((ES_Tag*)m_tags.value(uid))->announcementOfFile(aof);
+//            /// forward message to the (ES_)Tag object
+//            ((ES_Tag*)m_tags.value(uid))->announcementOfFile(aof);
         }
         else
         {

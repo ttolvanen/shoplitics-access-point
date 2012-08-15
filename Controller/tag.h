@@ -125,16 +125,34 @@ class ES_Tag : public Tag
 {
     Q_OBJECT
 public:
-    ES_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm) {}
+    ES_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
+           com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display) : Tag(uid, endpoint, comm, client, server, display)
+    {
+        /// @todo Make this timeout interval be modifiable from backend
+//        m_statusTimer.setInterval(86400000);  /// 1 Day
+        m_statusTimer.setSingleShot(true);
+        m_statusTimer.setInterval(60000);
+        m_statusTimer.start();
+    }
 
 public slots:
 //    void actionHandler();
-    void announcementOfFile(MPipe_AnnouncementOfFile*);
+//    void announcementOfFile(MPipe_AnnouncementOfFile*);
+private slots:
+    void newRawTagStatus(qint8 rssi, qint16 rawVoltage = -1)
+    {
+        /// Reset m_statusTimer
+        m_statusTimer.start();
+        /// Call the actual callback
+        Tag::newRawTagStatus(rssi, rawVoltage);
+    }
 
+    void statusTimeout();
 
 private:
-    bool idle;
-
+//    bool idle;
+    /// If there is no new Actions for this Tag for a set amount of time (1 day?) we must query the voltage value from the Tag
+    QTimer m_statusTimer;
 };
 
 #endif // TAG_H

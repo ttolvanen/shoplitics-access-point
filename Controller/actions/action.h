@@ -99,12 +99,13 @@ public slots:
         m_syncTrain = state;
     }
 
-    virtual void endPacketResult(bool /*ok*/){}
+//    virtual void endPacketResult(bool /*ok*/){}
 
 signals:
     void actionDone(const QString &actionID, bool local);
     void uploadRSSI(qint8 rssi);
     void uploadRawStatus(qint8 rssi, qint16 voltage);
+    void readResult(quint8 fileID, const QByteArray &data); /// @todo Add Tag ID?
 
 protected:
     QString m_actionID;
@@ -130,8 +131,7 @@ class ISFBAction : public Action
     /// Write a whole ISF file
 public:
     ISFBAction();
-    ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
-    ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
     ISFBAction(const QMap<QString, QVariant> &action);
 
 public slots:
@@ -171,7 +171,10 @@ public slots:
 //        Action::actionTimeout();
 //    }
 
-private:
+protected:
+    ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+
     QMap<quint8, QByteArray> m_data;
 //    quint8 m_fileID;
     quint8 m_isfbActionType;

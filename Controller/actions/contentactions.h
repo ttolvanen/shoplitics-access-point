@@ -77,7 +77,7 @@ public slots:
     virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
     virtual void basicCommunicationMessageSent(bool /*status*/) {}  /// This method is blank because we want to ignore these callback signals(?)
     virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
-    virtual void endPacketResult(bool ok);
+//    virtual void endPacketResult(bool ok);
     virtual void announcementOfFile(const MPipeMessage &message);
 
 
