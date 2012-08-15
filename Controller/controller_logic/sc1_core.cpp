@@ -158,7 +158,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //            emit newTagFound(uid);
 
             /// Add new tag to list
-            Tag* tag = new Tag(uid.toULongLong(NULL, 16), m_endpoint, m_comm);
+            Tag* tag = new Tag(uid, m_endpoint, m_comm, m_client, m_server, m_display);
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
             m_tags.insert(uid, tag);
@@ -309,8 +309,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //            attData.append(0);
 
         attDataArray.insert(0xA9, attData);
-        ISFBAction *action = new ISFBAction(true, m_apID, "", attDataArray, 1);
-        m_tempContentActions.prepend(action);
+//        ISFBAction *action = new ISFBAction(true, m_apID, "", attDataArray, 1);
+//        m_tempContentActions.prepend(action);
     }
     /// Check if this was a Beacon listen done message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_BeaconListenDone)

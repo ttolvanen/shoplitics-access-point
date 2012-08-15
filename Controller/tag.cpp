@@ -1,6 +1,7 @@
 #include "tag.h"
 
-Tag::Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm)
+Tag::Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
+         com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display)
 {
     m_uid = uid;
     m_endpoint = endpoint;
@@ -18,7 +19,7 @@ Tag::Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::
 bool Tag::addNewAction(Action *action)
 {
     /// Check if the target ID matches
-    if(action->targetID().toULongLong(NULL, 16) != m_uid)
+    if(action->targetID()/*.toULongLong(NULL, 16)*/ != m_uid)
     {
         /// Action is not for this tag!
         return false;
@@ -291,8 +292,15 @@ void ES_Tag::statusTimeout()
     QMap<quint8, QByteArray> temp;
     temp.insert(0x20, QByteArray());
     ISFBAction *action = new ISFBAction(m_uid, temp, 0);
+    /// Connect actionDone signal
+    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
+    /// Connect uploadRSSI signal
+    QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
+    /// Connect uploadRawStatus signal
+    QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
     action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server);
-    action->setRemote();
+    action->setRemote(true);
+    action->setSyncTrain(true);
     m_actionQueue.insertMulti(0, action);
     this->actionHandler();
 }

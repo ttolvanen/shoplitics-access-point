@@ -242,7 +242,7 @@ class ALPMessage : public MPipeMessage
 {
 protected:
     ALPMessage(const ALP::DirectiveID dirID, const ALP::DirectiveCMD dirCMD, const bool respond);
-    ALPMessage(){};
+    ALPMessage(){}
     QByteArray payload() const ;
     //void appendPayloadData(quint8);
     void setPayload(QByteArray payload);

@@ -236,7 +236,7 @@ void BasicCommunication::finishRequest(Job *job, bool flood)
     /// Begin dialog
     if(flood)
     {
-        job->m_commMessages.enqueue(MPipe_System_StartFlood(m_syncTrainLength, true));
+        job->m_commMessages.enqueue(MPipe_System_StartFlood(m_syncTrainLength, false));
     }
     else
     {
@@ -781,11 +781,12 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 
                         emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());
 
-                        /// Special case! If we just sent a begin dialog/flood message then DON'T wait for a response to it
+                        /// Special case! If we just sent a begin dialog/flood message then DON'T wait for a MPipe response to it
                         /// because those response messages screw up the crc in the radio message and are therefore not used!
                         /// (This might get changed in the future but for now we do it this way. The old way was to do this in the response handler)
-                        if(m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
-                           m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood)
+                        if(m_pendingJobs.first()->m_commMessages.first().DirectiveID() == ALP::DirID_System &&
+                           (m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
+                            m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood))
                         {
 //                            Client::SleeperThread::msleep(10);
 //                            emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());

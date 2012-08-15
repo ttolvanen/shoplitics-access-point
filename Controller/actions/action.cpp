@@ -90,7 +90,7 @@ ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const 
     m_state          = 1;
 }
 
-ISFBAction::ISFBAction(const QMap<quint8, QByteArray> &data, quint8 isfbActionType) : Action(true, 0, "", targetID, Action::ISFBActionType)
+ISFBAction::ISFBAction(const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType) : Action(true, 0, "", targetID, Action::ISFBActionType)
 {
     m_isfbActionType = isfbActionType;
     m_data           = data;
@@ -112,7 +112,7 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
     m_state    = 1;
 }
 
-void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, char rssi, uchar fileID, int errorValue)
+void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
 {
     m_actionTimer.stop();
     /// @todo Do something with the RSSI value
@@ -149,15 +149,15 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, ucha
         if(fileID == 0x20)  /// @todo Put all these different file ID's in an enum somewhere (steal the enum from the embedded code?)
         {
             /// Extract raw voltage data from read data
-            qint16 voltage = aofData.data()[1];
+            qint16 voltageRaw = data.data()[1];
 
             /// Send status data to backend
-            emit uploadRawStatus(rssi, voltage);
+            emit uploadRawStatus((qint8)rssi, voltageRaw);
         }
         else
         {
             /// Send RSSI data to backend
-            emit uploadRSSI(rssi);
+            emit uploadRSSI((qint8)rssi);
             /// Send read data to backend
             emit readResult(fileID, data);
         }
@@ -187,9 +187,9 @@ void ISFBAction::run()
         if(m_remote)
         {
             m_comm->connectCallbacks(this);
-            m_comm->setFlags(0x80);
-            m_comm->setFlagMask(0x80);
-            m_comm->setClientResponseTimeout(100);
+            m_comm->setFlags(0x00);
+            m_comm->setFlagMask(0x00);
+//            m_comm->setClientResponseTimeout(100);
             /// @todo check m_broadcast!
             /// Check if we need to send a synctrain
             if(m_syncTrain && !m_running)

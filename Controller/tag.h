@@ -62,7 +62,7 @@ public slots:
     /// This is called when a done action has been deleted in the backend
     bool removeDoneAction(const QString &actionID);
 
-private slots:
+protected slots:
     /// Connected to a signal in Actions that can receive Tag status data (Voltage)
     void newRawTagStatus(qint8 rssi, qint16 rawVoltage = -1);
 
@@ -125,13 +125,14 @@ class ES_Tag : public Tag
 {
     Q_OBJECT
 public:
-    ES_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
+    ES_Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
            com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display) : Tag(uid, endpoint, comm, client, server, display)
     {
         /// @todo Make this timeout interval be modifiable from backend
 //        m_statusTimer.setInterval(86400000);  /// 1 Day
         m_statusTimer.setSingleShot(true);
-        m_statusTimer.setInterval(60000);
+        m_statusTimer.setInterval(15000);
+        QObject::connect(&m_statusTimer, SIGNAL(timeout()), this, SLOT(statusTimeout()));
         m_statusTimer.start();
     }
 

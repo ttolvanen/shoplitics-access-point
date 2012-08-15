@@ -88,7 +88,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     m_waitingForResponse = false;
     /// @todo Check source-/destination ports?
     /// Send rssi data to backend
-//    emit uploadRSSI(QString::number(tagID, 16).toUpper(), rssi);
+//    emit uploadRSSI(QString::number(tagID, 16).toUpper(), (qint8)rssi);
 
     /// Check if we have sent all packets
     if(++m_currentPktNum < m_totalPktNum)
@@ -127,6 +127,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 void UploadContentAction::announcementOfFile(const MPipeMessage &message)
 {
     m_actionTimer.stop();
+    QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)), this, SLOT(announcementOfFile(MPipeMessage)));
     MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&message;
 
     /// Get tag id
@@ -306,6 +307,7 @@ void UploadContentAction::run()
         m_comm->setFlags(0x00);
         m_comm->setFlagMask(0x00);
         m_comm->setClientResponseTimeout(100);
+        QObject::connect(m_client, SIGNAL(announcementOfFile(MPipeMessage)), this, SLOT(announcementOfFile(MPipeMessage)), Qt::UniqueConnection);
 //        if(m_syncTrain && !m_running)
 //        {
 //            m_endpoint->endPacket(m_targetID.toULongLong(NULL,16), true);

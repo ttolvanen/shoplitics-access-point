@@ -5,6 +5,9 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_IDOfCurrentTarget = "";
+    /// @test Testing the m_statusTimer
+    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
+    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
 }
 
 
@@ -18,7 +21,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
         a = a.toMap().begin().value();
 //        qDebug() << a;
 
-        QString targetID = a.toMap().value("TargetDeviceID").toString();
+        QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
 
         /// Check if target is this AP
         /// @todo Find out if AP id's are the same format as tag UID's
@@ -99,7 +102,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
-                Tag* tag = new ES_Tag(targetID.toULongLong(NULL, 16), m_endpoint, m_comm);
+                Tag* tag = new ES_Tag(targetID, m_endpoint, m_comm, m_client, m_server, m_display);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
@@ -269,7 +272,7 @@ void ES_Core::startHandler()
                 if(t->hasUndoneActions())
                 {
                     /// Set m_IDOfCurrentTarget variable
-                    m_IDOfCurrentTarget = QString::number(t->ID(), 16).toUpper();
+                    m_IDOfCurrentTarget = t->ID();
                     /// Start action handler
                     /// @todo Can we start the handler here or do we have to do it later?
                     t->actionHandler();
