@@ -227,6 +227,8 @@ public Q_SLOTS: // METHODS
         QObject::disconnect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
         QObject::disconnect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,uchar,QByteArray)));
         QObject::disconnect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)));
+
+        return true;
     }
 
 private:

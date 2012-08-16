@@ -6,8 +6,14 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
 {
     m_IDOfCurrentTarget = "";
     /// @test Testing the m_statusTimer
-//    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
-//    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
+    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
+    /// Connect deleteActionFromBackend signal
+    QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
+    /// Connect Tag status signal(s)
+    QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
+    /// Connect RSSI upload signal
+    QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
 }
 
 

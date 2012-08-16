@@ -88,7 +88,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     /// Request failed
                     delete request;
                 }
-//                break;
+                break;
 
             case BackendRESTConnection::GetActions:
                 if(ok)
@@ -111,9 +111,16 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 else
                 {
                     /// Request failed
-                    m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request);
-                    /// Put the request object back in the list
-                    m_backendRequests.append(request);
+                    if(m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request))
+                    {
+                        /// Put the request object back in the list
+                        m_backendRequests.append(request);
+                    }
+                    else
+                    {
+                        /// @todo retry later?
+                        delete request;
+                    }
                 }
             break;
 
@@ -121,9 +128,16 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 if(!ok)
                 {
                     /// Request failed
-                    m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request);
-                    /// Put the request object back in the list
-                    m_backendRequests.append(request);
+                    if(m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request))
+                    {
+                        /// Put the request object back in the list
+                        m_backendRequests.append(request);
+                    }
+                    else
+                    {
+                        /// @todo retry later?
+                        delete request;
+                    }
                 }
             break;
 
@@ -131,9 +145,16 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 if(!ok)
                 {
                     /// Request failed
-                    m_backend->putNewTag(request->parameters.at(0).toString(), request);
-                    /// Put the request object back in the list
-                    m_backendRequests.append(request);
+                    if(m_backend->putNewTag(request->parameters.at(0).toString(), request))
+                    {
+                        /// Put the request object back in the list
+                        m_backendRequests.append(request);
+                    }
+                    else
+                    {
+                        /// @todo retry later?
+                        delete request;
+                    }
                 }
             break;
 
@@ -311,6 +332,7 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
     }
     else
     {
-        /// :(
+        /// @todo Retry request later?
+        delete request;
     }
 }

@@ -132,7 +132,7 @@ public:
 //        m_statusTimer.setInterval(86400000);  /// 1 Day
         m_statusTimer.setSingleShot(true);
         m_statusTimer.setInterval(15000);
-        QObject::connect(&m_statusTimer, SIGNAL(timeout()), this, SLOT(statusTimeout()));
+//        QObject::connect(&m_statusTimer, SIGNAL(timeout()), this, SLOT(statusTimeout()));
         m_statusTimer.start();
     }
 

@@ -165,7 +165,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
 
 void DASH7Client::communicationTimeout()
 {
-    qDebug() << "Error. Timeout while waiting for response";
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Error. Timeout while waiting for response";
     emit error(Client::Timeout);
     releaseMPipe(m_activeCommObject);
 }

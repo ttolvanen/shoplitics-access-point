@@ -14,7 +14,14 @@ void ContentAction::displayDeviceResult(bool status)
     m_waitingForResponse = false;
     if(status)
     {
+        resetFailCounter();
         this->stateDone();
+    }
+    else
+    {
+        if(incrementFailCounter())
+        {
+        }
     }
 }
 
@@ -47,7 +54,10 @@ void ContentAction::basicCommunicationMessageSent(bool status)
     m_waitingForResponse = false;
     if(status)
     {
-        this->stateDone();
+        if(incrementFailCounter())
+        {
+            this->stateDone();
+        }
     }
 }
 
@@ -90,6 +100,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     /// Send rssi data to backend
 //    emit uploadRSSI(QString::number(tagID, 16).toUpper(), (qint8)rssi);
 
+    resetFailCounter();
     /// Check if we have sent all packets
     if(++m_currentPktNum < m_totalPktNum)
     {
@@ -153,7 +164,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
             qint8 rssi = aof->getRSSI();
 
             /// Extract raw voltage data from read data
-            qint16 voltage = aofData.data()[1];
+            qint16 voltage = (quint8)aofData.data()[1];
 
             /// Send status data to backend
             emit uploadRawStatus(rssi, voltage);

@@ -111,13 +111,32 @@ public slots:
 
 protected slots:
     void basicCommunicationError(int errorCode);
+    bool incrementFailCounter()
+    {
+        if(++m_failCounter > 10)
+        {
+            /// inform owning object (Tag/Core) of failure and reset the counter
+            emit actionFailed(m_actionID);
+            resetFailCounter();
+//            return false;
+        }
+//        else
+//        {
+            return true;
+//        }
+    }
 
+    void resetFailCounter()
+    {
+        m_failCounter = 0;
+    }
 
 signals:
     void actionDone(const QString &actionID, bool local);
     void uploadRSSI(qint8 rssi);
     void uploadRawStatus(qint8 rssi, qint16 voltage);
     void readResult(quint8 fileID, const QByteArray &data); /// @todo Add Tag ID?
+    void actionFailed(const QString &actionID);
 
 protected:
     QString m_actionID;
@@ -133,6 +152,8 @@ protected:
     bool m_syncTrain;
 
     QTimer m_actionTimer;
+
+    quint8 m_failCounter;       /// Used to count the times the Action has failed (because of timeout or other errors)
 
     /// pointers to D-BUS interface objects
     com::agaidi::BasicCommunication *m_comm;

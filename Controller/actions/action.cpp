@@ -12,6 +12,7 @@ Action::Action()
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
+    m_failCounter = 0;
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
@@ -28,6 +29,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
+    m_failCounter = 0;
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, ActionType actionType)
@@ -44,6 +46,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
+    m_failCounter = 0;
 }
 
 Action::Action(const QMap<QString, QVariant> &action)
@@ -60,6 +63,7 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
+    m_failCounter = 0;
 }
 
 
@@ -78,12 +82,13 @@ Action::Action(const Action &action)
     this->m_state = action.m_state;
     this->m_targetID = action.m_targetID;
     this->m_type = action.m_type;
+    this->m_failCounter = action.m_failCounter;
 }
 
 void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
 {
     m_actionTimer.stop();
-    /// @todo FIX THIS!!!
+
     m_comm->disconnectCallbacks(this);
 //    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
 //    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
@@ -101,8 +106,10 @@ void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::Er
     }
 
     qDebug() << "basicCommunicationError Error code:" << errorCode;
-    /// Should we do something else than just call run again?
-    this->run();
+    if(incrementFailCounter())
+    {
+        this->run();
+    }
 }
 
 
@@ -161,6 +168,14 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
                 this->run();
             }
         }
+        else
+        {
+            if(incrementFailCounter())
+            {
+                /// Try again
+                this->run();
+            }
+        }
     }
 }
 
@@ -168,14 +183,14 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, ucha
 {
     m_actionTimer.stop();
     /// Check tagID
-    if(QString::number(tagID, 16) == m_targetID)
+    if(QString::number(tagID, 16).toUpper() == m_targetID)
     {
         /// Check if we read the Voltage ISFB, we report it to a different REST endpoint than the rest of the files
         /// @todo Should we have a separate Action for this with it's own basicCommunicationReadResult callback? We might need to upload this file through the normal endpoint in some case?
         if(fileID == 0x20)  /// @todo Put all these different file ID's in an enum somewhere (steal the enum from the embedded code?)
         {
             /// Extract raw voltage data from read data
-            qint16 voltageRaw = data.data()[1];
+            qint16 voltageRaw = (quint8)data.data()[1];
 
             /// Send status data to backend
             emit uploadRawStatus((qint8)rssi, voltageRaw);
@@ -227,7 +242,7 @@ void ISFBAction::run()
                 }
                 else
                 {
-                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 256, true);
+                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, true);
                 }
             }
             else
@@ -239,7 +254,7 @@ void ISFBAction::run()
                 }
                 else
                 {
-                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 256, false);
+                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, false);
                 }
             }
 
