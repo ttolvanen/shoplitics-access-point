@@ -14,12 +14,14 @@
 #include <QVariantMap>
 #include <QDateTime>
 #include <QStringList>
+#include <QTimer>
 #include <parser.h>
 #include <serializer.h>
 //#include "actions/action.h"
 
 
-//class Action;
+class RESTRequest;
+
 
 class BackendRESTConnection : public QObject
 {
@@ -55,15 +57,7 @@ public:
         GetContent
     };
 
-    struct RESTRequest
-    {
-        /// @todo Add a counter that we can use to check how many times have we tried a Request
-        BackendRESTConnection::RESTRequestTypes requestType;
-        QList<QVariant>                         parameters;
-        quint32                                 requestID;  /// This is used to identify the response
-        QDateTime                               timestamp;
-        bool                                    pending;
-    };
+
 
 private:
     quint32 m_requestID;
@@ -157,6 +151,41 @@ private slots:
 //                              const QList<RESTRequest*> &requestList);
 
     bool unCompressResponse(QByteArray &data);
+};
+
+
+class RESTRequest : public QObject
+{
+    Q_OBJECT
+public:
+    RESTRequest()
+    {
+        requestID = 0;
+        pending = false;
+        timer.setSingleShot(true);
+        timer.setInterval(20000);
+        requestCounter = 0;
+        reply = NULL;
+    }
+
+signals:
+    void requestTimedOut(RESTRequest *request);
+
+protected slots:
+    void timeout()
+    {
+        emit requestTimedOut(this);
+    }
+
+public:
+    BackendRESTConnection::RESTRequestTypes requestType;
+    QList<QVariant>                         parameters;
+    quint32                                 requestID;  /// This is used to identify the response
+//        QDateTime                               timestamp;
+    bool                                    pending;
+    QNetworkReply                          *reply;
+    QTimer                                  timer;
+    quint8                                  requestCounter;
 };
 
 #endif // BACKENDRESTCONNECTION_H

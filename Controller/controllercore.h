@@ -72,6 +72,7 @@ public slots:
     void updateRSSI(const QString &tagID, qint8 rssi);
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
+    void retryRequest(RESTRequest *request);
 //    void startBackendTimer()
 //    {
 
@@ -109,7 +110,7 @@ protected:
     quint64 m_latestActionID;
 
     /// A list of pending/unresolved REST requests
-    QList<BackendRESTConnection::RESTRequest*> m_backendRequests;
+    QList<RESTRequest*> m_backendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)
     QTimer *m_backendTimer;
 };

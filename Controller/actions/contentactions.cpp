@@ -215,7 +215,9 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
 //    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
     m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
 //    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
+#if QT_VERSION >= 0x040700
     m_contentData.reserve(m_totalPktNum);
+#endif
     /// Parse the payload chunks
     foreach(QVariant content, contents)
     {

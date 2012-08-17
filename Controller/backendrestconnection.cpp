@@ -716,8 +716,8 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PutAP;
         request->parameters.append(QVariant(apID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -735,9 +735,11 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -752,8 +754,8 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
         request->requestType = BackendRESTConnection::PutAPSettings;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(settings));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -767,9 +769,11 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -783,8 +787,8 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetAPSettings;
         request->parameters.append(QVariant(apID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -798,9 +802,11 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -814,8 +820,8 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetAPActionIDList;
         request->parameters.append(QVariant(apID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -830,9 +836,11 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -847,8 +855,8 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
         request->requestType = BackendRESTConnection::GetAction;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(actionID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -863,9 +871,11 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -880,8 +890,8 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
         request->requestType = BackendRESTConnection::GetActions;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(minActionID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -896,9 +906,11 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -913,8 +925,8 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
         request->requestType = BackendRESTConnection::GetActions;
         request->parameters.append(QVariant(apID));
 //        request->parameters.append(QVariant(minActionID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -929,9 +941,11 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -947,8 +961,8 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
         request->requestType = BackendRESTConnection::DeleteAPAction;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(actionID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -964,9 +978,11 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -980,8 +996,8 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetDefaultTagParameters;
         request->parameters.append(QVariant(apID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -995,9 +1011,11 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -1011,8 +1029,8 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PostAPAlert;
         request->parameters.append(QVariant(apID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -1027,9 +1045,11 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -1043,8 +1063,8 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetAPMeta;
         request->parameters.append(QVariant(apID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -1058,9 +1078,11 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -1074,8 +1096,8 @@ bool BackendRESTConnection::putNewTag(const QString &tagID, RESTRequest *request
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PutNewTag;
         request->parameters.append(QVariant(tagID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -1092,9 +1114,11 @@ bool BackendRESTConnection::putNewTag(const QString &tagID, RESTRequest *request
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -1110,8 +1134,8 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
         request->parameters.append(QVariant(tagID));
         request->parameters.append(QVariant(rssi));
         request->parameters.append(QVariant(voltage));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -1130,9 +1154,11 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -1147,8 +1173,8 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
         request->requestType = BackendRESTConnection::PutTagVoltage;
         request->parameters.append(QVariant(tagID));
         request->parameters.append(QVariant(voltage));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -1165,9 +1191,11 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -1182,8 +1210,8 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
          request->requestType = BackendRESTConnection::PutTagRSSIValue;
          request->parameters.append(QVariant(tagID));
          request->parameters.append(QVariant(rssi));
-         request->timestamp = QDateTime::currentDateTime();
-         request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+         request->requestID = m_requestID++;
          request->pending   = false;
      }
      QNetworkRequest netreq;
@@ -1191,7 +1219,6 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
 
      QByteArray json = ( /*"{ \"Voltage\" : " + QString::number(voltage) +*/
                         /*",*/ "{ \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
-
 
      if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID)))
      {
@@ -1201,9 +1228,12 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
          /// Set Request ID property type for response
          if(request != 0)
          {
-             request->requestID   = m_requestID++;
+//             if(++m_requestID == 0) ++m_requestID;
+//             request->requestID   = m_requestID;
              request->pending     = true;
              reply->setProperty("RequestID", QVariant(request->requestID));
+             request->reply       = reply;
+             request->reply       = reply;
          }
          return true;
      }
@@ -1228,7 +1258,8 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
 //        /// Set Request ID property type for response
 //        if(request != 0)
 //        {
-//            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
 //            request->pending     = true;
 //            reply->setProperty("RequestID", QVariant(request->requestID));
 //        }
@@ -1244,8 +1275,8 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetContent;
         request->parameters.append(QVariant(apID));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -1259,9 +1290,11 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }
@@ -1276,8 +1309,8 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRe
         request->requestType = BackendRESTConnection::GetContent;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(minSerialNo));
-        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = 0;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestID++;
         request->pending   = false;
     }
 
@@ -1291,9 +1324,11 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRe
         /// Set Request ID property type for response
         if(request != 0)
         {
-            request->requestID   = m_requestID++;
+//            if(++m_requestID == 0) ++m_requestID;
+//            request->requestID   = m_requestID;
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
         }
         return true;
     }

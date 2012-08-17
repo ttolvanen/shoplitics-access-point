@@ -28,7 +28,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
         /// Find the corresponding RESTRequest struct from the list
-        BackendRESTConnection::RESTRequest *request = NULL;
+        RESTRequest *request = NULL;
         int i;
         for (i = 0; i < m_backendRequests.length(); i++)
         {
@@ -45,7 +45,10 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
             return;
         }
-
+        /*
+        /// Stop request timer
+        /// @todo connect request->reply::finished() signal to the timer's stop() slot
+        request->timer.stop();*/
 
         /// Check the request type and handle the response accordingly
         switch(request->requestType)
@@ -111,16 +114,21 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 else
                 {
                     /// Request failed
-                    if(m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request))
-                    {
-                        /// Put the request object back in the list
-                        m_backendRequests.append(request);
-                    }
-                    else
-                    {
-                        /// @todo retry later?
-                        delete request;
-                    }
+//                    if(m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request))
+//                    {
+//                        /// Put the request object back in the list
+//                        m_backendRequests.append(request);
+//                    }
+//                    else
+//                    {
+//                        /// @todo retry later?
+//                        delete request;
+//                    }
+                    m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request);
+                    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+                    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+                    request->timer.start();
+                    m_backendRequests.append(request);
                 }
             break;
 
@@ -128,16 +136,21 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 if(!ok)
                 {
                     /// Request failed
-                    if(m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request))
-                    {
-                        /// Put the request object back in the list
-                        m_backendRequests.append(request);
-                    }
-                    else
-                    {
-                        /// @todo retry later?
-                        delete request;
-                    }
+//                    if(m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request))
+//                    {
+//                        /// Put the request object back in the list
+//                        m_backendRequests.append(request);
+//                    }
+//                    else
+//                    {
+//                        /// @todo retry later?
+//                        delete request;
+//                    }
+                    m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request);
+                    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+                    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+                    request->timer.start();
+                    m_backendRequests.append(request);
                 }
             break;
 
@@ -145,16 +158,21 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 if(!ok)
                 {
                     /// Request failed
-                    if(m_backend->putNewTag(request->parameters.at(0).toString(), request))
-                    {
-                        /// Put the request object back in the list
-                        m_backendRequests.append(request);
-                    }
-                    else
-                    {
-                        /// @todo retry later?
-                        delete request;
-                    }
+//                    if(m_backend->putNewTag(request->parameters.at(0).toString(), request))
+//                    {
+//                        /// Put the request object back in the list
+//                        m_backendRequests.append(request);
+//                    }
+//                    else
+//                    {
+//                        /// @todo retry later?
+//                        delete request;
+//                    }
+                    m_backend->putNewTag(request->parameters.at(0).toString(), request);
+                    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+                    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+                    request->timer.start();
+                    m_backendRequests.append(request);
                 }
             break;
 
@@ -215,16 +233,21 @@ void ControllerCore::updateDefaultTagParameters(QHash<QString, QHash<int, QByteA
 
 void ControllerCore::actionDone(const QString &actionID)
 {
-    BackendRESTConnection::RESTRequest *request = new BackendRESTConnection::RESTRequest;
+    RESTRequest *request = new RESTRequest();
 
-    if(m_backend->deleteAction(m_apID, actionID, request))
-    {
-        m_backendRequests.append(request);
-    }
-    else
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
-    }
+//    if(m_backend->deleteAction(m_apID, actionID, request))
+//    {
+//        m_backendRequests.append(request);
+//    }
+//    else
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
+//    }
+    m_backend->deleteAction(m_apID, actionID, request);
+    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+    request->timer.start();
+    m_backendRequests.append(request);
 }
 
 void ControllerCore::apActionDone(const QString &actionID, bool local)
@@ -296,19 +319,22 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 void ControllerCore::queryBackend()
 {
     /// Check if there already is a pending GetActions request, if there is don't make a new one
-    foreach(BackendRESTConnection::RESTRequest *request, m_backendRequests)
+    foreach(RESTRequest *request, m_backendRequests)
     {
         if(request->requestType == BackendRESTConnection::GetActions) return;
         if(request->requestType == BackendRESTConnection::GetAction) return;
     }
 
-    BackendRESTConnection::RESTRequest *request = new BackendRESTConnection::RESTRequest;
+    RESTRequest *request = new RESTRequest();
     if(m_backend->getActions(m_apID, QString::number(m_latestActionID + 1/*, 16*/), request))   /// @note The + 1 is done here because of a bug in the backend
     /// Testing
 //    if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
 //    if(m_backend->getActions(m_apID, "0", request))     /// .../AP/APID/ActionQueue?min=0
 //    if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
     {
+        QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+        QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+        request->timer.start();
         m_backendRequests.append(request);
     }
     else
@@ -319,20 +345,139 @@ void ControllerCore::queryBackend()
 
 void ControllerCore::updateRSSI(const QString &tagID, qint8 rssi)
 {
-    /// @todo Store request struct (?)
-    m_backend->putTagRSSIValue(tagID, rssi);
+//    RESTRequest *request = new RESTRequest();
+    m_backend->putTagRSSIValue(tagID, rssi/*, request*/);
+//    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+//    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+//    request->timer.start();
+//    m_backendRequests.append(request);
 }
 
 void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float voltage)
 {
-    BackendRESTConnection::RESTRequest *request = new BackendRESTConnection::RESTRequest;
-    if(m_backend->putTag(tagID, rssi, voltage, request))
+    RESTRequest *request = new RESTRequest();
+//    if(m_backend->putTag(tagID, rssi, voltage, request))
+//    {
+//        m_backendRequests.append(request);
+//    }
+//    else
+//    {
+//        /// @todo Retry request later?
+//        delete request;
+//    }
+    m_backend->putTag(tagID, rssi, voltage, request);
+    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+    request->timer.start();
+    m_backendRequests.append(request);
+}
+
+void ControllerCore::retryRequest(RESTRequest *request)
+{
+    /// First we check if there is an ongoing REST request
+    if(request->reply != NULL)
     {
-        m_backendRequests.append(request);
+        if(request->reply->isRunning())
+        {
+            /// The request is running, abort it and schedule it for deletion
+            /// @todo Connect finished/other signal to deleteLater?
+            request->reply->abort();
+            request->reply->deleteLater();
+//            request
+        }
     }
-    else
+
+    /// Remove the request from the m_backendRequests list
+    for (int i = 0; i < m_backendRequests.length(); i++)
     {
-        /// @todo Retry request later?
-        delete request;
+        if(m_backendRequests.at(i)->requestID == request->requestID)
+        {
+            /// Request found, jump out of the for loop
+            /*request = */m_backendRequests.takeAt(i);
+            break;
+        }
     }
+
+    /// Check the request type and then redo it
+    switch(request->requestType)
+    {
+//        case BackendRESTConnection::PutAP:
+//        case BackendRESTConnection::PutAPSettings:
+//        case BackendRESTConnection::GetAPSettings:
+
+//        case BackendRESTConnection::GetAPActionIDList:
+//        case BackendRESTConnection::GetAction:
+        case BackendRESTConnection::GetActions:
+        /// We can just delete this request, it will be automatically retried when m_backendTimer times out
+        break;
+//        case BackendRESTConnection::DeleteAPActionQueue:
+        case BackendRESTConnection::DeleteAPAction:
+        {
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), newreq);
+            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+        }
+        break;
+
+//        case BackendRESTConnection::GetDefaultTagParameters:
+//        case BackendRESTConnection::PostAPAlert:
+//        case BackendRESTConnection::GetAPMeta:
+
+        case BackendRESTConnection::PutNewTag:
+        {
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->putNewTag(request->parameters.at(0).toString(), newreq);
+            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+        }
+        break;
+
+        case BackendRESTConnection::PutTag:
+        {
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), newreq);
+            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+        }
+        break;
+
+        case BackendRESTConnection::PutTagVoltage:
+        {
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->putTagVoltage(request->parameters.at(0).toString(), request->parameters.at(1).toFloat(), newreq);
+            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+        }
+        break;
+
+        case BackendRESTConnection::PutTagRSSIValue:
+        {
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->putTagRSSIValue(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), newreq);
+            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+        }
+        break;
+
+//        case BackendRESTConnection::GetTagLocation:
+//        case BackendRESTConnection::GetRules:
+//        case BackendRESTConnection::GetContent:
+
+        default:
+        break;
+    }
+
+    /// Delete the old request object
+    delete request;
 }
