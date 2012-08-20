@@ -39,7 +39,7 @@ void DASH7Endpoint::setUID(const quint64 uid, const bool flood, const quint64 ne
 
 void DASH7Endpoint::writeMirrorToFlash(const quint64 uid, const bool flood)
 {
-    emit sendShellCommand(this, uid, Client::StoreMirrorPort, Client::StoreMirrorPort, QByteArray(), flood, true);
+    emit sendFastShellCommand(this, uid, Client::StoreMirrorPort, Client::StoreMirrorPort, QByteArray(), flood, true);
 }
 
 void DASH7Endpoint::endPacket(const quint64 uid, const bool flood)

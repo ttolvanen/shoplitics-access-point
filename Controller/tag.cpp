@@ -102,10 +102,12 @@ void Tag::actionDone(const QString &actionID, bool local)
     /// Local Actions should be deleted immediately
     if(local)
     {
+        emit releaseCore(m_uid);
         this->removeDoneAction(actionID);
     }
     else
     {
+        emit releaseCore(m_uid);
         emit deleteActionFromBackend(actionID);
     }
 //    /// Action done, send endpacket!
@@ -286,21 +288,21 @@ void Tag::newRawTagStatus(qint8 rssi, qint16 rawVoltage)
 //    }
 //}
 
-void ES_Tag::statusTimeout()
-{
-    /// Create new ISFBAction action
-    QMap<quint8, QByteArray> temp;
-    temp.insert(0x20, QByteArray());
-    ISFBAction *action = new ISFBAction(m_uid, temp, 0);
-    /// Connect actionDone signal
-    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
-    /// Connect uploadRSSI signal
-    QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
-    /// Connect uploadRawStatus signal
-    QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
-    action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-    action->setRemote(true);
-    action->setSyncTrain(true);
-    m_actionQueue.insertMulti(0, action);
-    this->actionHandler();
-}
+//void ES_Tag::statusTimeout()
+//{
+//    /// Create new ISFBAction action
+//    QMap<quint8, QByteArray> temp;
+//    temp.insert(0x20, QByteArray());
+//    ISFBAction *action = new ISFBAction(m_uid, temp, 0);
+//    /// Connect actionDone signal
+//    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
+//    /// Connect uploadRSSI signal
+//    QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
+//    /// Connect uploadRawStatus signal
+//    QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
+//    action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+//    action->setRemote(true);
+//    action->setSyncTrain(true);
+//    m_actionQueue.insertMulti(0, action);
+//    this->actionHandler();
+//}

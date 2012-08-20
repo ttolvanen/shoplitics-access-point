@@ -80,6 +80,7 @@ class BasicCommunicationAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"y\" name=\"destPort\"/>\n"
 "      <arg direction=\"in\" type=\"ay\" name=\"shellData\"/>\n"
 "      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
+"      <arg direction=\"in\" type=\"b\" name=\"waitForRadioResponse\"/>\n"
 "    </method>\n"
 "    <method name=\"unicastFastShellCommand\">\n"
 "      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
@@ -188,7 +189,7 @@ public Q_SLOTS: // METHODS
     bool runJob(uint jobNumber);
     void unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void broadcastFastShellCommand(uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
-    void shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood);
+    void shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void write(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, const QByteArray &data, bool flood);
 
 private Q_SLOTS:

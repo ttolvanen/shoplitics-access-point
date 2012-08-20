@@ -162,10 +162,11 @@ public Q_SLOTS: // METHODS
         return qdbus_cast<bool>(reply.arguments().at(0));
     }
 
-    inline QDBusPendingReply<> shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood)
+    inline QDBusPendingReply<> shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
     {
         QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(tagID) << qVariantFromValue(sourcePort) << qVariantFromValue(destPort) << qVariantFromValue(shellData) << qVariantFromValue(flood);
+        argumentList << qVariantFromValue(tagID) << qVariantFromValue(sourcePort) << qVariantFromValue(destPort) << qVariantFromValue(shellData) << qVariantFromValue(flood)
+                     << qVariantFromValue(waitForRadioResponse);
         return asyncCallWithArgumentList(QLatin1String("shellCommand"), argumentList);
     }
 

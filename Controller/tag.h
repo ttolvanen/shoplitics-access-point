@@ -69,6 +69,8 @@ protected slots:
 signals:
     /// Used to the core that an action should be deleted in the backend
     void deleteActionFromBackend(const QString &actionID);
+    /// Clear the core's current target ID
+    void releaseCore(const QString &action);
 
     /// Used to inform core/backend of the tag's status information
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
@@ -128,32 +130,32 @@ public:
     ES_Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
            com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display) : Tag(uid, endpoint, comm, client, server, display)
     {
-        /// @todo Make this timeout interval be modifiable from backend
-//        m_statusTimer.setInterval(86400000);  /// 1 Day
-        m_statusTimer.setSingleShot(true);
-        m_statusTimer.setInterval(15000);
+//        /// @todo Make this timeout interval be modifiable from backend
+////        m_statusTimer.setInterval(86400000);  /// 1 Day
+//        m_statusTimer.setSingleShot(true);
+//        m_statusTimer.setInterval(30000);
 //        QObject::connect(&m_statusTimer, SIGNAL(timeout()), this, SLOT(statusTimeout()));
-        m_statusTimer.start();
+//        m_statusTimer.start();
     }
 
 public slots:
 //    void actionHandler();
 //    void announcementOfFile(MPipe_AnnouncementOfFile*);
 private slots:
-    void newRawTagStatus(qint8 rssi, qint16 rawVoltage = -1)
-    {
-        /// Reset m_statusTimer
-        m_statusTimer.start();
-        /// Call the actual callback
-        Tag::newRawTagStatus(rssi, rawVoltage);
-    }
+//    void newRawTagStatus(qint8 rssi, qint16 rawVoltage = -1)
+//    {
+//        /// Reset m_statusTimer
+//        m_statusTimer.start();
+//        /// Call the actual callback
+//        Tag::newRawTagStatus(rssi, rawVoltage);
+//    }
 
-    void statusTimeout();
+//    void statusTimeout();
 
 private:
-//    bool idle;
-    /// If there is no new Actions for this Tag for a set amount of time (1 day?) we must query the voltage value from the Tag
-    QTimer m_statusTimer;
+    /// @note Timers moved to ES_Core
+//    /// If there is no new Actions for this Tag for a set amount of time (1 day?) we must query the voltage value from the Tag
+//    QTimer m_statusTimer;
 };
 
 #endif // TAG_H

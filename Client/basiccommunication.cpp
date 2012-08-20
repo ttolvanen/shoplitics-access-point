@@ -25,14 +25,22 @@ BasicCommunication::~BasicCommunication()
 {
 }
 
-void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood)
+void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse)
 {
-    Job *job = new Job(m_jobNumber++, Job::unicastShellcommandJob, m_clientResponseTimeout);
+    Job *job = new Job(m_jobNumber++, Job::unicastShellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
     /// 1. Connect callback signals
     job->connectCallbacks(caller);
 
     /// 2. Add new session & request messages to queue
-    newRequest(job, tagID/*0x1DAAAA1DBBBBBBB6*/, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell);
+    if(waitForRadioResponse)
+    {
+        newRequest(job, tagID, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell);
+    }
+    else
+    {
+        /// No response bit must be set
+        newRequest(job, tagID, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell, QueryAPI::CAType_RIGD, false, false);
+    }
 
     /// 3. Add ALP messages unique for this job to the queue
     /// Application shell

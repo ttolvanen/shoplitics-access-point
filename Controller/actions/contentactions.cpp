@@ -160,20 +160,26 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
         /// Check what file was sent in AoF
         if(fileID == 0x20)  /// flags & voltage
         {
-            /// Get RSSI value from AoF message
-            qint8 rssi = aof->getRSSI();
+            /// No need to send this data here, it's already done in the Core message handler (should it be done here in the future instead though?)
+//            /// Get RSSI value from AoF message
+//            qint8 rssi = aof->getRSSI();
 
-            /// Extract raw voltage data from read data
-            qint16 voltage = (quint8)aofData.data()[1];
+//            /// Extract raw voltage data from read data
+//            qint16 voltage = (quint8)aofData.data()[1];
 
-            /// Send status data to backend
-            emit uploadRawStatus(rssi, voltage);
+//            /// Send status data to backend
+//            emit uploadRawStatus(rssi, voltage);
 
             m_waitingForResponse = false;
             m_running = false;
 
             /// Check flags
-            if((aofData.data()[0] & 0x33) == 0x03)
+            if(m_showScreen && (aofData.data()[0] & 0x33) == 0x03)          /// With Show Screen
+            {
+                /// Action is done, call base class run()
+                Action::run();
+            }
+            else if(!m_showScreen && (aofData.data()[0] & 0x33) == 0x02)    /// Without Show Screen
             {
                 /// Action is done, call base class run()
                 Action::run();

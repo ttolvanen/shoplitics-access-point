@@ -186,11 +186,11 @@ bool BasicCommunicationAdaptor::runJob(uint jobNumber)
     return out0;
 }
 
-void BasicCommunicationAdaptor::shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood)
+void BasicCommunicationAdaptor::shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
 {
     // handle method call com.agaidi.BasicCommunication.shellCommand
 //    QMetaObject::invokeMethod(parent(), "shellCommand", Q_ARG(qulonglong, tagID), Q_ARG(uchar, sourcePort), Q_ARG(uchar, destPort), Q_ARG(QByteArray, shellData), Q_ARG(bool, flood));
-    static_cast<BasicCommunication *>(parent())->shellCommand(this, tagID, sourcePort, destPort, shellData, flood);
+    static_cast<BasicCommunication *>(parent())->shellCommand(this, tagID, sourcePort, destPort, shellData, flood, waitForRadioResponse);
 }
 
 void BasicCommunicationAdaptor::unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)

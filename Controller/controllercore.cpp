@@ -45,10 +45,9 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
             return;
         }
-        /*
         /// Stop request timer
         /// @todo connect request->reply::finished() signal to the timer's stop() slot
-        request->timer.stop();*/
+        request->timer.stop();
 
         /// Check the request type and handle the response accordingly
         switch(request->requestType)
@@ -475,6 +474,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 //        case BackendRESTConnection::GetContent:
 
         default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
         break;
     }
 

@@ -9,11 +9,19 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
     Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
     /// Connect deleteActionFromBackend signal
     QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
+    /// Connect releaseCore signal
+    QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
     /// Connect Tag status signal(s)
     QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
     /// Connect RSSI upload signal
     QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+    QTimer *tagTimer = new QTimer();
+    tagTimer->setSingleShot(true);
+    tagTimer->setInterval(60000);
+    QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
+    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB6");
     m_tags.insert("1DAAAA1DBBBBBBB6", tag);
+    tagTimer->start();
 }
 
 
@@ -112,11 +120,20 @@ void ES_Core::newActions(const QVariant &actionsJSON)
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
+                /// Connect releaseCore signal
+                QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
                 /// Connect Tag status signal(s)
                 QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
                 /// Connect RSSI upload signal
                 QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+                QTimer *tagTimer = new QTimer();
+                tagTimer->setSingleShot(true);
+                tagTimer->setInterval(60000);
+                QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
+                /// @todo store Tag pointer as m_timerTable values instead of Tag IDs?
+                m_timerTable.insert(tagTimer, targetID);
                 m_tags.insert(targetID, tag);
+                tagTimer->start();
             }
 
 
@@ -181,6 +198,15 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Check what file was sent in AoF
             if(fileID == 0x20)  /// Normal AoF (flags & voltage)
             {
+                /// Reset tag timer
+                foreach(QTimer *t, m_timerTable.keys())
+                {
+                    if(m_timerTable.value(t) == uid)
+                    {
+                        t->start();
+                    }
+                }
+
                 /// Send tag status data to backend
     //            emit sendTagRSSIToBackend(uid, aof->getRSSI());
                 /// Calculate voltage from received relative value
@@ -190,7 +216,14 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     //            emit sendTagVoltageToBackend(uid, voltage);
 //                emit sendTagStatusToBackend(uid, rssi, voltage);
                 /// @todo Store request
-                m_backend->putTag(uid, rssi, voltage);
+//                m_backend->putTag(uid, rssi, voltage);
+
+                RESTRequest *request = new RESTRequest();
+                m_backend->putTag(uid, rssi, voltage, request);
+                QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+                QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+                request->timer.start();
+                m_backendRequests.append(request);
             }
 //            /// forward message to the (ES_)Tag object
 //            ((ES_Tag*)m_tags.value(uid))->announcementOfFile(aof);
@@ -264,7 +297,6 @@ void ES_Core::startHandler()
     /// Check if there is a running action handler
     if(m_IDOfCurrentTarget.isEmpty())
     {
-
         /// First we check if there are any AP Actions, they have priority over Tag actions(?)
         if(m_apActions.isEmpty())
         {
@@ -309,6 +341,46 @@ void ES_Core::startHandler()
 void ES_Core::actionDone(const QString &actionID)
 {
     /// @todo We MUST forward the target ID to this function for checking in the future!
-    m_IDOfCurrentTarget.clear();
+//    m_IDOfCurrentTarget.clear();
     ControllerCore::actionDone(actionID);
+}
+
+void ES_Core::clearCurrentTarget(const QString &targetID)
+{
+    if(m_IDOfCurrentTarget == targetID)
+    {
+        m_IDOfCurrentTarget.clear();
+    }
+}
+
+void ES_Core::tagCommunicationTimeout()
+{
+    /// Get the QTimer pointer that sent the timeout signal
+    QTimer *timer = qobject_cast<QTimer *>(sender());
+    /// Get the corresponding Tag ID
+    QString tagID = m_timerTable.value(timer);
+
+    /// Create new ISFBAction action
+    QMap<quint8, QByteArray> temp;
+    temp.insert(0x20, QByteArray());
+    ISFBAction *action = new ISFBAction(tagID, temp, 0);
+
+//    /// Connect actionDone signal
+//    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
+//    /// Connect uploadRSSI signal
+//    QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
+//    /// Connect uploadRawStatus signal
+//    QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
+    action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+    action->setRemote(true);
+    action->setSyncTrain(true);
+//    m_actionQueue.insertMulti(0, action);
+    /// @todo Can we just add this action normally like this, or should there be some kind of "addPriorityAction" method or something?
+    ///       This SHOULD work because the Tag's action queue SHOULD be empty of undone actions if the timer has timed out!
+    ///       We should also check that we don't add several voltage ISFB Queries to the actionqueue for no reason!
+    m_tags.value(tagID)->addNewAction(action);
+//    this->actionHandler();
+    /// @todo Create and algorithm for choosing the next tag to communicate with
+    this->startHandler();
+    timer->start();
 }

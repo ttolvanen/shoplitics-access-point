@@ -1129,7 +1129,7 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
 {
     if(request != 0)
     {
-        request  = new RESTRequest;
+//        request  = new RESTRequest;
         request->requestType = BackendRESTConnection::PutTag;
         request->parameters.append(QVariant(tagID));
         request->parameters.append(QVariant(rssi));
@@ -1169,7 +1169,7 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
 {
     if(request != 0)
     {
-        request  = new RESTRequest;
+//        request  = new RESTRequest;
         request->requestType = BackendRESTConnection::PutTagVoltage;
         request->parameters.append(QVariant(tagID));
         request->parameters.append(QVariant(voltage));
@@ -1206,7 +1206,7 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
 {
      if(request != 0)
      {
-         request  = new RESTRequest;
+//         request  = new RESTRequest;
          request->requestType = BackendRESTConnection::PutTagRSSIValue;
          request->parameters.append(QVariant(tagID));
          request->parameters.append(QVariant(rssi));

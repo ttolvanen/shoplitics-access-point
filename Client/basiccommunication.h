@@ -223,7 +223,7 @@ public slots:
       * The Job is then inserted in the pending jobs queue and the state machine is triggered
       * @todo Add a possibility to not connect the callbacks and not wait for a response message (mainly for End Packet shell commands)
       */
-    void shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
+    void shellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);
     /// This is a special case used (atm.) only when uploading image data. It sends only one ALP message that contains data from several ALP messages decreasing MPipe overhead.
     void unicastFastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse = true);
     void broadcastFastShellCommand(QObject *caller, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);

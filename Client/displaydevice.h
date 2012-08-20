@@ -93,7 +93,7 @@ private slots:
     void uploadData(quint64 tagID, bool flood, quint8 index, QByteArray data, Client::ContentType dataType);
 
 signals:
-    void sendShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood);
+    void sendShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);
     void sendFastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);
     /// Custom job interface
 //    void addJob(QObject *caller, Job::JobType, uint& jobNumber);
