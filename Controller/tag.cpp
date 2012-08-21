@@ -71,24 +71,59 @@ bool Tag::addNewAction(Action *action)
 
         /// All ok, add new Action to list
 //        m_actionQueue.append(action);
-        m_actionQueue.insert(action->actionID().toULongLong(0, 16), action);
+        m_actionQueue.insert(action->actionID(), action);
         return true;
     }
     else return false;
 }
 
-void Tag::addNewActions(const QQueue<Action *> &/*actions*/)
+//void Tag::addNewActions(const QQueue<Action *> &/*actions*/)
+//{
+    //    m_actionQueue.append(actions);
+//}
+
+bool Tag::addNewPriorityAction(Action *action)
 {
-//    m_actionQueue.append(actions);
+    /// Check if the target ID matches
+    if(action->targetID()/*.toULongLong(NULL, 16)*/ != m_uid)
+    {
+        /// Action is not for this tag!
+        return false;
+    }
+    /// Check if we already have this Action in the queue
+    if(!this->hasAction(action->actionID()))
+    {
+        /// Connect actionDone signal
+        QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
+        /// Connect uploadRSSI signal
+        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
+        /// Connect uploadRawStatus signal
+        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
+
+        m_priorityActionQueue.append(action);
+        return true;
+    }
+    else return false;
 }
 
+
+/// @todo Should we have a separate hasAction method for priorityqueue?
 bool Tag::hasAction(const QString &actionID)
 {
+    foreach (Action *a, m_priorityActionQueue)
+    {
+        if(a->actionID() == actionID)
+        {
+            /// Action was already in the list, return true
+            return true;
+        }
+    }
+
     foreach (Action *a, m_actionQueue)
     {
         if(a->actionID() == actionID)
         {
-            /// Action was already in the list, return false
+            /// Action was already in the list, return true
             return true;
         }
     }
@@ -126,6 +161,14 @@ bool Tag::hasUndoneActions() const
         return true;
     }
 
+    foreach (Action *a, m_priorityActionQueue)
+    {
+        if(!a->isDone())
+        {
+            return true;
+        }
+    }
+
     foreach (Action *a, m_actionQueue)
     {
         if(!a->isDone())
@@ -139,9 +182,26 @@ bool Tag::hasUndoneActions() const
 void Tag::actionHandler()
 {
     /// Check if there already is a running Action
-    /// @note this might cause problems in other cases that ES(?)
+    /// @note this might cause problems in other cases than ES(?)
     if(m_currentAction == NULL)
     {
+        /// First we check the priorityqueue
+        foreach (Action *a, m_priorityActionQueue)
+        {
+            /// @todo Should the undone actions be stored in another queue?
+            /// Get the next undone action
+            if(!a->isDone())
+            {
+    //            m_comm->setFlags(0x80);
+    //            m_comm->setFlagMask(0x80);
+                /// Set the m_currentAction pointer
+                m_currentAction = a;
+                /// Run the action
+                a->run();
+                return;
+            }
+        }
+
         /// Check if there are any undone Actions
         foreach (Action *a, m_actionQueue)
         {
@@ -169,9 +229,9 @@ void Tag::actionHandler()
 bool Tag::removeDoneAction(const QString &actionID)
 {
     bool retval = false;
-    if(m_actionQueue.isEmpty()) return true; /// or false?
-    else
-    {
+//    if(!m_actionQueue.isEmpty()) return true; /// or false?
+//    else
+//    {
         /// Find the right Action object in the queue
 //        for(int i = 0; i < m_actionQueue.count(); i++)
         foreach(Action *a, m_actionQueue)
@@ -198,12 +258,52 @@ bool Tag::removeDoneAction(const QString &actionID)
                 }
             }
         }
-    }
+//    }
+
     /// Check if the action was found and it was done
     if(retval)
     {
-        delete m_actionQueue.take(actionID.toULongLong(0, 16));
+        delete m_actionQueue.take(actionID);
+        /// Action was found, we can return
+        return retval;
     }
+    int i = 0;
+    /// Action was not in the normal actionqueue, check priorityqueue
+//    if(!m_priorityActionQueue.isEmpty())
+//    {
+//        foreach(Action *a, m_priorityActionQueue)
+        for(; i<m_priorityActionQueue.length(); i++)
+        {
+//            if(m_actionQueue.at(i)->actionID() == actionID)
+            if(m_priorityActionQueue.at(i)->actionID() == actionID)
+            {
+                /// Action found, check if it is actually done (should always be?), then remove & delete it
+//                if(m_actionQueue.at(i)->isDone())
+                if(m_priorityActionQueue.at(i)->isDone())
+                {
+                    /// Can't remove stuff from the QList inside the foreach-loop
+//                    delete m_actionQueue.takeAt(i);
+//                    return true;
+                    retval = true;
+                    break;
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+//                    return false;
+                    retval = false;
+                    break;
+                }
+            }
+        }
+//    }
+
+    /// Check if the action was found and it was done
+    if(retval)
+    {
+        delete m_priorityActionQueue.takeAt(i);
+    }
+
     return retval;
 //    /// Action not found
     //    return false;

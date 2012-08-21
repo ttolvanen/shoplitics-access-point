@@ -13,6 +13,7 @@ Action::Action()
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
     m_failCounter = 0;
+    m_syncTrainLength = 2000;
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
@@ -30,6 +31,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
     m_failCounter = 0;
+    m_syncTrainLength = 2000;
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, ActionType actionType)
@@ -47,6 +49,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
     m_failCounter = 0;
+    m_syncTrainLength = 2000;
 }
 
 Action::Action(const QMap<QString, QVariant> &action)
@@ -64,6 +67,7 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
     m_failCounter = 0;
+    m_syncTrainLength = 2000;
 }
 
 
@@ -83,6 +87,7 @@ Action::Action(const Action &action)
     this->m_targetID = action.m_targetID;
     this->m_type = action.m_type;
     this->m_failCounter = action.m_failCounter;
+    this->m_syncTrainLength = action.m_syncTrainLength;
 }
 
 void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
@@ -101,7 +106,8 @@ void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::Er
     if((Client::ErrorCode)errorCode == Client::Timeout)
     {
         /// We need to send the synctrain again if there was an error
-        if(m_syncTrain) m_running = false;
+        /// @obsolete this is now done in the incrementFailCounter method when needed
+//        if(m_syncTrain) m_running = false;
 //        m_currentPktNum = 0;
     }
 
@@ -123,7 +129,7 @@ ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const 
     m_state          = 1;
 }
 
-ISFBAction::ISFBAction(const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType) : Action(true, 0, "", targetID, Action::ISFBActionType)
+ISFBAction::ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType) : Action(true, 0, actionID, targetID, Action::ISFBActionType)
 {
     m_isfbActionType = isfbActionType;
     m_data           = data;
@@ -235,7 +241,7 @@ void ISFBAction::run()
             /// Check if we need to send a synctrain
             if(m_syncTrain && !m_running)
             {
-                m_comm->setClientResponseTimeout(2500);
+                m_comm->setClientResponseTimeout(m_syncTrainLength + 1000);
                 if(m_isfbActionType == 1)
                 {
                     m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), true);

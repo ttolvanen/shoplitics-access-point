@@ -88,6 +88,36 @@ void ContentAction::basicCommunicationMessageSent(bool status)
 //    this->run();
 //}
 
+UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+{
+//    m_showScreen = action.value("ShowScreen").toBool();
+    QVariantList contents = action.value("UploadContents").toList();
+
+    if(contents.isEmpty())
+    {
+        /// ERROR!!!!
+        return;
+    }
+    /// Parse the common data
+//    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
+    m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
+    m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
+//    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
+    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
+//    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
+#if QT_VERSION >= 0x040700
+    m_contentData.reserve(m_totalPktNum);
+#endif
+    /// Parse the payload chunks
+    foreach(QVariant content, contents)
+    {
+        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
+    }
+    m_state = 2;
+    m_currentPktNum = 0;
+}
+
 
 void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
@@ -96,22 +126,29 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 //    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
 //    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
-    /// @todo Check source-/destination ports?
     /// Send rssi data to backend
 //    emit uploadRSSI(QString::number(tagID, 16).toUpper(), (qint8)rssi);
 
-    resetFailCounter();
-    /// Check if we have sent all packets
-    if(++m_currentPktNum < m_totalPktNum)
+    /// Check source-/destination ports
+    if(sourcePort == destinationPort)
     {
-        this->run();
+        resetFailCounter();
+        /// Check if we have sent all packets
+        if(++m_currentPktNum < m_totalPktNum)
+        {
+            this->run();
+        }
+        else
+        {
+            /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
+    //            if(!m_showScreen) m_state--;
+            if(m_contentActionType != ContentAction::UploadAndShowContentActionType && m_state == 2) m_state--;
+            this->stateDone();
+        }
     }
     else
     {
-        /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
-//            if(!m_showScreen) m_state--;
-        if(m_contentActionType != ContentAction::UploadAndShowContentActionType && m_state == 2) m_state--;
-        this->stateDone();
+        incrementFailCounter();
     }
 }
 
@@ -174,12 +211,12 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
             m_running = false;
 
             /// Check flags
-            if(m_showScreen && (aofData.data()[0] & 0x33) == 0x03)          /// With Show Screen
+            if(m_contentActionType == ContentAction::UploadAndShowContentActionType && (aofData.data()[0] & 0x33) == 0x03)          /// With Show Screen
             {
                 /// Action is done, call base class run()
                 Action::run();
             }
-            else if(!m_showScreen && (aofData.data()[0] & 0x33) == 0x02)    /// Without Show Screen
+            else if(m_contentActionType == ContentAction::UploadContentActionType && (aofData.data()[0] & 0x33) == 0x02)    /// Without Show Screen
             {
                 /// Action is done, call base class run()
                 Action::run();
@@ -188,6 +225,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "UploadAndShowContentAction failed, restarting!";
                 /// Restart Action(?)
+                m_state = 2;
                 m_currentPktNum = 0;
                 this->run();
             }
@@ -201,36 +239,6 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
     {
         /// AoF was from a different tag, ignore
     }
-}
-
-UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
-{
-//    m_showScreen = action.value("ShowScreen").toBool();
-    QVariantList contents = action.value("UploadContents").toList();
-
-    if(contents.isEmpty())
-    {
-        /// ERROR!!!!
-        return;
-    }
-    /// Parse the common data
-//    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
-    m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
-    m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
-//    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
-    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
-//    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
-#if QT_VERSION >= 0x040700
-    m_contentData.reserve(m_totalPktNum);
-#endif
-    /// Parse the payload chunks
-    foreach(QVariant content, contents)
-    {
-        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
-    }
-    m_state = 2;
-    m_currentPktNum = 0;
 }
 
 //ContentUploadAction::ContentUploadAction(const ContentUploadAction &action)
@@ -271,7 +279,7 @@ void UploadContentAction::run()
                 if(m_syncTrain && !m_running)
 //                if(m_syncTrain && m_currentPktNum == 0)
                 {
-                    m_comm->setClientResponseTimeout(2500);
+                    m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
                     m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, true, true);
                 }
                 else
@@ -288,7 +296,7 @@ void UploadContentAction::run()
                 if(m_syncTrain && !m_running)
 //                if(m_syncTrain && m_currentPktNum == 0)
                 {
-                    m_comm->setClientResponseTimeout(2500);
+                    m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
                     m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, true, true);
                 }
                 else
@@ -309,7 +317,7 @@ void UploadContentAction::run()
         m_display->connectCallbacks(this);
         if(m_syncTrain && !m_running)
         {
-            m_comm->setClientResponseTimeout(2500);
+            m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
             m_display->showScreen(m_targetID.toULongLong(NULL, 16), true, 0);  /// Always show screen 0 (?)
         }
         else
@@ -368,7 +376,7 @@ void ContentDeleteAction::run()
         m_comm->setFlagMask(0x80);
         if(m_syncTrain && !m_running)
         {
-            m_comm->setClientResponseTimeout(1100);
+            m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
             m_display->deleteContent(m_targetID.toULongLong(NULL, 16), true, m_contentType, m_dataNumber);
         }
         else

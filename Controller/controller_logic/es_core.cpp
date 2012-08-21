@@ -5,8 +5,30 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_IDOfCurrentTarget = "";
+    m_tagTimeoutValue = 10000;
+
+//    /// @test Testing the m_statusTimer
+//    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
+//    /// Connect deleteActionFromBackend signal
+//    QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
+//    /// Connect releaseCore signal
+//    QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
+//    /// Connect Tag status signal(s)
+//    QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
+//    /// Connect RSSI upload signal
+//    QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+
+//    QTimer *tagTimer = new QTimer();
+//    tagTimer->setSingleShot(true);
+//    tagTimer->setInterval(m_tagTimeoutValue);
+//    QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
+//    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB6");
+//    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
+//    tagTimer->start();
+
+
     /// @test Testing the m_statusTimer
-    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
+    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB9", m_endpoint, m_comm, m_client, m_server, m_display);
     /// Connect deleteActionFromBackend signal
     QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
     /// Connect releaseCore signal
@@ -15,12 +37,13 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
     QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
     /// Connect RSSI upload signal
     QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+
     QTimer *tagTimer = new QTimer();
     tagTimer->setSingleShot(true);
-    tagTimer->setInterval(60000);
+    tagTimer->setInterval(m_tagTimeoutValue);
     QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
-    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB6");
-    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
+    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB9");
+    m_tags.insert("1DAAAA1DBBBBBBB9", tag);
     tagTimer->start();
 }
 
@@ -128,7 +151,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
                 QTimer *tagTimer = new QTimer();
                 tagTimer->setSingleShot(true);
-                tagTimer->setInterval(60000);
+                tagTimer->setInterval(m_tagTimeoutValue);
                 QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
                 /// @todo store Tag pointer as m_timerTable values instead of Tag IDs?
                 m_timerTable.insert(tagTimer, targetID);
@@ -143,7 +166,14 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             {
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
-                if(action->actionID().toULongLong() > m_latestActionID + 1) m_latestActionID = action->actionID().toULongLong();
+                if(action->actionID().toULongLong() >= m_latestActionID + 1)
+                {
+                    m_latestActionID = (quint64)action->actionID().toULongLong();
+                }
+                else
+                {
+                    qDebug() << "TEST";
+                }
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
                 /// Set interface objects
@@ -363,7 +393,7 @@ void ES_Core::tagCommunicationTimeout()
     /// Create new ISFBAction action
     QMap<quint8, QByteArray> temp;
     temp.insert(0x20, QByteArray());
-    ISFBAction *action = new ISFBAction(tagID, temp, 0);
+    ISFBAction *action = new ISFBAction("-1", tagID, temp, 0);
 
 //    /// Connect actionDone signal
 //    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
@@ -378,9 +408,19 @@ void ES_Core::tagCommunicationTimeout()
     /// @todo Can we just add this action normally like this, or should there be some kind of "addPriorityAction" method or something?
     ///       This SHOULD work because the Tag's action queue SHOULD be empty of undone actions if the timer has timed out!
     ///       We should also check that we don't add several voltage ISFB Queries to the actionqueue for no reason!
-    m_tags.value(tagID)->addNewAction(action);
-//    this->actionHandler();
-    /// @todo Create and algorithm for choosing the next tag to communicate with
-    this->startHandler();
-    timer->start();
+    if(m_tags.value(tagID)->addNewPriorityAction(action))
+    {
+    //    this->actionHandler();
+        /// @todo Create and algorithm for choosing the next tag to communicate with
+        this->startHandler();
+        /// @note Do we want to restart the timer?
+        timer->start();
+    }
+    else
+    {
+        /// Action already in queue
+        delete action;
+        /// @note Do we want to restart the timer?
+        timer->start();
+    }
 }

@@ -14,7 +14,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     m_apID              = apID;
-    m_latestActionID    = 0 - 1;
+    m_latestActionID    = (quint64)18446744073709551615ull;//0 - 1;
 
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
@@ -325,7 +325,7 @@ void ControllerCore::queryBackend()
     }
 
     RESTRequest *request = new RESTRequest();
-    if(m_backend->getActions(m_apID, QString::number(m_latestActionID + 1/*, 16*/), request))   /// @note The + 1 is done here because of a bug in the backend
+    if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1/*, 16*/), request))   /// @note The + 1 is done here because of a bug in the backend
     /// Testing
 //    if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
 //    if(m_backend->getActions(m_apID, "0", request))     /// .../AP/APID/ActionQueue?min=0

@@ -40,6 +40,7 @@ private:
     /// A table of timers. Used to determine if there hasn't been any communication with a tag for a while.
     /// When a timer times out we do an ISFB Query to read the voltage value of the Tag
     QHash<QTimer*, QString> m_timerTable;
+    int m_tagTimeoutValue;
 //    bool tempActionTableContainsAction(const QString &actionID, const QString &targetID);
 
 //    /// Used to temporarily store actions that are related (e.g. All UploadContentActions for a single image) until they have all been downloaded from the backend

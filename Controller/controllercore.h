@@ -16,7 +16,7 @@
 
 //class ControllerLogic;
 
-#define BACKEND_QUERY_TIMEOUT   10000
+#define BACKEND_QUERY_TIMEOUT   5000
 
 
 using namespace com::agaidi;

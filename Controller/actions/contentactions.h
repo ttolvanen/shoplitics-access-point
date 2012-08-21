@@ -83,7 +83,8 @@ public slots:
 
     virtual void actionTimeout()
     {
-        if(m_syncTrain) m_running = false;
+        /// @obsolete This is now done in incrementFailCounter method when needed
+//        if(m_syncTrain) m_running = false;
         /// Check Action state. If the timeout occurred after we sent the endpacket, restart the Action
         /// @todo Do something fancier here in the future instead of just restarting?
         if(m_state == 0)
@@ -106,7 +107,7 @@ protected:
     quint8 m_contentNumber;
     quint16 m_packetSerialNum;
 //    quint16 m_contentSerialNum;
-    bool m_showScreen;
+//    bool m_showScreen;
     QList<QByteArray> m_contentData;
 };
 

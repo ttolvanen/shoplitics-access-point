@@ -85,7 +85,7 @@ public slots:
     virtual void actionTimeout()
     {
         this->m_waitingForResponse = false;
-        /// @todo Should we inform the core/Tag object of the timeout instead of just retrying?
+        incrementFailCounter();
         this->run();
     }
 
@@ -113,6 +113,11 @@ protected slots:
     void basicCommunicationError(int errorCode);
     bool incrementFailCounter()
     {
+        /// reset the m_running variable so we'll send the synctrain on the next try
+        if(++m_failCounter > 3)
+        {
+            m_running = false;
+        }
         if(++m_failCounter > 10)
         {
             /// inform owning object (Tag/Core) of failure and reset the counter
@@ -150,6 +155,7 @@ protected:
     bool m_broadcast;
     bool m_running;             /// Used to check if we need to send synctrain before a message or not
     bool m_syncTrain;
+    quint16 m_syncTrainLength;
 
     QTimer m_actionTimer;
 
@@ -171,7 +177,7 @@ class ISFBAction : public Action
     /// Write a whole ISF file
 public:
     ISFBAction();
-    ISFBAction(const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
     ISFBAction(const QMap<QString, QVariant> &action);
 
 public slots:

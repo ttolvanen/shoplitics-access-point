@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <parser.h>
 #include <serializer.h>
+#include "common.h"
 //#include "actions/action.h"
 
 
@@ -44,8 +45,10 @@ public:
 
         GetDefaultTagParameters,
 
-        PostAPAlert,
-        GetAPMeta,
+        PostAPAlert,    /// @obsolete Use PostAPEvent?
+        GetAPMeta,      /// @obsolete
+        PostAPEvent,
+        PostTagEvent,
 
         PutNewTag,
         PutTag,
@@ -125,8 +128,10 @@ public slots:
     bool getContent(quint64 apID, quint16 latestSerialNo, RESTRequest *request = 0);
 
 
-//    ///Log event to backend
+    /// Log an event to the backend
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
+    bool postAPEvent(const QString &APID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
+    bool postTagEvent(const QString &APID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
 
     void queryBackend();
 

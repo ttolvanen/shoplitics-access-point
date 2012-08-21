@@ -1335,6 +1335,88 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRe
     else return false;
 }
 
+
+bool BackendRESTConnection::postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request)
+{
+    if(request != 0)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::PostAPEvent;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(eventType));
+        request->parameters.append(QVariant(message));
+        request->parameters.append(QVariant(details));
+        request->requestID = m_requestID++;
+        request->pending   = false;
+    }
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+
+    QByteArray json = ( "{ \"EventType\" : " + QString::number((int)eventType) +
+                       ", { \"Message\" : " + message).toAscii();
+
+    if(!details.isEmpty()) json.append("}");
+    else json.append((", \"DetailedMessage\" : " + details + "}").toAscii());
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/Log")))
+    {
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRESTConnection::postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request)
+{
+    if(request != 0)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRESTConnection::PostTagEvent;
+        request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(eventType));
+        request->parameters.append(QVariant(message));
+        request->parameters.append(QVariant(details));
+        request->requestID = m_requestID++;
+        request->pending   = false;
+    }
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+
+    QByteArray json = ( "{ \"EventType\" : " + QString::number((int)eventType) +
+                       ", { \"Message\" : " + message).toAscii();
+
+    if(!details.isEmpty()) json.append("}");
+    else json.append((", \"DetailedMessage\" : " + details + "}").toAscii());
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper() + "/Log")))
+    {
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+
 void BackendRESTConnection::queryBackend()
 {
 ////    /// @test Test GetContent
@@ -1711,5 +1793,7 @@ bool BackendRESTConnection::unCompressResponse(QByteArray &data)
     qDebug() << data;
 //    qDebug() << qCompress(data);
     return true;
-//    return data;
+    //    return data;
 }
+
+

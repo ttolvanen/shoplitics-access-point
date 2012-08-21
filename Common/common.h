@@ -87,6 +87,13 @@ namespace Client
         FirmwareGeckoType = 0x60,
         FirmwareCC430Type = 0x70
     };
+
+    enum EventType
+    {
+        NormalEvent   = 0,
+        ErrorEvent    = 1,
+        SecurityEvent = 2
+    };
 }
 
 

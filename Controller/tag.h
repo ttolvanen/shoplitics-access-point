@@ -47,9 +47,11 @@ public slots:
     /// @return Returns true if action is added successfully, if there already is an Action with the same action ID returns false
     bool addNewAction(Action *action);
 
-    /// Appends the given queue to the tag's actionqueue
-    /// @warning Does not check for duplicate Action ID's at the moment!
-    void addNewActions(const QQueue<Action*>& actions);
+//    /// Appends the given queue to the tag's actionqueue
+//    /// @warning Does not check for duplicate Action ID's at the moment!
+//    void addNewActions(const QQueue<Action*>& actions);
+
+    bool addNewPriorityAction(Action *action);
 
     bool hasUndoneActions() const;
 
@@ -84,7 +86,8 @@ protected:
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     /// We use a QMap instead of QQueue because then we can insert the Actions in an arbitary order and they are guaranteed to be in order when iterated
 //    QQueue<Action*> m_actionQueue;
-    QMap<quint64, Action*> m_actionQueue;
+    QMap<QString, Action*> m_actionQueue;
+    QQueue<Action *> m_priorityActionQueue; /// Used to store important Actions that are meant to be run before the "normal" Actions
 
     /// A pointer to the currently running Action
     Action *m_currentAction;
