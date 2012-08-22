@@ -317,6 +317,11 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
+//    m_backend->postAPEvent("0000000000000001", Client::NormalEvent, "Hippies suck!", "Screw you!");
+//    m_backend->postTagEvent("0000000000000001", Client::NormalEvent, "Hippies suck!", "Screw you!");
+//    m_backend->getAPTags("");
+//    return;
+
     /// Check if there already is a pending GetActions request, if there is don't make a new one
     foreach(RESTRequest *request, m_backendRequests)
     {

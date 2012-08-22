@@ -83,7 +83,7 @@ public slots:
 
     virtual void actionTimeout()
     {
-        /// @obsolete This is now done in incrementFailCounter method when needed
+        /// @obsolete This is now done in incrementRadioFailCounter method when needed
 //        if(m_syncTrain) m_running = false;
         /// Check Action state. If the timeout occurred after we sent the endpacket, restart the Action
         /// @todo Do something fancier here in the future instead of just restarting?

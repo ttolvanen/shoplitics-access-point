@@ -33,6 +33,11 @@ public slots:
     void tagCommunicationTimeout();
 
 private:
+    /// Used to store pointers to the Tag object's of this AP
+    /// When a Tag has executed an Action it is moved to the end of the list so other Tags will have a better chance of getting their Actions to run
+    /// @note All new Tags MUST be added both to this list and the m_tags QHash!
+    QLinkedList<Tag*> m_tagList;
+
     /// Used to store the ID of the target that the Controller is currently communicating with (AP/Tag ID)
     /// Must be cleared when there is no ongoing communication
     QString m_IDOfCurrentTarget;
@@ -41,6 +46,8 @@ private:
     /// When a timer times out we do an ISFB Query to read the voltage value of the Tag
     QHash<QTimer*, QString> m_timerTable;
     int m_tagTimeoutValue;
+
+
 //    bool tempActionTableContainsAction(const QString &actionID, const QString &targetID);
 
 //    /// Used to temporarily store actions that are related (e.g. All UploadContentActions for a single image) until they have all been downloaded from the backend

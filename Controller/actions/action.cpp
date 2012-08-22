@@ -12,8 +12,9 @@ Action::Action()
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
-    m_failCounter = 0;
-    m_syncTrainLength = 2000;
+    m_failCounter      = 0;
+    m_radioFailCounter = 0;
+    m_syncTrainLength  = 2000;
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
@@ -30,8 +31,9 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
-    m_failCounter = 0;
-    m_syncTrainLength = 2000;
+    m_failCounter      = 0;
+    m_radioFailCounter = 0;
+    m_syncTrainLength  = 2000;
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, ActionType actionType)
@@ -48,8 +50,9 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
-    m_failCounter = 0;
-    m_syncTrainLength = 2000;
+    m_failCounter      = 0;
+    m_radioFailCounter = 0;
+    m_syncTrainLength  = 2000;
 }
 
 Action::Action(const QMap<QString, QVariant> &action)
@@ -66,8 +69,9 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
-    m_failCounter = 0;
-    m_syncTrainLength = 2000;
+    m_failCounter      = 0;
+    m_radioFailCounter = 0;
+    m_syncTrainLength  = 2000;
 }
 
 
@@ -87,6 +91,7 @@ Action::Action(const Action &action)
     this->m_targetID = action.m_targetID;
     this->m_type = action.m_type;
     this->m_failCounter = action.m_failCounter;
+    this->m_radioFailCounter = action.m_radioFailCounter;
     this->m_syncTrainLength = action.m_syncTrainLength;
 }
 
@@ -112,7 +117,7 @@ void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::Er
     }
 
     qDebug() << "basicCommunicationError Error code:" << errorCode;
-    if(incrementFailCounter())
+    if(incrementRadioFailCounter())
     {
         this->run();
     }
@@ -157,6 +162,7 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
     /// @todo Do something with the RSSI value
     m_comm->disconnectCallbacks(this);
     m_waitingForResponse = false;
+    resetRadioFailCounter();
     if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_data.begin().key())
     {
         if((ALP::FileError)errorValue == ALP::FileError_NoError)
@@ -188,6 +194,8 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
 void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data)
 {
     m_actionTimer.stop();
+    m_comm->disconnectCallbacks(this);
+    resetRadioFailCounter();
     /// Check tagID
     if(QString::number(tagID, 16).toUpper() == m_targetID)
     {
@@ -197,6 +205,9 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, ucha
         {
             /// Extract raw voltage data from read data
             qint16 voltageRaw = (quint8)data.data()[1];
+
+            /// @test Print out the RSSI value
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag" << " RSSI:" << (qint8)rssi;
 
             /// Send status data to backend
             emit uploadRawStatus((qint8)rssi, voltageRaw);

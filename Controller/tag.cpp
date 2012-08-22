@@ -68,6 +68,8 @@ bool Tag::addNewAction(Action *action)
         QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
         /// Connect uploadRawStatus signal
         QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
+        /// Connect actionFailed signal
+        QObject::connect(action, SIGNAL(actionFailed(QString)), this, SLOT(actionFailed(QString)));
 
         /// All ok, add new Action to list
 //        m_actionQueue.append(action);
@@ -99,6 +101,8 @@ bool Tag::addNewPriorityAction(Action *action)
         QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
         /// Connect uploadRawStatus signal
         QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
+        /// Connect actionFailed signal
+        QObject::connect(action, SIGNAL(actionFailed(QString)), this, SLOT(actionFailed(QString)));
 
         m_priorityActionQueue.append(action);
         return true;
@@ -151,6 +155,14 @@ void Tag::actionDone(const QString &actionID, bool local)
 //    m_endpoint->endPacket(m_uid, false);
 //    /// @todo Should this be called after the response to the endpacket is received? (is the response even implemented?)
 //    this->actionHandler();
+}
+
+void Tag::actionFailed(const QString &actionID)
+{
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An action has failed!";
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING! Fail handling not implemented fully yet!";
+    m_currentAction = NULL;
+    emit releaseCore(m_uid);
 }
 
 bool Tag::hasUndoneActions() const

@@ -1,13 +1,14 @@
 #include "backendrestconnection.h"
 
 
-BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPort, /*QThread *backendThread,*/ quint64 apID, QObject *parent) :
+BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, quint64 apID, QObject *parent) :
     QObject(parent)
 {
     m_requestID = 1;
 //    m_apID = apID;
 //    m_aqReply = NULL;
 //    m_backendTimeoutCounter = 0;
+    m_useOAuth = false;
     m_tokenRequestPending = false;
 //    m_aqRequestPending = false;
 
@@ -17,7 +18,7 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
 //    m_network->moveToThread(backendThread);
 //    m_network->setParent(this);
     m_serverAddress = serverAddress;
-    m_serverPath = "/APRestService.svc";    /// This should not be hardcoded in the final version
+    m_serverPath = serverPath;
     m_serverPort = serverPort;
 //    QObject::connect(m_network, SIGNAL(finished(QNetworkReply *)), SLOT(requestFinished(QNetworkReply *)));
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
@@ -645,6 +646,17 @@ void BackendRESTConnection::postRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
+    qDebug() << isReplyOK(reply, QNetworkAccessManager::PostOperation);
+
+    qDebug() << reply->readAll();
+
+    QList<QByteArray> headers = reply->rawHeaderList();
+
+    foreach(QByteArray header, headers)
+    {
+        qDebug() << header << reply->rawHeader(header);
+    }
+
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
@@ -696,13 +708,16 @@ void BackendRESTConnection::authenticationRequiredError(QNetworkReply */*reply*/
 
 inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url)
 {
-    if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
+    if(m_useOAuth)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired, requesting a new one";
-        requestToken();
-        return false;
+        if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired, requesting a new one";
+            requestToken();
+            return false;
+        }
+        request.setRawHeader("Authorization",m_token.toAscii());
     }
-    request.setRawHeader("Authorization",m_token.toAscii());
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
@@ -1202,7 +1217,7 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
     else return false;
 }
 
- bool BackendRESTConnection::putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request)
+bool BackendRESTConnection::putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request)
 {
      if(request != 0)
      {
@@ -1265,7 +1280,36 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
 //        }
 //        return true;
 //    }
-//    else return false;
+     //    else return false;
+}
+
+bool BackendRESTConnection::getAPTags(const QString &apID, RESTRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRESTConnection::GetAPTags;
+        request->parameters.append(QVariant(apID));
+        request->requestID = m_requestID++;
+        request->pending   = false;
+    }
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag")))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
 }
 
 bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
@@ -1354,10 +1398,10 @@ bool BackendRESTConnection::postAPEvent(const QString &apID, Client::EventType e
     QNetworkReply *reply;
 
     QByteArray json = ( "{ \"EventType\" : " + QString::number((int)eventType) +
-                       ", { \"Message\" : " + message).toAscii();
+                       ", \"Message\" : \"" + message).toAscii();
 
-    if(!details.isEmpty()) json.append("}");
-    else json.append((", \"DetailedMessage\" : " + details + "}").toAscii());
+    if(details.isEmpty()) json.append("\"}");
+    else json.append(("\", \"DetailedMessage\" : \"" + details + "\"}").toAscii());
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/Log")))
     {
@@ -1394,10 +1438,10 @@ bool BackendRESTConnection::postTagEvent(const QString &tagID, Client::EventType
     QNetworkReply *reply;
 
     QByteArray json = ( "{ \"EventType\" : " + QString::number((int)eventType) +
-                       ", { \"Message\" : " + message).toAscii();
+                       ", \"Message\" : \"" + message).toAscii();
 
-    if(!details.isEmpty()) json.append("}");
-    else json.append((", \"DetailedMessage\" : " + details + "}").toAscii());
+    if(details.isEmpty()) json.append("\"}");
+    else json.append(("\", \"DetailedMessage\" : \"" + details + "\"}").toAscii());
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper() + "/Log")))
     {

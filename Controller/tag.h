@@ -30,6 +30,19 @@ public:
         return m_uid;
     }
 
+
+    bool operator==(const Tag &other)
+    {
+        /// Tag ID's should always be unique so we shouldn't have to check other parameters
+        if(this->m_uid == other.m_uid)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
+    }
 //    quint8 currentScreenNo() const
 //    {
 //        return m_currentScreenNo;
@@ -38,7 +51,7 @@ public:
 //    void setCurrentScreenNo(const quint8 screenNo)
 //    {
 //        m_currentScreenNo = screenNo;
-//    }
+    //    }
 
 public slots:
 
@@ -61,6 +74,9 @@ public slots:
     virtual void actionHandler();
     /// This is connected to an Action's action done signal. It emits the deleteActionFromBackend signal and calls the actionHandler method
     void actionDone(const QString &actionID, bool local);
+    /// This is connected to an Action's actionFailed signal. It clears the m_currentAction pointer and informs the backend
+    /// @todo We should do more than just clear the m_currentAction, because now the same action will just be run again next time
+    void actionFailed(const QString &actionID);
     /// This is called when a done action has been deleted in the backend
     bool removeDoneAction(const QString &actionID);
 

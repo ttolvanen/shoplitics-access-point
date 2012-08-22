@@ -12,6 +12,7 @@ void ContentAction::displayDeviceResult(bool status)
     m_actionTimer.stop();
     m_display->disconnectCallbacks(this);
     m_waitingForResponse = false;
+    resetRadioFailCounter();
     if(status)
     {
         resetFailCounter();
@@ -21,6 +22,7 @@ void ContentAction::displayDeviceResult(bool status)
     {
         if(incrementFailCounter())
         {
+            this->run();
         }
     }
 }
@@ -54,9 +56,14 @@ void ContentAction::basicCommunicationMessageSent(bool status)
     m_waitingForResponse = false;
     if(status)
     {
+        resetFailCounter();
+        this->stateDone();
+    }
+    else
+    {
         if(incrementFailCounter())
         {
-            this->stateDone();
+            this->run();
         }
     }
 }
@@ -126,13 +133,14 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 //    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
 //    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
+    resetRadioFailCounter();
     /// Send rssi data to backend
 //    emit uploadRSSI(QString::number(tagID, 16).toUpper(), (qint8)rssi);
 
     /// Check source-/destination ports
     if(sourcePort == destinationPort)
     {
-        resetFailCounter();
+//        resetFailCounter();
         /// Check if we have sent all packets
         if(++m_currentPktNum < m_totalPktNum)
         {
@@ -148,7 +156,10 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     }
     else
     {
-        incrementFailCounter();
+        if(incrementFailCounter())
+        {
+            this->run();
+        }
     }
 }
 
@@ -177,7 +188,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
     m_actionTimer.stop();
     QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)), this, SLOT(announcementOfFile(MPipeMessage)));
     MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&message;
-
+    resetRadioFailCounter();
     /// Get tag id
     QString uid = QString::number(aof->getID(), 16).toUpper();
     /// Check uid
@@ -211,7 +222,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
             m_running = false;
 
             /// Check flags
-            if(m_contentActionType == ContentAction::UploadAndShowContentActionType && (aofData.data()[0] & 0x33) == 0x03)          /// With Show Screen
+            if(m_contentActionType == ContentAction::UploadAndShowContentActionType && (aofData.data()[0] & 0x33) == 0x03)  /// With Show Screen
             {
                 /// Action is done, call base class run()
                 Action::run();
@@ -227,12 +238,19 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
                 /// Restart Action(?)
                 m_state = 2;
                 m_currentPktNum = 0;
-                this->run();
+                if(incrementFailCounter())
+                {
+                    this->run();
+                }
             }
         }
         else
         {
             /// Wrong AoF, wat happen? O_o
+            if(incrementFailCounter())
+            {
+                this->run();
+            }
         }
     }
     else
@@ -284,7 +302,7 @@ void UploadContentAction::run()
                 }
                 else
                 {
-                    m_comm->setClientResponseTimeout(100);
+                    m_comm->setClientResponseTimeout(200);
                     m_comm->broadcastFastShellCommand((uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
                 }
             }
@@ -301,7 +319,7 @@ void UploadContentAction::run()
                 }
                 else
                 {
-                    m_comm->setClientResponseTimeout(100);
+                    m_comm->setClientResponseTimeout(200);
                     m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, false, true);
                 }
             }
@@ -322,7 +340,7 @@ void UploadContentAction::run()
         }
         else
         {
-            m_comm->setClientResponseTimeout(100);
+            m_comm->setClientResponseTimeout(200);
             m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, 0);  /// Always show screen 0 (?)
         }
         m_waitingForResponse = true;

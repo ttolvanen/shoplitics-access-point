@@ -85,8 +85,10 @@ public slots:
     virtual void actionTimeout()
     {
         this->m_waitingForResponse = false;
-        incrementFailCounter();
-        this->run();
+        if(incrementRadioFailCounter())
+        {
+            this->run();
+        }
     }
 
     bool sendSyncTrain() const
@@ -113,25 +115,45 @@ protected slots:
     void basicCommunicationError(int errorCode);
     bool incrementFailCounter()
     {
-        /// reset the m_running variable so we'll send the synctrain on the next try
-        if(++m_failCounter > 3)
-        {
-            m_running = false;
-        }
+
         if(++m_failCounter > 10)
         {
             /// inform owning object (Tag/Core) of failure and reset the counter
             emit actionFailed(m_actionID);
             resetFailCounter();
-//            return false;
+            return false;
         }
-//        else
-//        {
+        else
+        {
             return true;
-//        }
+        }
     }
 
     void resetFailCounter()
+    {
+        m_failCounter = 0;
+    }
+
+    bool incrementRadioFailCounter()
+    {
+        /// If the radio communication failed on the first try or it has failed a few times reset the m_running variable so we'll send the synctrain on the next try
+        if(m_radioFailCounter == 0)
+        {
+            m_running = false;
+        }
+        else if(++m_radioFailCounter > 3)
+        {
+            m_running = false;
+        }
+        /// Also on every third radio fail we increment the main fail counter
+        if(m_radioFailCounter % 3 == 0)
+        {
+            return incrementFailCounter();
+        }
+        else return true;
+    }
+
+    void resetRadioFailCounter()
     {
         m_failCounter = 0;
     }
@@ -159,7 +181,8 @@ protected:
 
     QTimer m_actionTimer;
 
-    quint8 m_failCounter;       /// Used to count the times the Action has failed (because of timeout or other errors)
+    quint8 m_radioFailCounter;  /// Used to count radio communication fails
+    quint8 m_failCounter;       /// Used to count the times the Action has failed
 
     /// pointers to D-BUS interface objects
     com::agaidi::BasicCommunication *m_comm;

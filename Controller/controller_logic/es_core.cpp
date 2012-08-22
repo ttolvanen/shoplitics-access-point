@@ -5,7 +5,7 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_IDOfCurrentTarget = "";
-    m_tagTimeoutValue = 10000;
+    m_tagTimeoutValue = 60000;
 
 //    /// @test Testing the m_statusTimer
 //    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
@@ -27,24 +27,24 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
 //    tagTimer->start();
 
 
-    /// @test Testing the m_statusTimer
-    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB9", m_endpoint, m_comm, m_client, m_server, m_display);
-    /// Connect deleteActionFromBackend signal
-    QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
-    /// Connect releaseCore signal
-    QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
-    /// Connect Tag status signal(s)
-    QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
-    /// Connect RSSI upload signal
-    QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+//    /// @test Testing the m_statusTimer
+//    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB9", m_endpoint, m_comm, m_client, m_server, m_display);
+//    /// Connect deleteActionFromBackend signal
+//    QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
+//    /// Connect releaseCore signal
+//    QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
+//    /// Connect Tag status signal(s)
+//    QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
+//    /// Connect RSSI upload signal
+//    QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
 
-    QTimer *tagTimer = new QTimer();
-    tagTimer->setSingleShot(true);
-    tagTimer->setInterval(m_tagTimeoutValue);
-    QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
-    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB9");
-    m_tags.insert("1DAAAA1DBBBBBBB9", tag);
-    tagTimer->start();
+//    QTimer *tagTimer = new QTimer();
+//    tagTimer->setSingleShot(true);
+//    tagTimer->setInterval(m_tagTimeoutValue);
+//    QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
+//    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB9");
+//    m_tags.insert("1DAAAA1DBBBBBBB9", tag);
+//    tagTimer->start();
 }
 
 
@@ -156,6 +156,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 /// @todo store Tag pointer as m_timerTable values instead of Tag IDs?
                 m_timerTable.insert(tagTimer, targetID);
                 m_tags.insert(targetID, tag);
+                m_tagList.append(tag);
                 tagTimer->start();
             }
 
@@ -331,23 +332,40 @@ void ES_Core::startHandler()
         if(m_apActions.isEmpty())
         {
             /// No AP Actions. Check if there is any Tag actions
+            QLinkedListIterator<Tag*> t(m_tagList);
 
-            /// @todo Should most likely devise a fancier algorithm to determine which actionHandler should be started.
-            /// Current way gives precedence to the tags that are first in the table
-            /// (Though the items in a QHash are arbitarily ordered they (probably?!) don't change order between each check unless the hash table is modified. (SHOULD TEST THIS!))
-            foreach(Tag *t, m_tags)
+            while(t.hasNext())
             {
-                if(t->hasUndoneActions())
+                Tag *tag = t.next();
+                if(tag->hasUndoneActions())
                 {
                     /// Set m_IDOfCurrentTarget variable
-                    m_IDOfCurrentTarget = t->ID();
+                    m_IDOfCurrentTarget = tag->ID();
                     /// Start action handler
                     /// @todo Can we start the handler here or do we have to do it later?
-                    t->actionHandler();
+                    tag->actionHandler();
                     /// Get out of the foreach-loop
                     break;
                 }
             }
+
+
+//            /// @todo Should most likely devise a fancier algorithm to determine which actionHandler should be started.
+//            /// Current way gives precedence to the tags that are first in the table
+//            /// (Though the items in a QHash are arbitarily ordered they (probably?!) don't change order between each check unless the hash table is modified. (SHOULD TEST THIS!))
+//            foreach(Tag *t, m_tags)
+//            {
+//                if(t->hasUndoneActions())
+//                {
+//                    /// Set m_IDOfCurrentTarget variable
+//                    m_IDOfCurrentTarget = t->ID();
+//                    /// Start action handler
+//                    /// @todo Can we start the handler here or do we have to do it later?
+//                    t->actionHandler();
+//                    /// Get out of the foreach-loop
+//                    break;
+//                }
+//            }
         }
         else
         {
@@ -381,10 +399,20 @@ void ES_Core::clearCurrentTarget(const QString &targetID)
     {
         m_IDOfCurrentTarget.clear();
     }
+    /// Move Tag to the back of the m_tagList if there is more than one tag (should it be more than one?)
+    if(m_tagList.count() > 1)
+    {
+        if(m_tagList.removeOne(m_tags.value(targetID)))
+        {
+            m_tagList.append(m_tags.value(targetID));
+        }
+    }
 }
 
 void ES_Core::tagCommunicationTimeout()
 {
+    /// @test disabled
+    return;
     /// Get the QTimer pointer that sent the timeout signal
     QTimer *timer = qobject_cast<QTimer *>(sender());
     /// Get the corresponding Tag ID
@@ -411,7 +439,7 @@ void ES_Core::tagCommunicationTimeout()
     if(m_tags.value(tagID)->addNewPriorityAction(action))
     {
     //    this->actionHandler();
-        /// @todo Create and algorithm for choosing the next tag to communicate with
+        /// @todo We might need to move the Tag in front of the m_tagList
         this->startHandler();
         /// @note Do we want to restart the timer?
         timer->start();

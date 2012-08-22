@@ -28,7 +28,7 @@ class BackendRESTConnection : public QObject
 {
     Q_OBJECT
 public:
-    explicit BackendRESTConnection(QString serverAddress, int serverPort, quint64 apID, QObject *parent = 0);
+    explicit BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, quint64 apID, QObject *parent = 0);
 
     enum RESTRequestTypes
     {
@@ -55,6 +55,7 @@ public:
         PutTagVoltage,
         PutTagRSSIValue,
         GetTagLocation,
+        GetAPTags,
 
         GetRules,
         GetContent
@@ -70,7 +71,7 @@ private:
     QString m_serverPath;
     int m_serverPort;
 
-
+    bool m_useOAuth;
     QString m_token;
     QDateTime m_tokenTimeStamp;
     /// Used to check if there is already a pending token request
@@ -123,6 +124,7 @@ public slots:
     bool putTag(const QString &tagID, qint8 rssi, float voltage, RESTRequest *request = 0);
     bool putTagVoltage(const QString &tagID, float voltage, RESTRequest *request = 0);
     bool putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request = 0);
+    bool getAPTags(const QString &apID, RESTRequest *request = 0);
 
     bool getContent(quint64 apID, RESTRequest *request = 0);
     bool getContent(quint64 apID, quint16 latestSerialNo, RESTRequest *request = 0);
