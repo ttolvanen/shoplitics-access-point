@@ -318,7 +318,7 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 void ControllerCore::queryBackend()
 {
 //    m_backend->postAPEvent("0000000000000001", Client::NormalEvent, "Hippies suck!", "Screw you!");
-//    m_backend->postTagEvent("0000000000000001", Client::NormalEvent, "Hippies suck!", "Screw you!");
+//    m_backend->postTagEvent("0000000000000001", Client::ErrorEvent, "Hippies suck!", "");
 //    m_backend->getAPTags("");
 //    return;
 

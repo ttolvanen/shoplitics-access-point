@@ -8,7 +8,7 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
 //    m_apID = apID;
 //    m_aqReply = NULL;
 //    m_backendTimeoutCounter = 0;
-    m_useOAuth = false;
+    m_useOAuth = true;
     m_tokenRequestPending = false;
 //    m_aqRequestPending = false;
 
@@ -650,12 +650,12 @@ void BackendRESTConnection::postRequestFinished()
 
     qDebug() << reply->readAll();
 
-    QList<QByteArray> headers = reply->rawHeaderList();
+//    QList<QByteArray> headers = reply->rawHeaderList();
 
-    foreach(QByteArray header, headers)
-    {
-        qDebug() << header << reply->rawHeader(header);
-    }
+//    foreach(QByteArray header, headers)
+//    {
+//        qDebug() << header << reply->rawHeader(header);
+//    }
 
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
