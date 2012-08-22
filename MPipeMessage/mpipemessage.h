@@ -133,7 +133,7 @@ namespace ALP
 class MPipeMessage
 {
 public:
-    MPipeMessage(){}; /// QDBus requires this to be public (should probably just use QByteArray instead)
+    MPipeMessage(){} /// QDBus requires this to be public (should probably just use QByteArray instead)
     MPipeMessage(const quint8 flags, const ALP::DirectiveID, const ALP::DirectiveCMD,
                  const bool respond, const QByteArray payload);
     MPipeMessage(const quint8 flags, const ALP::DirectiveID, const ALP::DirectiveCMD, const bool respond);
