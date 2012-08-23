@@ -96,6 +96,8 @@ public slots:
     void requestToken(bool force = false);
     void receivedToken();
 
+    /// Used for embedded SSL error workaround
+    void sslErrorHandler(/*QNetworkReply* qnr, */const QList<QSslError> & errlist);
 
     /// Put new AP
     bool putAP(quint64 apID, RESTRequest *request = 0);

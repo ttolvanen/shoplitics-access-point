@@ -15,6 +15,7 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
 //    m_retryRequests = new QList<RESTRequest>();
 //    this->moveToThread(backendThread);
     m_network = new QNetworkAccessManager(this);
+
 //    m_network->moveToThread(backendThread);
 //    m_network->setParent(this);
     m_serverAddress = serverAddress;
@@ -75,6 +76,9 @@ void BackendRESTConnection::requestToken(bool force)
     m_tokenRequestPending = true;
     QNetworkReply *reply = m_network->post(request,data);
     connect(reply,SIGNAL(finished()),this,SLOT(receivedToken()));
+
+    /// Used for embedded SSL error workaround
+    connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
 
     //tokenReady emitted from receivedToken() slot
 //    if(caller == "GET") {
@@ -192,7 +196,7 @@ void BackendRESTConnection::getRequestFinished()
     QJson::Parser jsonParser;
     QVariant responseData;
     QByteArray temp = reply->readAll();
-    qDebug() << temp;
+//    qDebug() << temp;
     /// Check if the request was successfully
 
     if(isReplyOK(reply, QNetworkAccessManager::GetOperation))
@@ -1838,6 +1842,12 @@ bool BackendRESTConnection::unCompressResponse(QByteArray &data)
 //    qDebug() << qCompress(data);
     return true;
     //    return data;
+}
+
+void BackendRESTConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<QSslError> &errlist)
+{
+    QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+    reply->ignoreSslErrors();
 }
 
 
