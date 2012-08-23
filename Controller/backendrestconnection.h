@@ -28,7 +28,7 @@ class BackendRESTConnection : public QObject
 {
     Q_OBJECT
 public:
-    explicit BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, quint64 apID, QObject *parent = 0);
+    explicit BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
 
     enum RESTRequestTypes
     {
@@ -71,6 +71,7 @@ private:
     QString m_serverPath;
     int m_serverPort;
 
+    /// Used to disable/enable OAuth
     bool m_useOAuth;
     QString m_token;
     QDateTime m_tokenTimeStamp;
@@ -134,8 +135,8 @@ public slots:
 
     /// Log an event to the backend
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
-    bool postAPEvent(const QString &APID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
-    bool postTagEvent(const QString &APID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
+    bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
+    bool postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
 
     void queryBackend();
 

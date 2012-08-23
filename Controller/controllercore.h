@@ -73,6 +73,8 @@ public slots:
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
     void retryRequest(RESTRequest *request);
+
+    virtual void newTags(const QVariant &actionsJSON) = 0;
 //    void startBackendTimer()
 //    {
 

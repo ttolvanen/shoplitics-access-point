@@ -124,6 +124,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                        delete request;
 //                    }
                     m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request);
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                     QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
                     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
                     request->timer.start();
@@ -146,6 +147,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                        delete request;
 //                    }
                     m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request);
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                     QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
                     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
                     request->timer.start();
@@ -168,11 +170,25 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                        delete request;
 //                    }
                     m_backend->putNewTag(request->parameters.at(0).toString(), request);
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                     QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
                     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
                     request->timer.start();
                     m_backendRequests.append(request);
                 }
+            break;
+
+            case BackendRESTConnection::GetAPTags:
+            if(ok)
+            {
+                this->newTags(responseData);
+            }
+            else
+            {
+                /// Request failed
+                /// We don't need to retry the request here, it will be automatically retried when m_backendTimer times out
+                delete request;
+            }
             break;
 
             default:
@@ -200,7 +216,18 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
     {
         /// @todo Check logger message type
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
-        /// @todo Send logger message to backend
+        /// Send logger message to backend
+        RESTRequest *request = new RESTRequest();
+
+        /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
+//        m_backend->postTagEvent()
+        m_backend->postAPEvent(QString::number(m_apID, 16), Client::NormalEvent, receivedMsg.payload(), "", request);
+
+        QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+        QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+        QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+        request->timer.start();
+        m_backendRequests.append(request);
     }
 }
 
@@ -243,6 +270,7 @@ void ControllerCore::actionDone(const QString &actionID)
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
 //    }
     m_backend->deleteAction(m_apID, actionID, request);
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
     QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
@@ -317,33 +345,56 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
-//    m_backend->postAPEvent("0000000000000001", Client::NormalEvent, "Hippies suck!", "Screw you!");
-//    m_backend->postTagEvent("0000000000000001", Client::ErrorEvent, "Hippies suck!", "");
-//    m_backend->getAPTags("");
-//    return;
+    bool getactions = false;
+    bool gettags    = false;
 
-    /// Check if there already is a pending GetActions request, if there is don't make a new one
+    /// Check if there are already pending GetActions or GetAPTags request(s), if there is don't make a new one(s)
     foreach(RESTRequest *request, m_backendRequests)
     {
-        if(request->requestType == BackendRESTConnection::GetActions) return;
-        if(request->requestType == BackendRESTConnection::GetAction) return;
+        if(request->requestType == BackendRESTConnection::GetActions) getactions = true;
+        if(request->requestType == BackendRESTConnection::GetAction) getactions = true;
+        if(request->requestType == BackendRESTConnection::GetAPTags) gettags = true;
+        /// No need to go through the rest of the requests if both type of requests have already been found
+        if(getactions && gettags) break;
     }
 
-    RESTRequest *request = new RESTRequest();
-    if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1/*, 16*/), request))   /// @note The + 1 is done here because of a bug in the backend
-    /// Testing
-//    if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
-//    if(m_backend->getActions(m_apID, "0", request))     /// .../AP/APID/ActionQueue?min=0
-//    if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
+    if(!getactions)
     {
-        QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-        QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
-        request->timer.start();
-        m_backendRequests.append(request);
+        RESTRequest *request = new RESTRequest();
+        if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1/*, 16*/), request))
+        /// Testing
+    //    if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
+    //    if(m_backend->getActions(m_apID, "0", request))     /// .../AP/APID/ActionQueue?min=0
+    //    if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
+        {
+            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            request->timer.start();
+            m_backendRequests.append(request);
+        }
+        else
+        {
+            delete request;
+        }
     }
-    else
+
+    /// @todo Perhaps use a separate timer & callback for querying tags since we might not want to query them as often (or as rarely) as the actions!
+    if(!gettags)
     {
-        delete request;
+        RESTRequest *request = new RESTRequest();
+        if(m_backend->getAPTags(QString::number(m_apID, 16).toUpper(), request))
+        {
+            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            request->timer.start();
+            m_backendRequests.append(request);
+        }
+        else
+        {
+            delete request;
+        }
     }
 }
 
@@ -370,6 +421,7 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
 //        delete request;
 //    }
     m_backend->putTag(tagID, rssi, voltage, request);
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
     QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
@@ -474,6 +526,10 @@ void ControllerCore::retryRequest(RESTRequest *request)
         }
         break;
 
+        case BackendRESTConnection::GetAPTags:
+        /// We can just delete this request, it will be automatically retried when m_backendTimer times out
+        break;
+
 //        case BackendRESTConnection::GetTagLocation:
 //        case BackendRESTConnection::GetRules:
 //        case BackendRESTConnection::GetContent:
@@ -484,5 +540,5 @@ void ControllerCore::retryRequest(RESTRequest *request)
     }
 
     /// Delete the old request object
-    delete request;
+    request->reply->deleteLater();
 }

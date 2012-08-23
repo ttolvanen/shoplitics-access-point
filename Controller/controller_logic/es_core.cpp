@@ -196,6 +196,36 @@ void ES_Core::newActions(const QVariant &actionsJSON)
     this->startHandler();
 }
 
+void ES_Core::newTags(const QVariant &tagsJSON)
+{
+    foreach (QVariant v, tagsJSON.toList())
+    {
+        QString tagID = v.toString().toUpper();
+        if(!m_tags.contains(tagID))
+        {
+            /// New tag, add it to the tag list
+            Tag* tag = new ES_Tag(tagID, m_endpoint, m_comm, m_client, m_server, m_display);
+            /// Connect deleteActionFromBackend signal
+            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
+            /// Connect releaseCore signal
+            QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
+            /// Connect Tag status signal(s)
+            QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
+            /// Connect RSSI upload signal
+            QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+            QTimer *tagTimer = new QTimer();
+            tagTimer->setSingleShot(true);
+            tagTimer->setInterval(m_tagTimeoutValue);
+            QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
+            /// @todo Use Tag pointers as m_timerTable values instead of Tag IDs?
+            m_timerTable.insert(tagTimer, tagID);
+            m_tags.insert(tagID, tag);
+            m_tagList.append(tag);
+            tagTimer->start();
+        }
+    }
+}
+
 void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
 {
     /// Call base class handler first
@@ -251,6 +281,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 RESTRequest *request = new RESTRequest();
                 m_backend->putTag(uid, rssi, voltage, request);
+                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
                 QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
                 request->timer.start();
@@ -411,8 +442,8 @@ void ES_Core::clearCurrentTarget(const QString &targetID)
 
 void ES_Core::tagCommunicationTimeout()
 {
-    /// @test disabled
-    return;
+//    /// @test disabled
+//    return;
     /// Get the QTimer pointer that sent the timeout signal
     QTimer *timer = qobject_cast<QTimer *>(sender());
     /// Get the corresponding Tag ID

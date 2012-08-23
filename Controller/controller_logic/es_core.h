@@ -19,6 +19,8 @@ public slots:
 //    void newActionIDs(QMap<QString,QString>);
     void newActions(const QVariant &actionsJSON);
 //    void newAction(const QVariant &actionJSON);
+    /// A list of tags associated with this AP
+    void newTags(const QVariant &tagsJSON);
 
     /// AP Action handler
     void actionHandler(/*Action *action*/);

@@ -1,7 +1,7 @@
 #include "backendrestconnection.h"
 
 
-BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, quint64 apID, QObject *parent) :
+BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, /*quint64 apID,*/ QObject *parent) :
     QObject(parent)
 {
     m_requestID = 1;
@@ -1299,7 +1299,7 @@ bool BackendRESTConnection::getAPTags(const QString &apID, RESTRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/?AP=" + apID)))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
