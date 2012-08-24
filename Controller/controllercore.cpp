@@ -88,7 +88,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 else
                 {
                     /// Request failed
-                    delete request;
+//                    delete request;
                 }
                 break;
 
@@ -101,7 +101,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 {
                     /// Request failed
                     /// We don't need to retry the request here, it will be automatically retried when m_backendTimer times out
-                    delete request;
+//                    delete request;
                 }
             break;
 
@@ -123,12 +123,13 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                        /// @todo retry later?
 //                        delete request;
 //                    }
-                    m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-                    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
-                    request->timer.start();
-                    m_backendRequests.append(request);
+                    RESTRequest *newreq = new RESTRequest();
+                    m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), newreq);
+                    QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+                    QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+                    newreq->timer.start();
+                    m_backendRequests.append(newreq);
                 }
             break;
 
@@ -146,12 +147,13 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                        /// @todo retry later?
 //                        delete request;
 //                    }
-                    m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-                    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
-                    request->timer.start();
-                    m_backendRequests.append(request);
+                    RESTRequest *newreq = new RESTRequest();
+                    m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), newreq);
+                    QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+                    QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+                    newreq->timer.start();
+                    m_backendRequests.append(newreq);
                 }
             break;
 
@@ -169,12 +171,13 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                        /// @todo retry later?
 //                        delete request;
 //                    }
-                    m_backend->putNewTag(request->parameters.at(0).toString(), request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-                    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
-                    request->timer.start();
-                    m_backendRequests.append(request);
+                    RESTRequest *newreq = new RESTRequest();
+                    m_backend->putNewTag(request->parameters.at(0).toString(), newreq);
+                    QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+                    QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+                    newreq->timer.start();
+                    m_backendRequests.append(newreq);
                 }
             break;
 
@@ -191,16 +194,45 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             }
             break;
 
+            case BackendRESTConnection::PostAPEvent:
+            if(!ok)
+            {
+                RESTRequest *newreq = new RESTRequest();
+                m_backend->postAPEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
+                                       request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+                QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+            }
+            break;
+
+            case BackendRESTConnection::PostTagEvent:
+            if(!ok)
+            {
+                RESTRequest *newreq = new RESTRequest();
+                m_backend->postTagEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
+                                       request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+                QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+            }
+            break;
+
             default:
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
             break;
         }
 
-        /// If the the request was ok, delete it
-        if(ok)
-        {
-            if(request != NULL) delete request;
-        }
+        delete request;
+//        /// If the the request was ok, delete it
+//        if(ok)
+//        {
+//            if(request != NULL) delete request;
+//        }
     }
     else
     {
@@ -483,6 +515,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         {
             RESTRequest *newreq = new RESTRequest();
             m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
@@ -498,6 +531,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         {
             RESTRequest *newreq = new RESTRequest();
             m_backend->putNewTag(request->parameters.at(0).toString(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
@@ -509,6 +543,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         {
             RESTRequest *newreq = new RESTRequest();
             m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
@@ -520,6 +555,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         {
             RESTRequest *newreq = new RESTRequest();
             m_backend->putTagVoltage(request->parameters.at(0).toString(), request->parameters.at(1).toFloat(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
@@ -531,6 +567,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         {
             RESTRequest *newreq = new RESTRequest();
             m_backend->putTagRSSIValue(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
@@ -545,6 +582,32 @@ void ControllerCore::retryRequest(RESTRequest *request)
 //        case BackendRESTConnection::GetTagLocation:
 //        case BackendRESTConnection::GetRules:
 //        case BackendRESTConnection::GetContent:
+
+        case BackendRESTConnection::PostAPEvent:
+        {
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->postAPEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
+                                   request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+        }
+        break;
+
+        case BackendRESTConnection::PostTagEvent:
+        {
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->postTagEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
+                                    request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
+            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+        }
+        break;
 
         default:
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
