@@ -232,7 +232,8 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             break;
         }
 
-        delete request;
+        request->deleteLater();
+//        delete request;
 //        /// If the the request was ok, delete it
 //        if(ok)
 //        {
@@ -494,7 +495,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             /// The request is running, abort it and schedule it for deletion
             /// @todo Connect finished/other signal to deleteLater?
             request->reply->abort();
-            request->reply->deleteLater();
+//            request->reply->deleteLater();
 //            request
         }
     }
@@ -634,6 +635,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
     }
 
     /// Delete the old request object
-    request->reply->deleteLater();
-    delete request;
+//    request->reply->deleteLater();
+    request->deleteLater();
 }
