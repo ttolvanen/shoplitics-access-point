@@ -173,7 +173,7 @@ public:
         requestID = 0;
         pending = false;
         timer.setSingleShot(true);
-        timer.setInterval(600000);  /// 10 minutes
+        timer.setInterval(60000);  /// 1 minute
         requestCounter = 0;
         reply = NULL;
     }
