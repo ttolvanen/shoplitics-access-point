@@ -416,6 +416,8 @@ void ControllerCore::queryBackend()
             QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->timer.start();
             m_backendRequests.append(request);
+
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" m_backendRequests.count();
         }
         else
         {
