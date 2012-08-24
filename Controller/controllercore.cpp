@@ -130,6 +130,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
                 }
             break;
 
@@ -154,6 +155,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
                 }
             break;
 
@@ -178,6 +180,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
                 }
             break;
 
@@ -205,6 +208,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
             }
             break;
 
@@ -219,6 +223,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
             }
             break;
 
@@ -260,6 +265,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
         request->timer.start();
         m_backendRequests.append(request);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
     }
 }
 
@@ -307,6 +313,7 @@ void ControllerCore::actionDone(const QString &actionID)
     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
     m_backendRequests.append(request);
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
 }
 
 void ControllerCore::apActionDone(const QString &actionID, bool local)
@@ -343,6 +350,7 @@ void ControllerCore::logTagEvent(const QString &targetID, Client::EventType even
     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
     m_backendRequests.append(request);
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
 }
 
 void ControllerCore::actionHandler()
@@ -417,7 +425,7 @@ void ControllerCore::queryBackend()
             request->timer.start();
             m_backendRequests.append(request);
 
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" m_backendRequests.count();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         else
         {
@@ -436,6 +444,7 @@ void ControllerCore::queryBackend()
             QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->timer.start();
             m_backendRequests.append(request);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         else
         {
@@ -472,6 +481,7 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
     QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
     m_backendRequests.append(request);
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
 }
 
 void ControllerCore::retryRequest(RESTRequest *request)
@@ -522,6 +532,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         break;
 
@@ -538,6 +549,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         break;
 
@@ -550,6 +562,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         break;
 
@@ -562,6 +575,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         break;
 
@@ -574,6 +588,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         break;
 
@@ -595,6 +610,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         break;
 
@@ -608,6 +624,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
         break;
 
