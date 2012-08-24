@@ -298,7 +298,19 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
 //        }
     }
-//    this->actionHandler();
+    //    this->actionHandler();
+}
+
+void ControllerCore::logTagEvent(const QString &targetID, Client::EventType eventType, const QString &message, const QString &details)
+{
+    RESTRequest *request = new RESTRequest();
+    m_backend->postTagEvent(targetID, eventType, message, details, request);
+
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+    request->timer.start();
+    m_backendRequests.append(request);
 }
 
 void ControllerCore::actionHandler()

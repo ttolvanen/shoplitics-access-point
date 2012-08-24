@@ -54,10 +54,14 @@ public slots:
 //    /// Connected to BackendRESTConnection's defaultTagParameters signal
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
 
-    /// These two methods should probably be combined
+    /// @todo These two methods should probably be combined somehow
+    /// Connected to a Tag Action's actionDone signal
     virtual void actionDone(const QString &actionID);
     /// Connected to an AP Action's actionDone signal
     void apActionDone(const QString &actionID, bool local);
+
+    /// posts an Tag Event to the backend
+    void logTagEvent(const QString &targetID, Client::EventType eventType, const QString &message, const QString &details);
 
     /// AP Action handler
     void actionHandler();

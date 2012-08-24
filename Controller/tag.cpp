@@ -69,7 +69,7 @@ bool Tag::addNewAction(Action *action)
         /// Connect uploadRawStatus signal
         QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
         /// Connect actionFailed signal
-        QObject::connect(action, SIGNAL(actionFailed(QString)), this, SLOT(actionFailed(QString)));
+        QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(actionFailed(QString,bool,QString,QString)));
 
         /// All ok, add new Action to list
 //        m_actionQueue.append(action);
@@ -102,7 +102,7 @@ bool Tag::addNewPriorityAction(Action *action)
         /// Connect uploadRawStatus signal
         QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
         /// Connect actionFailed signal
-        QObject::connect(action, SIGNAL(actionFailed(QString)), this, SLOT(actionFailed(QString)));
+        QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(actionFailed(QString,bool,QString,QString)));
 
         m_priorityActionQueue.append(action);
         return true;
@@ -157,12 +157,21 @@ void Tag::actionDone(const QString &actionID, bool local)
 //    this->actionHandler();
 }
 
-void Tag::actionFailed(const QString &actionID)
+void Tag::actionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An action has failed!";
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING! Fail handling not implemented fully yet!";
     m_currentAction = NULL;
     emit releaseCore(m_uid);
+
+    if(local)
+    {
+        emit tagEvent(m_uid, Client::ErrorEvent, "Action created in AP failed:" + failMessage, actionDetails);
+    }
+    else
+    {
+        emit tagEvent(m_uid, Client::ErrorEvent, "Action " + actionID + "failed:" + failMessage, actionDetails);
+    }
 }
 
 bool Tag::hasUndoneActions() const

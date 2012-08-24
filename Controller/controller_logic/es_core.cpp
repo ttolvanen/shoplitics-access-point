@@ -149,6 +149,9 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
                 /// Connect RSSI upload signal
                 QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+                /// Connect logging signal
+                QObject::connect(tag, SIGNAL(tagEvent(QString,Client::EventType,QString,QString)), this, SLOT(logTagEvent(QString,Client::EventType,QString,QString)));
+
                 QTimer *tagTimer = new QTimer();
                 tagTimer->setSingleShot(true);
                 tagTimer->setInterval(m_tagTimeoutValue);
@@ -213,6 +216,8 @@ void ES_Core::newTags(const QVariant &tagsJSON)
             QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
             /// Connect RSSI upload signal
             QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
+            /// Connect logging signal
+            QObject::connect(tag, SIGNAL(tagEvent(QString,Client::EventType,QString,QString)), this, SLOT(logTagEvent(QString,Client::EventType,QString,QString)));
             QTimer *tagTimer = new QTimer();
             tagTimer->setSingleShot(true);
             tagTimer->setInterval(m_tagTimeoutValue);
@@ -444,6 +449,7 @@ void ES_Core::tagCommunicationTimeout()
 {
 //    /// @test disabled
 //    return;
+
     /// Get the QTimer pointer that sent the timeout signal
     QTimer *timer = qobject_cast<QTimer *>(sender());
     /// Get the corresponding Tag ID
@@ -463,12 +469,14 @@ void ES_Core::tagCommunicationTimeout()
     action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
     action->setRemote(true);
     action->setSyncTrain(true);
+    action->setActionDetails("Voltage query Action");
 //    m_actionQueue.insertMulti(0, action);
     /// @todo Can we just add this action normally like this, or should there be some kind of "addPriorityAction" method or something?
     ///       This SHOULD work because the Tag's action queue SHOULD be empty of undone actions if the timer has timed out!
     ///       We should also check that we don't add several voltage ISFB Queries to the actionqueue for no reason!
     if(m_tags.value(tagID)->addNewPriorityAction(action))
     {
+        this->logTagEvent(tagID, Client::NormalEvent, "No voltage data received from Tag in the set timeframe. Starting a query.", "");
     //    this->actionHandler();
         /// @todo We might need to move the Tag in front of the m_tagList
         this->startHandler();

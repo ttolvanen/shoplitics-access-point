@@ -111,15 +111,26 @@ public slots:
         m_server = server;
     }
 
+    void setActionDetails(const QString &details)
+    {
+        m_actionDetails = details;
+    }
+
+    const QString &actionDetails()
+    {
+        return m_actionDetails;
+    }
+
 protected slots:
     void basicCommunicationError(int errorCode);
     bool incrementFailCounter()
     {
 
-        if(++m_failCounter > 10)
+        if(++m_failCounter > 5)
         {
             /// inform owning object (Tag/Core) of failure and reset the counter
-            emit actionFailed(m_actionID);
+//            this->actionFailed();
+            emit actionFailed(m_actionID, m_local, "", m_actionDetails);
             resetFailCounter();
             return false;
         }
@@ -163,13 +174,14 @@ signals:
     void uploadRSSI(qint8 rssi);
     void uploadRawStatus(qint8 rssi, qint16 voltage);
     void readResult(quint8 fileID, const QByteArray &data); /// @todo Add Tag ID?
-    void actionFailed(const QString &actionID);
+    void actionFailed(const QString &actionID, bool local, const QString &message, const QString &details);
 
 protected:
     QString m_actionID;
     quint64 m_apID;
     QString m_targetID;
     ActionType m_type;
+    QString m_actionDetails;
     bool m_done;
     bool m_waitingForResponse;  /// Used to check if we are waiting for a response to a sent message
     int  m_state;

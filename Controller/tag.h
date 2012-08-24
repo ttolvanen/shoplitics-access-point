@@ -76,7 +76,7 @@ public slots:
     void actionDone(const QString &actionID, bool local);
     /// This is connected to an Action's actionFailed signal. It clears the m_currentAction pointer and informs the backend
     /// @todo We should do more than just clear the m_currentAction, because now the same action will just be run again next time
-    void actionFailed(const QString &actionID);
+    void actionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
     /// This is called when a done action has been deleted in the backend
     bool removeDoneAction(const QString &actionID);
 
@@ -89,6 +89,8 @@ signals:
     void deleteActionFromBackend(const QString &actionID);
     /// Clear the core's current target ID
     void releaseCore(const QString &action);
+    /// Used to inform Core about action events, so they can be logged to the backend
+    void tagEvent(const QString &targetID, Client::EventType eventType, const QString &message, const QString &details);
 
     /// Used to inform core/backend of the tag's status information
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);

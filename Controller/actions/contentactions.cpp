@@ -123,6 +123,56 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
     }
     m_state = 2;
     m_currentPktNum = 0;
+
+    switch(m_contentType)
+    {
+        case Client::ImagePHType:
+        m_actionDetails = "Upload Image placeholder Content Action";
+        break;
+
+        case Client::TextPHType:
+        m_actionDetails = "Upload Text placeholder Content Action";
+        break;
+
+        case Client::LayoutType:
+        m_actionDetails = "Upload Layout Content Action";
+        break;
+
+        case Client::CompressionType:
+        m_actionDetails = "Upload Compression Content Action";
+        break;
+
+        case Client::FontType:
+        m_actionDetails = "Upload Font Content Action";
+        break;
+
+        case Client::TextType:
+        m_actionDetails = "Upload Text Content Action";
+        break;
+
+        case Client::ImageType:
+        m_actionDetails = "Upload Image Content Action";
+        break;
+
+        case Client::ScreenType:
+        m_actionDetails = "Upload Screen Content Action";
+        break;
+
+        case Client::RuleType:
+        m_actionDetails = "Upload Advertisement rule Content Action";
+        break;
+
+        case Client::FirmwareGeckoType:
+        m_actionDetails = "Upload Gecko firmware Content Action";
+        break;
+
+        case Client::FirmwareCC430Type:
+        m_actionDetails = "Upload CC430 firmware Content Action";
+        break;
+
+        default:
+        break;
+    }
 }
 
 

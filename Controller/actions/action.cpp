@@ -15,6 +15,7 @@ Action::Action()
     m_failCounter      = 0;
     m_radioFailCounter = 0;
     m_syncTrainLength  = 2000;
+    m_actionDetails    = "";
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
@@ -34,6 +35,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     m_failCounter      = 0;
     m_radioFailCounter = 0;
     m_syncTrainLength  = 2000;
+    m_actionDetails    = "";
 }
 
 Action::Action(bool local, quint64 apID, const QString &actionID, ActionType actionType)
@@ -53,6 +55,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
     m_failCounter      = 0;
     m_radioFailCounter = 0;
     m_syncTrainLength  = 2000;
+    m_actionDetails    = "";
 }
 
 Action::Action(const QMap<QString, QVariant> &action)
@@ -72,6 +75,7 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_failCounter      = 0;
     m_radioFailCounter = 0;
     m_syncTrainLength  = 2000;
+    m_actionDetails    = "";
 }
 
 
@@ -93,6 +97,7 @@ Action::Action(const Action &action)
     this->m_failCounter = action.m_failCounter;
     this->m_radioFailCounter = action.m_radioFailCounter;
     this->m_syncTrainLength = action.m_syncTrainLength;
+    this->m_actionDetails = action.m_actionDetails;
 }
 
 void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
