@@ -178,10 +178,10 @@ public:
         reply = NULL;
     }
 
-    ~RESTRequest()
-    {
-        if(reply != NULL) reply->deleteLater();
-    }
+//    ~RESTRequest()
+//    {
+//        if(reply != NULL) reply->deleteLater();
+//    }
 
 signals:
     void requestTimedOut(RESTRequest *request);
