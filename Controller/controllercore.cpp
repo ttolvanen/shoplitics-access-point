@@ -193,7 +193,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             {
                 /// Request failed
                 /// We don't need to retry the request here, it will be automatically retried when m_backendTimer times out
-                delete request;
+//                delete request;
             }
             break;
 
@@ -635,4 +635,5 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
     /// Delete the old request object
     request->reply->deleteLater();
+    delete request;
 }
