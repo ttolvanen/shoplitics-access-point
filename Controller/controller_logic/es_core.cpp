@@ -444,6 +444,9 @@ void ES_Core::clearCurrentTarget(const QString &targetID)
             m_tagList.append(m_tags.value(targetID));
         }
     }
+
+    /// Call startHandler()
+    this->startHandler();
 }
 
 void ES_Core::tagCommunicationTimeout()

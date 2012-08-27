@@ -20,7 +20,7 @@
 #include "common.h"
 //#include "actions/action.h"
 
-#define MAX_PENDING_REQUESTS 5
+#define MAX_PENDING_REQUESTS 10
 
 class RESTRequest;
 
