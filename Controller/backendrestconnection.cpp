@@ -723,13 +723,8 @@ void BackendRESTConnection::authenticationRequiredError(QNetworkReply */*reply*/
     /// @todo requestToken() ?
 }
 
-inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url)
+inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck)
 {
-    /// Check if there are already enough requests running
-    /// @todo Can we increment the variable here or only after the actual request has been made?
-    if(m_pendingRequests >= MAX_PENDING_REQUESTS) return false;
-    else m_pendingRequests++;
-
     if(m_useOAuth)
     {
         if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
@@ -740,6 +735,16 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
         }
         request.setRawHeader("Authorization",m_token.toAscii());
     }
+
+    /// Check if there are already enough requests running
+    /// @todo Can we increment the variable here or only after the actual request has been made?
+    if(!bypassRequestCountCheck)
+    {
+        if(m_pendingRequests >= MAX_PENDING_REQUESTS) return false;
+        else m_pendingRequests++;
+    }
+    else m_pendingRequests++;
+
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
@@ -899,7 +904,7 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -934,7 +939,7 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue?min=" + minActionID)))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue?min=" + minActionID)), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -969,7 +974,7 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));

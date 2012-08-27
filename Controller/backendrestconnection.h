@@ -84,7 +84,7 @@ private:
 
 
     /// Prepares a QNetworkRequest object for a request
-    bool newRequest(QNetworkRequest &request, QUrl url);
+    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck = false);
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 

@@ -475,21 +475,29 @@ void ES_Core::tagCommunicationTimeout()
     action->setSyncTrain(true);
     action->setActionDetails("Voltage query Action");
 //    m_actionQueue.insertMulti(0, action);
-    /// @todo Can we just add this action normally like this, or should there be some kind of "addPriorityAction" method or something?
-    ///       This SHOULD work because the Tag's action queue SHOULD be empty of undone actions if the timer has timed out!
-    ///       We should also check that we don't add several voltage ISFB Queries to the actionqueue for no reason!
-    if(m_tags.value(tagID)->addNewPriorityAction(action))
+    /// @todo fix
+    if(!m_tags.value(tagID)->hasUndoneActions())
     {
-        this->logTagEvent(tagID, Client::NormalEvent, "No voltage data received from Tag in the set timeframe. Starting a query.", "");
-    //    this->actionHandler();
-        /// @todo We might need to move the Tag in front of the m_tagList
-        this->startHandler();
-        /// @note Do we want to restart the timer?
-        timer->start();
+        if(m_tags.value(tagID)->addNewPriorityAction(action))
+        {
+            this->logTagEvent(tagID, Client::NormalEvent, "No voltage data received from Tag in the set timeframe. Starting a query.", "");
+        //    this->actionHandler();
+            /// @todo We might need to move the Tag in front of the m_tagList
+            this->startHandler();
+            /// @note Do we want to restart the timer?
+            timer->start();
+        }
+        else
+        {
+            /// Action already in queue
+            delete action;
+            /// @note Do we want to restart the timer?
+            timer->start();
+        }
     }
     else
     {
-        /// Action already in queue
+        /// Actions already in queue
         delete action;
         /// @note Do we want to restart the timer?
         timer->start();
