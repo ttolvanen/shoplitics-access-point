@@ -25,6 +25,7 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
+    m_pendingRequests = 0;
 //    m_backendTimer = new QTimer(this);
 //    /// Connect backend query timer's timeout slot
 //    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
@@ -189,6 +190,9 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
 
 void BackendRESTConnection::getRequestFinished()
 {
+    /// Decrement m_pendingRequests variable
+    if(m_pendingRequests > 0) m_pendingRequests--;
+
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Get request response received";
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
@@ -533,6 +537,9 @@ void BackendRESTConnection::getRequestFinished()
 
 void BackendRESTConnection::putRequestFinished()
 {
+    /// Decrement m_pendingRequests variable
+    if(m_pendingRequests > 0) m_pendingRequests--;
+
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
@@ -647,6 +654,9 @@ void BackendRESTConnection::putRequestFinished()
 
 void BackendRESTConnection::postRequestFinished()
 {
+    /// Decrement m_pendingRequests variable
+    if(m_pendingRequests > 0) m_pendingRequests--;
+
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
@@ -687,6 +697,9 @@ void BackendRESTConnection::postRequestFinished()
 
 void BackendRESTConnection::deleteRequestFinished()
 {
+    /// Decrement m_pendingRequests variable
+    if(m_pendingRequests > 0) m_pendingRequests--;
+
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
@@ -712,6 +725,11 @@ void BackendRESTConnection::authenticationRequiredError(QNetworkReply */*reply*/
 
 inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url)
 {
+    /// Check if there are already enough requests running
+    /// @todo Can we increment the variable here or only after the actual request has been made?
+    if(m_pendingRequests >= MAX_PENDING_REQUESTS) return false;
+    else m_pendingRequests++;
+
     if(m_useOAuth)
     {
         if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())

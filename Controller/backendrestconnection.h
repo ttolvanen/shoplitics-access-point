@@ -20,6 +20,7 @@
 #include "common.h"
 //#include "actions/action.h"
 
+#define MAX_PENDING_REQUESTS 5
 
 class RESTRequest;
 
@@ -78,6 +79,7 @@ private:
     /// Used to check if there is already a pending token request
     bool m_tokenRequestPending;
 
+    int m_pendingRequests;
 
 
 

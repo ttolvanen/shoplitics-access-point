@@ -10,7 +10,7 @@ Tag::Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::
     m_server = server;
     m_display = display;
     /// @note These default values are for testing
-    m_voltageBase   = 3.0 / 0xFF;
+    m_voltageBase   = 4.0 / 0xFF;
     m_displayHeight = 1280;
     m_displayWidth  = 1024;
     m_currentAction = NULL;
