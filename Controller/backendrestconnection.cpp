@@ -42,7 +42,7 @@ void BackendRESTConnection::requestToken(bool force)
         return;
     }
     /// Forced request are done regardless of expiration time
-    if(force)
+    if(!force)
     {
         if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
         {
