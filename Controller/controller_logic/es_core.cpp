@@ -5,7 +5,7 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_IDOfCurrentTarget = "";
-    m_tagTimeoutValue = 60000;
+    m_tagTimeoutValue = 200000;
 
 //    /// @test Testing the m_statusTimer
 //    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
