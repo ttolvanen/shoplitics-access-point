@@ -15,7 +15,7 @@ void ContentAction::displayDeviceResult(bool status)
     resetRadioFailCounter();
     if(status)
     {
-        resetFailCounter();
+//        resetFailCounter();
         this->stateDone();
     }
     else
@@ -56,7 +56,7 @@ void ContentAction::basicCommunicationMessageSent(bool status)
     m_waitingForResponse = false;
     if(status)
     {
-        resetFailCounter();
+//        resetFailCounter();
         this->stateDone();
     }
     else
@@ -235,59 +235,71 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 
 void UploadContentAction::announcementOfFile(const MPipeMessage &message)
 {
-    m_actionTimer.stop();
-    QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)), this, SLOT(announcementOfFile(MPipeMessage)));
-    MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&message;
-    resetRadioFailCounter();
-    /// Get tag id
-    QString uid = QString::number(aof->getID(), 16).toUpper();
-    /// Check uid
-    if(m_targetID == uid)
+    /// Check state
+    if(m_state == 0)
     {
-        /// Get AoF data
-        QByteArray aofData;
-        quint8     fileID;
-        quint8     offset;
-        if(!aof->getPayloadData(fileID, offset, aofData))
+        MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&message;
+        /// Get tag id
+        QString uid = QString::number(aof->getID(), 16).toUpper();
+        /// Check uid
+        if(m_targetID == uid)
         {
-            /// Failed to extract AoF data from message (erroneous message?). Ignore message
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
-            return;
-        }
-
-        /// Check what file was sent in AoF
-        if(fileID == 0x20)  /// flags & voltage
-        {
-            /// No need to send this data here, it's already done in the Core message handler (should it be done here in the future instead though?)
-//            /// Get RSSI value from AoF message
-//            qint8 rssi = aof->getRSSI();
-
-//            /// Extract raw voltage data from read data
-//            qint16 voltage = (quint8)aofData.data()[1];
-
-//            /// Send status data to backend
-//            emit uploadRawStatus(rssi, voltage);
-
-            m_waitingForResponse = false;
-            m_running = false;
-
-            /// Check flags
-            if(m_contentActionType == ContentAction::UploadAndShowContentActionType && (aofData.data()[0] & 0x33) == 0x03)  /// With Show Screen
+            m_actionTimer.stop();
+            QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)), this, SLOT(announcementOfFile(MPipeMessage)));
+            resetRadioFailCounter();
+            /// Get AoF data
+            QByteArray aofData;
+            quint8     fileID;
+            quint8     offset;
+            if(!aof->getPayloadData(fileID, offset, aofData))
             {
-                /// Action is done, call base class run()
-                Action::run();
+                /// Failed to extract AoF data from message (erroneous message?). Ignore message
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
+                return;
             }
-            else if(m_contentActionType == ContentAction::UploadContentActionType && (aofData.data()[0] & 0x33) == 0x02)    /// Without Show Screen
+
+            /// Check what file was sent in AoF
+            if(fileID == 0x20)  /// flags & voltage
             {
-                /// Action is done, call base class run()
-                Action::run();
+                /// No need to send this data here, it's already done in the Core message handler (should it be done here in the future instead though?)
+    //            /// Get RSSI value from AoF message
+    //            qint8 rssi = aof->getRSSI();
+
+    //            /// Extract raw voltage data from read data
+    //            qint16 voltage = (quint8)aofData.data()[1];
+
+    //            /// Send status data to backend
+    //            emit uploadRawStatus(rssi, voltage);
+
+                m_waitingForResponse = false;
+                m_running = false;
+
+                /// Check flags
+                if(m_contentActionType == ContentAction::UploadAndShowContentActionType && (aofData.data()[0] & 0x33) == 0x03)  /// With Show Screen
+                {
+                    /// Action is done, call base class run()
+                    Action::run();
+                }
+                else if(m_contentActionType == ContentAction::UploadContentActionType && (aofData.data()[0] & 0x33) == 0x02)    /// Without Show Screen
+                {
+                    /// Action is done, call base class run()
+                    Action::run();
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "UploadAndShowContentAction failed, restarting!";
+                    /// Restart Action(?)
+                    m_state = 2;
+                    m_currentPktNum = 0;
+                    if(incrementFailCounter())
+                    {
+                        this->run();
+                    }
+                }
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "UploadAndShowContentAction failed, restarting!";
-                /// Restart Action(?)
-                m_state = 2;
-                m_currentPktNum = 0;
+                /// Wrong AoF, wat happen? O_o
                 if(incrementFailCounter())
                 {
                     this->run();
@@ -296,16 +308,12 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
         }
         else
         {
-            /// Wrong AoF, wat happen? O_o
-            if(incrementFailCounter())
-            {
-                this->run();
-            }
+            /// AoF was from a different tag, ignore
         }
     }
     else
     {
-        /// AoF was from a different tag, ignore
+        /// Wrong state, ignore
     }
 }
 
