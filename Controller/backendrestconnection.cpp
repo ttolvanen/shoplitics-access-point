@@ -777,8 +777,7 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -811,8 +810,8 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -844,8 +843,9 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -878,8 +878,9 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -908,13 +909,13 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
 
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -943,13 +944,13 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
 
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -978,13 +979,13 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        connect(reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64, qint64)));
 
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1020,8 +1021,8 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1053,8 +1054,9 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1087,8 +1089,8 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1120,8 +1122,9 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1156,8 +1159,8 @@ bool BackendRESTConnection::putNewTag(const QString &tagID, RESTRequest *request
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1196,8 +1199,8 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1233,8 +1236,8 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1246,8 +1249,8 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
 
 bool BackendRESTConnection::putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request)
 {
-     if(request != 0)
-     {
+    if(request != 0)
+    {
 //         request  = new RESTRequest;
          request->requestType = BackendRESTConnection::PutTagRSSIValue;
          request->parameters.append(QVariant(tagID));
@@ -1255,59 +1258,31 @@ bool BackendRESTConnection::putTagRSSIValue(const QString &tagID, qint8 rssi, RE
 //        request->timestamp = QDateTime::currentDateTime();
          request->requestID = m_requestID++;
          request->pending   = false;
-     }
-     QNetworkRequest netreq;
-     QNetworkReply *reply;
+    }
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
 
-     QByteArray json = ( /*"{ \"Voltage\" : " + QString::number(voltage) +*/
-                        /*",*/ "{ \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
+    QByteArray json = ( /*"{ \"Voltage\" : " + QString::number(voltage) +*/
+                    /*",*/ "{ \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
 
-     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID)))
-     {
-         reply = m_network->put(netreq, json);
-         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID)))
+    {
+        reply = m_network->put(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
-         /// Set Request ID property type for response
-         if(request != 0)
-         {
-//             if(++m_requestID == 0) ++m_requestID;
-//             request->requestID   = m_requestID;
-             request->pending     = true;
-             reply->setProperty("RequestID", QVariant(request->requestID));
-             request->reply       = reply;
-             request->reply       = reply;
-         }
-         return true;
-     }
-     else return false;
-
-
-
-
-
-
-
-//    QNetworkRequest netreq;
-//    QNetworkReply *reply;
-
-//    QByteArray json = ("{ \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
-
-//    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID + "/RSSI")))
-//    {
-//        reply = m_network->put(netreq, json);
-//        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-
-//        /// Set Request ID property type for response
-//        if(request != 0)
-//        {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
-//            request->pending     = true;
-//            reply->setProperty("RequestID", QVariant(request->requestID));
-//        }
-//        return true;
-//    }
-     //    else return false;
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
 }
 
 bool BackendRESTConnection::getAPTags(const QString &apID, RESTRequest *request)
@@ -1330,6 +1305,9 @@ bool BackendRESTConnection::getAPTags(const QString &apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1361,8 +1339,9 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1395,8 +1374,9 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRe
         /// Set Request ID property type for response
         if(request != 0)
         {
-//            if(++m_requestID == 0) ++m_requestID;
-//            request->requestID   = m_requestID;
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1438,6 +1418,8 @@ bool BackendRESTConnection::postAPEvent(const QString &apID, Client::EventType e
         /// Set Request ID property type for response
         if(request != 0)
         {
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1478,6 +1460,8 @@ bool BackendRESTConnection::postTagEvent(const QString &tagID, Client::EventType
         /// Set Request ID property type for response
         if(request != 0)
         {
+            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
+            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1733,12 +1717,12 @@ void BackendRESTConnection::requestSslError(QList<QSslError> errorList)
     }
 }
 
-void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytesTotal)
-{
-//    m_backendTimer->start(20000);
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
-             << bytesReceived << "bytes out of" << bytesTotal;
-}
+//void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytesTotal)
+//{
+////    m_backendTimer->start(20000);
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
+//             << bytesReceived << "bytes out of" << bytesTotal;
+//}
 
 //void BackendRESTConnection::resetAQRequestStatus()
 //{

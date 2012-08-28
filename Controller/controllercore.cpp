@@ -41,8 +41,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
         }
         if(request == NULL)
         {
-            /// :(
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
             return;
         }
         /// Stop request timer
@@ -126,8 +125,6 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     RESTRequest *newreq = new RESTRequest();
                     m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), newreq);
                     QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-                    QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -151,8 +148,6 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     RESTRequest *newreq = new RESTRequest();
                     m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), newreq);
                     QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-                    QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -176,8 +171,6 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     RESTRequest *newreq = new RESTRequest();
                     m_backend->putNewTag(request->parameters.at(0).toString(), newreq);
                     QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-                    QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -204,8 +197,6 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 m_backend->postAPEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
                                        request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-                QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -219,8 +210,6 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 m_backend->postTagEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
                                        request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-                QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -232,8 +221,8 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             break;
         }
 
-        request->deleteLater();
-//        delete request;
+//        request->deleteLater();
+        delete request;
 //        /// If the the request was ok, delete it
 //        if(ok)
 //        {
@@ -262,8 +251,6 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         m_backend->postAPEvent(QString::number(m_apID, 16), Client::NormalEvent, receivedMsg.payload(), "", request);
 
         QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-        QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-        QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
         request->timer.start();
         m_backendRequests.append(request);
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -310,8 +297,6 @@ void ControllerCore::actionDone(const QString &actionID)
 //    }
     m_backend->deleteAction(m_apID, actionID, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
     m_backendRequests.append(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -347,8 +332,6 @@ void ControllerCore::logTagEvent(const QString &targetID, Client::EventType even
     m_backend->postTagEvent(targetID, eventType, message, details, request);
 
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
     m_backendRequests.append(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -421,8 +404,6 @@ void ControllerCore::queryBackend()
     //    if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
         {
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-            QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->timer.start();
             m_backendRequests.append(request);
 
@@ -441,8 +422,6 @@ void ControllerCore::queryBackend()
         if(m_backend->getAPTags(QString::number(m_apID, 16).toUpper(), request))
         {
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-            QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->timer.start();
             m_backendRequests.append(request);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -458,8 +437,6 @@ void ControllerCore::updateRSSI(const QString &tagID, qint8 rssi)
 {
 //    RESTRequest *request = new RESTRequest();
     m_backend->putTagRSSIValue(tagID, rssi/*, request*/);
-//    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
 //    request->timer.start();
 //    m_backendRequests.append(request);
 }
@@ -478,8 +455,6 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
 //    }
     m_backend->putTag(tagID, rssi, voltage, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-    QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-    QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
     request->timer.start();
     m_backendRequests.append(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -492,8 +467,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
     {
         if(request->reply->isRunning())
         {
-            /// The request is running, abort it and schedule it for deletion
-            /// @todo Connect finished/other signal to deleteLater?
+            /// The request is running, abort it
             request->reply->abort();
 //            request->reply->deleteLater();
 //            request
@@ -529,8 +503,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             RESTRequest *newreq = new RESTRequest();
             m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -546,8 +518,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             RESTRequest *newreq = new RESTRequest();
             m_backend->putNewTag(request->parameters.at(0).toString(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -559,8 +529,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             RESTRequest *newreq = new RESTRequest();
             m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -572,8 +540,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             RESTRequest *newreq = new RESTRequest();
             m_backend->putTagVoltage(request->parameters.at(0).toString(), request->parameters.at(1).toFloat(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -585,8 +551,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             RESTRequest *newreq = new RESTRequest();
             m_backend->putTagRSSIValue(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -607,8 +571,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             m_backend->postAPEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
                                    request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -621,8 +583,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             m_backend->postTagEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
                                     request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            QObject::connect(&newreq->timer, SIGNAL(timeout()), newreq, SLOT(timeout()));
-            QObject::connect(newreq->reply, SIGNAL(finished()), &newreq->timer,SLOT(stop()));
             newreq->timer.start();
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
@@ -636,5 +596,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
     /// Delete the old request object
 //    request->reply->deleteLater();
-    request->deleteLater();
+//    request->deleteLater();
+    delete request;
 }

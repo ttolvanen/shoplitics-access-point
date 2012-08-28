@@ -287,8 +287,6 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                 RESTRequest *request = new RESTRequest();
                 m_backend->putTag(uid, rssi, voltage, request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-                QObject::connect(request->reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
                 request->timer.start();
                 m_backendRequests.append(request);
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();

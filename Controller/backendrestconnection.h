@@ -20,7 +20,7 @@
 #include "common.h"
 //#include "actions/action.h"
 
-#define MAX_PENDING_REQUESTS 10
+#define MAX_PENDING_REQUESTS 5
 
 class RESTRequest;
 
@@ -150,7 +150,7 @@ private slots:
     void authenticationRequiredError(QNetworkReply *reply, QAuthenticator *authenticator);
     void requestError(QNetworkReply::NetworkError error);
     void requestSslError(QList<QSslError> errorList);
-    void downloadProgress(qint64, qint64);
+//    void downloadProgress(qint64, qint64);
 //    void resetAQRequestStatus();
 
     /// These are generic REST request functions, they are mainly used to retry previously failed requests
@@ -175,9 +175,10 @@ public:
         requestID = 0;
         pending = false;
         timer.setSingleShot(true);
-        timer.setInterval(60000);  /// 1 minute
+        timer.setInterval(20000);
         requestCounter = 0;
         reply = NULL;
+        QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
     }
 
 //    ~RESTRequest()
@@ -192,6 +193,14 @@ protected slots:
     void timeout()
     {
         emit requestTimedOut(this);
+    }
+
+    void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
+    {
+        /// Refresh timer
+        timer.start();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
+                 << bytesReceived << "bytes out of" << bytesTotal;
     }
 
 public:
