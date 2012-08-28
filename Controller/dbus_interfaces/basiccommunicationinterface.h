@@ -199,7 +199,7 @@ public Q_SLOTS: // METHODS
             QObject::connect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)), Qt::UniqueConnection);
             QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
             QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
             QObject::connect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)), Qt::UniqueConnection);
             return true;
         }
@@ -226,7 +226,7 @@ public Q_SLOTS: // METHODS
         QObject::disconnect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)));
         QObject::disconnect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
         QObject::disconnect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-        QObject::disconnect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+        QObject::disconnect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)));
         QObject::disconnect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)));
 
         return true;

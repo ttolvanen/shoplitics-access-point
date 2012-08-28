@@ -165,7 +165,8 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
 {
     m_actionTimer.stop();
     /// @todo Do something with the RSSI value
-    m_comm->disconnectCallbacks(this);
+    QObject::disconnect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)));
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
     if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_data.begin().key())
@@ -199,7 +200,9 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
 void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data)
 {
     m_actionTimer.stop();
-    m_comm->disconnectCallbacks(this);
+//    m_comm->disconnectCallbacks(this);
+    QObject::disconnect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
     resetRadioFailCounter();
     /// Check tagID
     if(QString::number(tagID, 16).toUpper() == m_targetID)
@@ -249,7 +252,7 @@ void ISFBAction::run()
         /// @todo Should non-remote ISFB actions be made as their own separate Actions
         if(m_remote)
         {
-            m_comm->connectCallbacks(this);
+//            m_comm->connectCallbacks(this);
             m_comm->setFlags(0x00);
             m_comm->setFlagMask(0x00);
 //            m_comm->setClientResponseTimeout(100);
@@ -260,10 +263,14 @@ void ISFBAction::run()
                 m_comm->setClientResponseTimeout(m_syncTrainLength + 1000);
                 if(m_isfbActionType == 1)
                 {
+                    QObject::connect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
                     m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), true);
                 }
                 else
                 {
+                    QObject::connect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
                     m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, true);
                 }
             }
@@ -272,10 +279,14 @@ void ISFBAction::run()
                 m_comm->setClientResponseTimeout(100);
                 if(m_isfbActionType == 1)
                 {
+                    QObject::connect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
                     m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), false);
                 }
                 else
                 {
+                    QObject::connect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
                     m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, false);
                 }
             }

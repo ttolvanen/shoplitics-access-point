@@ -19,6 +19,7 @@ public:
     ContentAction::ContentActionType contentActionType() const { return m_contentActionType; }
 
 public slots:
+    /// DBus callbacks
 //    virtual void basicCommunicationError(int errorCode);
     virtual void displayDeviceResult(bool status);
     virtual void basicCommunicationMessageSent(bool status);
@@ -74,6 +75,7 @@ public:
 
 public slots:
     virtual void run();
+    /// DBus callbacks
 //    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
     virtual void basicCommunicationMessageSent(bool /*status*/) {}  /// This method is blank because we want to ignore these callback signals(?)
     virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
@@ -83,8 +85,6 @@ public slots:
 
     virtual void actionTimeout()
     {
-        /// @obsolete This is now done in incrementRadioFailCounter method when needed
-//        if(m_syncTrain) m_running = false;
         /// Check Action state. If the timeout occurred after we sent the endpacket, restart the Action
         /// @todo Do something fancier here in the future instead of just restarting?
         if(m_state == 0)
@@ -212,7 +212,27 @@ protected:
 
 
 
+/** This class represents a single content chunk
+  * It is used only in the SC software at the moment but should most likely be used in the ContentUploadAction as well. */
+class ContentChunk
+{
+public:
+    ContentChunk(const QMap<QString, QVariant> &action);
 
+    quint16 packetSerialNumber() const { return m_packetSerialNum; }
+    Client::ContentType contentType() const { return m_contentType; }
+    quint8 contentNumber() const { return m_contentNumber; }
+    quint16 totalPacketNumber() const { return m_totalPktNum; }
+
+protected:
+    ContentChunk();
+
+    quint16 m_totalPktNum;
+    Client::ContentType m_contentType;
+    quint8 m_contentNumber;
+    quint16 m_packetSerialNum;
+    QByteArray m_contentData;
+};
 
 
 

@@ -85,7 +85,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
         else
         {
             Action *action;
-            /// Check if this is a proper accepted action for this type of AP and if it is then construct it
+            /// Check if this is a proper accepted action for this type of Tags and if it is then construct it
 //            if(a.toMap().value("ActionType").toInt() == 0)  /// ImageChangeAction
 //            {
 //                action = new ImageChangeAction(a.toMap());

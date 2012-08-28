@@ -465,6 +465,9 @@ void ControllerCore::retryRequest(RESTRequest *request)
     /// First we check if there is an ongoing REST request
     if(request->reply != NULL)
     {
+        /// remove requestID dynamic property by setting an invalid QVariant
+        request->reply->setProperty("RequestID", QVariant());
+
         if(request->reply->isRunning())
         {
             /// The request is running, abort it
@@ -474,15 +477,20 @@ void ControllerCore::retryRequest(RESTRequest *request)
         }
     }
 
+    RESTRequest *test = 0;
     /// Remove the request from the m_backendRequests list
     for (int i = 0; i < m_backendRequests.length(); i++)
     {
         if(m_backendRequests.at(i)->requestID == request->requestID)
         {
             /// Request found, jump out of the for loop
-            /*request = */m_backendRequests.takeAt(i);
+            test = m_backendRequests.takeAt(i);
             break;
         }
+    }
+    if(test == 0)
+    {
+        qDebug() << "ERROR!";
     }
 
     /// Check the request type and then redo it

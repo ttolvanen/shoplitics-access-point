@@ -547,11 +547,17 @@ void BackendRESTConnection::putRequestFinished()
     /// Check if the request was successful
     bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
 
+    /// @test bug hunting
+    if(reply->dynamicPropertyNames().contains("RequestType"))
+    {
+        qDebug() << "RequestType" << reply->property("RequestType").toUInt();
+    }
+
+
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
-
-        emit response(replyOK, reply->property("RequestType").toUInt());
+        emit response(replyOK, reply->property("RequestID").toUInt());
     }
 //    /// Check what was the request that we made
 //    switch((RESTRequestTypes)reply->property("RequestType").toInt())
@@ -1203,6 +1209,8 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
             QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
+            /// @test bug hunting
+            reply->setProperty("RequestType", QVariant(request->requestType));
             request->reply       = reply;
         }
         return true;

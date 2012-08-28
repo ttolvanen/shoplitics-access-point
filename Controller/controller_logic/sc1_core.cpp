@@ -11,14 +11,17 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 }
 
 
-void SC1_Core::newAction(const QVariant &actionJSON)
+void SC1_Core::newAction(const QVariant &actionsJSON)
 {
-    foreach(QVariant a, actionJSON.toMap())
+    foreach(QVariant a, actionsJSON.toMap())
     {
-//        qDebug() << a;
-        Action *action;
-        QString targetID = a.toMap().value("TargetDeviceID").toString();
-//        if(!ok) continue;   /// Conversion to quint64 failed (probably an AP Action), start next loop iteration
+        /** @todo There is something funky in the JSON.
+          * There is an "extra level" in the array that we receive so we have to jump through hoops a bit here to get the actual QVariant that we want
+          * Figure out with Shahin how to fix this in the backend if possible.
+          * @note No need to fix the JSON, the data format will be changed to BSON in the future and it will have a much better parser class(es) and everything */
+        a = a.toMap().begin().value();
+
+        QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
 
         /// Check if target is this AP
         /// @todo Find out if AP id's are the same format as tag UID's
@@ -37,7 +40,7 @@ void SC1_Core::newAction(const QVariant &actionJSON)
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == 3 && a.toMap().value("ContentActionType") == 3)  /// GetContentAction
             {
-                action = new GetContentAction(a.toMap());
+                Action *action = new GetContentAction(a.toMap());
                 /// Set interface objects
                 ((GetContentAction*)action)->setInterfaceObjects(m_backend);
                 /// Set current serial number
@@ -324,12 +327,12 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
 }
 
-void SC1_Core::attElapsed()
-{
-    /// @todo Get data from somewhere!
-    QByteArray data;
-    m_server->writeToISF(0xA9, 0, data);
-}
+//void SC1_Core::attElapsed()
+//{
+//    /// @todo Get data from somewhere!
+//    QByteArray data;
+//    m_server->writeToISF(0xA9, 0, data);
+//}
 
 //void SC1_Core::actionHandler(/*Action *action*/)
 //{

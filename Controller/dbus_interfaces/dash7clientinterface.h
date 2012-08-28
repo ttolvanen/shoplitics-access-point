@@ -116,8 +116,8 @@ public Q_SLOTS: // METHODS
 //        }
 //    }
 
-//    inline void disconnectCallbacks(QObject *action)
-//    {
+    inline void disconnectCallbacks(QObject *action)
+    {
 //        /// Check if reserved, no need to disconnect anything if not
 //        if(m_reserved)
 //        {
@@ -127,7 +127,9 @@ public Q_SLOTS: // METHODS
 //                m_reserved = false;
 //            }
 //        }
-//    }
+        QObject::disconnect(this, SIGNAL(messageToController(MPipeMessage)), action, SLOT(messageFromClient(MPipeMessage)));
+        QObject::disconnect(this, SIGNAL(announcementOfFile(MPipeMessage)), action, SLOT(announcementOfFile(MPipeMessage)));
+    }
 
 //    inline void test()
 //    {

@@ -11,12 +11,9 @@ class SC1_Core : public ControllerCore
 {
     Q_OBJECT
 public:
-//    ControllerLogic(){}
     explicit SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
-    
-//signals:
-//    void getContent(quint64 apID);
+
     
 public slots:
     /// Handles messages sent from Client (mostly AoF & TX Done messages)
@@ -31,21 +28,15 @@ public slots:
 
     void newContent(QVariant content);
 
-//    void newRules(QVariant rules);
-
-
 private slots:
-    void attElapsed();
+//    void attElapsed();
 
 private:
 
-//    bool constructAction(, Action *action);
-
-//    QTimer *m_attTimer;
     int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
 
-    /// Used to calculate how many AP actions can be run back to back
-    quint8 m_maxActionCount;
+    /// Used to calculate how many Content chunks can be sent after the att
+    quint8 m_maxChunkCount;
 
 //    /// A map containing the current Tag content data as "targetless" ContentUploadActions
 //    QMap<Client::ContentDataType, QMap<quint8, QList<ContentUploadAction*> > m_contentData;

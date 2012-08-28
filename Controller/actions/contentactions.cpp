@@ -10,7 +10,7 @@ ContentAction::ContentAction(const QMap<QString, QVariant> &action) : Action(act
 void ContentAction::displayDeviceResult(bool status)
 {
     m_actionTimer.stop();
-    m_display->disconnectCallbacks(this);
+    QObject::disconnect(m_display, SIGNAL(result(bool)), this, SLOT(displayDeviceResult(bool)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
     if(status)
@@ -179,9 +179,9 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
 void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
     m_actionTimer.stop();
-    m_comm->disconnectCallbacks(this);
-//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
+//    m_comm->disconnectCallbacks(this);
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
     /// Send rssi data to backend
@@ -382,7 +382,8 @@ void UploadContentAction::run()
         case 1:
         m_comm->setFlags(0x80);
         m_comm->setFlagMask(0x80);
-        m_display->connectCallbacks(this);
+//        m_display->connectCallbacks(this);
+        QObject::connect(m_display, SIGNAL(result(bool)), this, SLOT(displayDeviceResult(bool)), Qt::UniqueConnection);
         if(m_syncTrain && !m_running)
         {
             m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
@@ -676,6 +677,35 @@ void ImageChangeAction::run()
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
     }
+}
+
+
+
+
+ContentChunk::ContentChunk(const QMap<QString, QVariant> &action)
+{
+    QVariantList contents = action.value("UploadContents").toList();
+
+    if(contents.isEmpty())
+    {
+        /// ERROR!!!!
+        return;
+    }
+    /// Parse the common data
+//    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
+    m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
+    m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
+    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
+    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
+//#if QT_VERSION >= 0x040700
+//    m_contentData.reserve(m_totalPktNum);
+//#endif
+//    /// Parse the payload chunks
+//    foreach(QVariant content, contents)
+//    {
+//        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
+//    }
 }
 
 

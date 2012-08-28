@@ -84,6 +84,12 @@ public slots:
 
     virtual void actionTimeout()
     {
+        /// Disconnect ALL callbacks
+        m_comm->disconnectCallbacks(this);
+        m_client->disconnectCallbacks(this);
+        m_display->disconnectCallbacks(this);
+        m_endpoint->disconnectCallbacks(this);
+
         this->m_waitingForResponse = false;
         if(incrementRadioFailCounter())
         {
@@ -169,6 +175,13 @@ protected slots:
         m_failCounter = 0;
     }
 
+//    /// dummy callback slots to eliminate error messages when connecting callbacks
+//    virtual void basicCommunicationInventoryResult(QDBusVariant) {qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Dummy callback called!";}
+//    virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray) {qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Dummy callback called!";}
+//    virtual void basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray) {qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Dummy callback called!";}
+//    virtual void basicCommunicationWriteResult(qulonglong,uchar,uchar,int) {qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Dummy callback called!";}
+//    virtual void basicCommunicationMessageSent(bool) {qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Dummy callback called!";}
+
 signals:
     void actionDone(const QString &actionID, bool local);
     void uploadRSSI(qint8 rssi);
@@ -216,10 +229,11 @@ public:
     ISFBAction(const QMap<QString, QVariant> &action);
 
 public slots:
+    /// DBus callbacks
     /// BasicCommunication write callback
-    void basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
+    virtual void basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
     /// BasicCommunication read callback
-    void basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
+    virtual void basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     /// Action handler
     virtual void run();
 
