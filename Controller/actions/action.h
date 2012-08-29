@@ -29,14 +29,13 @@ public:
     };
 
     Action();
+    Action(ActionType actionType);
     Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType);
     Action(bool local, quint64 apID, const QString &actionID, ActionType actionType);
     Action(const QMap<QString, QVariant> &action);
     Action(const Action &action);
 
     virtual ~Action(){}
-
-
 
 
     const QString &actionID() const {return m_actionID;}
@@ -226,6 +225,7 @@ class ISFBAction : public Action
 public:
     ISFBAction();
     ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
     ISFBAction(const QMap<QString, QVariant> &action);
 
 public slots:
@@ -268,7 +268,6 @@ public slots:
 
 protected:
     ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
-    ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
 
     QMap<quint8, QByteArray> m_data;
 //    quint8 m_fileID;

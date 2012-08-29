@@ -3,6 +3,33 @@
 
 #include "action.h"
 
+
+
+/// This class represents a single content chunk
+class ContentChunk
+{
+public:
+    ContentChunk(const QVariant &content);
+//    ContentChunk(const ContentChunk &chunk);
+
+    quint16 packetNumber() const { return m_pktNum; }
+    quint16 packetSerialNumber() const { return m_packetSerialNum; }
+    Client::ContentType contentType() const { return m_contentType; }
+    quint8 contentNumber() const { return m_contentNumber; }
+    quint16 totalPacketNumber() const { return m_totalPktNum; }
+    const QByteArray &contentData() const { return m_contentData; }
+
+protected:
+    ContentChunk();
+
+    quint16 m_pktNum;
+    quint16 m_totalPktNum;
+    Client::ContentType m_contentType;
+    quint8 m_contentNumber;
+    quint16 m_packetSerialNum;
+    QByteArray m_contentData;
+};
+
 class ContentAction : public Action
 {
     Q_OBJECT
@@ -48,6 +75,7 @@ public slots:
 protected:
     ContentAction();
     ContentAction(const QMap<QString, QVariant> &action);
+    ContentAction(ContentActionType contentActionType);
 
     ContentAction::ContentActionType m_contentActionType;
 
@@ -62,22 +90,21 @@ class UploadContentAction : public ContentAction
 {
     Q_OBJECT
 public:
-    UploadContentAction();
+    UploadContentAction(QList<ContentChunk *> contents);
     UploadContentAction(const QMap<QString, QVariant> &action);
 //    ContentUploadAction(const ContentUploadAction &action);
 
-//    quint16 contentSerialNumber() const { return m_contentSerialNum; }
-    quint16 packetSerialNumber() const { return m_packetSerialNum; }
-    Client::ContentType contentType() const { return m_contentType; }
-    quint8 contentNumber() const { return m_contentNumber; }
-    quint16 currentPacketNumber() const { return m_currentPktNum; }
-    quint16 totalPacketNumber() const { return m_totalPktNum; }
+//    quint16 packetSerialNumber() const { return m_packetSerialNum; }
+//    Client::ContentType contentType() const { return m_contentType; }
+//    quint8 contentNumber() const { return m_contentNumber; }
+//    quint16 currentPacketNumber() const { return m_currentPktNum; }
+//    quint16 totalPacketNumber() const { return m_totalPktNum; }
 
 public slots:
     virtual void run();
     /// DBus callbacks
 //    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
-    virtual void basicCommunicationMessageSent(bool /*status*/) {}  /// This method is blank because we want to ignore these callback signals(?)
+    virtual void basicCommunicationMessageSent(bool);
     virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
 //    virtual void endPacketResult(bool ok);
     virtual void announcementOfFile(const MPipeMessage &message);
@@ -100,15 +127,13 @@ public slots:
 protected:
 
 
-//    quint16 m_pktNum;
     quint16 m_currentPktNum;    /// Used to determine the pending packet
-    quint16 m_totalPktNum;
-    Client::ContentType m_contentType;
-    quint8 m_contentNumber;
-    quint16 m_packetSerialNum;
-//    quint16 m_contentSerialNum;
-//    bool m_showScreen;
-    QList<QByteArray> m_contentData;
+//    quint16 m_totalPktNum;
+//    Client::ContentType m_contentType;
+//    quint8 m_contentNumber;
+//    quint16 m_packetSerialNum;
+//    QList<QByteArray> m_contentData;
+    QList<ContentChunk> m_contentChunks;
 };
 
 class ContentDeleteAction : public ContentAction
@@ -149,37 +174,39 @@ protected:
     quint8 m_imageNumber;
 };
 
-/// Not really a content action like the others, so it's not inherited from ContentAction
-class GetContentAction : public Action
+/// Not really a content action like the others
+/// @todo Somehow implement timeout for this Action!!
+class GetContentAction : public ContentAction
 {
     Q_OBJECT
 public:
-    GetContentAction();
     GetContentAction(const QMap<QString, QVariant> &action);
 
-signals:
-    void newContent(QVariant data);
+//signals:
+//    void newContent(QVariant data);
 //    void newRules(QVariant data);
 
 public slots:
-    virtual void run();
+    virtual void run() {qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! GetContentAction doesn't have it's own handler!";}
 
-    void setInterfaceObjects(BackendRESTConnection *backend)
-    {
-        m_backend = backend;
-    }
+private:
+    GetContentAction();
+//    void setInterfaceObjects(BackendRESTConnection *backend)
+//    {
+//        m_backend = backend;
+//    }
 
-    void setCurrentSerialNum(const quint16 serialNumber)
-    {
-        m_currentSerNum = serialNumber;
-    }
+//    void setCurrentSerialNum(const quint16 serialNumber)
+//    {
+//        m_currentSerNum = serialNumber;
+//    }
 
-    void backendNewContentCallback(QVariant data);
+//    void backendNewContentCallback(QVariant data);
 //    void backendNewRulesCallback(QVariant data);
 
-protected:
-    BackendRESTConnection *m_backend;
-    quint16 m_currentSerNum;
+//protected:
+//    BackendRESTConnection *m_backend;
+//    quint16 m_currentSerNum;
 
 };
 
@@ -211,28 +238,6 @@ protected:
 };
 
 
-
-/** This class represents a single content chunk
-  * It is used only in the SC software at the moment but should most likely be used in the ContentUploadAction as well. */
-class ContentChunk
-{
-public:
-    ContentChunk(const QMap<QString, QVariant> &action);
-
-    quint16 packetSerialNumber() const { return m_packetSerialNum; }
-    Client::ContentType contentType() const { return m_contentType; }
-    quint8 contentNumber() const { return m_contentNumber; }
-    quint16 totalPacketNumber() const { return m_totalPktNum; }
-
-protected:
-    ContentChunk();
-
-    quint16 m_totalPktNum;
-    Client::ContentType m_contentType;
-    quint8 m_contentNumber;
-    quint16 m_packetSerialNum;
-    QByteArray m_contentData;
-};
 
 
 

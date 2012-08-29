@@ -18,6 +18,23 @@ Action::Action()
     m_actionDetails    = "";
 }
 
+Action::Action(ActionType actionType)
+{
+    m_done      = false;
+    m_waitingForResponse   = false;
+    m_local     = true;
+    m_type      = actionType;
+    m_broadcast = true;
+    m_running   = false;
+    m_actionTimer.setSingleShot(true);
+    m_actionTimer.setInterval(ACTION_TIMEOUT);
+    QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
+    m_failCounter      = 0;
+    m_radioFailCounter = 0;
+    m_syncTrainLength  = 2000;
+    m_actionDetails    = "";
+}
+
 Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
 {
     m_local     = local;
@@ -43,7 +60,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
     m_local     = local;
     m_apID      = apID;
     m_actionID  = actionID;
-//    m_targetID  = targetID;
+    m_targetID  = "";
     m_type      = actionType;
     m_done      = false;
     m_waitingForResponse   = false;
@@ -60,7 +77,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
 
 Action::Action(const QMap<QString, QVariant> &action)
 {
-    m_apID      = action.value("AccessPoint").toULongLong();
+    m_apID      = action.value("AccessPoint").toString().toULongLong(0,16);
     m_actionID  = action.value("ActionSerialNumber").toString();
     m_targetID  = action.value("TargetDeviceID").toString();
     m_type      = (ActionType)action.value("ActionType").toInt();

@@ -5,6 +5,11 @@ ContentAction::ContentAction(const QMap<QString, QVariant> &action) : Action(act
     m_contentActionType = (ContentAction::ContentActionType)action.value("ContentActionType").toInt();
 }
 
+ContentAction::ContentAction(ContentAction::ContentActionType contentActionType)
+    : Action(Action::ContentActionType)
+{
+    m_contentActionType = contentActionType;
+}
 
 
 void ContentAction::displayDeviceResult(bool status)
@@ -105,74 +110,86 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
         /// ERROR!!!!
         return;
     }
-    /// Parse the common data
-//    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
-    m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
-    m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
+//    /// Parse the common data
+////    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
+//    m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
+//    m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
+//    m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
+////    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
 //    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
-    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
-//    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
-#if QT_VERSION >= 0x040700
-    m_contentData.reserve(m_totalPktNum);
-#endif
+////    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
+//#if QT_VERSION >= 0x040700
+//    m_contentData.reserve(m_totalPktNum);
+//#endif
     /// Parse the payload chunks
     foreach(QVariant content, contents)
     {
-        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
+//        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
+        m_contentChunks.append(ContentChunk(content));
     }
     m_state = 2;
     m_currentPktNum = 0;
 
-    switch(m_contentType)
-    {
-        case Client::ImagePHType:
-        m_actionDetails = "Upload Image placeholder Content Action";
-        break;
+    m_actionDetails = "Upload Content Action";
+//    switch(m_contentType)
+//    {
+//        case Client::ImagePHType:
+//        m_actionDetails = "Upload Image placeholder Content Action";
+//        break;
 
-        case Client::TextPHType:
-        m_actionDetails = "Upload Text placeholder Content Action";
-        break;
+//        case Client::TextPHType:
+//        m_actionDetails = "Upload Text placeholder Content Action";
+//        break;
 
-        case Client::LayoutType:
-        m_actionDetails = "Upload Layout Content Action";
-        break;
+//        case Client::LayoutType:
+//        m_actionDetails = "Upload Layout Content Action";
+//        break;
 
-        case Client::CompressionType:
-        m_actionDetails = "Upload Compression Content Action";
-        break;
+//        case Client::CompressionType:
+//        m_actionDetails = "Upload Compression Content Action";
+//        break;
 
-        case Client::FontType:
-        m_actionDetails = "Upload Font Content Action";
-        break;
+//        case Client::FontType:
+//        m_actionDetails = "Upload Font Content Action";
+//        break;
 
-        case Client::TextType:
-        m_actionDetails = "Upload Text Content Action";
-        break;
+//        case Client::TextType:
+//        m_actionDetails = "Upload Text Content Action";
+//        break;
 
-        case Client::ImageType:
-        m_actionDetails = "Upload Image Content Action";
-        break;
+//        case Client::ImageType:
+//        m_actionDetails = "Upload Image Content Action";
+//        break;
 
-        case Client::ScreenType:
-        m_actionDetails = "Upload Screen Content Action";
-        break;
+//        case Client::ScreenType:
+//        m_actionDetails = "Upload Screen Content Action";
+//        break;
 
-        case Client::RuleType:
-        m_actionDetails = "Upload Advertisement rule Content Action";
-        break;
+//        case Client::RuleType:
+//        m_actionDetails = "Upload Advertisement rule Content Action";
+//        break;
 
-        case Client::FirmwareGeckoType:
-        m_actionDetails = "Upload Gecko firmware Content Action";
-        break;
+//        case Client::FirmwareGeckoType:
+//        m_actionDetails = "Upload Gecko firmware Content Action";
+//        break;
 
-        case Client::FirmwareCC430Type:
-        m_actionDetails = "Upload CC430 firmware Content Action";
-        break;
+//        case Client::FirmwareCC430Type:
+//        m_actionDetails = "Upload CC430 firmware Content Action";
+//        break;
 
-        default:
-        break;
-    }
+//        default:
+//        break;
+//    }
+}
+
+UploadContentAction::UploadContentAction(QList<ContentChunk*> contents) : ContentAction(ContentAction::UploadContentActionType)
+{
+//    m_totalPktNum;
+//    m_contentType;
+//    m_contentNumber;
+//    m_packetSerialNum;
+//    m_contentChunks;
+//    m_currentPktNum;
 }
 
 
@@ -192,16 +209,29 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     {
 //        resetFailCounter();
         /// Check if we have sent all packets
-        if(++m_currentPktNum < m_totalPktNum)
+//        if(++m_currentPktNum < m_totalPktNum)
+        if(++m_currentPktNum < m_contentChunks.length())
         {
             this->run();
         }
         else
         {
-            /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
-    //            if(!m_showScreen) m_state--;
-            if(m_contentActionType != ContentAction::UploadAndShowContentActionType && m_state == 2) m_state--;
-            this->stateDone();
+            if(m_contentActionType != ContentAction::UploadAndShowContentActionType && m_state == 2)
+            {
+                /// If the data was sent as broadcast (which we most likely didn't since we are in this callback) then don't send the endpacket either
+                if(!m_broadcast)
+                {
+                    m_state--;
+                    this->stateDone();
+                }
+                else
+                {
+                    m_state = 0;
+                    /// Action is done, call base class run()
+                    Action::run();
+                }
+            }
+            else this->stateDone();
         }
     }
     else
@@ -215,23 +245,52 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 
 
 
-//void UploadContentAction::endPacketResult(bool ok)
-//{
-//    m_actionTimer.stop();
-//    m_waitingForResponse = false;
-//    m_running = false;
-//    if(ok)
+void UploadContentAction::basicCommunicationMessageSent(bool status)
+{
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)));
+    m_actionTimer.stop();
+//    m_comm->disconnectCallbacks(this);
+    m_waitingForResponse = false;
+
+    /// @todo We might not want to try the same packet again even if it failed (we might actually need to stop trying completely in case of fail!)
+//    if(status)
 //    {
-//        /// Action is done, call base class run()
-//        Action::run();
+        /// Check if we have sent all packets
+        if(++m_currentPktNum < m_contentChunks.length())
+        {
+            this->run();
+        }
+        else
+        {
+            /// Check if we need to send a show screen message as well, if not decrement the m_state variable before calling stateDone()
+    //            if(!m_showScreen) m_state--;
+            if(m_contentActionType != ContentAction::UploadAndShowContentActionType && m_state == 2)
+            {
+                /// If the data was sent as broadcast (which it most likely was since we are in this callback) then don't send the endpacket either
+                if(!m_broadcast)
+                {
+                    m_state--;
+                    this->stateDone();
+                }
+                else
+                {
+                    m_state = 0;
+                    /// Action is done, call base class run()
+                    Action::run();
+                }
+            }
+            else this->stateDone();
+        }
 //    }
 //    else
 //    {
-//        /// Restart Action(?)
-//        m_currentPktNum = 0;
-//        this->run();
+//        if(incrementFailCounter())
+//        {
+//            this->run();
+//        }
 //    }
-//}
+}
 
 void UploadContentAction::announcementOfFile(const MPipeMessage &message)
 {
@@ -328,27 +387,42 @@ void UploadContentAction::run()
     {
         case 2:
         {
-
 //            m_comm->connectCallbacks(this);
             QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
-            QObject::connect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+
 
             /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
             QByteArray tempData;
-            tempData.reserve(m_contentData.at(m_currentPktNum).length() + 9);   /// Does this help at all?
-            tempData.append((char)m_contentData.at(m_currentPktNum).length());
-            tempData.append(*((quint8*)(&m_currentPktNum)+1));
-            tempData.append(*(quint8*)&m_currentPktNum);
-            tempData.append(*((quint8*)(&m_totalPktNum)+1));
-            tempData.append(*(quint8*)&m_totalPktNum);
-            tempData.append((char)m_contentType);
-            tempData.append((char)m_contentNumber);
-            tempData.append(*((quint8*)(&m_packetSerialNum)+1));
-            tempData.append(*(quint8*)&m_packetSerialNum);
-            tempData.append(m_contentData.at(m_currentPktNum));
+            quint16 temp;
+            tempData.reserve(m_contentChunks.at(m_currentPktNum).contentData().length() + 9);   /// Does this help at all?
+            tempData.append((char)m_contentChunks.at(m_currentPktNum).contentData().length());
+            temp = m_contentChunks.at(m_currentPktNum).packetNumber();
+            tempData.append(*((quint8*)(&temp)+1));
+            tempData.append(*(quint8*)&temp);
+            temp = m_contentChunks.at(m_currentPktNum).totalPacketNumber();
+            tempData.append(*((quint8*)(&temp)+1));
+            tempData.append(*(quint8*)&temp);
+            tempData.append((char)m_contentChunks.at(m_currentPktNum).contentType());
+            tempData.append((char)m_contentChunks.at(m_currentPktNum).contentNumber());
+            temp = m_contentChunks.at(m_currentPktNum).packetSerialNumber();
+            tempData.append(*((quint8*)(&temp)+1));
+            tempData.append(*(quint8*)&temp);
+            tempData.append(m_contentChunks.at(m_currentPktNum).contentData());
+
+//            tempData.append((char)m_contentChunks.at(m_currentPktNum).length());
+//            tempData.append(*((quint8*)(&m_currentPktNum)+1));
+//            tempData.append(*(quint8*)&m_currentPktNum);
+//            tempData.append(*((quint8*)(&m_totalPktNum)+1));
+//            tempData.append(*(quint8*)&m_totalPktNum);
+//            tempData.append((char)m_contentType);
+//            tempData.append((char)m_contentNumber);
+//            tempData.append(*((quint8*)(&m_packetSerialNum)+1));
+//            tempData.append(*(quint8*)&m_packetSerialNum);
+//            tempData.append(m_contentChunks.at(m_currentPktNum));
             /// Bypass the DisplayDevice interface and use the BasicCommunication interface straight
             if(m_broadcast)
             {
+                QObject::connect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)), Qt::UniqueConnection);
                 m_comm->setFlags(0x00);
                 m_comm->setFlagMask(0x00);
                 /// Check if we need to send a synctrain
@@ -366,6 +440,7 @@ void UploadContentAction::run()
             }
             else
             {
+                QObject::connect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
                 m_comm->setFlags(0x80);
                 m_comm->setFlagMask(0x80);
                 /// Check if we need to send a synctrain
@@ -421,7 +496,7 @@ void UploadContentAction::run()
             m_endpoint->endPacket(m_targetID.toULongLong(NULL,16), false);
 //        }
         m_running = true;
-        m_actionTimer.start(25000);
+        m_actionTimer.start(30000);
 //        m_waitingForResponse = false;
 
 //        /// Action done, inform parent object
@@ -518,56 +593,56 @@ void ShowScreenAction::run()
     }
 }
 
-GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Action(action)
+GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
-    m_state = 1;
-    m_currentSerNum = 0;
+//    m_state = 1;
+//    m_currentSerNum = 0;
 }
 
-void GetContentAction::run()
-{
-    if(m_waitingForResponse) return;
-    switch(m_state)
-    {
-        case 1:
-        /// @todo This doesn't work anymore! All backend requests (that we want a response to) must be made from the Core(?)
-        /// Connect callback
-        QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
-        m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum, NULL);
-        m_waitingForResponse = true;
-        m_actionTimer.start(ACTION_TIMEOUT);
-        break;
-
+//void GetContentAction::run()
+//{
+//    if(m_waitingForResponse) return;
+//    switch(m_state)
+//    {
 //        case 1:
+//        /// @todo This doesn't work anymore! All backend requests (that we want a response to) must be made from the Core(?)
 //        /// Connect callback
-//        QObject::connect(m_backend, SIGNAL(newRules(QVariant)), this, SLOT(backendNewRulesCallback(QVariant)), Qt::QueuedConnection);
-//        m_backend->getRules(m_targetID.toULongLong(NULL, 16));
-//        m_running = true;
-//        m_actionTimer.start();
+//        QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
+//        m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum, NULL);
+//        m_waitingForResponse = true;
+//        m_actionTimer.start(ACTION_TIMEOUT);
 //        break;
 
-        case 0:
-        /// Action done, inform Tag object
-        Action::run();
-        break;
+////        case 1:
+////        /// Connect callback
+////        QObject::connect(m_backend, SIGNAL(newRules(QVariant)), this, SLOT(backendNewRulesCallback(QVariant)), Qt::QueuedConnection);
+////        m_backend->getRules(m_targetID.toULongLong(NULL, 16));
+////        m_running = true;
+////        m_actionTimer.start();
+////        break;
 
-        default:
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
-        break;
-    }
-}
+//        case 0:
+//        /// Action done, inform Tag object
+//        Action::run();
+//        break;
 
-void GetContentAction::backendNewContentCallback(QVariant data)
-{
-    /// Disconnect callback
-    QObject::disconnect(this, SLOT(backendNewContentCallback(QVariant)));
-    m_waitingForResponse = false;
-    m_actionTimer.stop();
+//        default:
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+//        break;
+//    }
+//}
 
-    emit newContent(data);
+//void GetContentAction::backendNewContentCallback(QVariant data)
+//{
+//    /// Disconnect callback
+//    QObject::disconnect(this, SLOT(backendNewContentCallback(QVariant)));
+//    m_waitingForResponse = false;
+//    m_actionTimer.stop();
 
-    this->stateDone();
-}
+//    emit newContent(data);
+
+//    this->stateDone();
+//}
 
 //void GetContentAction::backendNewRulesCallback(QVariant data)
 //{
@@ -690,22 +765,22 @@ void ImageChangeAction::run()
 
 
 
-ContentChunk::ContentChunk(const QMap<QString, QVariant> &action)
+ContentChunk::ContentChunk(const QVariant &content)
 {
-    QVariantList contents = action.value("UploadContents").toList();
+//    QVariantList contents = action.value("UploadContents").toList();
 
-    if(contents.isEmpty())
+    if(content.toMap().isEmpty())
     {
         /// ERROR!!!!
         return;
     }
     /// Parse the common data
-//    m_pktNum            = contents.at(0).toMap().value("PacketNumber").toUInt();
-    m_totalPktNum       = contents.at(0).toMap().value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentType)contents.at(0).toMap().value("ContentType").toInt();
-    m_contentNumber     = contents.at(0).toMap().value("ContentNumber").toUInt();
-    m_packetSerialNum   = contents.at(0).toMap().value("PacketSerialNumber").toUInt();
-    m_contentData       = QByteArray::fromBase64(contents.at(0).toMap().value("Payload").toByteArray());
+    m_pktNum            = content.toMap().value("PacketNumber").toUInt();
+    m_totalPktNum       = content.toMap().value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentType)content.toMap().value("ContentType").toInt();
+    m_contentNumber     = content.toMap().value("ContentNumber").toUInt();
+    m_packetSerialNum   = content.toMap().value("PacketSerialNumber").toUInt();
+    m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
 //#if QT_VERSION >= 0x040700
 //    m_contentData.reserve(m_totalPktNum);
 //#endif
@@ -713,7 +788,7 @@ ContentChunk::ContentChunk(const QMap<QString, QVariant> &action)
 //    foreach(QVariant content, contents)
 //    {
 //        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
-//    }
+    //    }
 }
 
 
