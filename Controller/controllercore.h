@@ -43,6 +43,7 @@ public slots:
 //    virtual void newActionIDs(QMap<QString,QString>);
     virtual void newActions(const QVariant &actionsJSON) = 0;
 //    virtual void newAction(const QVariant &actionJSON) = 0;
+    virtual void newContent(const QVariant &content)     = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
     /// Handles backend responses
@@ -64,7 +65,7 @@ public slots:
     void logTagEvent(const QString &targetID, Client::EventType eventType, const QString &message, const QString &details);
 
     /// AP Action handler
-    void actionHandler();
+    virtual void actionHandler();
 
     /// Removes a done AP action
     bool removeDoneAPAction(const QString &actionID);
@@ -114,6 +115,10 @@ protected:
 
     /// Latest ActionID/SerialNum
     quint64 m_latestActionID;
+
+//    /// Latest Content SerialNum
+//    /// @note This is only used in SC Controller(?) It should be moved to SC1_Core.h
+//    quint64 m_latestContentSerialNum;
 
     /// A list of pending/unresolved REST requests
     QList<RESTRequest*> m_backendRequests;

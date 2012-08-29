@@ -190,6 +190,47 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             }
             break;
 
+            case BackendRESTConnection::GetContent:
+            if(ok)
+            {
+                /// Delete GetContentAction from the backend
+                RESTRequest *newreq = new RESTRequest();
+                /// The Action's ID is stored in the request parameters
+                m_backend->deleteAction(m_apID, request->parameters.at(2).toString(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+
+                this->newContent(responseData);
+//                /// Reset m_pendingAction (if it's GetContentAction!)
+//                if(m_pendingAction != NULL
+//                        && m_pendingAction->type() == Action::ContentActionType && ((ContentAction*)(m_pendingAction))->contentActionType() == ContentAction::GetContentActionType)
+//                {
+//                    m_pendingAction->setDone(true);
+//                    this->actionDone(m_pendingAction->actionID());
+//                    m_pendingAction = NULL;
+
+//                    this->newContent(responseData);
+//                    this->actionHandler();
+//                }
+//                else
+//                {
+//                    /// WAT DO? :(
+//                }
+            }
+            else
+            {
+                RESTRequest *newreq = new RESTRequest();
+                m_backend->getContent(request->parameters.at(0).toULongLong(), request->parameters.at(1).toUInt(), newreq);
+                /// Add the Action ID to the request parameters as well so we can delete the Action in the response handler. The Action's ID is stored in the request parameters
+                newreq->parameters.append(request->parameters.at(2));
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
+
             case BackendRESTConnection::PostAPEvent:
             if(!ok)
             {
@@ -339,14 +380,32 @@ void ControllerCore::logTagEvent(const QString &targetID, Client::EventType even
 
 void ControllerCore::actionHandler()
 {
-    foreach (Action *a, m_apActions)
+    /// Check if there is already a running Action
+    if(m_pendingAction == NULL)
     {
-        /// Get the next undone action
-        if(!a->isDone())
+        foreach (Action *a, m_apActions)
         {
-            /// Run the action
-            a->run();
-            return;
+            /// Get the next undone action
+            if(!a->isDone())
+            {
+//                m_pendingAction = a;
+//                /// Run the action
+//                /// GetContentActions don't have their own handlers, we have to run the "manually"
+//                if(a->type() == Action::ContentActionType && ((ContentAction*)(a))->contentActionType() == ContentAction::GetContentActionType)
+//                {
+//                    RESTRequest *request = new RESTRequest();
+//                    m_backend->getContent(m_apID, m_latestContentSerialNum, request);
+//                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//                    request->timer.start();
+//                    m_backendRequests.append(request);
+//                    return;
+//                }
+//                else
+//                {
+                    a->run();
+                    return;
+//                }
+            }
         }
     }
 }
@@ -571,7 +630,16 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
 //        case BackendRESTConnection::GetTagLocation:
 //        case BackendRESTConnection::GetRules:
-//        case BackendRESTConnection::GetContent:
+        case BackendRESTConnection::GetContent:
+        {
+            /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
+            RESTRequest *newreq = new RESTRequest();
+            m_backend->getContent(request->parameters.at(0).toULongLong(), request->parameters.at(1).toUInt(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+        }
 
         case BackendRESTConnection::PostAPEvent:
         {
