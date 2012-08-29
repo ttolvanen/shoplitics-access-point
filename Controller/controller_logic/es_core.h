@@ -22,8 +22,9 @@ public slots:
     /// A list of tags associated with this AP
     void newTags(const QVariant &tagsJSON);
 
+    void newContent(const QVariant &content) {}
     /// AP Action handler
-    void actionHandler(/*Action *action*/);
+//    void actionHandler();
 
     /// Checks if there is an action handler running (Tag or AP) and if there isn't starts one
     void startHandler();

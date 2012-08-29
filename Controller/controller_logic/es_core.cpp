@@ -174,10 +174,10 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 {
                     m_latestActionID = (quint64)action->actionID().toULongLong();
                 }
-                else
-                {
-                    qDebug() << "TEST";
-                }
+//                else
+//                {
+//                    qDebug() << "TEST";
+//                }
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
                 /// Set interface objects
@@ -353,10 +353,10 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
 }
 
-void ES_Core::actionHandler(/*Action *action*/)
-{
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "AP Action handler not implemented yet!";
-}
+//void ES_Core::actionHandler(/*Action *action*/)
+//{
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "AP Action handler not implemented yet!";
+//}
 
 void ES_Core::startHandler()
 {

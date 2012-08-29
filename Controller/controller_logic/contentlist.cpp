@@ -9,7 +9,7 @@ ContentList::ContentList(QObject *parent) :
 
 
 
-void ContentList::addContent(QMap<quint16, UploadContentAction*> &contentData)
+void ContentList::addContent(QMap<quint16, ContentChunk*> &contentData)
 {
     if(contentData.isEmpty()) return;
 
@@ -25,23 +25,27 @@ void ContentList::addContent(QMap<quint16, UploadContentAction*> &contentData)
         /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
         QList<quint16> currentKeys = m_contentData.keys();
         QList<quint16> newKeys     =   contentData.keys();
-        foreach (quint16 sNum, newKeys)
+        /// If the m_contentData is empty there is no need to go through these foreach-loops
+        if(!currentKeys.isEmpty())
         {
-            if(currentKeys.contains(sNum))
+            foreach (quint16 sNum, newKeys)
             {
-                delete m_contentData.take(sNum);
-            }
-        }
-
-        /// Remove old content from m_contentList that is replaced by the new stuff
-        foreach (UploadContentAction* newAction, contentData)
-        {
-            foreach (UploadContentAction* oldAction, m_contentData)
-            {
-                if(newAction->contentType()   == oldAction->contentType() &&
-                   newAction->contentNumber() == oldAction->contentNumber())
+                if(currentKeys.contains(sNum))
                 {
-                    delete m_contentData.take(oldAction->packetSerialNumber());
+                    delete m_contentData.take(sNum);
+                }
+            }
+
+            /// Remove old content from m_contentData that is replaced by the new stuff
+            foreach (ContentChunk* newChunk, contentData)
+            {
+                foreach (ContentChunk* oldChunk, m_contentData)
+                {
+                    if(newChunk->contentType()   == oldChunk->contentType() &&
+                       newChunk->contentNumber() == oldChunk->contentNumber())
+                    {
+                        delete m_contentData.take(oldChunk->packetSerialNumber());
+                    }
                 }
             }
         }
@@ -108,9 +112,9 @@ void ContentList::addContent(QVariant contentData)
 //    }
 //}
 
-QList</*ContentUpload*/Action*> ContentList::getActions(quint16 minSerialNo, int count)
+QList<ContentChunk*> ContentList::getChunks(quint16 minSerialNo, int count)
 {
-    QList</*ContentUpload*/Action*> tempList;
+    QList<ContentChunk*> tempList;
 
 //    /// Should never be locked(?)
 //    if(!m_contentLocked)
@@ -118,12 +122,12 @@ QList</*ContentUpload*/Action*> ContentList::getActions(quint16 minSerialNo, int
 //        m_contentLocked = true;
 
         /// Iterator that points to the next content from the given minSerialNo
-        QMap<quint16, UploadContentAction*>::Iterator ite = m_contentData.upperBound(minSerialNo);
+        QMap<quint16, ContentChunk*>::Iterator ite = m_contentData.upperBound(minSerialNo);
 
         /// Check if the iterator actually points to a proper value
         if(ite == m_contentData.end())
         {
-
+            /// WAT DO? :(
         }
         else
         {
@@ -132,7 +136,7 @@ QList</*ContentUpload*/Action*> ContentList::getActions(quint16 minSerialNo, int
             for(int i = 0; i < count; i++)
             {
                 /// Make a copy of the Content Action
-                tempList.append(new UploadContentAction(*ite.value()));
+                tempList.append(new ContentChunk(*ite.value()));
                 ite++;
                 /// @todo CHECK FOR SERIAL NUMBER INTEGER OVERFLOW!!!
                 /// Check if we jumped over any serial numbers

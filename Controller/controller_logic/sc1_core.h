@@ -20,13 +20,15 @@ public slots:
     void messageHandler(const MPipeMessage &receivedMsg);
 
 
-    void newActions(const QVariant &actionsJSON);
-    void newAction(const QVariant &actionJSON);
+    virtual void newActions(const QVariant &actionsJSON);
+//    void newAction(const QVariant &actionJSON);
 
     /// AP Action handler
-//    void actionHandler();
+//    virtual void actionHandler();
 
-    void newContent(QVariant content);
+    virtual void newContent(const QVariant &content);
+
+    virtual void newTags(const QVariant&){}
 
 private slots:
 //    void attElapsed();
@@ -44,8 +46,10 @@ private:
 //    QMap<quint16, ContentUploadAction*> m_contentData;
     ContentList m_contentList;
 
-    QList<Action*> m_tempContentActions;
+    QList<ContentChunk*> m_tempContentChunks;
     quint32        m_tempLowestSerNum;
+
+    float m_tagVoltageBase;
 };
 
 
