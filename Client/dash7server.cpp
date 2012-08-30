@@ -62,7 +62,12 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
         }
         else if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_FileError) /// Error situation
         {
-            /// @todo Should return the error code somehow
+            quint8 tempFileID;
+            ALP::FileError errorCode;
+            if(((MPipe_FileSystem_Error*)m_responseMsg)->popPayloadData(tempFileID, errorCode))
+            {
+                /// @todo Should return the error code somehow
+            }
             return false;
         }
     }
@@ -1771,4 +1776,47 @@ bool DASH7Server::writeToISF(quint8 fileID, quint16 offset, QByteArray &data) co
     bool retval = writeData(fileID, offset, data);
     emit releaseMPipe(this);
     return retval;
+}
+
+bool DASH7Server::createISF(quint8 fileID, quint8 permissions, quint16 length, quint16 alloc)
+{
+    bool reserved = false;
+    emit reserveMPipe(this, 1000, reserved);
+    if(reserved)
+    {
+//        MPipe_FileSystem_WriteData msg(ALP::ISFB, true);
+        MPipe_FileSystem_CreateFile msg(ALP::ISFB, true);
+        int timeout = 0;
+//        msg.appendPayloadData(fileID, offset, data);
+        msg.appendPayloadData(fileID, permissions, length, alloc);
+        emit sendMessage(this, msg);
+//        while(!m_responseSemaphore->tryAcquire(1, 0))
+        while(!m_responseMutex->tryLock(0))
+        {
+            if(timeout++ > 100)
+            {
+                return false;
+            }
+            Client::SleeperThread::msleep(1);
+            /// Go to event loop so a response can be received
+            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, TIMEOUT);
+        }
+        emit releaseMPipe(this);
+
+        /// Parse response data
+        if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_FileError)
+        {
+            quint8 tempFileID;
+            ALP::FileError errorCode;
+            if(((MPipe_FileSystem_Error*)m_responseMsg)->popPayloadData(tempFileID, errorCode))
+            {
+                if(fileID == tempFileID && errorCode == ALP::FileError_NoError)
+                {
+                    return true;
+                }
+                /// @todo else return error code
+            }
+        }
+    }
+    return false;
 }

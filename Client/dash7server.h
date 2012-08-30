@@ -339,6 +339,10 @@ public slots:
     /// Used through the DBUS
     bool writeToISF(quint8 fileID, quint16 offset, QByteArray &data) const;
 
+    /// Creates a new ISF file
+    /// Used through the DBUS
+    bool createISF(quint8 fileID, quint8 permissions, quint16 length, quint16 alloc);
+
 private slots:
     /// Handles the received messages
     void messageHandler(const MPipeMessage& msg);

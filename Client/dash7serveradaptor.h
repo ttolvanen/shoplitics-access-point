@@ -315,6 +315,13 @@ class DASH7ServerAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"q\" name=\"offset\"/>\n"
 "      <arg direction=\"in\" type=\"ay\" name=\"data\"/>\n"
 "    </method>\n"
+"    <method name=\"createISF\">\n"
+"      <arg direction=\"out\" type=\"b\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"fileID\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"permissions\"/>\n"
+"      <arg direction=\"in\" type=\"q\" name=\"length\"/>\n"
+"      <arg direction=\"in\" type=\"q\" name=\"alloc\"/>\n"
+"    </method>\n"
 "  </interface>\n"
         "")
 public:
@@ -547,6 +554,7 @@ public Q_SLOTS: // METHODS
 
     bool readFromISF(uchar fileID, ushort offset, ushort length, QByteArray& data);
     bool writeToISF(uchar fileID, ushort offset, const QByteArray &data);
+    bool createISF(uchar fileID, uchar permissions, ushort length, ushort alloc);
 Q_SIGNALS: // SIGNALS
 };
 

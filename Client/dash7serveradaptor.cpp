@@ -636,3 +636,9 @@ bool DASH7ServerAdaptor::writeToISF(uchar fileID, ushort offset, const QByteArra
     // handle method call com.agaidi.DASH7Server.writeToISF
     return static_cast<DASH7Server *>(parent())->writeToISF(fileID, offset, const_cast<QByteArray&>(data));
 }
+
+bool DASH7ServerAdaptor::createISF(uchar fileID, uchar permissions, ushort length, ushort alloc)
+{
+    // handle method call com.agaidi.DASH7Server.createISF
+    return static_cast<DASH7Server *>(parent())->createISF(fileID, permissions, length, alloc);
+}
