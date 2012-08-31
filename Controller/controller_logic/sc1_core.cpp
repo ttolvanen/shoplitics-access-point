@@ -188,7 +188,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //        }
 
         /// Check what file was sent in AoF
-        if(fileID == 0x20)  /// Normal AoF (flags & voltage)
+        if(fileID == 0x20)  /// Normal AoF (flags & voltage) Do we ever get these in the SC case?
         {
             /// Send tag status data to backend
 //            emit sendTagRSSIToBackend(uid, aof->getRSSI());
@@ -248,10 +248,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Reset lowest serial number variable
             m_tempLowestSerNum = 0xFFFFFFFF;
             /// Empty the temp Content Actions if it's not empty
-            while(!m_tempContentChunks.isEmpty())
-            {
-                delete m_tempContentChunks.takeAt(0);
-            }
+            m_tempContentChunks.clear();
+//            while(!m_tempContentChunks.isEmpty())
+//            {
+//                delete m_tempContentChunks.takeAt(0);
+//            }
 //            /// Check if ATT timer is already running (shouldn't be)
 //            if(!m_attTimer->isActive())
 //            {
@@ -264,32 +265,36 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
         else if( ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_AoF
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9 )                      /// ATT
-                 ||
-                 ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_ApplicationShell
-                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort ))   /// Upload content shell command
+//                 ||
+//                 ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_ApplicationShell
+//                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort ))   /// Upload content shell command
+                 )
         {
-
+            /// Run the actionHandler, the proper action SHOULD be in the front of the list
+            /// @todo ADD SOME FRIGGING CHECKS HERE YOU DUMBASS!
+            this->actionHandler();
 //        }
 //        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
 //                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)
 //        {
-            /** @todo
-              * Do these messages come here or are they handled in the Action's own handler? :(
-              */
-            if(m_tempContentChunks.isEmpty())
-            {
-                m_contentList.unlockContent();
-            }
-            else
-            {
-                /// Delete done action
-                delete m_tempContentChunks.at(0);
-                /// If there are more actions in the list, run the next one
-                if(!m_tempContentChunks.isEmpty())
-                {
-//                    m_tempContentActions.at(0)->run();
-                }
-            }
+//            /** @todo
+//              * Do these messages come here or are they handled in the Action's own handler? :(
+//              */
+//            if(m_tempContentChunks.isEmpty())
+//            {
+//                m_contentList.unlockContent();
+//            }
+//            else
+//            {
+//                /// Delete done action
+//                delete m_tempContentChunks.at(0);
+//                /// If there are more actions in the list, run the next one
+//                if(!m_tempContentChunks.isEmpty())
+//                {
+////                    m_tempContentActions.at(0)->run();
+//                }
+//            }
+
         }
     }
     /// Check if this was a ATT Request message
@@ -304,14 +309,14 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(m_tempLowestSerNum != 0xFFFFFFFF)
         {
             m_tempContentChunks = m_contentList.getChunks((quint16)m_tempLowestSerNum,3);
-            foreach (ContentChunk *chunk, m_tempContentChunks)
-            {
+//            foreach (ContentChunk *chunk, m_tempContentChunks)
+//            {
 //                ((UploadContentAction*)chunk)->setBroadcast(true);
 //                ((UploadContentAction*)chunk)->setLocal(true);
-            }
+//            }
         }
         /// Create AP Action that writes the ATT file
-        QMap<quint8, QByteArray> attDataArray;
+//        QMap<quint8, QByteArray> attDataArray;
         QByteArray attData;
         /// Check if there is new content to send
         if(m_tempContentChunks.isEmpty())
@@ -323,7 +328,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         else
         {
             /// The serial number of the first content we are sending
-            quint16 firstSerial = m_tempContentChunks.at(0)->packetSerialNumber();
+            quint16 firstSerial = m_tempContentChunks.at(0).packetSerialNumber();
             attData.append(*((quint8*)(&firstSerial)+1));
             attData.append(*(quint8*)&firstSerial);
         }
@@ -334,11 +339,27 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         /// Tag VID's and data numbers
 //            attData.append(0);
 
-        attDataArray.insert(0xA9, attData);
-        ISFBAction action(true, m_apID, "", attDataArray, 1);
-        action.setRemote(false);
-        action.run();
-//        m_tempContentActions.prepend(action);
+//        attDataArray.insert(0xA9, attData);
+        /// There's really no need to fuss about with Actions here, we can just call the write method on the DASH7Server straight, it's synchronous!
+//        ISFBAction action(true, m_apID, "", attDataArray, 1);
+//        action.setRemote(false);
+//        action.run();
+        if(m_server->writeToISF(0xA9, 0, attData))
+        {
+            /// @todo MAKE SURE THERE ISN'T ANOTHER AP ACTION RUNNING!!
+            UploadContentAction *action = new UploadContentAction(m_tempContentChunks);
+            /// Connect actionDone signal
+            QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(apActionDone(QString,bool)));
+            /// Connect uploadRSSI signal
+    //        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(updateRSSI(QString,qint8)));
+            /// Connect uploadRawStatus signal
+    //        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(updateTagStatus(QString,qint8,float)));
+            /// Connect actionFailed signal
+            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+            /// @todo Should this action be stored somewhere else than the AP ActionQueue?
+            m_apActions.prepend(action);
+        }
+        m_tempContentChunks.clear();
     }
     /// Check if this was a Beacon listen done message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_BeaconListenDone)

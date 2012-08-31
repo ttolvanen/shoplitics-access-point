@@ -46,7 +46,7 @@ private:
 //    QMap<quint16, ContentUploadAction*> m_contentData;
     ContentList m_contentList;
 
-    QList<ContentChunk*> m_tempContentChunks;
+    QList<ContentChunk> m_tempContentChunks;
     quint32        m_tempLowestSerNum;
 
     float m_tagVoltageBase;
