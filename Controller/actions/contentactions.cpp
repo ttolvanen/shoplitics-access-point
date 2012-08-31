@@ -182,14 +182,10 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
 //    }
 }
 
-UploadContentAction::UploadContentAction(QList<ContentChunk*> contents) : ContentAction(ContentAction::UploadContentActionType)
+UploadContentAction::UploadContentAction(QList<ContentChunk> contents) : ContentAction(ContentAction::UploadContentActionType)
 {
-//    m_totalPktNum;
-//    m_contentType;
-//    m_contentNumber;
-//    m_packetSerialNum;
-//    m_contentChunks;
-//    m_currentPktNum;
+    m_currentPktNum = 0;
+    m_contentChunks = contents;
 }
 
 

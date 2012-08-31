@@ -90,7 +90,7 @@ class UploadContentAction : public ContentAction
 {
     Q_OBJECT
 public:
-    UploadContentAction(QList<ContentChunk *> contents);
+    UploadContentAction(QList<ContentChunk> contents);
     UploadContentAction(const QMap<QString, QVariant> &action);
 //    ContentUploadAction(const ContentUploadAction &action);
 

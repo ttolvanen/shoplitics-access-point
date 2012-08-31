@@ -96,7 +96,7 @@ Action::Action(const QMap<QString, QVariant> &action)
 }
 
 
-Action::Action(const Action &action)
+Action::Action(const Action &action) //: QObject(action)
 {
     this->m_actionID = action.m_actionID;
 
