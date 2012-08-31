@@ -112,9 +112,9 @@ void ContentList::addContent(QVariant contentData)
 //    }
 //}
 
-QList<ContentChunk*> ContentList::getChunks(quint16 minSerialNo, int count)
+QList<ContentChunk> ContentList::getChunks(quint16 minSerialNo, int count)
 {
-    QList<ContentChunk*> tempList;
+    QList<ContentChunk> tempList;
 
 //    /// Should never be locked(?)
 //    if(!m_contentLocked)
@@ -136,7 +136,7 @@ QList<ContentChunk*> ContentList::getChunks(quint16 minSerialNo, int count)
             for(int i = 0; i < count; i++)
             {
                 /// Make a copy of the Content Action
-                tempList.append(new ContentChunk(*ite.value()));
+                tempList.append(ContentChunk(*ite.value()));
                 ite++;
                 /// @todo CHECK FOR SERIAL NUMBER INTEGER OVERFLOW!!!
                 /// Check if we jumped over any serial numbers
@@ -149,7 +149,15 @@ QList<ContentChunk*> ContentList::getChunks(quint16 minSerialNo, int count)
         }
 //    }
 
-    return tempList;
+        return tempList;
+}
+
+UploadContentAction *ContentList::getAction(quint16 minSerialNo, int count)
+{
+    QList<ContentChunk> tempList = this->getChunks(minSerialNo, count);
+
+    if(tempList.isEmpty()) return NULL;
+    else return new UploadContentAction(tempList);
 }
 
 void ContentList::unlockContent()

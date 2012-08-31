@@ -20,7 +20,8 @@ public slots:
     void addContent(QMap<quint16, ContentChunk*> &contentData);
     void addContent(QVariant contentData);
 
-    QList</*ContentUpload*/ContentChunk*> getChunks(quint16 minSerialNo, int count);
+    QList<ContentChunk> getChunks(quint16 minSerialNo, int count);
+    UploadContentAction *getAction(quint16 minSerialNo, int count);
 
     /// Should this be public at all? (How else can the Core unlock it after the actions are done?)
     void unlockContent();
