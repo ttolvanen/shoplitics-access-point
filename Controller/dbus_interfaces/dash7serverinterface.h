@@ -583,6 +583,14 @@ public Q_SLOTS: // METHODS
         return qdbus_cast<bool>(reply.arguments().at(0));
     }
 
+    inline bool createISF(uchar fileID, uchar permissions, ushort length, ushort alloc)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(fileID) << qVariantFromValue(permissions) << qVariantFromValue(length) << qVariantFromValue(alloc);
+        QDBusMessage reply = callWithArgumentList(QDBus::Block, QLatin1String("createISF"), argumentList);
+        return qdbus_cast<bool>(reply.arguments().at(0));
+    }
+
 Q_SIGNALS: // SIGNALS
 };
 
