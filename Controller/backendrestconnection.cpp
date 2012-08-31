@@ -1859,7 +1859,7 @@ bool BackendRESTConnection::unCompressResponse(QByteArray &data)
     //    return data;
 }
 
-void BackendRESTConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<QSslError> &errlist)
+void BackendRESTConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<QSslError> &/*errlist*/)
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->ignoreSslErrors();
