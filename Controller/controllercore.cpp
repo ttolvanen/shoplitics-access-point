@@ -231,6 +231,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
 //                m_backendRequests.append(newreq);
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
             }
+            break;
 
             case BackendRESTConnection::PostAPEvent:
             if(ok)
@@ -473,6 +474,26 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
+    /// @test Testing DASH7Server
+//    QByteArray temp;
+//    temp.append((char)0xFF);
+//    temp.append((char)0x00);
+//    temp.append((char)0xFF);
+//    temp.append((char)0x00);
+//    temp.append((char)0xFF);
+//    temp.append((char)0x00);
+//    if(m_server->createISF(0xA9, 0xFF, 8, 8))
+//    if(m_server->writeToISF(0xA9, 0, temp))
+//    if(m_server->readFromISF(0xA9, 0, 0, temp))
+//    {
+//        qDebug() << "JEEJEE" << temp;
+//    }
+//    else
+//    {
+//        qDebug() << "BUUBUU";
+//    }
+
+//    return;
 
     bool getactions = false;
     bool gettags    = false;
