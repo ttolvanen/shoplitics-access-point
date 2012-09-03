@@ -1762,6 +1762,10 @@ void DASH7Server::errorHandler(Client::ErrorCode)
 {
     /// @todo Notify Controller
     /// Do we have to do anything special here? Doesn't the timeout in the read/write-functions already handle timeouts and other errors?
+
+    /// Can we do this here? Experience has taught that bad things MIGHT happen IF MPipe is released twice.
+    /// Though DASH7Server works synchronously so this SHOULDN'T be a problem...
+    emit releaseMPipe(this);
 }
 
 bool DASH7Server::readFromISF(quint8 fileID, quint16 offset, quint16 length, QByteArray& data) const

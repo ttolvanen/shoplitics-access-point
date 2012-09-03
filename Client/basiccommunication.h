@@ -199,6 +199,7 @@ public:
     inline quint8 flagMask() const { return m_flagMask; }
     inline void setFlagMask(quint8 flagMask) { m_flagMask = flagMask; }
 
+
 signals:
     /// Relays messages directly to the Controller @todo Add some variable that explains why this message was relayed to the Controller
     void messageToController(const MPipeMessage& message);
@@ -280,6 +281,7 @@ private:
     QMap<quint32, Job*>     m_unfinishedJobs;           /// Jobs that are not ready to run yet. Used with the custom job interface.
     QTimer                  m_inventoryTimer;           /// When this timer times out a inventory job is considered done and the contents of the m_tempInventoryList are sent to the job's caller (Controller)
     quint32                 m_jobNumber;                /// A running job number. Used with the custom job interface.
+    timespec                m_stateMachineStarted;      /// Contains the time when the state machine was started, used as a backup to stop stateMachine if the DASH7Client timer fails
     /// @todo There should be a boolean variable for enabling/disabling the ALP respond bit
 };
 

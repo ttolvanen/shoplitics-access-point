@@ -16,6 +16,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_syncTrainLength       = 1000;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
+    m_stateMachineStarted.tv_nsec = 0;
+    m_stateMachineStarted.tv_sec  = 0;
     m_inventoryTimer.setSingleShot(true);
     QObject::connect(&m_inventoryTimer, SIGNAL(timeout()), this, SLOT(inventoryTimeout()));
     QObject::connect(this, SIGNAL(startStateMachine(bool)), this, SLOT(stateMachine(bool)), Qt::QueuedConnection);
@@ -322,17 +324,26 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                 /// Check if we are trying to start the state machine or is this a received message
                 if(start)
                 {
-                    /// We are trying to start the state machine, check if it's already running
-                    if(m_stateMachineRunning)
+                    /// Get the current time
+                    timespec currentTime;
+                    /// @todo Check return value!
+                    clock_gettime(CLOCK_MONOTONIC, &currentTime);
+
+                    /// We are trying to start the state machine, check if it's already running or if it has run for long enough
+                    if(m_stateMachineRunning && m_stateMachineStarted.tv_sec + 15 < currentTime.tv_sec)
                     {
                         /// State machine is already running, return.
                         /// The machine will automatically process the next job in the queue when the current one is done
+                        qDebug() << "BasicCommunication: Could not start state machine, it's already running";
                         return;
                     }
                     else
                     {
                         /// Set the state machine state to running
                         m_stateMachineRunning = true;
+                        /// @todo Check return value!
+                        clock_gettime(CLOCK_MONOTONIC, &m_stateMachineStarted);
+
                         state = sendPendingMessageState;
                     }
                 }
@@ -759,6 +770,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                 {
                     run = false;
                     m_stateMachineRunning = false;
+                    m_stateMachineStarted.tv_nsec = 0;
+                    m_stateMachineStarted.tv_sec  = 0;
                 }
                 else
                 {
@@ -772,6 +785,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             /// Shouldn't happen?
                             qDebug() << "Error. Job is in a wrong state!";
                             m_stateMachineRunning = false;
+                            m_stateMachineStarted.tv_nsec = 0;
+                            m_stateMachineStarted.tv_sec  = 0;
                             delete m_pendingJobs.dequeue();
                         }
                     }
@@ -839,6 +854,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
 {
     /// Release the mpipe just in case, DASH7Client object should release the mpipe in all error situations though(?)
+    /// @note DASH7Client does NOT release the MPipe in error situations anymore!!
     emit releaseMPipe(this);
     QString jobtype;
     /// Emit error signal and remove the pending job (should we remove all the pending jobs if e.g. disconnected?)
@@ -876,6 +892,8 @@ void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
         delete m_pendingJobs.dequeue();
     }
     m_stateMachineRunning = false;   
+    m_stateMachineStarted.tv_nsec = 0;
+    m_stateMachineStarted.tv_sec  = 0;
 
     /// If the error code was Disconnected, then don't handle the next job in queue
     if(errorCode == Client::Disconnected)
@@ -918,6 +936,8 @@ void BasicCommunication::inventoryTimeout()
     if(m_pendingJobs.isEmpty())
     {
         m_stateMachineRunning = false;  /// Is this ok?
+        m_stateMachineStarted.tv_nsec = 0;
+        m_stateMachineStarted.tv_sec  = 0;
     }
     /// Clear temporary inventory data
     m_tempInventoryList.clear();

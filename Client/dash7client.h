@@ -7,6 +7,7 @@
 #endif
 #include <QMutex>
 #include <QTimer>
+#include <QBasicTimer>
 #include <QCoreApplication>
 #include "common.h"
 #include "mpipemessage.h"
@@ -89,6 +90,8 @@ private slots:
     void messageReceived(const MPipeMessage& data);
     /// The communication timer's timeout signal is connected to this slot
     void communicationTimeout();
+    /// QBasicTimer event handler
+    void timerEvent(QTimerEvent *event);
 
 private:
     MPipe *m_mpipe;                     /// A pointer to the mpipe object
@@ -97,8 +100,10 @@ private:
 #endif
     /// @todo Do we need a separate boolean for this? Isn't checking the m_activeCommObject enough?
     bool m_mpipeReserved;               /// Used to check if the mpipe is reserved for communication
+//    QTime m_reservedTime;               /// Used to check when the MPipe was reseved (backup if m_commTimer fails)
     const QObject* m_activeCommObject;  /// Used to relay response messages to the correct object
-    QTimer *m_commTimer;                /// Used to release the MPipe if a timeout occurs
+//    QTimer *m_commTimer;                /// Used to release the MPipe if a timeout occurs
+    QBasicTimer m_commTimer;            /// Used to release the MPipe if a timeout occurs
     int m_commTimeout;                  /// Used to store the timeout value given when reserveMPipe is called. This is used when the timer is restarted when a message is sent.
 
 //    QElapsedTimer m_test;
