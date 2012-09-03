@@ -18,6 +18,8 @@ DASH7Client::DASH7Client(MPipe *mpipe, QObject *parent) : QObject(parent)
 //    m_commTimer         = new QTimer(this);
 //    m_commTimer->setSingleShot(true);
     m_commTimeout       = TIMER_TIMEOUT;
+    m_reservedTime.tv_nsec = 0;
+    m_reservedTime.tv_sec  = 0;
 
     connect(m_mpipe, SIGNAL(messageReceived(MPipeMessage)), this, SLOT(messageReceived(MPipeMessage)));
 //    connect(m_commTimer, SIGNAL(timeout()), this, SLOT(communicationTimeout()));
@@ -40,11 +42,18 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
     if(m_activeCommObject == sender)
     {
         reserved = true;
+        m_mpipeReserved = true;
+//        /// Update m_reservedTime
+//        clock_gettime(CLOCK_MONOTONIC, &m_reservedTime);
     }
     else
     {
         int timeoutCount = 0;
-        while(m_mpipeReserved)
+        /// Get current time
+        timespec currentTime;
+        clock_gettime(CLOCK_MONOTONIC, &currentTime);
+
+        while(m_mpipeReserved && m_reservedTime.tv_sec + 20 < currentTime.tv_sec)
         {
             if(timeoutCount++ > 5)
             {
@@ -56,8 +65,11 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
             /// Go to event loop
             /// @todo Check if the timeout actually works or is the value ignored when WaitForMoreEvents flag is used?
             QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, MPIPE_TIMEOUT);
+            clock_gettime(CLOCK_MONOTONIC, &currentTime);
         }
         m_mpipeReserved = true;
+        /// Update m_reservedTime
+        clock_gettime(CLOCK_MONOTONIC, &m_reservedTime);
         /// Set active communication object
         m_activeCommObject = sender;
         /// Set response callback
@@ -80,9 +92,13 @@ void DASH7Client::releaseMPipe(const QObject* commObj)
         /// Stop the communication timer
         m_commTimer.stop();
         m_commTimeout = TIMER_TIMEOUT;
+        m_reservedTime.tv_nsec = 0;
+        m_reservedTime.tv_sec  = 0;
         /// Disconnect callbacks
-        this->disconnect(SIGNAL(messageToActiveCommObject(MPipeMessage)));
-        this->disconnect(SIGNAL(error(Client::ErrorCode)));
+        QObject::disconnect(this, SIGNAL(messageToActiveCommObject(MPipeMessage)), commObj, SLOT(messageHandler(MPipeMessage)));
+        QObject::disconnect(this, SIGNAL(error(Client::ErrorCode)), commObj, SLOT(errorHandler(Client::ErrorCode)));
+//        this->disconnect(SIGNAL(messageToActiveCommObject(MPipeMessage)));
+//        this->disconnect(SIGNAL(error(Client::ErrorCode)));
         /// Set active communication object to NULL
         m_activeCommObject = NULL;
         m_mpipeReserved = false;
