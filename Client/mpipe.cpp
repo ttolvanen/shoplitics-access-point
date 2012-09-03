@@ -87,9 +87,12 @@ void MPipe::onReadyRead()
 {
     int timeout = 0;
     char temp[266];
+    /// @test For debugging purposes
+    QString errorData;
     /// Check if there is enough data in the serial port to read the start byte & payload length
     while(m_serialPort->bytesAvailable() > 4)
     {
+        errorData.clear();
         /// Check for correct start bytes
         while(!startBytesOk(m_serialPort->peek(4).data()))
         {
@@ -97,9 +100,13 @@ void MPipe::onReadyRead()
             {
                 emit logEvent("MPipe: A proper start byte could not be found in the buffer");
                 qDebug() << "MPipe: A proper start byte could not be found in the buffer";
+                if(!errorData.isEmpty())
+                {
+                    qDebug() << "MPipe: Received error data:" << errorData;
+                }
                 return;
             }
-            m_serialPort->read(1);  /// Remove a byte from the buffer
+            errorData.append("0x" + QString::number(m_serialPort->read(1).data()[0], 16) + " ");  /// Remove a byte from the buffer
         }
 
         /// Parse the payload length from the header & read the rest of the message
@@ -130,7 +137,7 @@ void MPipe::onReadyRead()
         {
             dataRead = m_serialPort->read(temp + (msgLength - dataLeft), dataLeft);
             dataLeft -= dataRead;
-        } while((dataLeft > 0) && (++timeout < 5));
+        } while((dataLeft > 0) && (++timeout < 10));
 
         timeout = 0;
         /// Check if we managed to read the whole message
@@ -199,9 +206,16 @@ void MPipe::onReadyRead()
             /// ACKs disabled, just emit messageReceived if crc is OK (otherwise ignore?)
             if(msg.checkCrc())
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum "   << msg.sequenceNumber() << "DirID: "
-                         << QString::number(msg.DirectiveID(), 16)  << " DirCMD: "
-                         << QString::number(msg.DirectiveCMD(), 16) << ")";
+                QString msghex;
+                for(int i = 0; i < msg.length() - 4; i++)
+                {
+                    msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
+                }
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
+
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum "   << msg.sequenceNumber() << "DirID: "
+//                         << QString::number(msg.DirectiveID(), 16)  << " DirCMD: "
+//                         << QString::number(msg.DirectiveCMD(), 16) << ")";
 
                 emit messageReceived(msg);
             }
@@ -215,6 +229,11 @@ void MPipe::onReadyRead()
         {
             qDebug() << "MPipe: Failed to read all available data from the serial port";
         }
+    }
+
+    if(!errorData.isEmpty())
+    {
+        qDebug() << "MPipe: Received error data:" << errorData;
     }
 }
 
@@ -250,7 +269,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
     {
         msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
     }
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << "): " << msg;
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
