@@ -75,12 +75,14 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             }
 
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling are not yet implemented in ES_Core";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling is not yet implemented in ES_Core";
 
             /// Update m_latestActionID
             /// @todo HANDLE INT OVERFLOW!
-//            if(a.toMap().value("ActionSerialNumber").toString() > m_latestActionID) m_latestActionID = action->actionID().toULongLong();
-
+            if(action->actionID().toULongLong() >= m_latestActionID + 1)
+            {
+                m_latestActionID = (quint64)action->actionID().toULongLong();
+            }
         }
         else
         {
@@ -110,7 +112,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::DeleteContentActionType)
                 {
-
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! DeleteContentActions not supported yet!";
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadContentActionType
                      || (ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadAndShowContentActionType)
