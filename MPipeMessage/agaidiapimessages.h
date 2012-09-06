@@ -89,16 +89,28 @@ public:
     quint8 commandData() const;
 };
 
+class MPipe_Agaidi_LogISFFile : public ALPMessage
+{
+private:
+    MPipe_Agaidi_LogISFFile();
+public:
+    quint8 isfID() const;
+    quint8 offset() const;
+    QByteArray fileData() const;
+};
+
 class MPipe_Agaidi_ATTRequest : public ALPMessage
 {
 private:
     MPipe_Agaidi_ATTRequest();
+public:
+    quint16 timeToATT();
 };
 
-class MPipe_Agaidi_BeaconListenDone : public ALPMessage
-{
-private:
-    MPipe_Agaidi_BeaconListenDone();
-};
+//class MPipe_Agaidi_BeaconListenDone : public ALPMessage
+//{
+//private:
+//    MPipe_Agaidi_BeaconListenDone();
+//};
 
 #endif // AGAIDIALPMESSAGES_H

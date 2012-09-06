@@ -246,3 +246,27 @@ quint8 MPipe_Agaidi_TXDone::commandData() const
 {
     return (quint8)m_payload.data()[1];
 }
+
+
+
+quint8 MPipe_Agaidi_LogISFFile::isfID() const
+{
+    return (quint8)m_payload.data()[0];
+}
+
+quint8 MPipe_Agaidi_LogISFFile::offset() const
+{
+    return (quint8)m_payload.data()[1];
+}
+
+QByteArray MPipe_Agaidi_LogISFFile::fileData() const
+{
+    return m_payload.right(m_payload.length() - 2);
+}
+
+
+
+quint16 MPipe_Agaidi_ATTRequest::timeToATT()
+{
+    return qFromBigEndian<quint16>((uchar*)m_payload.data());
+}

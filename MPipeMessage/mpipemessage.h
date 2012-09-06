@@ -97,8 +97,9 @@ namespace ALP
         /// Agaidi API commands
         DirCMD_SendData                 = 0x01,
         DirCMD_TXDone                   = 0x02,
-        DirCMD_ATTRequest               = 0x03,
-        DirCMD_BeaconListenDone         = 0x04
+        DirCMD_LogISF                   = 0x03,
+        DirCMD_ATTRequest               = 0x04,
+        DirCMD_SettingInit              = 0x06
     };
 
     enum TypeNameFormat
