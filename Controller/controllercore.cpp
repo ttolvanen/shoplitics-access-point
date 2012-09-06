@@ -380,34 +380,12 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
-    /// @test Testing DASH7Server
-//    QByteArray temp;
-//    temp.append((char)0xFF);
-//    temp.append((char)0x00);
-//    temp.append((char)0xFF);
-//    temp.append((char)0x00);
-//    temp.append((char)0xFF);
-//    temp.append((char)0x00);
-//    if(m_server->createISF(0xA9, 0xFF, 8, 8))
-//    if(m_server->writeToISF(0xA9, 0, temp))
-//    if(m_server->readFromISF(0xA9, 0, 0, temp))
-//    {
-//        qDebug() << "JEEJEE" << temp;
-//    }
-//    else
-//    {
-//        qDebug() << "BUUBUU";
-//    }
-
-//    return;
-
     bool getactions = false;
     bool gettags    = false;
 
     /// Check if there are already pending GetActions or GetAPTags request(s), if there is don't make a new one(s)
     foreach(RESTRequest *request, m_backendRequests)
     {
-        if(request->requestType == BackendRESTConnection::DeleteAPAction) qDebug() << "Timer running;" << request->timer.isActive();
         if(request->requestType == BackendRESTConnection::GetActions) getactions = true;
         if(request->requestType == BackendRESTConnection::GetAction) getactions = true;
         if(request->requestType == BackendRESTConnection::GetAPTags) gettags = true;
@@ -484,15 +462,19 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
 void ControllerCore::retryRequest(RESTRequest *request)
 {
     /// First we check if there is an ongoing REST request
-    if(request->reply != NULL)
+//    if(request->reply != NULL)
+    if(request->pending)
     {
         /// remove requestID dynamic property by setting an invalid QVariant
+        /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+        /// (plus some other reason(s)? )
         request->reply->setProperty("RequestID", QVariant());
 
         if(request->reply->isRunning())
         {
             /// The request is running, abort it
             request->reply->abort();
+            /// @note Will the software crash when reply::deleteLater is called in the request finished handler because request is deleted here?
 //            request->reply->deleteLater();
 //            request
         }
@@ -602,6 +584,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             m_backendRequests.append(newreq);
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
         }
+        break;
 
         case BackendRESTConnection::PostAPEvent:
         {

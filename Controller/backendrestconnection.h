@@ -140,7 +140,7 @@ public slots:
     bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
     bool postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
 
-    void queryBackend();
+//    void queryBackend();
 
 private slots:
     void getRequestFinished();
@@ -193,6 +193,11 @@ protected slots:
     void timeout()
     {
         emit requestTimedOut(this);
+    }
+
+    void finished()
+    {
+        pending = false;
     }
 
     void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)

@@ -238,303 +238,6 @@ void BackendRESTConnection::getRequestFinished()
     }
 }
 
-//    bool replyOK = isReplyOK(reply, QNetworkAccessManager::GetOperation);
-//    emit
-
-//    if(replyOK)
-//    {
-////        return;
-////    }
-//        bool ok;
-
-//        temp = reply->readAll();
-//        /// @note unCompressResponse only returns true at the moment
-//        if(!unCompressResponse(temp)) return;
-//        /// Parse response data into a QVariant object
-////        QByteArray test = reply->readAll();
-//        response = jsonParser.parse(temp, &ok);
-//        if(!ok)
-//        {
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
-//                                                                                << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
-////            return;
-//        }
-//    }
-//    /// Check what was the request that we made
-//    switch((RESTRequestTypes)reply->property("RequestType").toInt())
-//    {
-//        case GetAPSettings:
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GetAPSettings response parsing not implemented yet";
-//        break;
-
-//        case GetAPActionIDList:
-//        {
-//            if(!replyOK) return;
-////        qDebug() << test;
-////            /// Reset backend timer just in case
-////            this->startBackendTimer();
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New Action ID list received";
-//            QMap<QString, QString> actionIDList;
-
-//            QVariantList actions = response.toMap().value("Actions").toList();
-
-//            foreach(QVariant action, actions)
-//            {
-//                actionIDList.insertMulti(action.toMap().value("TargetDeviceID").toString(), action.toMap().value("ActionID").toString());
-//            }
-
-//            emit newActionIDList(actionIDList);
-
-////            emit newActionListJSON(response);
-
-////            QVariantList apActions    = response.toMap().value("APAction").toList();
-////            QVariantList isfbWriteActions  = response.toMap().value("ISFBWriteAction").toList();
-////            QVariantList imageChangeActions = response.toMap().value("ImageChangeAction").toList();
-////            QVariantList contentActions = response.toMap().value("ContentAction").toList();
-////            QList<Action*> actionList;
-
-////            if(isfbWriteActions.size() > 0)
-////            {
-////                foreach(QVariant action, isfbWriteActions)
-////                {
-////                    actionList.append(new ISFBWriteAction(action.toMap()));
-////                }
-////            }
-
-////            if(imageChangeActions.size() > 0)
-////            {
-////                foreach(QVariant action, imageChangeActions)
-////                {
-////                    actionList.append(new ImageChangeAction(action.toMap()));
-////                }
-////            }
-
-////            if(contentActions.size() > 0)
-////            {
-////                foreach(QVariant action, contentActions)
-////                {
-////                    switch(action.toMap().value("ContentType").toInt())
-////                    {
-////                        /// Show screen
-////                        case 0:
-////                        actionList.append(new ScreenShowAction(action.toMap()));
-////                        break;
-
-////                        /// Upload screen
-////                        case 1:
-////                        actionList.append(new ScreenUploadAction(action.toMap()));
-////                        break;
-
-////                        /// Upload text
-////                        case 2:
-////                        actionList.append(new TextUploadAction(action.toMap()));
-////                        break;
-
-////                        /// Upload image
-////                        case 3:
-////                        actionList.append(new ImageUploadAction(action.toMap()));
-////                        break;
-
-////                        /// Upload layout
-////                        case 4:
-////                        actionList.append(new LayoutUploadAction(action.toMap()));
-////                        break;
-
-////                        /// Upload image placeholder
-////                        case 5:
-////                        actionList.append(new ImagePlaceholderUploadAction(action.toMap()));
-////                        break;
-
-////                        /// Upload text placeholder
-////                        case 6:
-////                        actionList.append(new TextPlaceholderUploadAction(action.toMap()));
-////                        break;
-
-////                        /// Upload font
-////                        case 7:
-////                        actionList.append(new FontUploadAction(action.toMap()));
-////                        break;
-
-////                        /// Delete content
-////                        case 8:
-////                        actionList.append(new ContentDeleteAction(action.toMap()));
-////                        break;
-
-////                        default:
-////                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneus or unsupported Content Action Content type found";
-////                        break;
-////                    }
-////                    actionList.append(new ImageChangeAction(action.toMap()));
-////                }
-////            }
-
-////            /// Only emit signal if there are actions in the list and the signal is connected
-////            /// Signal receivers are checked because the list won't be deleted if signal is disconnected! (LOL BAD DESIGN!)
-////            if(!actionList.isEmpty()/* &&  QObject::receivers(SIGNAL(newActionList(QList<Action*>*))) > 0 */)
-////            {
-////                emit newActionList(actionList);
-////                /// List will (/should!) be deleted in the receiving slot
-////            }
-////            else
-////            {
-////                /// List empty or signal disconnected, delete list here
-////                delete actionList;
-////            }
-//        }
-//        break;
-
-//        case GetAction:
-
-////            qDebug() << test;
-//            /// Remove request from the pending requests list whether it failed or not
-//            /// Get Action requests are stored in the m_pendingRequests list only to prevent downloading the same action more than once
-//            for(int i = 0; i < m_pendingRequests.length(); i++)
-//            {
-//                if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::GetOperation &&
-//                   m_pendingRequests.at(i)->requestType == BackendRESTConnection::GetAction  &&
-//                   m_pendingRequests.at(i)->url         == reply->request().url() &&
-//                   m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
-//                {
-//                    delete m_pendingRequests.takeAt(i);
-//                    break;  /// There shouldn't be duplicate entries in the list
-//                }
-//            }
-//            if(replyOK)
-//            {
-//                emit newActionJSON(response);
-//            }
-
-//        break;
-
-//        case GetDefaultTagParameters:
-//        {
-//            if(!replyOK) return;
-
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Default tag parameters received";
-//            QHash<QString, QHash<int, QByteArray> > *defaultTagParametersTable = new QHash<QString, QHash<int, QByteArray> >();
-
-//            QVariantMap temp = response.toMap();
-//            foreach (QString deviceType, temp.keys())
-//            {
-//                QHash<int, QByteArray> tempList;
-//                QVariantMap device = temp.value(deviceType).toMap();
-//                foreach(QString key, device.keys())
-//                {
-//                    if(key == "Type")
-//                        continue;   /// We do nothing with the Type value
-
-//                    /// Key was a fileID ("ISFB0xXX", where XX is the id in hex)
-
-//                    /// Decode the base64 file data in to a temporary QByteArray
-//                    QByteArray ba = QByteArray::fromBase64(device.value(key).toByteArray());
-//                    bool ok = false;
-//                    int index = key.right(2).toInt(&ok, 16); /// use last digits in ISFB0xXX as index for the list
-//                    /// Check if hex to dec conversion was successful
-//                    if(ok)
-//                    {
-//                        /// Insert filedata to hashtable
-//                        tempList.insert(index, ba);
-//                    }
-//                }
-//                defaultTagParametersTable->insertMulti(deviceType, tempList);
-//            }
-
-
-////            QMap<QString, QVariant> BC = response.toMap()["BC"].toMap();
-////            QMap<QString, QVariant> TT = response.toMap()["TT"].toMap();
-
-
-////            QList<QByteArray> BClist;
-////            QList<QByteArray> TTlist;
-
-////            if(BC.size() > 0)
-////            {
-////                QHash<int, QByteArray> BClist;
-////                foreach(QString key, BC.keys())
-////                {
-////                    if(key == "Type")
-////                        continue;
-
-////                    QByteArray ba = QByteArray::fromBase64(BC.value(key).toByteArray());
-////                    int index = BC.value(key).toString().right(2).toInt(NULL, 16); /// use last digits in ISFB0x01 as index for the list
-////                    BClist.insert(index, ba);
-////                    //qDebug() << "key: " << key;
-////                    //qDebug() << "value: " << BC.value(key).toString();
-////                }
-////                defaultTagParametersTable.insertMulti("BC",BClist);
-////            }
-
-////            if(TT.size() > 0)
-////            {
-////                QHash<int, QByteArray> TTlist;
-////                foreach(QString key, TT.keys())
-////                {
-////                    if(key == "Type")
-////                        continue;
-
-////                    QByteArray ba = QByteArray::fromBase64(TT.value(key).toByteArray());
-////                    int index = TT.value(key).toString().right(2).toInt(NULL, 16);
-////                    TTlist.insert(index,ba);
-////                    //qDebug() << "key: " << key;
-////                    //qDebug() << "value: " << TT.value(key).toString();
-////                }
-////                defaultTagParametersTable.insertMulti("TT",TTlist);
-////            }
-
-//            /// Only emit signal if the table isn't empty and the signal is connected
-//            /// Signal receivers are checked because the table won't be deleted if the signal is disconnected! (LOL BAD DESIGN!)
-//            if(!defaultTagParametersTable->isEmpty() &&  QObject::receivers(SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*))) > 0)
-//            {
-//                emit defaultTagParameters(defaultTagParametersTable);
-//                /// Table will(/should!) be deleted in the receiving slot
-//            }
-//            else
-//            {
-//                /// Table empty or signal disconnected, delete table here
-//                delete defaultTagParametersTable;
-//            }
-//        }
-//        break;
-
-//        case GetContent:
-//        /// Remove request from the pending requests list whether it failed or not
-//        for(int i = 0; i < m_pendingRequests.length(); i++)
-//        {
-//            if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::GetOperation &&
-//               m_pendingRequests.at(i)->requestType == BackendRESTConnection::GetContent  &&
-//               m_pendingRequests.at(i)->url         == reply->request().url() &&
-//               m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
-//            {
-//                delete m_pendingRequests.takeAt(i);
-//                break;  /// There shouldn't be duplicate entries in the list
-//            }
-//        }
-
-//        if(replyOK)
-//        {
-//            emit newContent(response);
-//        }
-//        break;
-
-//        case GetRules:
-//        if(!replyOK) return;
-//        emit newRules(response);
-//        break;
-
-//        case GetAPMeta:
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GetAPMeta response parsing not implemented yet";
-//        break;
-
-//        case GetTagLocation:
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GetTagLocation response parsing not implemented yet";
-//        break;
-
-//        default:
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
-//        break;
-//    }
-//}
-
 void BackendRESTConnection::putRequestFinished()
 {
     /// Decrement m_pendingRequests variable
@@ -559,103 +262,6 @@ void BackendRESTConnection::putRequestFinished()
     {
         emit response(replyOK, reply->property("RequestID").toUInt());
     }
-//    /// Check what was the request that we made
-//    switch((RESTRequestTypes)reply->property("RequestType").toInt())
-//    {
-//        case PutTagRSSIValue:
-////                    qDebug() << "RSSI value PUT successful";
-//        break;
-
-//        case PutTagVoltage:
-////                    qDebug() << "Voltage value PUT successful";
-//        break;
-
-//        case PutTag:
-//        {
-//            RESTRequest *request = NULL;
-//            /// Remove request from the pending requests list
-//            for(int i = 0; i < m_pendingRequests.length(); i++)
-//            {
-//                if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::PutOperation &&
-//                   m_pendingRequests.at(i)->requestType == BackendRESTConnection::PutTag  &&
-//                   m_pendingRequests.at(i)->url         == reply->request().url() &&
-//                   m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
-//                {
-//                    request = m_pendingRequests.takeAt(i);
-//                    break;  /// There shouldn't be duplicate entries in the list
-//                }
-//            }
-
-//            /// Check if the request was successful
-//            if(isReplyOK(reply, QNetworkAccessManager::PutOperation))
-//            {
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Tag status data PUT successful";
-//                /// Delete request struct
-//                delete request;
-//            }
-//            else
-//            {
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Tag status data PUT failed";
-//                /// In some error cases we don't want to retry the request
-//                /// @todo Find out all these error cases!
-//                /// @note 400 == Bad Request
-//                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("Parameters"))
-//                {
-//                    /// Request failed, add it to the failed requests list
-//                    m_failedRequests.append(request);
-//                }
-//                else
-//                {
-//                    delete request;
-//                }
-//            }
-//        }
-//        break;
-
-//        case PutNewTag:
-//        {
-//            RESTRequest *request = NULL;
-//            /// Remove request from the pending requests list
-//            for(int i = 0; i < m_pendingRequests.length(); i++)
-//            {
-//                if(m_pendingRequests.at(i)->operation   == QNetworkAccessManager::PutOperation &&
-//                   m_pendingRequests.at(i)->requestType == BackendRESTConnection::PutNewTag  &&
-//                   m_pendingRequests.at(i)->url         == reply->request().url() &&
-//                   m_pendingRequests.at(i)->parameters  == reply->property("Parameters").toList())
-//                {
-//                    request = m_pendingRequests.takeAt(i);
-//                    break;  /// There shouldn't be duplicate entries in the list
-//                }
-//            }
-
-//            /// Check if the request was successful
-//            if(isReplyOK(reply, QNetworkAccessManager::PutOperation))
-//            {
-//                /// Delete request struct
-//                delete request;
-//            }
-//            else
-//            {
-//                /// In some error cases we don't want to retry the request
-//                /// @todo Find out all these error cases!
-//                /// @note 400 == Bad Request
-//                if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400 && reply->dynamicPropertyNames().contains("Parameters"))
-//                {
-//                    /// Request failed, add it to the failed requests list
-//                    m_failedRequests.append(request);
-//                }
-//                else
-//                {
-//                    delete request;
-//                }
-//            }
-//        }
-//        break;
-
-//        default:
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
-//        break;
-//    }
 }
 
 void BackendRESTConnection::postRequestFinished()
@@ -666,9 +272,9 @@ void BackendRESTConnection::postRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    qDebug() << isReplyOK(reply, QNetworkAccessManager::PostOperation);
+//    qDebug() << isReplyOK(reply, QNetworkAccessManager::PostOperation);
 
-    qDebug() << reply->readAll();
+//    qDebug() << reply->readAll();
 
 //    QList<QByteArray> headers = reply->rawHeaderList();
 
@@ -685,20 +291,6 @@ void BackendRESTConnection::postRequestFinished()
 
         emit response(replyOK, reply->property("RequestID").toUInt());
     }
-
-
-//    /// Check what was the request that we made
-//    switch((RESTRequestTypes)reply->property("RequestType").toInt())
-//    {
-//        case PostAPAlert:
-//        break;
-
-
-
-//        default:
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown response received from REST";
-//        break;
-//    }
 }
 
 void BackendRESTConnection::deleteRequestFinished()
@@ -783,7 +375,7 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -816,8 +408,7 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -849,8 +440,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -884,8 +474,7 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -919,8 +508,7 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -954,8 +542,7 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -989,8 +576,7 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response parsing
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -1027,8 +613,7 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1060,8 +645,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -1095,8 +679,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1128,8 +711,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -1165,8 +747,7 @@ bool BackendRESTConnection::putNewTag(const QString &tagID, RESTRequest *request
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1205,12 +786,9 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
-//            /// @test bug hunting
-//            reply->setProperty("RequestType", QVariant(request->requestType));
             request->reply       = reply;
         }
         return true;
@@ -1244,8 +822,7 @@ bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, R
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1281,11 +858,9 @@ bool BackendRESTConnection::putTagRSSIValue(const QString &tagID, qint8 rssi, RE
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
             request->reply       = reply;
         }
         return true;
@@ -1313,8 +888,7 @@ bool BackendRESTConnection::getAPTags(const QString &apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -1347,8 +921,7 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -1382,8 +955,7 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRe
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
@@ -1426,8 +998,7 @@ bool BackendRESTConnection::postAPEvent(const QString &apID, Client::EventType e
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1468,8 +1039,7 @@ bool BackendRESTConnection::postTagEvent(const QString &tagID, Client::EventType
         /// Set Request ID property type for response
         if(request != 0)
         {
-            //QObject::connect(&request->timer, SIGNAL(timeout()), request, SLOT(timeout()));
-//            QObject::connect(reply, SIGNAL(finished()), &request->timer,SLOT(stop()));
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
             request->pending     = true;
             reply->setProperty("RequestID", QVariant(request->requestID));
             request->reply       = reply;
@@ -1480,153 +1050,6 @@ bool BackendRESTConnection::postTagEvent(const QString &tagID, Client::EventType
 }
 
 
-void BackendRESTConnection::queryBackend()
-{
-////    /// @test Test GetContent
-////    getContent(m_apID);
-////    return;
-
-//    /// Redo failed requests
-////    foreach (RESTRequest *request, m_retryRequests)
-//    for(int i = 0; i < m_failedRequests.length(); i++)
-//    {
-////        switch(m_failedRequests.at(i)->operation)
-////        {
-////            case QNetworkAccessManager::GetOperation:
-////            this->getRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType);
-////            delete m_failedRequests.takeAt(i);
-////            break;
-
-////            case QNetworkAccessManager::PutOperation:
-////            this->putRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType, m_failedRequests.at(i)->data);
-////            delete m_failedRequests.takeAt(i);
-////            break;
-
-////            case QNetworkAccessManager::PostOperation:
-////            this->postRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType, m_failedRequests.at(i)->data);
-////            delete m_failedRequests.takeAt(i);
-////            break;
-
-////            case QNetworkAccessManager::DeleteOperation:
-////            this->deleteRequest(m_failedRequests.at(i)->url, m_failedRequests.at(i)->requestType);
-//////            /// Delete Action requests are deleted only when they are succesful!
-//////            /// @todo But what about other delete requests?
-////            delete m_failedRequests.takeAt(i);
-////            break;
-
-////            default:
-////            break;
-////        }
-
-
-//        switch(m_failedRequests.at(i)->requestType)
-//        {
-//            case BackendRESTConnection::GetAction:
-//            {
-//                RESTRequest *temp = m_failedRequests.takeAt(i);
-//                getAction(temp->parameters.at(0).toString());
-//                delete temp;
-//            }
-//            break;
-
-//            case BackendRESTConnection::DeleteAPAction:
-//            {
-//                RESTRequest *temp = m_failedRequests.takeAt(i);
-//                deleteAPAction(temp->parameters.at(0).toString());
-//                delete temp;
-//            }
-//            break;
-
-//            case BackendRESTConnection::PutNewTag:
-//            {
-//                RESTRequest *temp = m_failedRequests.takeAt(i);
-//                putNewTag(temp->parameters.at(0).toULongLong());
-//                delete temp;
-//            }
-//            break;
-
-//            case BackendRESTConnection::PutTag:
-//            {
-//                RESTRequest *temp = m_failedRequests.takeAt(i);
-//                putTag(temp->parameters.at(0).toULongLong(), temp->parameters.at(1).toUInt(), temp->parameters.at(2).toFloat());
-//                delete temp;
-//            }
-//            break;
-
-//            case BackendRESTConnection::GetContent:
-//            {
-//                RESTRequest *temp = m_failedRequests.takeAt(i);
-//                getContent(temp->parameters.at(0).toULongLong());
-//                delete temp;
-//            }
-//            break;
-
-//            default:
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error: Unknown/unsupported request found in the m_failedRequests list. Deleting.";
-//            delete m_failedRequests.takeAt(i);
-//            break;
-//        }
-//    }
-
-////    /// Retry deleting done Actions from the BE (Actions are removed from the m_doneActionsList in the deleteRequestFinished slot if successful)
-////    /// @todo this list should be combined with the m_failedRequests list
-////    if(!m_doneActionsList.isEmpty())
-////    {
-////        foreach(QString id, m_doneActionsList)
-////        {
-////            deleteAPAction(m_apID, id);
-////        }
-////        /// All done actions must be deleted from the backend until new ones can be downloaded!
-////        return;
-////    }
-
-//    /// Request the default tag parameters
-////    getDefaultTagParameters(m_apID);
-
-//    /// Request new Actions
-////    if(!m_aqRequestPending || ++m_backendTimeoutCounter > 5)
-////    {
-////        m_backendTimeoutCounter = 0;
-//        getAPActionIDList(m_apID);
-////    }
-}
-//void BackendRESTConnection::postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation)
-//{
-//    QByteArray tempCat;
-
-//    switch(category)
-//    {
-//        case Event::error:
-//        tempCat = "Error";
-//        break;
-
-//        case Event::warning:
-//        tempCat = "Warning";
-//        break;
-
-//        case Event::info:
-//        tempCat = "Info";
-//        break;
-
-//        default:
-//        //Unknown category
-//        //TODO: Should log this error in the future rather than just return
-//        return;
-//    }
-
-//    QNetworkRequest request;
-
-//    request.setUrl(QUrl(m_serverAddress + "/log"));
-//    QNetworkReply *reply;
-
-//    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-
-//    QByteArray temp = "{ \"Source\":\"" + source.toAscii() + "\" , \"Message\":\"" + message.toAscii()
-//            + "\" , \"Category\":\"" + tempCat + "\" , \"ErrorCode\":" + QByteArray::number(errorCode)
-//            + " , \"Explanation\":\"" + explanation.toAscii() + "\" }";
-
-//    reply = m_network->post(request, temp);
-//}
 
 void BackendRESTConnection::requestError(QNetworkReply::NetworkError error)
 {
@@ -1725,104 +1148,6 @@ void BackendRESTConnection::requestSslError(QList<QSslError> errorList)
     }
 }
 
-//void BackendRESTConnection::downloadProgress (qint64 bytesReceived, qint64 bytesTotal)
-//{
-////    m_backendTimer->start(20000);
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
-//             << bytesReceived << "bytes out of" << bytesTotal;
-//}
-
-//void BackendRESTConnection::resetAQRequestStatus()
-//{
-//    m_aqReply = NULL;
-//    m_aqRequestPending = false;
-//}
-
-
-//bool BackendRESTConnection::getRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-//    if(!newRequest(request, url))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
-
-//    reply = m_network->get(request);
-//    connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", requestType);
-//    return true;
-//}
-
-//bool BackendRESTConnection::postRequest(QUrl url, RESTRequestTypes requestType, const QByteArray &data)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-//    if(!newRequest(request, url))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
-
-//    reply = m_network->post(request, data);
-//    connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", requestType);
-//    return true;
-//}
-
-//bool BackendRESTConnection::putRequest(QUrl url, RESTRequestTypes requestType, const QByteArray &data)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-//    if(!newRequest(request, url))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
-
-//    reply = m_network->put(request, data);
-//    connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", requestType);
-//    return true;
-//}
-
-//bool BackendRESTConnection::deleteRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType)
-//{
-//    QNetworkRequest request;
-//    QNetworkReply *reply;
-//    if(!newRequest(request, url))
-//    {
-//        /// Token has expired
-//        return false;
-//    }
-
-//    reply = m_network->deleteResource(request);
-//    connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
-//    /// Set request type to make response parsing easier
-//    reply->setProperty("RequestType", requestType);
-//    return true;
-//}
-
-
-//bool BackendRESTConnection::isRequestInList(RESTRequest *request, //QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
-//                                            const QList<RESTRequest*> &requestList)
-//{
-//    foreach (RESTRequest *r, requestList)
-//    {
-//        if(r->operation   == request->operation   &&
-//           r->parameters  == request->parameters  &&
-//           r->requestType == request->requestType &&
-//           r->url         == request->url)
-//        {
-//            return true;
-//        }
-//    }
-//    return false;
-//}
 
 bool BackendRESTConnection::unCompressResponse(QByteArray &data)
 {
