@@ -656,6 +656,32 @@ GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Cont
 
 
 
+ContentChunk::ContentChunk(const QVariant &content)
+{
+//    QVariantList contents = action.value("UploadContents").toList();
+
+    if(content.toMap().isEmpty())
+    {
+        /// ERROR!!!!
+        return;
+    }
+    /// Parse the common data
+    m_pktNum            = content.toMap().value("PacketNumber").toUInt();
+    m_totalPktNum       = content.toMap().value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentType)content.toMap().value("ContentType").toInt();
+    m_contentNumber     = content.toMap().value("ContentNumber").toUInt();
+    m_packetSerialNum   = content.toMap().value("PacketSerialNumber").toUInt();
+    m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
+//#if QT_VERSION >= 0x040700
+//    m_contentData.reserve(m_totalPktNum);
+//#endif
+//    /// Parse the payload chunks
+//    foreach(QVariant content, contents)
+//    {
+//        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
+    //    }
+}
+
 
 
 /*** Obsolete Actions ***/
@@ -760,32 +786,6 @@ void ImageChangeAction::run()
 
 
 
-
-ContentChunk::ContentChunk(const QVariant &content)
-{
-//    QVariantList contents = action.value("UploadContents").toList();
-
-    if(content.toMap().isEmpty())
-    {
-        /// ERROR!!!!
-        return;
-    }
-    /// Parse the common data
-    m_pktNum            = content.toMap().value("PacketNumber").toUInt();
-    m_totalPktNum       = content.toMap().value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentType)content.toMap().value("ContentType").toInt();
-    m_contentNumber     = content.toMap().value("ContentNumber").toUInt();
-    m_packetSerialNum   = content.toMap().value("PacketSerialNumber").toUInt();
-    m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
-//#if QT_VERSION >= 0x040700
-//    m_contentData.reserve(m_totalPktNum);
-//#endif
-//    /// Parse the payload chunks
-//    foreach(QVariant content, contents)
-//    {
-//        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
-    //    }
-}
 
 
 /*
