@@ -6,6 +6,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 {
     m_att = 300;
     m_tagVoltageBase   = 4.0 / 0xFF;
+    m_tempLowestSerNum = 0xFFFFFFFF;
 //    m_attTimer = new QTimer(this);
 //    m_attTimer->setSingleShot(true);
 //    m_attTimer->setInterval(m_att);
@@ -32,15 +33,15 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         {
             /// Update m_latestActionID
             /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionID").toString().toULongLong(0,16) >= m_latestActionID + 1)
+            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(0,16) >= m_latestActionID + 1)
             {
-                m_latestActionID = a.toMap().value("ActionID").toString().toULongLong(0,16);
+                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
             }
 
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionID").toString() == apAction->actionID())
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;
@@ -55,7 +56,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 RESTRequest *request = new RESTRequest();
                 m_backend->getContent(m_apID, m_contentList.currentSerialNumber(), request);
                 /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
-                request->parameters.append(a.toMap().value("ActionID").toString());
+                request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
@@ -162,6 +163,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
         /// Get tag id
         QString uid = QString::number(aof->getID(), 16);
+        qint8 rssi  = aof->getRSSI();
         /// Get AoF data
         QByteArray aofData;
         quint8     fileID;
@@ -209,7 +211,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //            if(m_attTimer->isActive())
 //            {
                 /// Check if there is enough data in the message to parse from
-                if(aofData.length() < 3) return;
+                if(aofData.length() < 5)
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
+                    return;
+                }
                 /// Get the tag's current content serial number from the message data and update the Tag object's value
                 quint16 contentSerialNo = qFromBigEndian<quint16>((uchar*)aofData.data());
 //                ((SC_Tag*)m_tags.value(uid))->setContentSerialNo(contentSerialNo);
@@ -219,15 +225,19 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     m_tempLowestSerNum = contentSerialNo;
                 }
 
-                /// Get the tag's currently shown screen number from the message data
+                /// Parse tag data from message
                 quint8 currentScreen = aofData.data()[2];
+//                quint8 ctr_ptr       = aofData.data()[3];
+                float voltage        = aofData.data()[4] * m_tagVoltageBase;
+                /// Send tag status to backend
+                this->updateTagStatus(uid, rssi, voltage);
 
                 /// Extract the (possible) beacon data from the message
     //            int beaconCount = (aofData.length() - 3) / 3;
-                for(int i = 4; i+4 < aofData.length(); i+=4)
+                for(int i = 6; i+4 < aofData.length(); i+=4)
                 {
-                    quint8 areaNum = (quint8)aofData.data()[i];
-                    quint8 percent = (quint8)aofData.data()[i+1];
+                    quint8  areaNum   = (quint8)aofData.data()[i];
+                    quint8  percent   = (quint8)aofData.data()[i+1];
                     quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
 //                    qint8 rssi = aofData.data()[i+2];
                 }
@@ -235,7 +245,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
         else if(fileID == 0x91) /// Beacon AoF
         {
-            /// @todo parse data from message and do stuff with it
+            /// @todo parse data from the message and do stuff with it
         }
     }
     /// Check if this was a TX Done message
@@ -271,7 +281,6 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                  )
         {
             /// Run the actionHandler, the proper action SHOULD be in the front of the list
-            /// @todo ADD SOME FRIGGING CHECKS HERE YOU DUMBASS!
             this->actionHandler();
 //        }
 //        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
@@ -346,25 +355,31 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //        action.run();
         if(m_server->writeToISF(0xA9, 0, attData))
         {
-            /// @todo MAKE SURE THERE ISN'T ANOTHER AP ACTION RUNNING!!
-            UploadContentAction *action = new UploadContentAction(m_tempContentChunks);
-            /// Connect actionDone signal
-            QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(apActionDone(QString,bool)));
-            /// Connect uploadRSSI signal
-    //        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(updateRSSI(QString,qint8)));
-            /// Connect uploadRawStatus signal
-    //        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(updateTagStatus(QString,qint8,float)));
-            /// Connect actionFailed signal
-            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
-            /// @todo Should this action be stored somewhere else than the AP ActionQueue?
-            m_apActions.prepend(action);
+            if(!m_tempContentChunks.isEmpty())
+            {
+                /// @todo MAKE SURE THERE ISN'T ANOTHER AP ACTION RUNNING!!
+                UploadContentAction *action = new UploadContentAction(m_tempContentChunks);
+                /// Connect actionDone signal
+                QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(apActionDone(QString,bool)));
+                /// Connect uploadRSSI signal
+        //        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(updateRSSI(QString,qint8)));
+                /// Connect uploadRawStatus signal
+        //        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(updateTagStatus(QString,qint8,float)));
+                /// Connect actionFailed signal
+                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                /// @todo Should this action be stored somewhere else than the AP ActionQueue?
+                m_apActions.prepend(action);
+            }
         }
         m_tempContentChunks.clear();
     }
-    /// Check if this was a Beacon listen done message
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_BeaconListenDone)
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_LogISF)
     {
-
+        /// Check if this was a Beacon listen done message
+        if( ((MPipe_Agaidi_LogISFFile*)&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
+        {
+            /// Now we can send a message to beacons if we need
+        }
     }
     else
     {
