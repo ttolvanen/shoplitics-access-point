@@ -9,7 +9,7 @@ class ES_Core : public ControllerCore
     Q_OBJECT
 public:
     explicit ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
+                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
 
 public slots:

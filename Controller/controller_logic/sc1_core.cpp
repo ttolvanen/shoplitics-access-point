@@ -1,7 +1,7 @@
 #include "sc1_core.h"
 
 SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                   BackendRESTConnection *backend, quint64 apID, QObject *parent) :
+                   BackendRESTConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_att = 300;
@@ -29,11 +29,11 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         /// @todo Find out if AP id's are the same format as tag UID's
         /// @todo Backend: AP Actions should have the AP ID as TargetID!!
 //        if(targetID.toULongLong(NULL, 16) == m_apID)
-        if(a.toMap().value("AccessPoint").toString().toULongLong(0, 16) == m_apID)
+        if(a.toMap().value("AccessPoint").toString() == m_apID)
         {
             /// Update m_latestActionID
             /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(0,16) >= m_latestActionID + 1)
+            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
             {
                 m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
             }

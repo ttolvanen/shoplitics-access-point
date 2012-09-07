@@ -1,7 +1,7 @@
 #include "es_core.h"
 
 ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                   BackendRESTConnection *backend, quint64 apID, QObject *parent) :
+                   BackendRESTConnection *backend, /*quint64*/QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_IDOfCurrentTarget = "";
@@ -62,7 +62,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
 
         /// Check if target is this AP
         /// @todo Find out if AP id's are the same format as tag UID's
-        if(targetID.toULongLong(NULL, 16) == m_apID)
+        if(targetID == m_apID)
         {
             foreach (Action *apAction, m_apActions)
             {
@@ -79,9 +79,23 @@ void ES_Core::newActions(const QVariant &actionsJSON)
 
             /// Update m_latestActionID
             /// @todo HANDLE INT OVERFLOW!
-            if(action->actionID().toULongLong() >= m_latestActionID + 1)
+//            if(action->actionID().toULongLong() >= m_latestActionID + 1)
+//            {
+//                m_latestActionID = (quint64)action->actionID().toULongLong();
+//            }
+            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
             {
-                m_latestActionID = (quint64)action->actionID().toULongLong();
+                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+            }
+
+            foreach (Action *apAction, m_apActions)
+            {
+                /// Check if we already have this action in the list
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
+                {
+                    /// Action was already in the list, start next loop iteration
+                    continue;
+                }
             }
         }
         else
@@ -412,7 +426,7 @@ void ES_Core::startHandler()
                 if(!a->isDone())
                 {
                     /// Set m_IDOfCurrentTarget variable
-                    m_IDOfCurrentTarget = QString::number(m_apID, 16).toUpper();
+                    m_IDOfCurrentTarget = m_apID;
                     /// Start action handler
                     this->actionHandler();
                     /// Get out of the foreach-loop
