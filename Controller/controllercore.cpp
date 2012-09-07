@@ -1,7 +1,7 @@
 #include "controllercore.h"
 
 ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent) :
+                                                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, /*quint64*/QString apID, QObject *parent) :
     QObject(parent)
 {
     m_comm              = comm;
@@ -14,7 +14,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     m_apID              = apID;
-    m_latestActionID    = (quint64)18446744073709551615ull;//0 - 1;
+    m_latestActionID    = 0 - 1;
 
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
@@ -208,7 +208,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 
         /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
 //        m_backend->postTagEvent()
-        m_backend->postAPEvent(QString::number(m_apID, 16), Client::NormalEvent, receivedMsg.payload(), "", request);
+        m_backend->postAPEvent(m_apID, Client::NormalEvent, receivedMsg.payload(), "", request);
 
         QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
         request->timer.start();
@@ -299,11 +299,11 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
     {
         /// @note Can we just delete locally created AP Actions like this when they fail?
         this->apActionDone(actionID, local);
-        this->logTagEvent(QString::number(m_apID, 16), Client::ErrorEvent, "A locally created AP Action has failed:" + failMessage, actionDetails);
+        this->logTagEvent(m_apID, Client::ErrorEvent, "A locally created AP Action has failed:" + failMessage, actionDetails);
     }
     else
     {
-        this->logTagEvent(QString::number(m_apID, 16), Client::ErrorEvent, "An AP Action ID" + actionID + "has failed:" + failMessage, actionDetails);
+        this->logTagEvent(m_apID, Client::ErrorEvent, "An AP Action ID" + actionID + "has failed:" + failMessage, actionDetails);
     }
 }
 
@@ -398,9 +398,9 @@ void ControllerCore::queryBackend()
         RESTRequest *request = new RESTRequest();
         if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1/*, 16*/), request))
         /// Testing
-    //    if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
+//        if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
     //    if(m_backend->getActions(m_apID, "0", request))     /// .../AP/APID/ActionQueue?min=0
-    //    if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
+//        if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
         {
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             request->timer.start();
@@ -418,7 +418,7 @@ void ControllerCore::queryBackend()
     if(!gettags)
     {
         RESTRequest *request = new RESTRequest();
-        if(m_backend->getAPTags(QString::number(m_apID, 16).toUpper(), request))
+        if(m_backend->getAPTags(m_apID, request))
         {
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             request->timer.start();
@@ -512,7 +512,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         case BackendRESTConnection::DeleteAPAction:
         {
             RESTRequest *newreq = new RESTRequest();
-            m_backend->deleteAction(request->parameters.at(0).toULongLong(), request->parameters.at(1).toString(), newreq);
+            m_backend->deleteAction(request->parameters.at(0).toString(), request->parameters.at(1).toString(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             newreq->timer.start();
             m_backendRequests.append(newreq);
@@ -578,7 +578,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         {
             /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
             RESTRequest *newreq = new RESTRequest();
-            m_backend->getContent(request->parameters.at(0).toULongLong(), request->parameters.at(1).toUInt(), newreq);
+            m_backend->getContent(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             newreq->timer.start();
             m_backendRequests.append(newreq);

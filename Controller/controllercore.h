@@ -27,7 +27,7 @@ class ControllerCore : public QObject
 
 public:
     explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                        DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, quint64 apID, QObject *parent = 0);
+                                        DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
 signals:
 //    void actionDone(const QString &actionID);
@@ -91,7 +91,8 @@ public slots:
 //    virtual bool actionRequested(const QString &actionID, const QString &targetID);
 
 protected:
-    quint64 m_apID;
+//    quint64 m_apID;
+    QString m_apID;
     /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
     QHash<QString, Tag*> m_tags;
     /// Used to store AP related actions
