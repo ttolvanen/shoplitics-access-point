@@ -103,27 +103,27 @@ public slots:
     void sslErrorHandler(/*QNetworkReply* qnr, */const QList<QSslError> & );
 
     /// Put new AP
-    bool putAP(quint64 apID, RESTRequest *request = 0);
+    bool putAP(QString apID, RESTRequest *request = 0);
     /// Put AP settings
-    bool putAPSettings(quint64 apID, const QByteArray &settings, RESTRequest *request = 0);
+    bool putAPSettings(QString apID, const QByteArray &settings, RESTRequest *request = 0);
     /// Get AP settings
-    bool getAPSettings(quint64 apID, RESTRequest *request = 0);
+    bool getAPSettings(QString apID, RESTRequest *request = 0);
     /// Get a list of all action IDs for all the tags (in this APs area) from backend
-    bool getAPActionIDList(quint64 apID, RESTRequest *request = 0);
+    bool getAPActionIDList(QString apID, RESTRequest *request = 0);
     /// Get an Action with the given ID
-    bool getAction(quint64 apID, const QString &actionID, RESTRequest *request = 0);
+    bool getAction(QString apID, const QString &actionID, RESTRequest *request = 0);
     /// Get all Actions for this AP that are newer than the given ActionID
-    bool getActions(quint64 apID, const QString &minActionID, RESTRequest *request = 0);
+    bool getActions(QString apID, const QString &minActionID, RESTRequest *request = 0);
     /// Get all Actions for this AP
-    bool getActions(quint64 apID, RESTRequest *request = 0);
+    bool getActions(QString apID, RESTRequest *request = 0);
     /// Delete single Action
-    bool deleteAction(quint64 apID, const QString &actionID, RESTRequest *request = 0);
+    bool deleteAction(QString apID, const QString &actionID, RESTRequest *request = 0);
     /// Get default tag parameters for tags in this AP's area
-    bool getDefaultTagParameters(quint64 apID, RESTRequest *request = 0);
+    bool getDefaultTagParameters(QString apID, RESTRequest *request = 0);
     /// Put AP Alert
-    bool postAPAlert(quint64 apID/* alert */, RESTRequest *request = 0);
+    bool postAPAlert(QString apID/* alert */, RESTRequest *request = 0);
     /// Get AP Meta (?)
-    bool getAPMeta(quint64 apID, RESTRequest *request = 0);
+    bool getAPMeta(QString apID, RESTRequest *request = 0);
 
     bool putNewTag(const QString &tagID, RESTRequest *request);
     bool putTag(const QString &tagID, qint8 rssi, float voltage, RESTRequest *request = 0);
@@ -131,8 +131,8 @@ public slots:
     bool putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request = 0);
     bool getAPTags(const QString &apID, RESTRequest *request = 0);
 
-    bool getContent(quint64 apID, RESTRequest *request = 0);
-    bool getContent(quint64 apID, quint16 latestSerialNo, RESTRequest *request = 0);
+    bool getContent(QString apID, RESTRequest *request = 0);
+    bool getContent(QString apID, quint16 latestSerialNo, RESTRequest *request = 0);
 
 
     /// Log an event to the backend

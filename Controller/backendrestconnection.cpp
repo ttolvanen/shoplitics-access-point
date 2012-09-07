@@ -193,7 +193,7 @@ void BackendRESTConnection::getRequestFinished()
     /// Decrement m_pendingRequests variable
     if(m_pendingRequests > 0) m_pendingRequests--;
 
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Get request response received";
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Get request response received";
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
@@ -247,8 +247,6 @@ void BackendRESTConnection::putRequestFinished()
     reply->deleteLater();
 
 
-    /// Check if the request was successful
-    bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
 
 //    /// @test bug hunting
 //    if(reply->dynamicPropertyNames().contains("RequestType"))
@@ -260,6 +258,8 @@ void BackendRESTConnection::putRequestFinished()
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
+        /// Check if the request was successful
+        bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
         emit response(replyOK, reply->property("RequestID").toUInt());
     }
 }
@@ -301,15 +301,11 @@ void BackendRESTConnection::deleteRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-
-    /// Check if the request was successful
-    bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
-
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
-
-        qDebug() << replyOK;
+        /// Check if the request was successful
+        bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
         emit response(replyOK, reply->property("RequestID").toUInt());
     }
 }
@@ -349,7 +345,7 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
     return true;
 }
 
-bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
+bool BackendRESTConnection::putAP(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -367,7 +363,7 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP")))
     {
 
-        QByteArray json = ("{ \"AP\" : " + QString::number(apID, 16).toUpper() + "}").toAscii();
+        QByteArray json = ("{ \"AP\" : " + apID + "}").toAscii();
 
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
@@ -385,7 +381,7 @@ bool BackendRESTConnection::putAP(quint64 apID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settings, RESTRequest *request)
+bool BackendRESTConnection::putAPSettings(QString apID, const QByteArray &settings, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -400,7 +396,7 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Settings")))
     {
         reply = m_network->put(netreq, settings);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
@@ -418,7 +414,7 @@ bool BackendRESTConnection::putAPSettings(quint64 apID, const QByteArray &settin
     else return false;
 }
 
-bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
+bool BackendRESTConnection::getAPSettings(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -432,7 +428,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/Settings")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Settings")))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -451,7 +447,7 @@ bool BackendRESTConnection::getAPSettings(quint64 apID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request)
+bool BackendRESTConnection::getAPActionIDList(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -465,7 +461,7 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue")))
     {
 
         reply = m_network->get(netreq);
@@ -485,7 +481,7 @@ bool BackendRESTConnection::getAPActionIDList(quint64 apID, RESTRequest *request
     else return false;
 }
 
-bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RESTRequest *request)
+bool BackendRESTConnection::getAction(QString apID, const QString &actionID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -500,7 +496,7 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)), true)
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue/" + actionID)), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -519,7 +515,7 @@ bool BackendRESTConnection::getAction(quint64 apID, const QString &actionID, RES
     else return false;
 }
 
-bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID, RESTRequest *request)
+bool BackendRESTConnection::getActions(QString apID, const QString &minActionID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -534,7 +530,7 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue?min=" + minActionID)), true)
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue?min=" + minActionID)), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -553,7 +549,7 @@ bool BackendRESTConnection::getActions(quint64 apID, const QString &minActionID,
     else return false;
 }
 
-bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
+bool BackendRESTConnection::getActions(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -568,7 +564,7 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue")), true)
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue")), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -588,7 +584,7 @@ bool BackendRESTConnection::getActions(quint64 apID, RESTRequest *request)
 }
 
 
-bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, RESTRequest *request)
+bool BackendRESTConnection::deleteAction(/*quint64*/QString apID, const QString &actionID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -605,7 +601,7 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
     QNetworkRequest netreq;
     QNetworkReply *reply;
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/ActionQueue/" + actionID)))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue/" + actionID)))
     {
         reply = m_network->deleteResource(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
@@ -623,7 +619,7 @@ bool BackendRESTConnection::deleteAction(quint64 apID, const QString &actionID, 
     else return false;
 }
 
-bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *request)
+bool BackendRESTConnection::getDefaultTagParameters(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -637,7 +633,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/DefaultTagParameters")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/DefaultTagParameters")))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -656,7 +652,7 @@ bool BackendRESTConnection::getDefaultTagParameters(quint64 apID, RESTRequest *r
     else return false;
 }
 
-bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *request)
+bool BackendRESTConnection::postAPAlert(QString apID/* alert */, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -671,7 +667,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
     QNetworkRequest netreq;
     QNetworkReply *reply;
     QByteArray json = "{ \"Alert\" : \"0\"}";
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/Alert")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Alert")))
     {
         reply = m_network->post(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
@@ -689,7 +685,7 @@ bool BackendRESTConnection::postAPAlert(quint64 apID/* alert */, RESTRequest *re
     else return false;
 }
 
-bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
+bool BackendRESTConnection::getAPMeta(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -703,7 +699,7 @@ bool BackendRESTConnection::getAPMeta(quint64 apID, RESTRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(!newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/Meta")))
+    if(!newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Meta")))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -899,7 +895,7 @@ bool BackendRESTConnection::getAPTags(const QString &apID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
+bool BackendRESTConnection::getContent(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -913,7 +909,7 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/Content")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Content")))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -932,7 +928,7 @@ bool BackendRESTConnection::getContent(quint64 apID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRequest *request)
+bool BackendRESTConnection::getContent(QString apID, quint16 minSerialNo, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -947,7 +943,7 @@ bool BackendRESTConnection::getContent(quint64 apID, quint16 minSerialNo, RESTRe
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + QString::number(apID, 16).toUpper() + "/Content?min=" + QString::number(minSerialNo))))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Content?min=" + QString::number(minSerialNo))))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
