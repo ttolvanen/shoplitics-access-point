@@ -6,27 +6,27 @@
 
 
 /// This class represents a single content chunk
-class ContentChunk
+class ContentPacket
 {
 public:
-    ContentChunk(const QVariant &content);
+    ContentPacket(const QVariant &content);
 //    ContentChunk(const ContentChunk &chunk);
 
     quint16 packetNumber() const { return m_pktNum; }
-    quint16 packetSerialNumber() const { return m_packetSerialNum; }
+    quint16 packetSerialNumber() const { return m_packetRevisionNum; }
     Client::ContentType contentType() const { return m_contentType; }
     quint8 contentNumber() const { return m_contentNumber; }
     quint16 totalPacketNumber() const { return m_totalPktNum; }
     const QByteArray &contentData() const { return m_contentData; }
 
 protected:
-    ContentChunk();
+    ContentPacket();
 
     quint16 m_pktNum;
     quint16 m_totalPktNum;
     Client::ContentType m_contentType;
     quint8 m_contentNumber;
-    quint16 m_packetSerialNum;
+    quint16 m_packetRevisionNum;
     QByteArray m_contentData;
 };
 
@@ -90,7 +90,7 @@ class UploadContentAction : public ContentAction
 {
     Q_OBJECT
 public:
-    UploadContentAction(QList<ContentChunk> contents);
+    UploadContentAction(QList<ContentPacket> contents);
     UploadContentAction(const QMap<QString, QVariant> &action);
 //    ContentUploadAction(const ContentUploadAction &action);
 
@@ -99,6 +99,11 @@ public:
 //    quint8 contentNumber() const { return m_contentNumber; }
 //    quint16 currentPacketNumber() const { return m_currentPktNum; }
 //    quint16 totalPacketNumber() const { return m_totalPktNum; }
+
+    QList<ContentPacket> contentPackets() const
+    {
+        return m_contentPackets;
+    }
 
 public slots:
     virtual void run();
@@ -118,7 +123,7 @@ public slots:
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: UploadContentAction endpacket timeout! Restarting.";
             m_state = 2;
-            m_currentPktNum = 0;
+            m_currentPacketIndex = 0;
         }
         /// Call base class timeout
         Action::actionTimeout();
@@ -127,13 +132,13 @@ public slots:
 protected:
 
 
-    quint16 m_currentPktNum;    /// Used to determine the pending packet
+    quint16 m_currentPacketIndex;    /// Used to determine the pending packet index number
 //    quint16 m_totalPktNum;
 //    Client::ContentType m_contentType;
 //    quint8 m_contentNumber;
 //    quint16 m_packetSerialNum;
 //    QList<QByteArray> m_contentData;
-    QList<ContentChunk> m_contentChunks;
+    QList<ContentPacket> m_contentPackets;
 };
 
 class ContentDeleteAction : public ContentAction

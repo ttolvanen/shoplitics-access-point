@@ -125,10 +125,10 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
     foreach(QVariant content, contents)
     {
 //        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
-        m_contentChunks.append(ContentChunk(content));
+        m_contentPackets.append(ContentPacket(content));
     }
     m_state = 2;
-    m_currentPktNum = 0;
+    m_currentPacketIndex = 0;
 
     m_actionDetails = "Upload Content Action";
 //    switch(m_contentType)
@@ -182,10 +182,10 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
 //    }
 }
 
-UploadContentAction::UploadContentAction(QList<ContentChunk> contents) : ContentAction(ContentAction::UploadContentActionType)
+UploadContentAction::UploadContentAction(QList<ContentPacket> contents) : ContentAction(ContentAction::UploadContentActionType)
 {
-    m_currentPktNum = 0;
-    m_contentChunks = contents;
+    m_currentPacketIndex = 0;
+    m_contentPackets = contents;
 }
 
 
@@ -206,7 +206,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 //        resetFailCounter();
         /// Check if we have sent all packets
 //        if(++m_currentPktNum < m_totalPktNum)
-        if(++m_currentPktNum < m_contentChunks.length())
+        if(++m_currentPacketIndex < m_contentPackets.length())
         {
             this->run();
         }
@@ -253,7 +253,7 @@ void UploadContentAction::basicCommunicationMessageSent(bool status)
 //    if(status)
 //    {
         /// Check if we have sent all packets
-        if(++m_currentPktNum < m_contentChunks.length())
+        if(++m_currentPacketIndex < m_contentPackets.length())
         {
             this->run();
         }
@@ -345,7 +345,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "UploadAndShowContentAction failed, restarting!";
                     /// Restart Action(?)
                     m_state = 2;
-                    m_currentPktNum = 0;
+                    m_currentPacketIndex = 0;
                     if(incrementFailCounter())
                     {
                         this->run();
@@ -390,20 +390,20 @@ void UploadContentAction::run()
             /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
             QByteArray tempData;
             quint16 temp;
-            tempData.reserve(m_contentChunks.at(m_currentPktNum).contentData().length() + 9);   /// Does this help at all?
-            tempData.append((char)m_contentChunks.at(m_currentPktNum).contentData().length());
-            temp = m_contentChunks.at(m_currentPktNum).packetNumber();
+            tempData.reserve(m_contentPackets.at(m_currentPacketIndex).contentData().length() + 9);   /// Does this help at all?
+            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentData().length());
+            temp = m_contentPackets.at(m_currentPacketIndex).packetNumber();
             tempData.append(*((quint8*)(&temp)+1));
             tempData.append(*(quint8*)&temp);
-            temp = m_contentChunks.at(m_currentPktNum).totalPacketNumber();
+            temp = m_contentPackets.at(m_currentPacketIndex).totalPacketNumber();
             tempData.append(*((quint8*)(&temp)+1));
             tempData.append(*(quint8*)&temp);
-            tempData.append((char)m_contentChunks.at(m_currentPktNum).contentType());
-            tempData.append((char)m_contentChunks.at(m_currentPktNum).contentNumber());
-            temp = m_contentChunks.at(m_currentPktNum).packetSerialNumber();
+            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentType());
+            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentNumber());
+            temp = m_contentPackets.at(m_currentPacketIndex).packetSerialNumber();
             tempData.append(*((quint8*)(&temp)+1));
             tempData.append(*(quint8*)&temp);
-            tempData.append(m_contentChunks.at(m_currentPktNum).contentData());
+            tempData.append(m_contentPackets.at(m_currentPacketIndex).contentData());
 
 //            tempData.append((char)m_contentChunks.at(m_currentPktNum).length());
 //            tempData.append(*((quint8*)(&m_currentPktNum)+1));
@@ -419,8 +419,8 @@ void UploadContentAction::run()
             if(m_broadcast)
             {
                 QObject::connect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)), Qt::UniqueConnection);
-                m_comm->setFlags(0x00);
-                m_comm->setFlagMask(0x00);
+                m_comm->setNetworkFrameFlags(0x80);
+                m_comm->setNetworkFrameFlagMask(0x80);
                 /// Check if we need to send a synctrain
                 if(m_syncTrain && !m_running)
 //                if(m_syncTrain && m_currentPktNum == 0)
@@ -437,8 +437,8 @@ void UploadContentAction::run()
             else
             {
                 QObject::connect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-                m_comm->setFlags(0x80);
-                m_comm->setFlagMask(0x80);
+                m_comm->setNetworkFrameFlags(0x80);
+                m_comm->setNetworkFrameFlagMask(0x80);
                 /// Check if we need to send a synctrain
                 if(m_syncTrain && !m_running)
 //                if(m_syncTrain && m_currentPktNum == 0)
@@ -459,19 +459,19 @@ void UploadContentAction::run()
         break;
 
         case 1:
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
+        m_comm->setNetworkFrameFlags(0x80);
+        m_comm->setNetworkFrameFlagMask(0x80);
 //        m_display->connectCallbacks(this);
         QObject::connect(m_display, SIGNAL(result(bool)), this, SLOT(displayDeviceResult(bool)), Qt::UniqueConnection);
         if(m_syncTrain && !m_running)
         {
             m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
-            m_display->showScreen(m_targetID.toULongLong(NULL, 16), true, 0);  /// Always show screen 0 (?)
+            m_display->showScreen(m_targetID.toULongLong(NULL, 16), true, 0);  /// Always show screen 0 in this Action (?)
         }
         else
         {
             m_comm->setClientResponseTimeout(200);
-            m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, 0);  /// Always show screen 0 (?)
+            m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, 0);  /// Always show screen 0 in this Action (?)
         }
         m_waitingForResponse = true;
         m_running = true;
@@ -479,8 +479,8 @@ void UploadContentAction::run()
         break;
 
         case 0:
-        m_comm->setFlags(0x00);
-        m_comm->setFlagMask(0x00);
+        m_comm->setNetworkFrameFlags(0x00);
+        m_comm->setNetworkFrameFlagMask(0x00);
         m_comm->setClientResponseTimeout(100);
         QObject::connect(m_client, SIGNAL(announcementOfFile(MPipeMessage)), this, SLOT(announcementOfFile(MPipeMessage)), Qt::UniqueConnection);
 //        if(m_syncTrain && !m_running)
@@ -520,8 +520,8 @@ void ContentDeleteAction::run()
     {
         case 1:
         m_display->connectCallbacks(this);
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
+        m_comm->setNetworkFrameFlags(0x00);
+        m_comm->setNetworkFrameFlagMask(0x00);
         if(m_syncTrain && !m_running)
         {
             m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
@@ -570,8 +570,8 @@ void ShowScreenAction::run()
     switch(m_state)
     {
         case 1:
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
+        m_comm->setNetworkFrameFlags(0x80);
+        m_comm->setNetworkFrameFlagMask(0x80);
         m_display->connectCallbacks(this);
         m_comm->setClientResponseTimeout(100);
         m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
@@ -656,7 +656,7 @@ GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Cont
 
 
 
-ContentChunk::ContentChunk(const QVariant &content)
+ContentPacket::ContentPacket(const QVariant &content)
 {
 //    QVariantList contents = action.value("UploadContents").toList();
 
@@ -670,8 +670,10 @@ ContentChunk::ContentChunk(const QVariant &content)
     m_totalPktNum       = content.toMap().value("TotalPacketNumber").toUInt();
     m_contentType       = (Client::ContentType)content.toMap().value("ContentType").toInt();
     m_contentNumber     = content.toMap().value("ContentNumber").toUInt();
-    m_packetSerialNum   = content.toMap().value("PacketSerialNumber").toUInt();
+    m_packetRevisionNum = content.toMap().value("PacketSerialNumber").toUInt();
+//    m_packetRevisionNum = content.toMap().value("PacketRevisionNumber").toUInt();
     m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
+
 //#if QT_VERSION >= 0x040700
 //    m_contentData.reserve(m_totalPktNum);
 //#endif
@@ -684,7 +686,7 @@ ContentChunk::ContentChunk(const QVariant &content)
 
 
 
-/*** Obsolete Actions ***/
+/** @obsolete Obsolete old Actions **/
 
 
 ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : ContentAction(action)
@@ -756,8 +758,8 @@ void ImageChangeAction::run()
     {
         case 2:
         m_display->connectCallbacks(this);
-        m_comm->setFlags(0x80);
-        m_comm->setFlagMask(0x80);
+        m_comm->setNetworkFrameFlags(0x80);
+        m_comm->setNetworkFrameFlagMask(0x80);
         m_comm->setClientResponseTimeout(100);
         m_display->uploadImage(m_targetID.toULongLong(NULL, 16), false, m_imageNumber, m_width, m_height, m_depth, (uchar)m_compressionType, m_imageData);
         m_waitingForResponse = true;
