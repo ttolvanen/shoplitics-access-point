@@ -50,14 +50,19 @@ int main(int argc, char *argv[])
     if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
         /// Default APID
-        apid = QString::number(0x1122334455667788ull, 16);
+        apid = "1122334455667788";
+//        apid = "00000000000000A1";
     }
     else
     {
         if(!conf.atEnd())
         {
             apid = conf.readLine();
-            apid = apid.left(apid.length() - 1);
+            apid = apid.left(apid.length() - 1).toUpper();
+        }
+        else
+        {
+            apid = "1122334455667788";
         }
     }
 
@@ -86,22 +91,21 @@ int main(int argc, char *argv[])
 //    endpoint.moveToThread(&clientThread);
 
 //    BackendRESTConnection backend("http://e2e93336ac7e4b35b033a87b947049ba.cloudapp.net", 81, "/APRestService.svc", apid.toULongLong(NULL, 16));
-//    BackendRESTConnection backend("http://agaididev.cloudapp.net", 81, "/APRestService.svc", apid.toULongLong(NULL, 16));
-    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc" /*, apid.toULongLong(NULL, 16)*/);
+    BackendRESTConnection backend("http://agaididev.cloudapp.net", 81, "/APRestService.svc"/*, apid.toULongLong(NULL, 16)*/);
+//    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc" /*, apid.toULongLong(NULL, 16)*/);
 
 #if CONTROLLER_LOGIC == CL_SC1
-    SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);
+    SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
-    SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);
+    SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-    ES_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid.toULongLong(NULL, 16), &a);
+    ES_Core  core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
 #endif
 
     /// Default dbus callback signals
-    /// @todo Should the announcement of file signal have a separate message handler?
     QObject::connect(&client, SIGNAL(announcementOfFile(MPipeMessage)),  &core, SLOT(messageHandler(MPipeMessage)));
     QObject::connect(&client, SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
-    QObject::connect(&comm,   SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
+//    QObject::connect(&comm,   SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
 
 
     /// Backend response signal

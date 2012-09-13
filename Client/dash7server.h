@@ -192,6 +192,9 @@ signals:
 
     void logEvent(const QString &event);
 
+    /// Relays unwanted messages to the Controller
+    void messageToController(const MPipeMessage& message) const;
+
 public slots:
     /// Network settings
     bool networkSettings(quint16& vid, quint8& deviceSubnet, quint8& beaconSubnet, quint8& activeScheduler,

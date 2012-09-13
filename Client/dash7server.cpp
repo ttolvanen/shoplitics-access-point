@@ -70,6 +70,11 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
             }
             return false;
         }
+        else
+        {
+            /// Some other filesystem message received, send it to the Controller(?)
+            emit messageToController(*m_responseMsg);
+        }
     }
     return false;
 }
@@ -110,6 +115,11 @@ bool DASH7Server::writeData(quint8 fileID, quint16 offset, QByteArray &data) con
                 /// @todo else return error code
             }
         }
+        else
+        {
+            /// Some other filesystem message received, send it to the Controller(?)
+            emit messageToController(*m_responseMsg);
+        }
     }
     return false;
 }
@@ -146,6 +156,21 @@ bool DASH7Server::readHeader(quint8 fileID, quint8& permissions, quint16& length
                     return true;
                 }
             }
+        }
+        else if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_FileError) /// Error situation
+        {
+            quint8 tempFileID;
+            ALP::FileError errorCode;
+            if(((MPipe_FileSystem_Error*)m_responseMsg)->popPayloadData(tempFileID, errorCode))
+            {
+                /// @todo Should return the error code somehow
+            }
+            return false;
+        }
+        else
+        {
+            /// Some other filesystem message received, send it to the Controller(?)
+            emit messageToController(*m_responseMsg);
         }
     }
     return false;
@@ -1754,6 +1779,8 @@ void DASH7Server::messageHandler(const MPipeMessage& receivedMsg)
         else
         {
             /// Error. We only send File system messages from this class
+            /// Send message to Controller
+            emit messageToController(receivedMsg);
         }
 //    }
 }
@@ -1820,6 +1847,11 @@ bool DASH7Server::createISF(quint8 fileID, quint8 permissions, quint16 length, q
                 }
                 /// @todo else return error code
             }
+        }
+        else
+        {
+            /// Some other filesystem message received, send it to the Controller(?)
+            emit messageToController(*m_responseMsg);
         }
     }
     return false;

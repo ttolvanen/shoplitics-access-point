@@ -67,10 +67,10 @@ class BasicCommunicationAdaptor: public QDBusAbstractAdaptor
 "    <signal name=\"messageSent\">\n"
 "      <arg direction=\"out\" type=\"b\" name=\"status\"/>\n"
 "    </signal>\n"
-"    <signal name=\"messageToController\">\n"
+/*"    <signal name=\"messageToController\">\n"
 "      <arg direction=\"out\" type=\"ay\" name=\"message\"/>\n"
 "      <annotation value=\"MPipeMessage\" name=\"com.trolltech.QtDBus.QtTypeName.Out0\"/>\n"
-"    </signal>\n"
+"    </signal>\n"*/
 "    <signal name=\"error\">\n"
 "      <arg direction=\"out\" type=\"i\" name=\"errorCode\"/>\n"
 "    </signal>\n"
@@ -199,7 +199,7 @@ private Q_SLOTS:
 Q_SIGNALS: // SIGNALS
     void error(int errorCode);
     void inventoryResult(const QDBusVariant &tagIDs);
-    void messageToController(const MPipeMessage &message);
+//    void messageToController(const MPipeMessage &message);
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
     void writeResult(qulonglong tagID, uchar rssi, uchar id, int errorValue);

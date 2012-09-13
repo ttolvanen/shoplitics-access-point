@@ -237,7 +237,7 @@ private:
     bool m_reserved;
 
 Q_SIGNALS: // SIGNALS
-    void messageToController(const MPipeMessage &message);
+//    void messageToController(const MPipeMessage &message);
     /// Response signals
     void error(int errorCode);
     void inventoryResult(const QDBusVariant &tagIDs);

@@ -201,7 +201,7 @@ public:
 
 
 signals:
-    /// Relays messages directly to the Controller @todo Add some variable that explains why this message was relayed to the Controller
+    /// Relays messages to the Controller @todo Add some variable that explains why this message was relayed to the Controller
     void messageToController(const MPipeMessage& message);
 
     /// These are used to reserve and release the mpipe for the duration of the communication

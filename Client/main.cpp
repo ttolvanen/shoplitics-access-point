@@ -126,6 +126,10 @@ int main(int argc, char *argv[])
 
     QObject::connect(client,   SIGNAL(shutdownCalled()), &a, SLOT(quit()));
 
+    /// Connect messageToController signals
+    QObject::connect(server,   SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
+    QObject::connect(comm,     SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
+
     /// Connect logger signals
     QObject::connect(mpipe,    SIGNAL(logEvent(const QString&)), logger, SLOT(logEvent(const QString&)), Qt::QueuedConnection);
     QObject::connect(server,   SIGNAL(logEvent(const QString&)), logger, SLOT(logEvent(const QString&)), Qt::QueuedConnection);
