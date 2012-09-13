@@ -746,19 +746,31 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             /// Since we don't receive response message(s) for broadcast messages, we wait for a TX done message from the server (gateway)
                             if(receivedMsg->DirectiveCMD() == ALP::DirCMD_TXDone && m_pendingJobs.first()->m_type == Job::broadcastShellcommandJob)
                             {
-                                emit logEvent("BasicCommunication: Broadcast Shell command successfully sent");
-
-                                /// Inform job "subscriber" that the message has been sent
-                                m_pendingJobs.first()->messageSentCallback(true);
-
-                                emit releaseMPipe(this);
-                                /// Check if there are any messages in the queue
-                                if(m_pendingJobs.first()->m_commMessages.isEmpty())
+                                /// Check that the proper message was sent
+                                /// @todo Check MPipe_Agaidi_TXDone::commandData also?
+                                if(((MPipe_Agaidi_TXDone*)receivedMsg)->opCode()      == QueryAPI::Opcode_ApplicationShell &&
+                                   ((MPipe_Agaidi_TXDone*)receivedMsg)->commandType() == QueryAPI::CmdType_NA2PRequest )
                                 {
-                                    /// Job done, remove it from the queue
-                                    delete m_pendingJobs.dequeue();
+                                    emit logEvent("BasicCommunication: Broadcast Shell command successfully sent");
+
+                                    /// Inform job "subscriber" that the message has been sent
+                                    m_pendingJobs.first()->messageSentCallback(true);
+
+                                    emit releaseMPipe(this);
+                                    /// Check if there are any messages in the queue
+                                    if(m_pendingJobs.first()->m_commMessages.isEmpty())
+                                    {
+                                        /// Job done, remove it from the queue
+                                        delete m_pendingJobs.dequeue();
+                                    }
+                                    state = sendPendingMessageState;    /// Is this OK???
                                 }
-                                state = sendPendingMessageState;    /// Is this OK???
+                                else
+                                {
+                                    qDebug() << "BasicCommunication error. Gateway reported an incorrect message type in TXDone message.";
+                                    emit messageToController(*receivedMsg);
+                                    run = false;
+                                }
                             }
                             else
                             {
