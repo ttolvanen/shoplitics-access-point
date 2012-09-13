@@ -540,8 +540,8 @@ eventloop:
     delete timeout;
     delete test;
 
-    comm.setFlags(0x00);
-    comm.setFlagMask(0x00);
+    comm.setNetworkFrameFlags(0x00);
+    comm.setNetworkFrameFlagMask(0x00);
 
 //    qDebug() << "Retval = " << retval;
     return retval;

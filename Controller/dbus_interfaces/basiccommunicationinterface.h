@@ -66,16 +66,16 @@ public:
     inline void setDialogResponseTimeout(ushort value)
     { setProperty("dialogResponseTimeout", qVariantFromValue(value)); }
 
-    Q_PROPERTY(uchar flagMask READ flagMask WRITE setFlagMask)
+    Q_PROPERTY(uchar flagMask READ flagMask WRITE setNetworkFrameFlagMask)
     inline uchar flagMask() const
     { return qvariant_cast< uchar >(property("flagMask")); }
-    inline void setFlagMask(uchar value)
+    inline void setNetworkFrameFlagMask(uchar value)
     { setProperty("flagMask", qVariantFromValue(value)); }
 
-    Q_PROPERTY(uchar flags READ flags WRITE setFlags)
+    Q_PROPERTY(uchar flags READ flags WRITE setNetworkFrameFlags)
     inline uchar flags() const
     { return qvariant_cast< uchar >(property("flags")); }
-    inline void setFlags(uchar value)
+    inline void setNetworkFrameFlags(uchar value)
     { setProperty("flags", qVariantFromValue(value)); }
 
     Q_PROPERTY(ushort sessionTimeout READ sessionTimeout WRITE setSessionTimeout)

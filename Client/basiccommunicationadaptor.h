@@ -39,8 +39,8 @@ class BasicCommunicationAdaptor: public QDBusAbstractAdaptor
 "    <property access=\"readwrite\" type=\"q\" name=\"clientResponseTimeout\"/>\n"
 "    <property access=\"readwrite\" type=\"q\" name=\"dialogResponseTimeout\"/>\n"
 "    <property access=\"readwrite\" type=\"q\" name=\"sessionTimeout\"/>\n"
-"    <property access=\"readwrite\" type=\"y\" name=\"flags\"/>\n"
-"    <property access=\"readwrite\" type=\"y\" name=\"flagMask\"/>\n"
+"    <property access=\"readwrite\" type=\"y\" name=\"networkFrameFlags\"/>\n"
+"    <property access=\"readwrite\" type=\"y\" name=\"networkFrameFlagMask\"/>\n"
 "    <signal name=\"inventoryResult\">\n"
 "      <arg direction=\"out\" type=\"v\" name=\"tagIDs\"/>\n"
 "    </signal>\n"
@@ -156,13 +156,13 @@ public: // PROPERTIES
     ushort dialogResponseTimeout() const;
     void setDialogResponseTimeout(ushort value);
 
-    Q_PROPERTY(uchar flagMask READ flagMask WRITE setFlagMask)
-    uchar flagMask() const;
-    void setFlagMask(uchar value);
+    Q_PROPERTY(uchar networkFrameFlagMask READ networkFrameFlagMask WRITE setNetworkFrameFlagMask)
+    uchar networkFrameFlagMask() const;
+    void setNetworkFrameFlagMask(uchar value);
 
-    Q_PROPERTY(uchar flags READ flags WRITE setFlags)
-    uchar flags() const;
-    void setFlags(uchar value);
+    Q_PROPERTY(uchar networkFrameFlags READ networkFrameFlags WRITE setNetworkFrameFlags)
+    uchar networkFrameFlags() const;
+    void setNetworkFrameFlags(uchar value);
 
     Q_PROPERTY(ushort sessionTimeout READ sessionTimeout WRITE setSessionTimeout)
     ushort sessionTimeout() const;

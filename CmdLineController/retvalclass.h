@@ -36,15 +36,15 @@ public:
 public slots:
     void error()
     {
-        m_comm->setFlags(0x00);
-        m_comm->setFlagMask(0x00);
+        m_comm->setNetworkFrameFlags(0x00);
+        m_comm->setNetworkFrameFlagMask(0x00);
         QCoreApplication::exit(1);
     }
 
     void ok()
     {
-        m_comm->setFlags(0x00);
-        m_comm->setFlagMask(0x00);
+        m_comm->setNetworkFrameFlags(0x00);
+        m_comm->setNetworkFrameFlagMask(0x00);
         QCoreApplication::exit(0);
     }
 
@@ -65,8 +65,8 @@ public slots:
             {
 //                m_state = State_NewImagePending;
                 m_comm->setClientResponseTimeout(150);
-                m_comm->setFlags(0x00);
-                m_comm->setFlagMask(0x00);
+                m_comm->setNetworkFrameFlags(0x00);
+                m_comm->setNetworkFrameFlagMask(0x00);
                 m_endpoint->endPacket(m_uid, false);
                 m_state = State_EndPacket;
 //                QCoreApplication::exit(0);
@@ -84,8 +84,8 @@ public slots:
 //            }
 
             m_jobrunning = false;
-            m_comm->setFlags(0x00);
-            m_comm->setFlagMask(0x00);
+            m_comm->setNetworkFrameFlags(0x00);
+            m_comm->setNetworkFrameFlagMask(0x00);
             QCoreApplication::exit(1);
         }
     }
@@ -105,8 +105,8 @@ public slots:
                     /// Change timeout value
                     m_comm->setClientResponseTimeout(1000);
                     /// Change Session flags & mask
-                    m_comm->setFlags(0x80);
-                    m_comm->setFlagMask(0x80);
+                    m_comm->setNetworkFrameFlags(0x80);
+                    m_comm->setNetworkFrameFlagMask(0x80);
 
 
                     /// Get the UID of the tag
@@ -176,8 +176,8 @@ public slots:
             else if (m_state == State_NewTextPending)
             {
                 m_comm->setClientResponseTimeout(150);
-                m_comm->setFlags(0x80);
-                m_comm->setFlagMask(0x80);
+                m_comm->setNetworkFrameFlags(0x80);
+                m_comm->setNetworkFrameFlagMask(0x80);
                 /// Get the UID of the tag
                 m_uid = ((MPipe_AnnouncementOfFile*)&msg)->getID();
                 m_disp->uploadText(m_uid, false, 1, "asdfasdfasdf");
@@ -186,8 +186,8 @@ public slots:
             else if (m_state == State_ShowImageSending)
             {
                 m_comm->setClientResponseTimeout(5000);
-                m_comm->setFlags(0x80);
-                m_comm->setFlagMask(0x80);
+                m_comm->setNetworkFrameFlags(0x80);
+                m_comm->setNetworkFrameFlagMask(0x80);
                 m_disp->showImage(m_uid, false, 0);
     //                m_jobrunning = false;
                 m_state = State_ShowImageSending;
@@ -195,8 +195,8 @@ public slots:
             else if(m_state == State_EndPacket)
             {
                 m_comm->setClientResponseTimeout(150);
-                m_comm->setFlags(0x00);
-                m_comm->setFlagMask(0x00);
+                m_comm->setNetworkFrameFlags(0x00);
+                m_comm->setNetworkFrameFlagMask(0x00);
                 m_endpoint->endPacket(m_uid, false);
                 m_state = State_EndPacket;
             }

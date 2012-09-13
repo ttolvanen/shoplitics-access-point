@@ -69,28 +69,28 @@ void BasicCommunicationAdaptor::setDialogResponseTimeout(ushort value)
     parent()->setProperty("dialogResponseTimeout", qVariantFromValue(value));
 }
 
-uchar BasicCommunicationAdaptor::flagMask() const
+uchar BasicCommunicationAdaptor::networkFrameFlagMask() const
 {
     // get the value of property flagMask
-    return qvariant_cast< uchar >(parent()->property("flagMask"));
+    return qvariant_cast< uchar >(parent()->property("networkFrameFlagMask"));
 }
 
-void BasicCommunicationAdaptor::setFlagMask(uchar value)
+void BasicCommunicationAdaptor::setNetworkFrameFlagMask(uchar value)
 {
     // set the value of property flagMask
-    parent()->setProperty("flagMask", qVariantFromValue(value));
+    parent()->setProperty("networkFrameFlagMask", qVariantFromValue(value));
 }
 
-uchar BasicCommunicationAdaptor::flags() const
+uchar BasicCommunicationAdaptor::networkFrameFlags() const
 {
     // get the value of property flags
-    return qvariant_cast< uchar >(parent()->property("flags"));
+    return qvariant_cast< uchar >(parent()->property("networkFrameFlags"));
 }
 
-void BasicCommunicationAdaptor::setFlags(uchar value)
+void BasicCommunicationAdaptor::setNetworkFrameFlags(uchar value)
 {
     // set the value of property flags
-    parent()->setProperty("flags", qVariantFromValue(value));
+    parent()->setProperty("networkFrameFlags", qVariantFromValue(value));
 }
 
 ushort BasicCommunicationAdaptor::sessionTimeout() const

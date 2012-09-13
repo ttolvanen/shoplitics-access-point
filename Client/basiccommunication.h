@@ -171,8 +171,8 @@ class BasicCommunication : public QObject
     Q_PROPERTY(quint16 clientResponseTimeout READ clientResponseTimeout WRITE setClientResponseTimeout)
     Q_PROPERTY(quint16 dialogResponseTimeout READ dialogResponseTimeout WRITE setDialogResponseTimeout)
     Q_PROPERTY(quint16 sessionTimeout READ sessionTimeout WRITE setSessionTimeout)
-    Q_PROPERTY(quint8 flags READ flags WRITE setFlags)
-    Q_PROPERTY(quint8 flagMask READ flagMask WRITE setFlagMask)
+    Q_PROPERTY(quint8 networkFrameFlags READ networkFrameFlags WRITE setNetworkFrameFlags)
+    Q_PROPERTY(quint8 networkFrameFlagMask READ networkFrameFlagMask WRITE setNetworkFrameFlagMask)
     /// @todo local/global query template parameters?
 
 public:
@@ -194,10 +194,10 @@ public:
     inline void setDialogResponseTimeout(const quint16 timeout) { m_dialogResponseTimeout = timeout; }
     inline quint16 sessionTimeout() { return m_sessionTimeout; }
     inline void setSessionTimeout(const quint16 timeout) { m_sessionTimeout = timeout; }
-    inline quint8 flags() const { return m_flags; }
-    inline void setFlags(quint8 flags) { m_flags = flags; }
-    inline quint8 flagMask() const { return m_flagMask; }
-    inline void setFlagMask(quint8 flagMask) { m_flagMask = flagMask; }
+    inline quint8 networkFrameFlags() const { return m_networkFrameflags; }
+    inline void setNetworkFrameFlags(quint8 flags) { m_networkFrameflags = flags; }
+    inline quint8 networkFrameFlagMask() const { return m_networkFrameFlagMask; }
+    inline void setNetworkFrameFlagMask(quint8 flagMask) { m_networkFrameFlagMask = flagMask; }
 
 
 signals:
@@ -270,8 +270,8 @@ private:
     quint8                  m_channelID;                /// Radio channel ID
     quint8                  m_subnet;                   /// Radio subnet
     quint8                  m_subnetMask;               /// Radio subnet mask
-    quint8                  m_flags;                    /// Session flags
-    quint8                  m_flagMask;                 /// Session flag mask
+    quint8                  m_networkFrameflags;        /// Session network frame flags
+    quint8                  m_networkFrameFlagMask;     /// Session network frame flag mask
     quint16                 m_clientResponseTimeout;    /// The time that the Client software waits for a response to a sent message in msecs
     quint16                 m_sessionTimeout;           /// Radio session timeout in tics
     quint16                 m_dialogResponseTimeout;    /// Radio dialog response timeout in tics

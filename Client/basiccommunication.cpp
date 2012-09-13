@@ -11,8 +11,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_clientResponseTimeout = 2000;
     m_subnet                = 0xFF;
     m_subnetMask            = 0xFF;
-    m_flags                 = 0x00;
-    m_flagMask              = 0x00;
+    m_networkFrameflags     = 0x00;
+    m_networkFrameFlagMask  = 0x00;
     m_syncTrainLength       = 1000;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
@@ -40,7 +40,7 @@ void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, cons
     }
     else
     {
-        /// No response bit must be set
+        /// "No response" bit must be set
         newRequest(job, tagID, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell, QueryAPI::CAType_RIGD, false, false);
     }
 
@@ -63,7 +63,7 @@ void BasicCommunication::unicastFastShellCommand(QObject *caller, const quint64 
     job->connectCallbacks(caller);
 
     job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
-    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
+    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
                        QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
@@ -87,7 +87,7 @@ void BasicCommunication::broadcastFastShellCommand(QObject *caller, const quint8
 
     job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
 
-    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout,
+    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout,
                                                                                    m_dialogResponseTimeout, QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
@@ -113,7 +113,7 @@ void BasicCommunication::read(QObject *caller, const quint64 tagID, const quint8
     /// 2. Build new session & request
     newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_FileFileCollection);
 
-    /// 3. ALP messages unique for this action
+    /// 3. ALP messages unique for this job
     /// ISF comparison template
     /// Compare UID
     job->m_commMessages.append(MPipe_Query_PutISFComp(true));
@@ -142,7 +142,7 @@ void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint
     /// 2. Build new session & request
     newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_ProposeDatastream);
 
-    /// 3. ALP messages unique for this action
+    /// 3. ALP messages unique for this job
     /// Propose datastream template with ALP message
     MPipe_FileSystem_WriteData submsg(fb, true);
     submsg.appendPayloadData(fileID, offset, data);
@@ -184,7 +184,7 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 {
     /// New session
     job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout);
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout);
 
 
     /// Open request
@@ -214,7 +214,7 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 {
     /// New session
     job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_flags, m_flagMask, m_sessionTimeout);
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout);
 
     /// Open request
     if(broadcast)
