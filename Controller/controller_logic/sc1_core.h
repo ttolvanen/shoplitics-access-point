@@ -26,16 +26,48 @@ public slots:
     /// AP Action handler
 //    virtual void actionHandler();
 
-    virtual void newContent(const QVariant &content);
+    virtual bool newContent(const QVariant &content);
 
     virtual void newTags(const QVariant&){}
 
+    virtual void apActionDone(const QString &actionID, bool local);
+
 private slots:
-//    void attElapsed();
+    void writeSync();
+
+signals:
+    void syncSent();
+//    void syncWritten();     /// Do we need a signal for this, can't we just change the state in the writeSync method?
+    void newContentSent();  /// ?
 
 private:
 
-    int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
+    enum ContentStates
+    {
+        UpToDate,
+        NotUpToDate,
+
+        WriteNewContentSync,
+        WaitingForNCSyncConfirmation,
+        SendNewContent,
+
+        /// These are unused at the moment and are subject to change
+        WriteShowScreenSync,
+        WaitingForSCSyncConfirmation,
+        DeliverForcedScreenContent,
+        ScreenForced,
+        BroadcastingScreenOfSync
+    };
+
+    enum CommunicationStates
+    {
+        Idle,
+        WaitForBeacons,
+        ReceiveTagLocations,
+        UploadContents
+    };
+
+//    int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
 
     /// Used to calculate how many Content chunks can be sent after the att
     quint8 m_maxChunkCount;
@@ -45,9 +77,22 @@ private:
 //    /// Key is serial number, value is a "targetless" ContentUploadAction
 //    QMap<quint16, ContentUploadAction*> m_contentData;
     ContentList m_contentList;
+    /// Used to temporarily store new activeContent lists & new contents received from the backend, that we were unable to add to the actual content list because we were in the wrong state
+    QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > m_tempContentList;
+    ContentStates m_contentState;
+    CommunicationStates m_commState;
 
-    QList<ContentChunk> m_tempContentChunks;
-    quint32        m_tempLowestSerNum;
+    QList<ContentPacket> m_tempContentPackets;
+    quint32        m_lowestTagRevNum;       /// We use quint32 instead of quint16 here because this way we can make sure that the default value (0xFFFFFFFF) is always higher than any possible serial number that the Tags may have
+
+//    /// This is set when new content is received
+//    bool           m_newContentReceived;
+//    /// This is set when Gateway has up-to-date serial number information (i.e. the sync message has been updated)
+//    bool           m_gatewaySyncMessageUptodate;
+//    /// This is set when the up-to-date sync message has been sent
+//    bool           m_sentSyncUptodate;
+//    /// When this equals the ContentList::latestSerialNumber() the above boolean is set to false and the normal functionality is restored (i.e. we send the content that the tags request)
+//    quint16        m_latestSentNewRevNum;
 
     float m_tagVoltageBase;
 };
