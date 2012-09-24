@@ -43,7 +43,7 @@ public slots:
 //    virtual void newActionIDs(QMap<QString,QString>);
     virtual void newActions(const QVariant &actionsJSON) = 0;
 //    virtual void newAction(const QVariant &actionJSON) = 0;
-    virtual void newContent(const QVariant &content)     = 0;
+    virtual bool newContent(const QVariant &content)     = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
     /// Handles backend responses
@@ -59,7 +59,7 @@ public slots:
     /// Connected to a Tag Action's actionDone signal
     virtual void actionDone(const QString &actionID);
     /// Connected to an AP Action's actionDone signal
-    void apActionDone(const QString &actionID, bool local);
+    virtual void apActionDone(const QString &actionID, bool local);
     /// Connected to an AP Action's actionFailed signal
     void apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
 

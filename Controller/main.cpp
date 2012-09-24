@@ -50,8 +50,8 @@ int main(int argc, char *argv[])
     if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
         /// Default APID
-        apid = "1122334455667788";
-//        apid = "00000000000000A1";
+//        apid = "1122334455667788";
+        apid = "00000000000000A1";
     }
     else
     {

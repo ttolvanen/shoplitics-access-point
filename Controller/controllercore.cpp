@@ -45,7 +45,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             return;
         }
 
-        /// Don't stop the timer unless the request has been successful. In failure situations the request will be retried when the timer times out
+//        /// Don't stop the timer unless the request has been successful. In failure situations the request will be retried when the timer times out
 //        /// Stop request timer
 //        /// @todo connect request->reply::finished() signal to the timer's stop() slot
 //        request->timer.stop();
@@ -88,7 +88,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 {
                     this->newActions(responseData);
                 }
-                break;
+            break;
 
             case BackendRESTConnection::GetActions:
                 request->timer.stop();
@@ -129,13 +129,13 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             break;
 
             case BackendRESTConnection::GetAPTags:
-            request->timer.stop();
-            m_backendRequests.removeAll(request);
-            delete request;
-            if(ok)
-            {
-                this->newTags(responseData);
-            }
+                request->timer.stop();
+                m_backendRequests.removeAll(request);
+                delete request;
+                if(ok)
+                {
+                    this->newTags(responseData);
+                }
             break;
 
             case BackendRESTConnection::GetContent:
@@ -415,21 +415,21 @@ void ControllerCore::queryBackend()
     }
 
     /// @todo Perhaps use a separate timer & callback for querying tags since we might not want to query them as often (or as rarely) as the actions!
-    if(!gettags)
-    {
-        RESTRequest *request = new RESTRequest();
-        if(m_backend->getAPTags(m_apID, request))
-        {
-            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            request->timer.start();
-            m_backendRequests.append(request);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-        }
-        else
-        {
-            delete request;
-        }
-    }
+//    if(!gettags)
+//    {
+//        RESTRequest *request = new RESTRequest();
+//        if(m_backend->getAPTags(m_apID, request))
+//        {
+//            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//            request->timer.start();
+//            m_backendRequests.append(request);
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//        }
+//        else
+//        {
+//            delete request;
+//        }
+//    }
 }
 
 void ControllerCore::updateRSSI(const QString &tagID, qint8 rssi)
