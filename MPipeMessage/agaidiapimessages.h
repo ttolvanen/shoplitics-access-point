@@ -113,4 +113,12 @@ public:
 //    MPipe_Agaidi_BeaconListenDone();
 //};
 
+class MPipe_Agaidi_ShellDataToSRAMSlot : public ALPMessage
+{
+public:
+    MPipe_Agaidi_ShellDataToSRAMSlot(bool respond);
+
+    void setShellData(quint8 slot, quint8 sourcePort, quint8 destPort, const QByteArray &data);
+};
+
 #endif // AGAIDIALPMESSAGES_H

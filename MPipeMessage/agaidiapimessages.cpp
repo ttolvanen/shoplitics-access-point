@@ -270,3 +270,20 @@ quint16 MPipe_Agaidi_ATTRequest::timeToATT()
 {
     return qFromBigEndian<quint16>((uchar*)m_payload.data());
 }
+
+
+
+
+MPipe_Agaidi_ShellDataToSRAMSlot::MPipe_Agaidi_ShellDataToSRAMSlot(bool respond) : ALPMessage(ALP::DirID_Agaidi, ALP::DirCMD_ShellDataToSRAM, respond)
+{
+}
+
+void MPipe_Agaidi_ShellDataToSRAMSlot::setShellData(quint8 slot, quint8 sourcePort, quint8 destPort, const QByteArray &data)
+{
+    this->m_payload.clear();
+    this->m_payload.append(slot);
+    this->m_payload.append((char)data.length());
+    this->m_payload.append(sourcePort);
+    this->m_payload.append(destPort);
+    this->m_payload.append(data);
+}
