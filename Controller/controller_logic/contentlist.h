@@ -11,36 +11,41 @@ class ContentList : public QObject
 public:
     explicit ContentList(QObject *parent = 0);
 
-    quint16 currentSerialNumber()
+    quint16 latestRevisionNumber()
     {
-        return m_currentSerNum;
+        return m_latestRevNum;
     }
 
 public slots:
-    void addContent(QMap<quint16, ContentChunk*> &contentData);
+    void addContent(QMap<quint16, ContentPacket*> &contentData);
     void addContent(QVariant contentData);
 
-    QList<ContentChunk> getChunks(quint16 minSerialNo, int count);
-    UploadContentAction *getAction(quint16 minSerialNo, int count);
+    QList<ContentPacket> getPackets(quint16 minSerialNo, int count, bool *skip);
+    UploadContentAction *getAction(quint16 minSerialNo, int count, bool *skip);
 
-    /// Should this be public at all? (How else can the Core unlock it after the actions are done?)
-    void unlockContent();
+//    /// Should this be public at all? (How else can the Core unlock it after the actions are done?)
+//    void unlockContent();
+
+    void deleteObsoleteContent(QList<quint16> activeRevisions);
 
 //private slots:
 //    void addPendingContent();
 
-signals:
-    void contentUnlocked();
+//signals:
+//    void contentUnlocked();
 
 private:
 //    bool m_contentLocked;
-    /// Key is packet serial number, value is a ContentChunk
+    /// Key is packet serial number, value is a ContentPacket
     /// @note Would probably be better if we just used a preallocated array/QList here instead of the QMap?
-    QMap<quint16, ContentChunk*> m_contentData;
+    QMap<quint16, ContentPacket*> m_contentData;
     /// Used to store new content temporarily when the m_contentData is locked
-    QList<QMap<quint16, ContentChunk*> > m_tempNewContent;
+//    QList<QMap<quint16, ContentPacket*> > m_tempNewContent;
 
-    quint16 m_currentSerNum;
+    quint16 m_latestRevNum;     /// Used to store the "highest" revision number of the received content
+//    quint16 m_currentRevNum;    /// Used to store the revision number of the first new/unsent content packet, when m_currentRevNum == m_latestRevNum all new contents have been sent
+
+//    bool m_newContentReceived;  /// true when m_currentSerNum < m_latestSerNum, false when m_currentSerNum == m_latestSerNum
 };
 
 #endif // CONTENTLIST_H

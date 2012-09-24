@@ -4,12 +4,14 @@ ContentList::ContentList(QObject *parent) :
     QObject(parent)
 {
 //    m_contentLocked = false;
-    m_currentSerNum = 0;
+    m_latestRevNum = 0;
+//    m_currentSerNum = 0;
+//    m_newContentReceived = false;
 }
 
 
 
-void ContentList::addContent(QMap<quint16, ContentChunk*> &contentData)
+void ContentList::addContent(QMap<quint16, ContentPacket*> &contentData)
 {
     if(contentData.isEmpty()) return;
 
@@ -37,20 +39,24 @@ void ContentList::addContent(QMap<quint16, ContentChunk*> &contentData)
             }
 
             /// Remove old content from m_contentData that is replaced by the new stuff
-            foreach (ContentChunk* newChunk, contentData)
-            {
-                foreach (ContentChunk* oldChunk, m_contentData)
-                {
-                    if(newChunk->contentType()   == oldChunk->contentType() &&
-                       newChunk->contentNumber() == oldChunk->contentNumber())
-                    {
-                        delete m_contentData.take(oldChunk->packetSerialNumber());
-                    }
-                }
-            }
+            /// @note This is commented because the backend now tells us which revision numbers are active and we delete obsolete content according to that in ContentList::deleteObsoleteContent method
+//            foreach (ContentChunk* newChunk, contentData)
+//            {
+//                foreach (ContentChunk* oldChunk, m_contentData)
+//                {
+//                    if(newChunk->contentType()   == oldChunk->contentType() &&
+//                       newChunk->contentNumber() == oldChunk->contentNumber())
+//                    {
+//                        delete m_contentData.take(oldChunk->packetSerialNumber());
+//                    }
+//                }
+//            }
         }
         /// Store the "highest" serial number
-        m_currentSerNum = newKeys.last();
+        m_latestRevNum = newKeys.last();
+
+        /// Update m_newContentReceived
+//        if(m_currentSerNum != m_latestSerNum) m_newContentReceived = true;
 
         /// Finally insert the new content(s) into m_contentList
         m_contentData.unite(contentData);
@@ -112,9 +118,9 @@ void ContentList::addContent(QVariant contentData)
 //    }
 //}
 
-QList<ContentChunk> ContentList::getChunks(quint16 minSerialNo, int count)
+QList<ContentPacket> ContentList::getPackets(quint16 minSerialNo, int count, bool *skip)
 {
-    QList<ContentChunk> tempList;
+    QList<ContentPacket> tempList;
 
 //    /// Should never be locked(?)
 //    if(!m_contentLocked)
@@ -122,21 +128,25 @@ QList<ContentChunk> ContentList::getChunks(quint16 minSerialNo, int count)
 //        m_contentLocked = true;
 
         /// Iterator that points to the next content from the given minSerialNo
-        QMap<quint16, ContentChunk*>::Iterator ite = m_contentData.upperBound(minSerialNo);
+        QMap<quint16, ContentPacket*>::Iterator ite = m_contentData.upperBound(minSerialNo);
 
         /// Check if the iterator actually points to a proper value
         if(ite == m_contentData.end())
         {
             /// WAT DO? :(
+            qFatal("Error, failed to get requested Packets from the ContentList");
         }
         else
         {
             int previousSerialNo = ite.key();
+            /// Check if the next content's revision number is "consecutive"
+            if(minSerialNo + 1 != previousSerialNo) *skip = true;
+            else                                    *skip = false;
 
             for(int i = 0; i < count; i++)
             {
                 /// Make a copy of the Content Action
-                tempList.append(ContentChunk(*ite.value()));
+                tempList.append(ContentPacket(*ite.value()));
                 ite++;
                 /// @todo CHECK FOR SERIAL NUMBER INTEGER OVERFLOW!!!
                 /// Check if we jumped over any serial numbers
@@ -152,16 +162,30 @@ QList<ContentChunk> ContentList::getChunks(quint16 minSerialNo, int count)
         return tempList;
 }
 
-UploadContentAction *ContentList::getAction(quint16 minSerialNo, int count)
+UploadContentAction *ContentList::getAction(quint16 minSerialNo, int count, bool *skip)
 {
-    QList<ContentChunk> tempList = this->getChunks(minSerialNo, count);
+    QList<ContentPacket> tempList = this->getPackets(minSerialNo, count, skip);
 
     if(tempList.isEmpty()) return NULL;
     else return new UploadContentAction(tempList);
 }
 
-void ContentList::unlockContent()
-{
+//void ContentList::unlockContent()
+//{
 //    m_contentLocked = false;
-//    emit contentUnlocked();
+    //    emit contentUnlocked();
+//}
+
+void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
+{
+    QList<quint16> currentRevisions = m_contentData.keys();
+
+    foreach(quint16 rev, currentRevisions)
+    {
+        /// Check if the revision number is in the list of active revisions. If not delete the content from m_contentData
+        if(!activeRevisions.contains(rev))
+        {
+            delete m_contentData.take(rev);
+        }
+    }
 }

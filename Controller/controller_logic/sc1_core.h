@@ -35,6 +35,9 @@ public slots:
 private slots:
     void writeSync();
 
+    void newContentSyncSent();
+    void forceScreenSyncSent(){}
+
 signals:
     void syncSent();
 //    void syncWritten();     /// Do we need a signal for this, can't we just change the state in the writeSync method?
@@ -44,8 +47,10 @@ private:
 
     enum ContentStates
     {
-        UpToDate,
-        NotUpToDate,
+//        /// @todo These two states could be combined into a single "NormalOperation" state
+//        UpToDate,
+//        NotUpToDate,
+        NormalOperation,
 
         WriteNewContentSync,
         WaitingForNCSyncConfirmation,
@@ -78,12 +83,14 @@ private:
 //    QMap<quint16, ContentUploadAction*> m_contentData;
     ContentList m_contentList;
     /// Used to temporarily store new activeContent lists & new contents received from the backend, that we were unable to add to the actual content list because we were in the wrong state
-    QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > m_tempContentList;
-    ContentStates m_contentState;
+    QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > m_tempContentList;
+    ContentStates m_appState;
     CommunicationStates m_commState;
+    quint8          m_cycleUnsentPacketCount;     /// Used to store the amount of packets not yet sent in a currently ongoing communication cycle
 
     QList<ContentPacket> m_tempContentPackets;
-    quint32        m_lowestTagRevNum;       /// We use quint32 instead of quint16 here because this way we can make sure that the default value (0xFFFFFFFF) is always higher than any possible serial number that the Tags may have
+    QPair<QString, quint32> m_lowestTagRevNum;  /// Data pair that has the VID of the Tag with the lowest highest(lol) revision number and that revision number
+                                                /// We use quint32 instead of quint16 for rev num here because this way we can make sure that the default value (0xFFFFFFFF) is always higher than any possible serial number that the Tags may have
 
 //    /// This is set when new content is received
 //    bool           m_newContentReceived;

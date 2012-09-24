@@ -4,11 +4,13 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
                    BackendRESTConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
-//    m_att = 300;
-    m_tagVoltageBase   = 4.0 / 0xFF;
-    m_lowestTagRevNum = 0xFFFFFFFF;
-    m_contentState = UpToDate;
-    m_commState    = Idle;
+    m_tagVoltageBase = 4.0 / 0xFF;
+    m_lowestTagRevNum.first = "";
+    m_lowestTagRevNum.second = 0xFFFFFFFF;
+    m_appState = NormalOperation;
+    m_commState = Idle;
+    m_cycleUnsentPacketCount = 0;
+    m_maxChunkCount = 3;
 //    m_newContentReceived = false;
 }
 
@@ -161,8 +163,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //        }
 
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
-        /// Get tag id
+        /// Get tag uid
         QString uid = QString::number(aof->getID(), 16);
+        /// Prepend zeroes to uid if needed
+        while(uid.length() < 8) uid.prepend("0");
         qint8 rssi  = aof->getRSSI();
         /// Get AoF data
         QByteArray aofData;
@@ -219,9 +223,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 quint16 contentSerialNo = qFromBigEndian<quint16>((uchar*)aofData.data());
 //                ((SC_Tag*)m_tags.value(uid))->setContentSerialNo(contentSerialNo);
                 /// Update the lowest serial number variable
-                if(m_lowestTagRevNum > contentSerialNo)
+                if(m_lowestTagRevNum.second > contentSerialNo)
                 {
-                    m_lowestTagRevNum = contentSerialNo;
+                    m_lowestTagRevNum.first = uid.left(2) + uid.right(2);
+                    m_lowestTagRevNum.second = contentSerialNo;
                 }
 
                 /// Parse tag data from message
@@ -260,10 +265,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA0)     /// Sync message
         {
             emit syncSent();
-            /// Reset lowest serial number variable
-            m_lowestTagRevNum = 0xFFFFFFFF;
-            /// Empty the temp Content Actions if it's not empty
-            m_tempContentPackets.clear();
+            /// Reset lowest rev number variable
+            m_lowestTagRevNum.first = "";
+            m_lowestTagRevNum.second = 0xFFFFFFFF;
+            /// New communication cycle, reset packet count variable
+            m_cycleUnsentPacketCount = 0;
 
             /// Change state (Can we force it like this or should we check the current state first?)
             m_commState = WaitForBeacons;
@@ -275,53 +281,81 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort ))   /// Upload content shell command
                  )
         {
-            /// Run the actionHandler, the proper action SHOULD be in the front of the list
-            this->actionHandler();
-//        }
-//        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
-//                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)
-//        {
-//            /** @todo
-//              * Do these messages come here or are they handled in the Action's own handler? :(
-//              */
-//            if(m_tempContentChunks.isEmpty())
-//            {
-//                m_contentList.unlockContent();
-//            }
-//            else
-//            {
-//                /// Delete done action
-//                delete m_tempContentChunks.at(0);
-//                /// If there are more actions in the list, run the next one
-//                if(!m_tempContentChunks.isEmpty())
-//                {
-////                    m_tempContentActions.at(0)->run();
-//                }
-//            }
+            if(m_commState == UploadContents)
+            {
+                /// We don't need to send anything here anymore, the contents are now written to ISFB files in the gateway and it handles the sending automatically
+//                /// The Content might not be sent as an Action in the future, so we only change the m_commState to the Idle state atm.
+//                m_commState = Idle;
+//                /// Run the actionHandler, the proper action SHOULD be in the front of the list
+//                this->actionHandler();
+            }
+        }
+        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
+                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)     /// UploadContentMessage
+        {
+            /// Check state
+            if(m_commState == UploadContents)
+            {
+                /// Check the unsent packet count
+                if(m_cycleUnsentPacketCount == 1)
+                {
+                    /// decrement counter
+                    m_cycleUnsentPacketCount--;
+                    /// All packets sent in this cycle, change state
+                    m_commState = Idle;
+                    /// Check app state, if it's SendNewContent check if we have just sent all new content
+                    if(m_appState == SendNewContent)
+                    {
 
+                    }
+                }
+                else if(m_cycleUnsentPacketCount > 1)
+                {
+                    /// decrement counter
+                    m_cycleUnsentPacketCount--;
+                }
+                else /// m_cycleUnsentPacketCount == 0
+                {
+                    /// An unknown packet was sent?
+                }
+            }
         }
     }
     /// Check if this was a ATT Request message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ATTRequest)
     {
+
         /// Check state
         if(m_commState == ReceiveTagLocations)
         {
-            /** Create a local ISFB Write AP Action to write ATT file
-              * Then, if needed, create X amount of Upload content Actions to send data to tags
-              * All of this based on data received from Tag AoFs received after the sync TX Done
-              */
+            /** Create a local ISFB Write AP Action to write ATT file                            *
+              * Then, if needed, create X amount of Upload content Actions to send data to tags  *
+              * All of this based on data received from Tag AoFs received after the sync TX Done */
 
-            /// Check if we received any AoFs
-            if(m_lowestTagRevNum != 0xFFFFFFFF)
+//            QList<ContentPacket> tempContentPackets;
+            m_tempContentPackets.clear();
+            bool skip = false;
+            /// Check the application state
+            if(m_appState == SendNewContent)
             {
-                m_tempContentPackets = m_contentList.getChunks((quint16)m_lowestTagRevNum,3);
-    //            foreach (ContentChunk *chunk, m_tempContentChunks)
-    //            {
-    //                ((UploadContentAction*)chunk)->setBroadcast(true);
-    //                ((UploadContentAction*)chunk)->setLocal(true);
-    //            }
+                /// Ignore all received revision numbers and just send the new content received from the backend
+                /// Force the skip variable to be false, all new content SHOULD(!) be consecutive
+                /// This is done because new content is always sent to all tags and tags that are not up-to-date could get screwed up if force new content to them
+                skip = false;
             }
+            else if(m_appState == NormalOperation)
+            {
+                /// Send data according to revision info received from tags
+
+                /// Check if we received any AoFs
+                if(m_lowestTagRevNum.first.length() != 4 && m_lowestTagRevNum.second != 0xFFFFFFFF)
+                {
+                    m_tempContentPackets = m_contentList.getPackets((quint16)m_lowestTagRevNum.second,m_maxChunkCount,&skip);
+                }
+            }
+
+            m_cycleUnsentPacketCount = m_tempContentPackets.count();
+
             /// Create AP Action that writes the ATT file
     //        QMap<quint8, QByteArray> attDataArray;
             QByteArray attData;
@@ -342,9 +376,21 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// The number of content packages we are sending
             attData.append(m_tempContentPackets.count());
             /// Command
-            attData.append((char)0xFF);  /// 0xFF == no command @todo Find out what the other commands are!
-            /// Tag VID's and data numbers
-    //            attData.append(0);
+            /// @todo Check other commands also
+            if(skip && !m_tempContentPackets.isEmpty())
+            {
+                attData.append((char)0x04);  /// 0x04 == Skip revision number
+                /// Tag VID's and data numbers
+                attData.append((quint8)m_lowestTagRevNum.first.left(2).toUShort(NULL, 16));
+                attData.append((quint8)m_lowestTagRevNum.first.right(2).toUShort(NULL, 16));
+                quint16 firstSerial = m_tempContentPackets.at(0).packetSerialNumber();
+                attData.append(*((quint8*)(&firstSerial)+1));
+                attData.append(*(quint8*)&firstSerial);
+            }
+            else
+            {
+                attData.append((char)0xFF);  /// 0xFF == no command
+            }
 
     //        attDataArray.insert(0xA9, attData);
             /// There's really no need to fuss about with Actions here, we can just call the write method on the DASH7Server straight, it's synchronous!
@@ -355,25 +401,40 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             {
                 if(!m_tempContentPackets.isEmpty())
                 {
-                    /// @todo MAKE SURE THERE ISN'T ANOTHER AP ACTION RUNNING!!
-                    UploadContentAction *action = new UploadContentAction(m_tempContentPackets);
-                    /// Connect actionDone signal
-                    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(apActionDone(QString,bool)));
-                    /// Connect uploadRSSI signal
-            //        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(updateRSSI(QString,qint8)));
-                    /// Connect uploadRawStatus signal
-            //        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(updateTagStatus(QString,qint8,float)));
-                    /// Connect actionFailed signal
-                    QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
-                    /// @todo Should this action be stored somewhere else than the AP ActionQueue?
-                    m_apActions.prepend(action);
+                    /// Write content data to gateway ISF file(s)
+
+
+                    /// Change state
+                    m_commState = UploadContents;
+
+
+//                    /// @todo MAKE SURE THERE ISN'T ANOTHER AP ACTION RUNNING!!
+//                    UploadContentAction *action = new UploadContentAction(m_tempContentPackets);
+//                    /// Connect actionDone signal
+//                    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(apActionDone(QString,bool)));
+//                    /// Connect uploadRSSI signal
+//            //        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(updateRSSI(QString,qint8)));
+//                    /// Connect uploadRawStatus signal
+//            //        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(updateTagStatus(QString,qint8,float)));
+//                    /// Connect actionFailed signal
+//                    QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+//                    /// @todo Should this action be stored somewhere else than the AP ActionQueue?
+//                    m_apActions.prepend(action);
                 }
                 else
                 {
                     /// No new content to send, write sync (if needed?)
+                    writeSync();
+                    /// Change state
+                    m_commState = Idle;
                 }
             }
-            m_tempContentPackets.clear();
+            else
+            {
+                /// Failed to write ATT, change state to Idle (don't write sync?)w
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning. Failed to write ATT ISF";
+                m_commState = Idle;
+            }
         }
     }
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_LogISF)
@@ -384,9 +445,9 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Check current state
             if(m_commState == WaitForBeacons)
             {
-                /// Change state (We can change the state here because according to Antti the gateway will always send this message to me, even if it doesn't receive any beacon messages
-                m_commState == ReceiveTagLocations;
                 /// Now we can send a message to beacons if we need
+                /// Change state (We can change the state here because according to Antti the gateway will always send this message to me, even if it doesn't receive any beacon messages
+                m_commState = ReceiveTagLocations;
             }
         }
     }
@@ -431,36 +492,52 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
 bool SC1_Core::newContent(const QVariant &content)
 {
+    QVariantList contents  = content.toMap().value("Packages").toList();
+    QVariantList revisions = content.toMap().value("ActiveContentRevisions").toList();
 
-        QVariantList contents = content.toList();
+    QList<quint16> activeRevisions;
 
-        QList<quint16> activeRevisions; /// @todo get this list from the JSON QVariant
-        QMap<quint16, ContentPacket*> tempList;
-        foreach(QVariant content, contents)
+    /// Parse the active revisions list
+    foreach(QVariant rev, revisions)
+    {
+        bool ok = true;
+        quint16 tempRev = rev.toUInt(&ok);
+        if(ok) activeRevisions.append(tempRev);
+    }
+
+    QMap<quint16, ContentPacket*> tempList;
+    foreach(QVariant content, contents)
+    {
+        ContentPacket *packet = new ContentPacket(content);
+        tempList.insert(packet->packetSerialNumber(), packet);
+    }
+
+    /// Check if we can add the new content to the ContentList or not
+    if(m_appState == NormalOperation/* || m_appState == NotUpToDate*/)
+    {
+        /// delete obsolete content
+        if(!activeRevisions.isEmpty() && !tempList.isEmpty())
         {
-            ContentPacket *packet = new ContentPacket(content);
-            tempList.insert(packet->packetSerialNumber(), packet);
-        }
-
-        /// Check if we can add the new content to the ContentList or not
-        if(m_contentState == UpToDate || m_contentState == NotUpToDate)
-        {
-            /// delete obsolete content
-        //    m_contentList.deleteObsoleteContent(activeRevisions);
-
-            if(!tempList.isEmpty())
-            {
-                ///
-                m_contentList.addContent(tempList);
-                m_contentState = WriteNewContentSync;
-            }
+            m_contentList.deleteObsoleteContent(activeRevisions);
+            m_contentList.addContent(tempList);
+            m_appState = WriteNewContentSync;
+            return true;
         }
         else
         {
-            /// Add content to temp list
-            QPair<QList<quint16>, QMap<quint16, ContentPacket*> > tempPair;
-            m_tempContentList.append(tempPair);
+            /// Can this happen?
+            return false;
         }
+    }
+    else
+    {
+        /// Add content to temp list QPair object that contains both the active revisions list and the content list
+        QPair<QList<quint16>, QMap<quint16, ContentPacket*> > tempPair;
+        tempPair.first = activeRevisions;
+        tempPair.second = tempList;
+        m_tempContentList.append(tempPair);
+        return false;
+    }
 }
 
 void SC1_Core::apActionDone(const QString &actionID, bool local)
@@ -476,7 +553,7 @@ void SC1_Core::apActionDone(const QString &actionID, bool local)
                 if(a->type() == Action::ContentActionType && ((ContentAction*)a)->contentActionType() == ContentAction::UploadContentActionType)
                 {
                     /// Update the m_latestSentNewSerialNum variable
-                    m_latestSentNewRevNum = ((UploadContentAction*)a)->contentPackets().last().packetSerialNumber();
+//                    m_latestSentNewRevNum = ((UploadContentAction*)a)->contentPackets().last().packetSerialNumber();
                     /// Check if we have sent all of the new content
 //                    if(m_latestSentNewRevNum == m_contentList.latestSerialNumber()) m_newContentReceived = false;
 
@@ -498,9 +575,10 @@ void SC1_Core::apActionDone(const QString &actionID, bool local)
 void SC1_Core::writeSync()
 {
     /// Check state
-    switch(m_contentState)
+    switch(m_appState)
     {
         case WriteNewContentSync:
+        {
             QByteArray temp;
             temp.append((char)0x40);  /// flags, "tag listen"-bit on
             quint16 tempRevNum = m_contentList.latestRevisionNumber();
@@ -508,13 +586,16 @@ void SC1_Core::writeSync()
             temp.append(*(quint8*)&tempRevNum);
             if(m_server->writeToISF(0xA0, 3, temp))
             {
-                /// Write was successful, change state
-                m_contentState == WaitingForNCSyncConfirmation;
+                /// Write was successful, change content state
+                m_appState = WaitingForNCSyncConfirmation;
+                /// Connect syncSent signal
+                QObject::connect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
             }
             else
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write New content sync data!";
             }
+        }
         break;
 
         case WriteShowScreenSync:
@@ -522,6 +603,7 @@ void SC1_Core::writeSync()
         break;
 
         case SendNewContent:
+        {
             /// We come here only when we want to return to UpToDate state (?)
             QByteArray temp;
             temp.append((char)0x00);  /// flags, all bits off
@@ -533,20 +615,28 @@ void SC1_Core::writeSync()
 
             if(m_server->writeToISF(0xA0, 3, temp))
             {
-                /// Write was successful, change state
-                m_contentState == UpToDate;
+                /// Write was successful, change content state
+                m_appState = NormalOperation;
             }
             else
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to reset Sync ISF";
             }
+        }
         break;
 
         default:
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write Sync file. Wrong state.";
         break;
-
     }
+}
+
+void SC1_Core::newContentSyncSent()
+{
+    /// Disconnect signal immediately
+    QObject::disconnect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
+    /// Change application state
+    m_appState = SendNewContent;
 }
 
 
