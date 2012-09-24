@@ -5,19 +5,10 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
     QObject(parent)
 {
     m_requestID = 1;
-//    m_apID = apID;
-//    m_aqReply = NULL;
-//    m_backendTimeoutCounter = 0;
     m_useOAuth = true;
     m_tokenRequestPending = false;
-//    m_aqRequestPending = false;
-
-//    m_retryRequests = new QList<RESTRequest>();
-//    this->moveToThread(backendThread);
     m_network = new QNetworkAccessManager(this);
 
-//    m_network->moveToThread(backendThread);
-//    m_network->setParent(this);
     m_serverAddress = serverAddress;
     m_serverPath = serverPath;
     m_serverPort = serverPort;
@@ -26,11 +17,6 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
     m_pendingRequests = 0;
-//    m_backendTimer = new QTimer(this);
-//    /// Connect backend query timer's timeout slot
-//    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    /// Request an OAuth token
-//    requestToken();
 }
 
 void BackendRESTConnection::requestToken(bool force)
@@ -212,6 +198,7 @@ void BackendRESTConnection::getRequestFinished()
     //        temp = reply->readAll();
             /// @note unCompressResponse only returns true at the moment
 //            if(!unCompressResponse(temp)) return;
+            qDebug() << temp;
             /// Parse response data into a QVariant object
             responseData = jsonParser.parse(temp, &ok);
 
@@ -895,12 +882,12 @@ bool BackendRESTConnection::getAPTags(const QString &apID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::getContent(QString apID, RESTRequest *request)
+bool BackendRESTConnection::getAllContent(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
 //        request = new RESTRequest;
-        request->requestType = BackendRESTConnection::GetContent;
+        request->requestType = BackendRESTConnection::GetAllContent;
         request->parameters.append(QVariant(apID));
 //        request->timestamp = QDateTime::currentDateTime();
         request->requestID = m_requestID++;

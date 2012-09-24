@@ -59,7 +59,8 @@ public:
         GetAPTags,
 
         GetRules,
-        GetContent
+        GetContent,
+        GetAllContent
     };
 
 
@@ -131,7 +132,7 @@ public slots:
     bool putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request = 0);
     bool getAPTags(const QString &apID, RESTRequest *request = 0);
 
-    bool getContent(QString apID, RESTRequest *request = 0);
+    bool getAllContent(QString apID, RESTRequest *request = 0);
     bool getContent(QString apID, quint16 latestSerialNo, RESTRequest *request = 0);
 
 
