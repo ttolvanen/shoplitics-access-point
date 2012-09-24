@@ -191,37 +191,19 @@ public Q_SLOTS: // METHODS
         return asyncCallWithArgumentList(QLatin1String("write"), argumentList);
     }
 
-    inline bool connectCallbacks(QObject *action)
-    {
-        if(!m_reserved)
-        {
-            QObject::connect(this, SIGNAL(error(int)), action, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
-            QObject::connect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)), Qt::UniqueConnection);
-            QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
-            QObject::connect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)), Qt::UniqueConnection);
-            return true;
-        }
-        else
-        {
-            return false;
-        }
-    }
+//    inline bool connectCallbacks(QObject *action)
+//    {
+//            QObject::connect(this, SIGNAL(error(int)), action, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+//            QObject::connect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)), Qt::UniqueConnection);
+//            QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+//            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+//            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), action, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
+//            QObject::connect(this, SIGNAL(messageSent(bool)), action, SLOT(basicCommunicationMessageSent(bool)), Qt::UniqueConnection);
+//            return true;
+//    }
 
     inline bool disconnectCallbacks(QObject *action)
     {
-        /// Check if reserved, no need to disconnect anything if not
-//        if(m_reserved)
-//        {
-//            /// Check if callback signals are actually connected to this object
-//            if(this->disconnect(action))
-//            {
-//                m_reserved = false;
-//                return true;
-//            }
-////        }
-//        return false;
         QObject::disconnect(this, SIGNAL(error(int)), action, SLOT(basicCommunicationError(int)));
         QObject::disconnect(this, SIGNAL(inventoryResult(QDBusVariant)), action, SLOT(basicCommunicationInventoryResult(QDBusVariant)));
         QObject::disconnect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), action, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
@@ -233,14 +215,12 @@ public Q_SLOTS: // METHODS
     }
 
 private:
-    /// @todo Add a timeout timer to this!
-    bool m_reserved;
 
 Q_SIGNALS: // SIGNALS
 //    void messageToController(const MPipeMessage &message);
     /// Response signals
     void error(int errorCode);
-    void inventoryResult(const QDBusVariant &tagIDs);
+    void inventoryResult(const QDBusVariant &tagIDs);   /// The QDBusVariant here is a QMap<QString, QVariant> where the QString is the tag UID in hexadecimal and the QVariant is the 8-bit RSSI-value
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
     void writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
