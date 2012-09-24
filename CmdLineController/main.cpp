@@ -495,7 +495,7 @@ int main(int argc, char *argv[])
 
             /// Run command
             QByteArray temp;
-            comm.shellCommand(ID.toULongLong(NULL, 16), 0x15, 0x15, temp, (bool)flood->count);
+            comm.shellCommand(ID.toULongLong(NULL, 16), 0x15, 0x15, temp, (bool)flood->count, true);
         }
         else
         {
