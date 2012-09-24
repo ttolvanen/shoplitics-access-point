@@ -8,7 +8,7 @@
 #include "interfaces.h"
 #include "backendrestconnection.h"
 /// @test Used to check if the image was downloaded properly
-#include <QImage>
+//#include <QImage>
 
 #define ACTION_TIMEOUT 5000
 
@@ -130,11 +130,9 @@ protected slots:
     void basicCommunicationError(int errorCode);
     bool incrementFailCounter()
     {
-
         if(++m_failCounter > 5)
         {
             /// inform owning object (Tag/Core) of failure and reset the counter
-//            this->actionFailed();
             emit actionFailed(m_actionID, m_local, "", m_actionDetails);
             resetFailCounter();
             return false;

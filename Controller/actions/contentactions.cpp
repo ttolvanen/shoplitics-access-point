@@ -1,4 +1,5 @@
 #include "contentactions.h"
+#include "controller_conf.h"
 
 ContentAction::ContentAction(const QMap<QString, QVariant> &action) : Action(action)
 {
@@ -670,18 +671,12 @@ ContentPacket::ContentPacket(const QVariant &content)
     m_totalPktNum       = content.toMap().value("TotalPacketNumber").toUInt();
     m_contentType       = (Client::ContentType)content.toMap().value("ContentType").toInt();
     m_contentNumber     = content.toMap().value("ContentNumber").toUInt();
+#if CONTROLLER_LOGIC == CL_SC1
+    m_packetRevisionNum = content.toMap().value("PacketRevisionNumber").toUInt();
+#elif CONTROLLER_LOGIC == CL_ES
     m_packetRevisionNum = content.toMap().value("PacketSerialNumber").toUInt();
-//    m_packetRevisionNum = content.toMap().value("PacketRevisionNumber").toUInt();
+#endif
     m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
-
-//#if QT_VERSION >= 0x040700
-//    m_contentData.reserve(m_totalPktNum);
-//#endif
-//    /// Parse the payload chunks
-//    foreach(QVariant content, contents)
-//    {
-//        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
-    //    }
 }
 
 

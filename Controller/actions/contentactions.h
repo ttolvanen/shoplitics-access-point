@@ -179,6 +179,7 @@ protected:
     quint8 m_imageNumber;
 };
 
+/// @obsolete This is now unused. Content is queried by the Core when it receives the GetContentAction JSON data from the backend
 /// Not really a content action like the others
 /// @todo Somehow implement timeout for this Action!!
 class GetContentAction : public ContentAction
