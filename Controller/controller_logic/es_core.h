@@ -22,7 +22,7 @@ public slots:
     /// A list of tags associated with this AP
     void newTags(const QVariant &tagsJSON);
 
-    void newContent(const QVariant &content) {}
+    bool newContent(const QVariant &/*content*/) {return false;}
     /// AP Action handler
 //    void actionHandler();
 

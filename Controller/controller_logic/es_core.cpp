@@ -64,15 +64,20 @@ void ES_Core::newActions(const QVariant &actionsJSON)
         /// @todo Find out if AP id's are the same format as tag UID's
         if(targetID == m_apID)
         {
+            bool newAction = true;
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list (we shouldn't have!)
                 if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
                 {
-                    /// Action was already in the list, continue to next action
-                    continue;
+                    /// Action was already in the list, stop searching
+                    newAction = false;
+                    break;
                 }
             }
+
+            /// We already have this Action in the queue, go to next Action in the actionsJSON
+            if(!newAction) continue;
 
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling is not yet implemented in ES_Core";
@@ -86,16 +91,6 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
             {
                 m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-            }
-
-            foreach (Action *apAction, m_apActions)
-            {
-                /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
-                {
-                    /// Action was already in the list, start next loop iteration
-                    continue;
-                }
             }
         }
         else
