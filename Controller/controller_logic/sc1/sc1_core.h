@@ -5,6 +5,8 @@
 #include "controllercore.h"
 #include "actions/contentactions.h"
 #include "contentlist.h"
+#include "dash7communicationstatemachine.h"
+#include "outdateddevices.h"
 
 
 class SC1_Core : public ControllerCore
@@ -33,8 +35,10 @@ public slots:
     virtual void apActionDone(const QString &actionID, bool local);
 
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
-    bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > &data);
-    bool writeContentToSend(const QList<QByteArray> &data);
+    bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
+    bool writeContentToSend(const QList<ContentPacket> &data);
+
+    quint8 maxPacketCount() const { return m_maxPacketCount; }
 
 private slots:
 
@@ -50,47 +54,50 @@ signals:
 
 private:
 
-    enum ContentStates
-    {
-//        /// @todo These two states could be combined into a single "NormalOperation" state
-//        UpToDate,
-//        NotUpToDate,
-        NormalOperation,
+//    enum ContentStates
+//    {
+////        /// @todo These two states could be combined into a single "NormalOperation" state
+////        UpToDate,
+////        NotUpToDate,
+//        NormalOperation,
 
-        WriteNewContentSync,
-        WaitingForNCSyncConfirmation,
-        SendNewContent,
+//        WriteNewContentSync,
+//        WaitingForNCSyncConfirmation,
+//        SendNewContent,
 
-        /// These are unused at the moment and are subject to change
-        WriteShowScreenSync,
-        WaitingForSCSyncConfirmation,
-        DeliverForcedScreenContent,
-        ScreenForced,
-        BroadcastingScreenOfSync
-    };
+//        /// These are unused at the moment and are subject to change
+//        WriteShowScreenSync,
+//        WaitingForSCSyncConfirmation,
+//        DeliverForcedScreenContent,
+//        ScreenForced,
+//        BroadcastingScreenOfSync
+//    };
 
-    enum CommunicationStates
-    {
-        Idle,
-        WaitForBeacons,
-        ReceiveTagLocations,
-        UploadContents
-    };
+//    enum CommunicationStates
+//    {
+//        Idle,
+//        WaitForBeacons,
+//        ReceiveTagLocations,
+//        UploadContents
+//    };
+
+    DASH7CommunicationStateMachine *m_commStateMachine;
 
 //    int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
 
-    /// Used to calculate how many Content chunks can be sent after the att
-    quint8 m_maxChunkCount;
+    /// Maximum amount of Content packets that can be sent after the att
+    quint8 m_maxPacketCount;
 
 //    /// A map containing the current Tag content data as "targetless" ContentUploadActions
 //    QMap<Client::ContentDataType, QMap<quint8, QList<ContentUploadAction*> > m_contentData;
 //    /// Key is serial number, value is a "targetless" ContentUploadAction
 //    QMap<quint16, ContentUploadAction*> m_contentData;
     ContentList m_contentList;
+    OutdatedDevices m_outDatedDevicesList;
     /// Used to temporarily store new activeContent lists & new contents received from the backend, that we were unable to add to the actual content list because we were in the wrong state
     QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > m_tempContentList;
-    ContentStates m_appState;
-    CommunicationStates m_commState;
+//    ContentStates m_appState;
+//    CommunicationStates m_commState;
     quint8          m_cycleUnsentPacketCount;     /// Used to store the amount of packets not yet sent in a currently ongoing communication cycle
 
     QList<ContentPacket> m_tempContentPackets;
