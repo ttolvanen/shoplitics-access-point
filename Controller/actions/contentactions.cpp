@@ -389,33 +389,23 @@ void UploadContentAction::run()
 
 
             /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
-            QByteArray tempData;
-            quint16 temp;
-            tempData.reserve(m_contentPackets.at(m_currentPacketIndex).contentData().length() + 9);   /// Does this help at all?
-            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentData().length());
-            temp = m_contentPackets.at(m_currentPacketIndex).packetNumber();
-            tempData.append(*((quint8*)(&temp)+1));
-            tempData.append(*(quint8*)&temp);
-            temp = m_contentPackets.at(m_currentPacketIndex).totalPacketNumber();
-            tempData.append(*((quint8*)(&temp)+1));
-            tempData.append(*(quint8*)&temp);
-            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentType());
-            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentNumber());
-            temp = m_contentPackets.at(m_currentPacketIndex).packetSerialNumber();
-            tempData.append(*((quint8*)(&temp)+1));
-            tempData.append(*(quint8*)&temp);
-            tempData.append(m_contentPackets.at(m_currentPacketIndex).contentData());
+            QByteArray tempData = m_contentPackets.at(m_currentPacketIndex).toByteArray();
+//            quint16 temp;
+//            tempData.reserve(m_contentPackets.at(m_currentPacketIndex).contentData().length() + 9);   /// Does this help at all?
+//            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentData().length());
+//            temp = m_contentPackets.at(m_currentPacketIndex).packetNumber();
+//            tempData.append(*((quint8*)(&temp)+1));
+//            tempData.append(*(quint8*)&temp);
+//            temp = m_contentPackets.at(m_currentPacketIndex).totalPacketNumber();
+//            tempData.append(*((quint8*)(&temp)+1));
+//            tempData.append(*(quint8*)&temp);
+//            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentType());
+//            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentNumber());
+//            temp = m_contentPackets.at(m_currentPacketIndex).packetRevisionNumber();
+//            tempData.append(*((quint8*)(&temp)+1));
+//            tempData.append(*(quint8*)&temp);
+//            tempData.append(m_contentPackets.at(m_currentPacketIndex).contentData());
 
-//            tempData.append((char)m_contentChunks.at(m_currentPktNum).length());
-//            tempData.append(*((quint8*)(&m_currentPktNum)+1));
-//            tempData.append(*(quint8*)&m_currentPktNum);
-//            tempData.append(*((quint8*)(&m_totalPktNum)+1));
-//            tempData.append(*(quint8*)&m_totalPktNum);
-//            tempData.append((char)m_contentType);
-//            tempData.append((char)m_contentNumber);
-//            tempData.append(*((quint8*)(&m_packetSerialNum)+1));
-//            tempData.append(*(quint8*)&m_packetSerialNum);
-//            tempData.append(m_contentChunks.at(m_currentPktNum));
             /// Bypass the DisplayDevice interface and use the BasicCommunication interface straight
             if(m_broadcast)
             {
@@ -666,6 +656,7 @@ ContentPacket::ContentPacket(const QVariant &content)
         /// ERROR!!!!
         return;
     }
+
     /// Parse the common data
     m_pktNum            = content.toMap().value("PacketNumber").toUInt();
     m_totalPktNum       = content.toMap().value("TotalPacketNumber").toUInt();
@@ -677,6 +668,23 @@ ContentPacket::ContentPacket(const QVariant &content)
     m_packetRevisionNum = content.toMap().value("PacketSerialNumber").toUInt();
 #endif
     m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
+}
+
+const QByteArray &ContentPacket::toByteArray() const
+{
+    /// @todo This class could actually be just a single QByteArray that is build from the different attributes when constructed
+    QByteArray tempData;
+    tempData.reserve(m_contentData.length() + 9);   /// Does this help at all?
+    tempData.append((char)m_contentData.length());
+    tempData.append(*((quint8*)(&m_pktNum)+1));
+    tempData.append(*(quint8*)&m_pktNum);
+    tempData.append(*((quint8*)(&m_totalPktNum)+1));
+    tempData.append(*(quint8*)&m_totalPktNum);
+    tempData.append((char)m_contentType);
+    tempData.append((char)m_contentNumber);
+    tempData.append(*((quint8*)(&m_packetRevisionNum)+1));
+    tempData.append(*(quint8*)&m_packetRevisionNum);
+    tempData.append(m_contentData);
 }
 
 
