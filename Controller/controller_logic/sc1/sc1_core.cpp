@@ -56,7 +56,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
                 /// The Action is deleted from the backend in the response handler!
                 RESTRequest *request = new RESTRequest();
-                m_backend->getContent(m_apID, m_contentList.latestRevisionNumber(), request);
+                m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
                 /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                 request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
@@ -572,63 +572,127 @@ void SC1_Core::apActionDone(const QString &actionID, bool local)
         ControllerCore::apActionDone(actionID, local);
 }
 
-void SC1_Core::writeSync()
+bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
 {
-    /// Check state
-    switch(m_appState)
+    QByteArray temp;
+    if(tagListen && beaconListen)
     {
-        case WriteNewContentSync:
-        {
-            QByteArray temp;
-            temp.append((char)0x40);  /// flags, "tag listen"-bit on
-            quint16 tempRevNum = m_contentList.latestRevisionNumber();
-            temp.append(*((quint8*)(&tempRevNum)+1));
-            temp.append(*(quint8*)&tempRevNum);
-            if(m_server->writeToISF(0xA0, 3, temp))
-            {
-                /// Write was successful, change content state
-                m_appState = WaitingForNCSyncConfirmation;
-                /// Connect syncSent signal
-                QObject::connect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
-            }
-            else
-            {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write New content sync data!";
-            }
-        }
-        break;
+        temp.append((char)(0x80 + 0x40));  /// flags, "beacon listen" & "tag listen"-bits on
+    }
+    else if(tagListen)
+    {
+        temp.append((char)0x40);  /// flags, "tag listen"-bit on
+    }
+    else if(beaconListen)
+    {
+        temp.append((char)0x80);  /// flags, "beacon listen"-bit on
+    }
+    else
+    {
+        temp.append((char)0);  /// flags, "beacon listen" & "tag listen"-bits on
+    }
+    temp.append(*((quint8*)(&revision)+1));
+    temp.append(*(quint8*)&revision);
 
-        case WriteShowScreenSync:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning. Force show screen is unimplemented atm!";
-        break;
+    if(m_server->writeToISF(0xA0, 3, temp))
+    {
+        /// Write successful, send signal?
+        return true;
+//        /// Write was successful, change content state
+//        m_appState = WaitingForNCSyncConfirmation;
+//        /// Connect syncSent signal
+//        QObject::connect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write New content sync data!";
+        return false;
+    }
 
-        case SendNewContent:
-        {
-            /// We come here only when we want to return to UpToDate state (?)
-            QByteArray temp;
-            temp.append((char)0x00);  /// flags, all bits off
-
-            /// Revision number SHOULD be up to date, so we won't write that here (and even if it weren't we would write it only in the WriteNewContentSync-state)
+//    /// Check state
+//    switch(m_appState)
+//    {
+//        case WriteNewContentSync:
+//        {
+//            QByteArray temp;
+//            temp.append((char)0x40);  /// flags, "tag listen"-bit on
 //            quint16 tempRevNum = m_contentList.latestRevisionNumber();
 //            temp.append(*((quint8*)(&tempRevNum)+1));
 //            temp.append(*(quint8*)&tempRevNum);
+//            if(m_server->writeToISF(0xA0, 3, temp))
+//            {
+//                /// Write was successful, change content state
+//                m_appState = WaitingForNCSyncConfirmation;
+//                /// Connect syncSent signal
+//                QObject::connect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
+//            }
+//            else
+//            {
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write New content sync data!";
+//            }
+//        }
+//        break;
 
-            if(m_server->writeToISF(0xA0, 3, temp))
-            {
-                /// Write was successful, change content state
-                m_appState = NormalOperation;
-            }
-            else
-            {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to reset Sync ISF";
-            }
-        }
-        break;
+//        case WriteShowScreenSync:
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning. Force show screen is unimplemented atm!";
+//        break;
 
-        default:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write Sync file. Wrong state.";
-        break;
+//        case SendNewContent:
+//        {
+//            /// We come here only when we want to return to UpToDate state (?)
+//            QByteArray temp;
+//            temp.append((char)0x00);  /// flags, all bits off
+
+//            /// Revision number SHOULD be up to date, so we won't write that here (and even if it weren't we would write it only in the WriteNewContentSync-state)
+////            quint16 tempRevNum = m_contentList.latestRevisionNumber();
+////            temp.append(*((quint8*)(&tempRevNum)+1));
+////            temp.append(*(quint8*)&tempRevNum);
+
+//            if(m_server->writeToISF(0xA0, 3, temp))
+//            {
+//                /// Write was successful, change content state
+//                m_appState = NormalOperation;
+//            }
+//            else
+//            {
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to reset Sync ISF";
+//            }
+//        }
+//        break;
+
+//        default:
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write Sync file. Wrong state.";
+//        break;
+    //    }
+}
+
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > &data)
+{
+    /// Create a local ISFB Write AP Action to write ATT file
+    QByteArray attData;
+    /// First sent revision number
+    attData.append(*((quint8*)(&revnum)+1));
+    attData.append(*(quint8*)&revnum);
+    /// The amount of content packets we are sending
+    attData.append(packetCount);
+    /// Possible command byte
+    attData.append(command);
+    /// Data related to the command
+    for(int i = 0; i < data.count(); i++)
+    {
+        attData.append(data.at(i).first.toAscii()); /// VID
+        quint16 tempData = data.at(i).second;
+        attData.append(*((quint8*)(&tempData)+1));  /// Actual data
+        attData.append(*(quint8*)&tempData);
     }
+    /// Write ISF
+    return m_server->writeToISF(0xA9, 0, attData);
+}
+
+
+bool SC1_Core::writeContentToSend(const QList<QByteArray> &data)    /// @todo Add support for other shell command ports than data send!
+{
+
 }
 
 void SC1_Core::newContentSyncSent()

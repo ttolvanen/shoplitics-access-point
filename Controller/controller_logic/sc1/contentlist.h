@@ -11,7 +11,7 @@ class ContentList : public QObject
 public:
     explicit ContentList(QObject *parent = 0);
 
-    quint16 latestRevisionNumber()
+    quint16 highestRevision()
     {
         return m_latestRevNum;
     }

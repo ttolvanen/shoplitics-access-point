@@ -32,16 +32,21 @@ public slots:
 
     virtual void apActionDone(const QString &actionID, bool local);
 
+    bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
+    bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > &data);
+    bool writeContentToSend(const QList<QByteArray> &data);
+
 private slots:
-    void writeSync();
 
     void newContentSyncSent();
     void forceScreenSyncSent(){}
 
 signals:
     void syncSent();
+    void beaconDataReceived();
+    void attRequestReceived();
 //    void syncWritten();     /// Do we need a signal for this, can't we just change the state in the writeSync method?
-    void newContentSent();  /// ?
+//    void newContentSent();  /// ?
 
 private:
 
