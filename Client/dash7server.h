@@ -7,6 +7,7 @@
 #include "common.h"
 #include "mpipemessage.h"
 #include "filesystemmessages.h"
+#include "agaidiapimessages.h"
 
 class DASH7Server : public QObject
 {
@@ -345,6 +346,10 @@ public slots:
     /// Creates a new ISF file
     /// Used through the DBUS
     bool createISF(quint8 fileID, quint8 permissions, quint16 length, quint16 alloc);
+
+    /// Send Shell data to ISF
+    /// Used to asynchronously send data in SC Case
+    bool shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destinationPort, const QByteArray &data);
 
 private slots:
     /// Handles the received messages

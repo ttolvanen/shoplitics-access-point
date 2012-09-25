@@ -642,3 +642,9 @@ bool DASH7ServerAdaptor::createISF(uchar fileID, uchar permissions, ushort lengt
     // handle method call com.agaidi.DASH7Server.createISF
     return static_cast<DASH7Server *>(parent())->createISF(fileID, permissions, length, alloc);
 }
+
+bool DASH7ServerAdaptor::shellDataToSRAM(uchar slot, uchar sourcePort, uchar destinationPort, const QByteArray &data)
+{
+    // handle method call com.agaidi.DASH7Server.shellDataToSRAM
+    return static_cast<DASH7Server *>(parent())->shellDataToSRAM(slot, sourcePort, destinationPort, data);
+}

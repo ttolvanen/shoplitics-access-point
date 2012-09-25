@@ -591,6 +591,14 @@ public Q_SLOTS: // METHODS
         return qdbus_cast<bool>(reply.arguments().at(0));
     }
 
+    inline bool shellDataToSRAM(uchar slot, uchar sourcePort, uchar destinationPort, const QByteArray &data)
+    {
+        QList<QVariant> argumentList;
+        argumentList << qVariantFromValue(slot) << qVariantFromValue(sourcePort) << qVariantFromValue(destinationPort) << qVariantFromValue(data);
+        QDBusMessage reply = callWithArgumentList(QDBus::Block, QLatin1String("shellDataToSRAM"), argumentList);
+        return qdbus_cast<bool>(reply.arguments().at(0));
+    }
+
 Q_SIGNALS: // SIGNALS
 };
 

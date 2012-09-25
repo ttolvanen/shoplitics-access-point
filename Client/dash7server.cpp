@@ -1715,74 +1715,24 @@ bool DASH7Server::reflash(/*Some parameters here?*/)
 
 void DASH7Server::messageHandler(const MPipeMessage& receivedMsg)
 {
-//    if(receivedMsg.DirectiveID() == m_msg->DirectiveID())
-//    {
-        if(receivedMsg.DirectiveID() == ALP::DirID_FileSystem)
-        {
-            /// @todo Check if null!
-            delete m_responseMsg;
-            /// Make a copy of the received message for parsing (cause the original might get destroyed before it is parsed)
-            m_responseMsg = new MPipeMessage(receivedMsg.toByteArray());
-            /// @todo This check should be protected with a mutex...
+    /// Check if this is an accepted message type (all file system messages & Agaidi API Shell data to SRAM slot responses
+    if(receivedMsg.DirectiveID() == ALP::DirID_FileSystem ||
+            (receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellDataToSRAM) )
+    {
+        /// @todo Check if null/set!
+        delete m_responseMsg;
+        /// Make a copy of the received message for parsing (cause the original might get destroyed before it is parsed)
+        m_responseMsg = new MPipeMessage(receivedMsg.toByteArray());
+        /// @todo This check should be protected with a mutex...
 //            if(m_responseSemaphore->available() == 0) m_responseSemaphore->release(1);    /// Wake up the sending function
-            m_responseMutex->unlock();
-//            /// Check the fileblock
-//            if(((MPipe_FileSystemMessage)receivedMsg).fileBlock() == ((MPipe_FileSystemMessage*)m_msg)->fileBlock())
-//            {
-//                /// Check if we got a correct response
-//                switch(receivedMsg.DirectiveCMD() & 0x0F)  /// Compare only the operand part of the opcode/DirCMD
-//                {
-//                    case ALP::DirCMD_FileError:
-//                        if((m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_WriteFilePerms ||
-//                           (m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_WriteFileData ||
-//                           (m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_CreateFile ||
-//                           (m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_DeleteFile)
-//                        {
-
-//                        }
-//                        break;
-
-//                    case ALP::DirCMD_ReturnFilePerms:
-//                        if((m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFilePerms)
-//                        {
-//
-//                        }
-//                        break;
-
-//                    case ALP::DirCMD_ReturnFileData:
-//                        if((m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFileData)
-//                        {
-//
-//                        }
-//                        break;
-
-//                    case ALP::DirCMD_ReturnFileHeader:
-//                        if((m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFileHeader)
-//                        {
-//
-//                        }
-//                        break;
-
-//                    case ALP::DirCMD_ReturnFileHeaderAndData:
-//                        if((m_msg->DirectiveCMD() & 0x0F) == ALP::DirCMD_ReadFileHeaderAndData)
-//                        {
-//                            emit releaseMPipe();
-//                        }
-//                        break;
-
-//                    default:
-//                        /// ERROR
-//                        break;
-//                }
-//            }
-        }
-        else
-        {
-            /// Error. We only send File system messages from this class
-            /// Send message to Controller
-            emit messageToController(receivedMsg);
-        }
-//    }
+        m_responseMutex->unlock();
+    }
+    else
+    {
+        /// Error. We only send File system messages from this class (and Agaidi API Shell data to SRAM slot responses!)
+        /// Send message to Controller
+        emit messageToController(receivedMsg);
+    }
 }
 
 void DASH7Server::errorHandler(Client::ErrorCode)
@@ -1852,6 +1802,46 @@ bool DASH7Server::createISF(quint8 fileID, quint8 permissions, quint16 length, q
         {
             /// Some other filesystem message received, send it to the Controller(?)
             emit messageToController(*m_responseMsg);
+        }
+    }
+    return false;
+}
+
+bool DASH7Server::shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destinationPort, const QByteArray &data)
+{
+    bool reserved = false;
+    emit reserveMPipe(this, 1000, reserved);
+    if(reserved)
+    {
+        MPipe_Agaidi_ShellDataToSRAMSlot msg(true);
+        int timeout = 0;
+        msg.setShellData(slot, sourcePort, destinationPort, data);
+
+        emit sendMessage(this, msg);
+//        while(!m_responseSemaphore->tryAcquire(1, 0))
+        while(!m_responseMutex->tryLock(0))
+        {
+            if(timeout++ > 100)
+            {
+                return false;
+            }
+            Client::SleeperThread::msleep(1);
+            /// Go to event loop so a response can be received
+            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, TIMEOUT);
+        }
+        emit releaseMPipe(this);
+
+        /// Parse response data
+        if(m_responseMsg->DirectiveID() == ALP::DirID_Agaidi && m_responseMsg->DirectiveCMD() == ALP::DirCMD_FileError)
+        {
+            /// @todo check if successful
+            return true;
+        }
+        else
+        {
+            /// Some other filesystem message received, send it to the Controller(?)
+            emit messageToController(*m_responseMsg);
+            /// @todo go back to wait for response
         }
     }
     return false;

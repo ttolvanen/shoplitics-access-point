@@ -322,6 +322,13 @@ class DASH7ServerAdaptor: public QDBusAbstractAdaptor
 "      <arg direction=\"in\" type=\"q\" name=\"length\"/>\n"
 "      <arg direction=\"in\" type=\"q\" name=\"alloc\"/>\n"
 "    </method>\n"
+"    <method name=\"shellDataToSRAM\">\n"
+"      <arg direction=\"out\" type=\"b\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"slot\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"sourcePort\"/>\n"
+"      <arg direction=\"in\" type=\"y\" name=\"destinationPort\"/>\n"
+"      <arg direction=\"in\" type=\"ay\" name=\"data\"/>\n"
+"    </method>\n"
 "  </interface>\n"
         "")
 public:
@@ -555,6 +562,7 @@ public Q_SLOTS: // METHODS
     bool readFromISF(uchar fileID, ushort offset, ushort length, QByteArray& data);
     bool writeToISF(uchar fileID, ushort offset, const QByteArray &data);
     bool createISF(uchar fileID, uchar permissions, ushort length, ushort alloc);
+    bool shellDataToSRAM(uchar slot, uchar sourcePort, uchar destinationPort, const QByteArray &data);
 Q_SIGNALS: // SIGNALS
 };
 
