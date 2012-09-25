@@ -1,26 +1,28 @@
 #include "dash7communicationstatemachine.h"
 
-DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(ApplicationStateMachine *appStateMachine, ContentList *contentList, SC1_Core *core) :
-    QObject(parent)
+DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList, SC1_Core *core) :
+    QObject(core)
 {
     m_contentList       = contentList;
     m_appStateMachine   = appStateMachine;
+    m_outdatedDevices   = outdatedDevices;
 
-    m_commStateMachine  = new QStateMachine(this);
-    m_idle              = new QState(m_commStateMachine);
-    m_waitingForBeacons = new QState(m_commStateMachine);
-    m_aofReceive        = new QState(m_commStateMachine);
+    m_commStateMachine       = new QStateMachine(this);
+    m_idleState              = new QState(m_commStateMachine);
+    m_waitingForBeaconsState = new QState(m_commStateMachine);
+    m_aofReceiveState        = new QState(m_commStateMachine);
+
 //    m_uploadContent     = new QState(m_commStateMachine);
 
 //    QObject::connect(m_idle, SIGNAL(entered()), this, SIGNAL(commCycleDone()));
 //    QObject::connect(m_idle, SIGNAL(entered()), core, SLOT(writeSync()));   /// @todo This might need to be changed, we might need to send a parameter with the signal
-    QObject::connect(m_idle, SIGNAL(entered()), this, SLOT(enteredIdleState()));
-    QObject::connect(m_idle, SIGNAL(exited()), this, SLOT(exitedIdleState()));
-    m_idle->addTransition(core, SIGNAL(syncSent()), m_waitingForBeacons);
+    QObject::connect(m_idleState, SIGNAL(entered()), this, SLOT(enteredIdleState()));
+    QObject::connect(m_idleState, SIGNAL(exited()), this, SLOT(exitedIdleState()));
+    m_idleState->addTransition(core, SIGNAL(syncSent()), m_waitingForBeaconsState);
 
-    m_waitingForBeacons->addTransition(core, SIGNAL(beaconDataReceived()), m_aofReceive);
+    m_waitingForBeaconsState->addTransition(core, SIGNAL(beaconDataReceived()), m_aofReceiveState);
 
-    m_aofReceive->addTransition(core, SIGNAL(attRequestReceived()), m_idle);
+    m_aofReceiveState->addTransition(core, SIGNAL(attRequestReceived()), m_idleState);
 
     /// @todo Might need to start this in a separate method and run that after ALL the other classes hanve been instantiated as well to avoid segfaults.
     m_commStateMachine->start();
@@ -126,9 +128,24 @@ void DASH7CommunicationStateMachine::exitedIdleState()
 void DASH7CommunicationStateMachine::exitedAofState()
 {
     /// Write ATT, check if we need to send data
-    if(m_revisionToSend >= m_contentList->highestRevision())
+    int temp = m_outdatedDevices->getLowestRevision();
+    if(temp < 0)
     {
         /// No data to send
+        ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
+    }
+    else
+    {
+        m_revisionToSend = temp;
+
+        QList<ContentPacket> dataToSend;
+        bool skip = false;
+        dataToSend = m_contentList->getPackets(m_revisionToSend, ((SC1_Core*)parent())->maxPacketCount(), &skip);
+
+        /// Check if we need to skip
+        if()
+        ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
+        ((SC1_Core*)parent())->writeContentToSend();
     }
 }
 

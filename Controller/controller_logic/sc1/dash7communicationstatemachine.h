@@ -6,6 +6,9 @@
 #include "applicationstatemachine.h"
 #include "contentlist.h"
 #include "sc1_core.h"
+#include "outdateddevices.h"
+
+class ApplicationStateMachine;
 
 class DASH7CommunicationStateMachine : public QObject
 {
@@ -13,17 +16,17 @@ class DASH7CommunicationStateMachine : public QObject
     friend class SC1_Core;
 
 public:
-    explicit DASH7CommunicationStateMachine(ApplicationStateMachine *appStateMachine, ContentList *contentList, SC1_Core *core);
+    explicit DASH7CommunicationStateMachine(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList, SC1_Core *core);
     
 signals:
     void contentTransmissionDone(quint16 highestSentRevision);
     void commCycleDone();
 
 public slots:
-    void requestTagListenOn()   { m_tagListenOnRequested     = true; }
-    void requestTagListenOff()  { m_tagListenOffRequested    = true; }
-    void requestTagListenOn()   { m_beaconListenOnRequested  = true; }
-    void requestTagListenOff()  { m_beaconListenOffRequested = true; }
+    void requestTagListenOn()       { m_tagListenOnRequested     = true; }
+    void requestTagListenOff()      { m_tagListenOffRequested    = true; }
+    void requestBeaconListenOn()    { m_beaconListenOnRequested  = true; }
+    void requestBeaconListenOff()   { m_beaconListenOffRequested = true; }
 
 private slots:
     void enteredIdleState();
@@ -33,16 +36,18 @@ private slots:
 
 private:
     ContentList *m_contentList;
+    OutdatedDevices * m_outdatedDevices;
     ApplicationStateMachine *m_appStateMachine;
 
     QStateMachine *m_commStateMachine;
-    QState *m_idle;
-    QState *m_waitingForBeacons;
-    QState *m_aofReceive;
+    QState *m_idleState;
+    QState *m_waitingForBeaconsState;
+    QState *m_aofReceiveState;
+    QSignalTransition *m_aofReceivedTrans;
 //    QState *m_uploadContent;
 
-    quint16 m_requestedRevision;
-    quint16 m_revisionToSend;
+    int m_requestedRevision;
+    int m_revisionToSend;
     int sentCounter;
 
     /// @todo Read these from the Gateway on start
