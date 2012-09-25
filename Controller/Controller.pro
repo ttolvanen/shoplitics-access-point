@@ -47,10 +47,12 @@ SOURCES  += main.cpp \
     dbus_interfaces/dash7clientinterface.cpp \
     dbus_interfaces/basiccommunicationinterface.cpp \
     controllercore.cpp \
-    controller_logic/sc1_core.cpp \
     actions/contentactions.cpp \
-    controller_logic/contentlist.cpp \
-    controller_logic/es_core.cpp
+    controller_logic/sc1/sc1_core.cpp \
+    controller_logic/sc1/contentlist.cpp \
+    controller_logic/es/es_core.cpp \
+    controller_logic/sc1/dash7communicationstatemachine.cpp \
+    controller_logic/sc1/applicationstatemachine.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -69,9 +71,11 @@ HEADERS  += \
     dbus_interfaces/interfaces.h \
     controller_conf.h \
     controllercore.h \
-    controller_logic/sc1_core.h \
     actions/contentactions.h \
-    controller_logic/contentlist.h \
-    controller_logic/es_core.h
+    controller_logic/sc1/sc1_core.h \
+    controller_logic/sc1/contentlist.h \
+    controller_logic/es/es_core.h \
+    controller_logic/sc1/dash7communicationstatemachine.h \
+    controller_logic/sc1/applicationstatemachine.h
 
 LIBS  += -lqjson
