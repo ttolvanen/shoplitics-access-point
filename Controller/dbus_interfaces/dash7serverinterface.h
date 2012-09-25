@@ -20,6 +20,8 @@
 #include <QtCore/QVariant>
 #include <QtDBus/QtDBus>
 
+#include "common.h"
+
 /*
  * Proxy class for interface com.agaidi.DASH7Server
  */
@@ -591,10 +593,10 @@ public Q_SLOTS: // METHODS
         return qdbus_cast<bool>(reply.arguments().at(0));
     }
 
-    inline bool shellDataToSRAM(uchar slot, uchar sourcePort, uchar destinationPort, const QByteArray &data)
+    inline bool shellDataToSRAM(uchar slot, Client::ShellCommandPort sourcePort, Client::ShellCommandPort destinationPort, const QByteArray &data)
     {
         QList<QVariant> argumentList;
-        argumentList << qVariantFromValue(slot) << qVariantFromValue(sourcePort) << qVariantFromValue(destinationPort) << qVariantFromValue(data);
+        argumentList << qVariantFromValue(slot) << qVariantFromValue((uchar)sourcePort) << qVariantFromValue((uchar)destinationPort) << qVariantFromValue(data);
         QDBusMessage reply = callWithArgumentList(QDBus::Block, QLatin1String("shellDataToSRAM"), argumentList);
         return qdbus_cast<bool>(reply.arguments().at(0));
     }
