@@ -125,6 +125,8 @@ protected:
 
     /// A list of pending/unresolved REST requests
     QList<RESTRequest*> m_backendRequests;
+    /// The maximum amount of backend requests allowed in the m_backendRequests list
+    int m_maxBackendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)
     QTimer *m_backendTimer;
 };
