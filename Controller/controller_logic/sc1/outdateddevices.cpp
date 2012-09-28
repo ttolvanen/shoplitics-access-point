@@ -4,14 +4,14 @@ OutdatedDevices::OutdatedDevices()
 {
 }
 
-QList<QString> OutdatedDevices::getVIDsOfTagsWithLowerRevision(quint16 revnum)
+QList<QString> OutdatedDevices::getVIDsOfTagsWithLowerRevision(quint16 revnum) const
 {
     QList<QString> temp;
-    foreach (QPair<QString,revnum> dataPair, m_outDatedDevices)
+    for(int i = 0; i < m_outDatedDevices.count(); i++)
     {
-        if(dataPair.second < revnum)
+        if(m_outDatedDevices.at(i).second < revnum)
         {
-            temp.append(dataPair.first);
+            temp.append(m_outDatedDevices.at(i).first);
         }
     }
     return temp;
@@ -19,7 +19,7 @@ QList<QString> OutdatedDevices::getVIDsOfTagsWithLowerRevision(quint16 revnum)
 
 void OutdatedDevices::insertTag(QString vid, quint16 revnum)
 {
-    m_outDatedDevices.append(QPair(vid, revnum));
+    m_outDatedDevices.append(QPair<QString,quint16>(vid, revnum));
 }
 
 void OutdatedDevices::clear()
@@ -30,9 +30,9 @@ void OutdatedDevices::clear()
 int OutdatedDevices::getLowestRevision() const
 {
     int temp = 0xFFFFF;
-    foreach (QPair<QString,revnum> dataPair, m_outDatedDevices)
+    for(int i = 0; i < m_outDatedDevices.count(); i++)
     {
-        if((int)dataPair.second < temp) temp = dataPair.second;
+        if((int)m_outDatedDevices.at(i).second < temp) temp = m_outDatedDevices.at(i).second;
     }
     /// Check if the list was empty
     if(temp == 0xFFFFF) return -1;
