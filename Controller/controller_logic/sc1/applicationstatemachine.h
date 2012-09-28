@@ -2,19 +2,56 @@
 #define APPLICATIONSTATEMACHINE_H
 
 #include <QObject>
-#include "dash7communicationstatemachine.h"
-#include "sc1_core.h"
+#include <QStateMachine>
+#include "sc1/dash7communicationstatemachine.h"
+#include "sc1/sc1_core.h"
+#include "sc1/contentlist.h"
+#include "sc1/newcontenttransitions.h"
+#include "actions/contentactions.h"
+
+class SC1_Core;
+class NewContentSentTransition;
+class AllNewContentSentTransition;
 
 class ApplicationStateMachine : public QObject
 {
     Q_OBJECT
+    friend class NewContentSentTransition;
+    friend class AllNewContentSentTransition;
+    friend class SC1_Core;
+
 public:
-    explicit ApplicationStateMachine(QObject *parent = 0);
-    
+    explicit ApplicationStateMachine(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine,
+                                     QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > *tempContentList, SC1_Core *core);
+
 signals:
+//    void newContent();
     
 public slots:
+    void enteredNormalOperationState();
+    void enteredWriteSyncState();
+
+    void exitedWaitSyncState();
+
+    void start() { m_appStateMachine->start(); }
+
+//    void exitedSendNewContentState();
+private:
+    DASH7CommunicationStateMachine *m_commStateMachine;
+    ContentList *m_contentList;
+    QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > *m_tempContentList;
+
+    QStateMachine *m_appStateMachine;
+    QState *m_normalOperationState;
+    QState *m_writeSyncState;
+    QState *m_waitSyncState;
+    QState *m_sendNewContentState;
+    NewContentSentTransition    *m_newContentSentTransition;
+    AllNewContentSentTransition *m_allNewContentSentTransition;
     
+    int m_uploadedRevision;
+    int m_highestSentRevision;      /// Represents the last sent revision number that we have sent in one new content sending "cycle"
+    int m_contentTransmissionCount;
 };
 
 #endif // APPLICATIONSTATEMACHINE_H
