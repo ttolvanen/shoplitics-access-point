@@ -3,12 +3,13 @@
 
 #include <QObject>
 #include <QStateMachine>
-#include "applicationstatemachine.h"
-#include "contentlist.h"
-#include "sc1_core.h"
-#include "outdateddevices.h"
+#include "sc1/applicationstatemachine.h"
+#include "sc1/contentlist.h"
+#include "sc1/sc1_core.h"
+#include "sc1/outdateddevices.h"
 
 class ApplicationStateMachine;
+class SC1_Core;
 
 class DASH7CommunicationStateMachine : public QObject
 {
@@ -17,7 +18,7 @@ class DASH7CommunicationStateMachine : public QObject
 
 public:
     explicit DASH7CommunicationStateMachine(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList, SC1_Core *core);
-    
+
 signals:
     void contentTransmissionDone(quint16 highestSentRevision);
     void commCycleDone();
@@ -28,10 +29,17 @@ public slots:
     void requestBeaconListenOn()    { m_beaconListenOnRequested  = true; }
     void requestBeaconListenOff()   { m_beaconListenOffRequested = true; }
 
+    void setRevisionToSend(quint16 revnum) { m_requestedRevision = revnum; }
+
+    void start() { m_commStateMachine->start(); }
+
 private slots:
     void enteredIdleState();
     void exitedIdleState();
 
+    void enteredWaitingForBeaconsState();
+
+    void enteredAofState();
     void exitedAofState();
 
 private:
@@ -43,8 +51,6 @@ private:
     QState *m_idleState;
     QState *m_waitingForBeaconsState;
     QState *m_aofReceiveState;
-    QSignalTransition *m_aofReceivedTrans;
-//    QState *m_uploadContent;
 
     int m_requestedRevision;
     int m_revisionToSend;

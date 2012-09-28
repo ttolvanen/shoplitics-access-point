@@ -20,16 +20,19 @@ DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(ApplicationStateM
     QObject::connect(m_idleState, SIGNAL(exited()), this, SLOT(exitedIdleState()));
     m_idleState->addTransition(core, SIGNAL(syncSent()), m_waitingForBeaconsState);
 
+    QObject::connect(m_waitingForBeaconsState, SIGNAL(entered()), this, SLOT(enteredWaitingForBeaconsState()));
     m_waitingForBeaconsState->addTransition(core, SIGNAL(beaconDataReceived()), m_aofReceiveState);
 
+    QObject::connect(m_aofReceiveState, SIGNAL(entered()), this, SLOT(enteredAofState()));
+    QObject::connect(m_aofReceiveState, SIGNAL(exited()), this, SLOT(exitedAofState()));
     m_aofReceiveState->addTransition(core, SIGNAL(attRequestReceived()), m_idleState);
 
-    /// @todo Might need to start this in a separate method and run that after ALL the other classes hanve been instantiated as well to avoid segfaults.
-    m_commStateMachine->start();
+    m_commStateMachine->setInitialState(m_idleState);
 }
 
 void DASH7CommunicationStateMachine::enteredIdleState()
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Entered idle state";
     emit commCycleDone();
     /// @todo Find out if we can/should have both the tag & beacon listen bits on
     /// Check if we need to write sync
@@ -118,34 +121,87 @@ void DASH7CommunicationStateMachine::enteredIdleState()
 
 void DASH7CommunicationStateMachine::exitedIdleState()
 {
+    /// If a revision is requested for sending set the m_revisionToSend variable, else reset it to the current highest revision
     if(m_requestedRevision > -1)
     {
         m_revisionToSend = m_requestedRevision;
         m_requestedRevision = -1;
-    }
+    }/*
+    else
+    {
+        m_revisionToSend = m_contentList->highestRevision();
+    }*/
+}
+
+void DASH7CommunicationStateMachine::enteredWaitingForBeaconsState()
+{
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Entered waiting for beacons state";
+}
+
+void DASH7CommunicationStateMachine::enteredAofState()
+{
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Entered AOF state";
 }
 
 void DASH7CommunicationStateMachine::exitedAofState()
 {
     /// Write ATT, check if we need to send data
-    int temp = m_outdatedDevices->getLowestRevision();
-    if(temp < 0)
+    if(m_revisionToSend < m_contentList->highestRevision())
     {
-        /// No data to send
-        ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
-    }
-    else
-    {
-        m_revisionToSend = temp;
-
         QList<ContentPacket> dataToSend;
         bool skip = false;
         dataToSend = m_contentList->getPackets(m_revisionToSend, ((SC1_Core*)parent())->maxPacketCount(), &skip);
 
+        /// Check if there were any content packets with the given requirements (should always be at this point?)
+        if(Q_UNLIKELY(dataToSend.isEmpty()))
+        {
+            /// No data to send
+            ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
+            return;
+        }
+
         /// Check if we need to skip
-        if()
-        ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
-        ((SC1_Core*)parent())->writeContentToSend();
+        if(skip)
+        {
+            /// Check to which revision number we need to skip
+            quint16 skipto = m_contentList->nextPacketRevision(m_revisionToSend);
+            /// Get VIDs of all tags that have a lower revision number
+            QList<QString> m_tags = m_outdatedDevices->getVIDsOfTagsWithLowerRevision(skipto);
+
+            /// Create the ATT data list
+            /// @note ATT data can only have a maximum of 10 data "rows"
+            QList<QPair<QString, quint16> > attData;
+            for(int i = 0; i < m_tags.count() && i < 10; i++)
+            {
+                attData.append(QPair<QString,quint16>(m_tags.at(i),skipto));
+            }
+
+            /// Check if the attData is empty (shouldn't ever be?)
+            if(Q_LIKELY(!attData.isEmpty()))
+            {
+                ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData);
+            }
+            else
+            {
+                /// Should we even send anything in this case?
+                ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
+            }
+        }
+        else
+        {
+            ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
+        }
+
+        /// Write the actual data packets in Gateway SRAM
+        ((SC1_Core*)parent())->writeContentToSend(dataToSend);
+
+        /// Emit signal with the revision number of the last packet we just sent
+        emit contentTransmissionDone(dataToSend.last().packetRevisionNumber());
+    }
+    else
+    {
+        /// No data to send
+        ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
     }
 }
 
