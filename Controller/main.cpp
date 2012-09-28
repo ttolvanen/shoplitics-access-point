@@ -19,11 +19,11 @@
 #include "agaidiapimessages.h"
 
 #if CONTROLLER_LOGIC == CL_SC1
-#include "sc1_core.h"
+#include "sc1/sc1_core.h"
 #elif CONTROLLER_LOGIC == CL_SC2
 #include "sc2_core.h"
 #elif CONTROLLER_LOGIC == CL_ES
-#include "es_core.h"
+#include "es/es_core.h"
 #endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
@@ -91,8 +91,8 @@ int main(int argc, char *argv[])
 //    endpoint.moveToThread(&clientThread);
 
 //    BackendRESTConnection backend("http://e2e93336ac7e4b35b033a87b947049ba.cloudapp.net", 81, "/APRestService.svc", apid.toULongLong(NULL, 16));
-    BackendRESTConnection backend("http://agaididev.cloudapp.net", 81, "/APRestService.svc"/*, apid.toULongLong(NULL, 16)*/);
-//    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc" /*, apid.toULongLong(NULL, 16)*/);
+//    BackendRESTConnection backend("http://agaididev.cloudapp.net", 81, "/APRestService.svc"/*, apid.toULongLong(NULL, 16)*/);
+    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc" /*, apid.toULongLong(NULL, 16)*/);
 
 #if CONTROLLER_LOGIC == CL_SC1
     SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);

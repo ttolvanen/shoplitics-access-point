@@ -295,12 +295,15 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                 /// @todo Store request
 //                m_backend->putTag(uid, rssi, voltage);
 
-                RESTRequest *request = new RESTRequest();
-                m_backend->putTag(uid, rssi, voltage, request);
-                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                request->timer.start();
-                m_backendRequests.append(request);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                if(m_backendRequests.count() < m_maxBackendRequests)
+                {
+                    RESTRequest *request = new RESTRequest();
+                    m_backend->putTag(uid, rssi, voltage, request);
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    request->timer.start();
+                    m_backendRequests.append(request);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                }
             }
 //            /// forward message to the (ES_)Tag object
 //            ((ES_Tag*)m_tags.value(uid))->announcementOfFile(aof);

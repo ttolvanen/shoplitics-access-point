@@ -52,7 +52,9 @@ SOURCES  += main.cpp \
     controller_logic/sc1/contentlist.cpp \
     controller_logic/es/es_core.cpp \
     controller_logic/sc1/dash7communicationstatemachine.cpp \
-    controller_logic/sc1/applicationstatemachine.cpp
+    controller_logic/sc1/applicationstatemachine.cpp \
+    controller_logic/sc1/outdateddevices.cpp \
+    controller_logic/sc1/newcontenttransitions.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -76,6 +78,8 @@ HEADERS  += \
     controller_logic/sc1/contentlist.h \
     controller_logic/es/es_core.h \
     controller_logic/sc1/dash7communicationstatemachine.h \
-    controller_logic/sc1/applicationstatemachine.h
+    controller_logic/sc1/applicationstatemachine.h \
+    controller_logic/sc1/outdateddevices.h \
+    controller_logic/sc1/newcontenttransitions.h
 
 LIBS  += -lqjson
