@@ -4,10 +4,13 @@
 #include <QObject>
 #include "controllercore.h"
 #include "actions/contentactions.h"
-#include "contentlist.h"
-#include "dash7communicationstatemachine.h"
-#include "outdateddevices.h"
+#include "sc1/contentlist.h"
+#include "sc1/dash7communicationstatemachine.h"
+#include "sc1/applicationstatemachine.h"
+#include "sc1/outdateddevices.h"
 
+class DASH7CommunicationStateMachine;
+class ApplicationStateMachine;
 
 class SC1_Core : public ControllerCore
 {
@@ -42,10 +45,11 @@ public slots:
 
 private slots:
 
-    void newContentSyncSent();
-    void forceScreenSyncSent(){}
+//    void newContentSyncSent();
+//    void forceScreenSyncSent(){}
 
 signals:
+    void syncWritten();
     void syncSent();
     void beaconDataReceived();
     void attRequestReceived();
@@ -82,6 +86,7 @@ private:
 //    };
 
     DASH7CommunicationStateMachine *m_commStateMachine;
+    ApplicationStateMachine        *m_appStateMachine;
 
 //    int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
 

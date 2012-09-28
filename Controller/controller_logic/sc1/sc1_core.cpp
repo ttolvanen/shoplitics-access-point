@@ -11,8 +11,11 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 //    m_commState = Idle;
     m_cycleUnsentPacketCount = 0;
     m_maxPacketCount = 3;
+    m_appStateMachine  = new ApplicationStateMachine(&m_contentList, m_commStateMachine, &m_tempContentList, this);
+    m_commStateMachine = new DASH7CommunicationStateMachine(m_appStateMachine, &m_outDatedDevicesList, &m_contentList, this);
 
-    m_commStateMachine = new DASH7CommunicationStateMachine(NULL, &m_contentList, this);
+    m_appStateMachine->start();
+    m_commStateMachine->start();
 //    m_newContentReceived = false;
 }
 
@@ -55,15 +58,18 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::ContentActionType && a.toMap().value("ContentActionType") == ContentAction::GetContentActionType)  /// GetContentAction
             {
-                /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
-                /// The Action is deleted from the backend in the response handler!
-                RESTRequest *request = new RESTRequest();
-                m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
-                /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
-                request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
-                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                request->timer.start();
-                m_backendRequests.append(request);
+                if(m_backendRequests.count() < m_maxBackendRequests)
+                {
+                    /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
+                    /// The Action is deleted from the backend in the response handler!
+                    RESTRequest *request = new RESTRequest();
+                    m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
+                    /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
+                    request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    request->timer.start();
+                    m_backendRequests.append(request);
+                }
 
 //                Action *action = new GetContentAction(a.toMap());
 //                /// Set interface objects
@@ -213,10 +219,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         else if(fileID == 0xB3) /// Tag location message
         {
             /// Check states
-            /// <sarcasm> These state machines are REALLY helpful and make the code SO easy to read... </sarcasm>
             /// @todo Check the App state machine state as well
             QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
-            if(currentCommState.contains(m_commStateMachine->m_aofReceiveState))
+            QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
+            if(currentCommState.contains(m_commStateMachine->m_aofReceiveState) && currentAppState.contains(m_appStateMachine->m_normalOperationState))
             {
                 /// Check if there is enough data in the message to parse from
                 if(aofData.length() < 5)
@@ -231,6 +237,12 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 {
                     QString vid = uid.left(2) + uid.right(2);
                     m_outDatedDevicesList.insertTag(vid, contentRevNo);
+
+                    /// Update m_commStateMachine::m_revisionToSend if this is the lowest received rev num
+                    if(contentRevNo < m_outDatedDevicesList.getLowestRevision())
+                    {
+                        m_commStateMachine->m_revisionToSend = contentRevNo;
+                    }
                 }
 
                 /// Parse tag data from message
@@ -269,14 +281,14 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA0)     /// Sync message
         {
             emit syncSent();
-            /// Reset lowest rev number variable
-            m_lowestTagRevNum.first = "";
-            m_lowestTagRevNum.second = 0xFFFFFFFF;
-            /// New communication cycle, reset packet count variable
-            m_cycleUnsentPacketCount = 0;
+//            /// Reset lowest rev number variable
+//            m_lowestTagRevNum.first = "";
+//            m_lowestTagRevNum.second = 0xFFFFFFFF;
+//            /// New communication cycle, reset packet count variable
+//            m_cycleUnsentPacketCount = 0;
 
-            /// Change state (Can we force it like this or should we check the current state first?)
-            m_commState = WaitForBeacons;
+//            /// Change state (Can we force it like this or should we check the current state first?)
+//            m_commState = WaitForBeacons;
         }
         else if( ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_AoF
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9 )                      /// ATT
@@ -285,44 +297,44 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort ))   /// Upload content shell command
                  )
         {
-            if(m_commState == UploadContents)
-            {
+//            if(m_commState == UploadContents)
+//            {
                 /// We don't need to send anything here anymore, the contents are now written to ISFB files in the gateway and it handles the sending automatically
 //                /// The Content might not be sent as an Action in the future, so we only change the m_commState to the Idle state atm.
 //                m_commState = Idle;
 //                /// Run the actionHandler, the proper action SHOULD be in the front of the list
 //                this->actionHandler();
-            }
+//            }
         }
         else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)     /// UploadContentMessage
         {
             /// Check state
-            if(m_commState == UploadContents)
-            {
-                /// Check the unsent packet count
-                if(m_cycleUnsentPacketCount == 1)
-                {
-                    /// decrement counter
-                    m_cycleUnsentPacketCount--;
-                    /// All packets sent in this cycle, change state
-                    m_commState = Idle;
-                    /// Check app state, if it's SendNewContent check if we have just sent all new content
-                    if(m_appState == SendNewContent)
-                    {
+//            if(m_commState == UploadContents)
+//            {
+//                /// Check the unsent packet count
+//                if(m_cycleUnsentPacketCount == 1)
+//                {
+//                    /// decrement counter
+//                    m_cycleUnsentPacketCount--;
+//                    /// All packets sent in this cycle, change state
+//                    m_commState = Idle;
+//                    /// Check app state, if it's SendNewContent check if we have just sent all new content
+//                    if(m_appState == SendNewContent)
+//                    {
 
-                    }
-                }
-                else if(m_cycleUnsentPacketCount > 1)
-                {
-                    /// decrement counter
-                    m_cycleUnsentPacketCount--;
-                }
-                else /// m_cycleUnsentPacketCount == 0
-                {
-                    /// An unknown packet was sent?
-                }
-            }
+//                    }
+//                }
+//                else if(m_cycleUnsentPacketCount > 1)
+//                {
+//                    /// decrement counter
+//                    m_cycleUnsentPacketCount--;
+//                }
+//                else /// m_cycleUnsentPacketCount == 0
+//                {
+//                    /// An unknown packet was sent?
+//                }
+//            }
         }
     }
     /// Check if this was a ATT Request message
@@ -446,13 +458,15 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         /// Check if this was a Beacon listen done message
         if( ((MPipe_Agaidi_LogISFFile*)&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
         {
-            /// Check current state
-            if(m_commState == WaitForBeacons)
-            {
-                /// Now we can send a message to beacons if we need
-                /// Change state (We can change the state here because according to Antti the gateway will always send this message to me, even if it doesn't receive any beacon messages
-                m_commState = ReceiveTagLocations;
-            }
+            /// @todo Do something with the beacon data
+            emit beaconDataReceived();
+//            /// Check current state
+//            if(m_commState == WaitForBeacons)
+//            {
+//                /// Now we can send a message to beacons if we need
+//                /// Change state (We can change the state here because according to Antti the gateway will always send this message to me, even if it doesn't receive any beacon messages
+//                m_commState = ReceiveTagLocations;
+//            }
         }
     }
     else
@@ -517,14 +531,16 @@ bool SC1_Core::newContent(const QVariant &content)
     }
 
     /// Check if we can add the new content to the ContentList or not
-    if(m_appState == NormalOperation/* || m_appState == NotUpToDate*/)
+//    if(m_appState == NormalOperation/* || m_appState == NotUpToDate*/)
+    QSet<QAbstractState*> currentAppState = m_appStateMachine->m_appStateMachine->configuration();
+    if(m_tempContentList.isEmpty() && currentAppState.contains(m_appStateMachine->m_normalOperationState))
     {
         /// delete obsolete content
         if(!activeRevisions.isEmpty() && !tempList.isEmpty())
         {
             m_contentList.deleteObsoleteContent(activeRevisions);
             m_contentList.addContent(tempList);
-            m_appState = WriteNewContentSync;
+//            m_appState = WriteNewContentSync;
             return true;
         }
         else
@@ -601,6 +617,7 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     if(m_server->writeToISF(0xA0, 3, temp))
     {
         /// Write successful, send signal?
+        emit syncWritten();
         return true;
 //        /// Write was successful, change content state
 //        m_appState = WaitingForNCSyncConfirmation;
@@ -684,14 +701,14 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
     /// Data related to the command
     if(data)
     {
-        for(int i = 0; i < data.count(); i++)
+        for(int i = 0; i < data->count(); i++)
         {
             /// Make sure that the VID is 4 characters long (in hexadecimal)
-            QByteArray temp = data.at(i).first.toAscii();
+            QByteArray temp = data->at(i).first.toAscii();
             while(temp.length() < 4) temp.prepend("0");
             attData.append(temp);                       /// VID
 
-            quint16 tempData = data.at(i).second;
+            quint16 tempData = data->at(i).second;
             attData.append(*((quint8*)(&tempData)+1));  /// Actual data
             attData.append(*(quint8*)&tempData);
         }
@@ -711,13 +728,13 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
     return true;
 }
 
-void SC1_Core::newContentSyncSent()
-{
-    /// Disconnect signal immediately
-    QObject::disconnect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
-    /// Change application state
-    m_appState = SendNewContent;
-}
+//void SC1_Core::newContentSyncSent()
+//{
+//    /// Disconnect signal immediately
+//    QObject::disconnect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
+//    /// Change application state
+//    m_appState = SendNewContent;
+//}
 
 
 
