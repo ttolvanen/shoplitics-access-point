@@ -28,10 +28,13 @@ public slots:
 
     void deleteObsoleteContent(QList<quint16> activeRevisions);
 
+    quint16 nextPacketRevision(quint16 revnum) const;
+
 //private slots:
 //    void addPendingContent();
 
-//signals:
+signals:
+    void newContentAdded();
 //    void contentUnlocked();
 
 private:

@@ -60,6 +60,7 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &contentData)
 
         /// Finally insert the new content(s) into m_contentList
         m_contentData.unite(contentData);
+        emit newContentAdded();
 //        /// Unlock content
 //        m_contentLocked = false;
 //        emit contentUnlocked();
@@ -138,10 +139,10 @@ QList<ContentPacket> ContentList::getPackets(quint16 minSerialNo, int count, boo
         }
         else
         {
-            int previousSerialNo = ite.key();
+            int nextSerialNo = ite.key();
             /// Check if the next content's revision number is "consecutive"
-            if(minSerialNo + 1 != previousSerialNo) *skip = true;
-            else                                    *skip = false;
+            if(minSerialNo + 1 != nextSerialNo) *skip = true;
+            else                                *skip = false;
 
             for(int i = 0; i < count; i++)
             {
@@ -150,7 +151,7 @@ QList<ContentPacket> ContentList::getPackets(quint16 minSerialNo, int count, boo
                 ite++;
                 /// @todo CHECK FOR SERIAL NUMBER INTEGER OVERFLOW!!!
                 /// Check if we jumped over any serial numbers
-                if(++previousSerialNo != ite.key())
+                if(++nextSerialNo != ite.key())
                 {
                     /// The next content doesn't have a consecutive serial number, don't add any more Content Actions in the list
                     break;
@@ -187,5 +188,21 @@ void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
         {
             delete m_contentData.take(rev);
         }
+    }
+}
+
+quint16 ContentList::nextPacketRevision(quint16 revnum) const
+{
+    /// Iterator that points to the next content from the given revnum
+    QMap<quint16, ContentPacket*>::const_iterator ite = m_contentData.upperBound(revnum);
+    /// Check if the iterator actually points to a proper value
+    if(ite == m_contentData.end())
+    {
+        /// The given revision number was the highest one
+        return revnum;
+    }
+    else
+    {
+        return ite.key();
     }
 }
