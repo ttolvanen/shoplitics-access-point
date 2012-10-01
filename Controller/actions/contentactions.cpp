@@ -670,7 +670,7 @@ ContentPacket::ContentPacket(const QVariant &content)
     m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
 }
 
-const QByteArray &ContentPacket::toByteArray() const
+QByteArray ContentPacket::toByteArray() const
 {
     /// @todo This class could actually be just a single QByteArray that is build from the different attributes when constructed
     QByteArray tempData;
@@ -685,6 +685,8 @@ const QByteArray &ContentPacket::toByteArray() const
     tempData.append(*((quint8*)(&m_packetRevisionNum)+1));
     tempData.append(*(quint8*)&m_packetRevisionNum);
     tempData.append(m_contentData);
+
+    return tempData;
 }
 
 

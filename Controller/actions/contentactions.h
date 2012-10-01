@@ -19,7 +19,7 @@ public:
     quint16 totalPacketNumber() const { return m_totalPktNum; }
     const QByteArray &contentData() const { return m_contentData; }
 
-    const QByteArray &toByteArray() const;
+    QByteArray toByteArray() const;
 
 protected:
     ContentPacket();
