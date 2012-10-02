@@ -19,6 +19,7 @@ bool NewContentSentTransition::eventTest(QEvent *e)
 
 void NewContentSentTransition::onTransition(QEvent *event)
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine new content sent";
     Q_UNUSED(event);
     /// Increment content transmission count variable
     m_appStateMachine->m_contentTransmissionCount++;
@@ -46,6 +47,7 @@ bool AllNewContentSentTransition::eventTest(QEvent *e)
 
 void AllNewContentSentTransition::onTransition(QEvent *event)
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine new content sent three times";
     Q_UNUSED(event);
     /// Set the last uploaded revision number to the highest received revision number
     m_appStateMachine->m_uploadedRevision = m_appStateMachine->m_contentList->highestRevision();

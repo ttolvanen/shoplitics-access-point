@@ -5,14 +5,17 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_tagVoltageBase = 4.0 / 0xFF;
-    m_lowestTagRevNum.first = "";
-    m_lowestTagRevNum.second = 0xFFFFFFFF;
+//    m_lowestTagRevNum.first = "";
+//    m_lowestTagRevNum.second = 0xFFFFFFFF;
 //    m_appState = NormalOperation;
 //    m_commState = Idle;
-    m_cycleUnsentPacketCount = 0;
+//    m_cycleUnsentPacketCount = 0;
     m_maxPacketCount = 3;
-    m_appStateMachine  = new ApplicationStateMachine(&m_contentList, m_commStateMachine, &m_tempContentList, this);
-    m_commStateMachine = new DASH7CommunicationStateMachine(m_appStateMachine, &m_outDatedDevicesList, &m_contentList, this);
+    m_appStateMachine  = new ApplicationStateMachine(this);
+    m_commStateMachine = new DASH7CommunicationStateMachine(this);
+
+    m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList);
+    m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
 
     m_appStateMachine->start();
     m_commStateMachine->start();
@@ -560,37 +563,37 @@ bool SC1_Core::newContent(const QVariant &content)
     }
 }
 
-void SC1_Core::apActionDone(const QString &actionID, bool local)
-{
-    /// Check if we have new content to send
-//    if(m_newContentReceived)
-//    {
-        /// Check if we sent some new content in this Action
-        foreach(Action *a, m_apActions)
-        {
-            if(a->actionID() == actionID)
-            {
-                if(a->type() == Action::ContentActionType && ((ContentAction*)a)->contentActionType() == ContentAction::UploadContentActionType)
-                {
-                    /// Update the m_latestSentNewSerialNum variable
-//                    m_latestSentNewRevNum = ((UploadContentAction*)a)->contentPackets().last().packetSerialNumber();
-                    /// Check if we have sent all of the new content
-//                    if(m_latestSentNewRevNum == m_contentList.latestSerialNumber()) m_newContentReceived = false;
+//void SC1_Core::apActionDone(const QString &actionID, bool local)
+//{
+//    /// Check if we have new content to send
+////    if(m_newContentReceived)
+////    {
+//        /// Check if we sent some new content in this Action
+//        foreach(Action *a, m_apActions)
+//        {
+//            if(a->actionID() == actionID)
+//            {
+//                if(a->type() == Action::ContentActionType && ((ContentAction*)a)->contentActionType() == ContentAction::UploadContentActionType)
+//                {
+//                    /// Update the m_latestSentNewSerialNum variable
+////                    m_latestSentNewRevNum = ((UploadContentAction*)a)->contentPackets().last().packetSerialNumber();
+//                    /// Check if we have sent all of the new content
+////                    if(m_latestSentNewRevNum == m_contentList.latestSerialNumber()) m_newContentReceived = false;
 
-                    /// The Action we were looking for was found, no need to go through the other Actions
-                    break;
-                }
-                else
-                {
-                    /// The done Action was not an UploadContentAction, no need to go through the other Actions
-                    break;
-                }
-            }
-        }
-//    }
-    /// Call the base class apActionDone method
-        ControllerCore::apActionDone(actionID, local);
-}
+//                    /// The Action we were looking for was found, no need to go through the other Actions
+//                    break;
+//                }
+//                else
+//                {
+//                    /// The done Action was not an UploadContentAction, no need to go through the other Actions
+//                    break;
+//                }
+//            }
+//        }
+////    }
+//    /// Call the base class apActionDone method
+//        ControllerCore::apActionDone(actionID, local);
+//}
 
 bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
 {

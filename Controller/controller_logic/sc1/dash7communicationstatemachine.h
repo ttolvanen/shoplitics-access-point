@@ -17,7 +17,8 @@ class DASH7CommunicationStateMachine : public QObject
     friend class SC1_Core;
 
 public:
-    explicit DASH7CommunicationStateMachine(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList, SC1_Core *core);
+    explicit DASH7CommunicationStateMachine(SC1_Core *core);
+    void setup(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList);
 
 signals:
     void contentTransmissionDone(quint16 highestSentRevision);

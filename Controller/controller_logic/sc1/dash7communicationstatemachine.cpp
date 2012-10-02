@@ -1,7 +1,8 @@
 #include "dash7communicationstatemachine.h"
 
-DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList, SC1_Core *core) :
-    QObject(core)
+DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(SC1_Core *core) : QObject(core){}
+
+void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList)
 {
     m_contentList       = contentList;
     m_appStateMachine   = appStateMachine;
@@ -12,27 +13,29 @@ DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(ApplicationStateM
     m_waitingForBeaconsState = new QState(m_commStateMachine);
     m_aofReceiveState        = new QState(m_commStateMachine);
 
+    m_requestedRevision      = -1;
+    m_revisionToSend         = 0;
 //    m_uploadContent     = new QState(m_commStateMachine);
 
 //    QObject::connect(m_idle, SIGNAL(entered()), this, SIGNAL(commCycleDone()));
 //    QObject::connect(m_idle, SIGNAL(entered()), core, SLOT(writeSync()));   /// @todo This might need to be changed, we might need to send a parameter with the signal
     QObject::connect(m_idleState, SIGNAL(entered()), this, SLOT(enteredIdleState()));
     QObject::connect(m_idleState, SIGNAL(exited()), this, SLOT(exitedIdleState()));
-    m_idleState->addTransition(core, SIGNAL(syncSent()), m_waitingForBeaconsState);
+    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_waitingForBeaconsState);
 
     QObject::connect(m_waitingForBeaconsState, SIGNAL(entered()), this, SLOT(enteredWaitingForBeaconsState()));
-    m_waitingForBeaconsState->addTransition(core, SIGNAL(beaconDataReceived()), m_aofReceiveState);
+    m_waitingForBeaconsState->addTransition(parent(), SIGNAL(beaconDataReceived()), m_aofReceiveState);
 
     QObject::connect(m_aofReceiveState, SIGNAL(entered()), this, SLOT(enteredAofState()));
     QObject::connect(m_aofReceiveState, SIGNAL(exited()), this, SLOT(exitedAofState()));
-    m_aofReceiveState->addTransition(core, SIGNAL(attRequestReceived()), m_idleState);
+    m_aofReceiveState->addTransition(parent(), SIGNAL(attRequestReceived()), m_idleState);
 
     m_commStateMachine->setInitialState(m_idleState);
 }
 
 void DASH7CommunicationStateMachine::enteredIdleState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Entered idle state";
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered idle state";
     emit commCycleDone();
     /// @todo Find out if we can/should have both the tag & beacon listen bits on
     /// Check if we need to write sync
@@ -121,26 +124,23 @@ void DASH7CommunicationStateMachine::enteredIdleState()
 
 void DASH7CommunicationStateMachine::exitedIdleState()
 {
+    m_outdatedDevices->clear();
     /// If a revision is requested for sending set the m_revisionToSend variable, else reset it to the current highest revision
     if(m_requestedRevision > -1)
     {
         m_revisionToSend = m_requestedRevision;
         m_requestedRevision = -1;
-    }/*
-    else
-    {
-        m_revisionToSend = m_contentList->highestRevision();
-    }*/
+    }
 }
 
 void DASH7CommunicationStateMachine::enteredWaitingForBeaconsState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Entered waiting for beacons state";
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered waiting for beacons state";
 }
 
 void DASH7CommunicationStateMachine::enteredAofState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Entered AOF state";
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered AOF state";
 }
 
 void DASH7CommunicationStateMachine::exitedAofState()
@@ -160,7 +160,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
             return;
         }
 
-        /// Check if we need to skip
+        /// Check if we need to skip revision number(s)
         if(skip)
         {
             /// Check to which revision number we need to skip
@@ -176,14 +176,14 @@ void DASH7CommunicationStateMachine::exitedAofState()
                 attData.append(QPair<QString,quint16>(m_tags.at(i),skipto));
             }
 
-            /// Check if the attData is empty (shouldn't ever be?)
-            if(Q_LIKELY(!attData.isEmpty()))
+            /// Check if the attData is empty
+            if(!attData.isEmpty())
             {
                 ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData);
             }
             else
             {
-                /// Should we even send anything in this case?
+                /// We get here (mostly) when there is new content to send and the first new revision number isn't one bigger than the last sent revision (which shouldn't normally happen?)
                 ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
             }
         }

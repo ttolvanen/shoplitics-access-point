@@ -35,7 +35,7 @@ public slots:
 
     virtual void newTags(const QVariant&){}
 
-    virtual void apActionDone(const QString &actionID, bool local);
+//    virtual void apActionDone(const QString &actionID, bool local);
 
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
     bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
@@ -103,11 +103,11 @@ private:
     QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > m_tempContentList;
 //    ContentStates m_appState;
 //    CommunicationStates m_commState;
-    quint8          m_cycleUnsentPacketCount;     /// Used to store the amount of packets not yet sent in a currently ongoing communication cycle
+//    quint8          m_cycleUnsentPacketCount;     /// Used to store the amount of packets not yet sent in a currently ongoing communication cycle
 
-    QList<ContentPacket> m_tempContentPackets;
-    QPair<QString, quint32> m_lowestTagRevNum;  /// Data pair that has the VID of the Tag with the lowest highest(lol) revision number and that revision number
-                                                /// We use quint32 instead of quint16 for rev num here because this way we can make sure that the default value (0xFFFFFFFF) is always higher than any possible serial number that the Tags may have
+//    QList<ContentPacket> m_tempContentPackets;
+//    QPair<QString, quint32> m_lowestTagRevNum;  /// Data pair that has the VID of the Tag with the lowest highest(lol) revision number and that revision number
+//                                                /// We use quint32 instead of quint16 for rev num here because this way we can make sure that the default value (0xFFFFFFFF) is always higher than any possible serial number that the Tags may have
 
 //    /// This is set when new content is received
 //    bool           m_newContentReceived;

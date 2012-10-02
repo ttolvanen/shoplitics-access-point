@@ -1,8 +1,9 @@
 #include "applicationstatemachine.h"
 
-ApplicationStateMachine::ApplicationStateMachine(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine,
-                                                 QList<QPair<QList<quint16>, QMap<quint16, ContentPacket *> > > *tempContentList, SC1_Core *core) :
-    QObject(core)
+ApplicationStateMachine::ApplicationStateMachine(SC1_Core *core) : QObject(core){}
+
+void ApplicationStateMachine::setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine, QList<QPair<QList<quint16>,
+                                    QMap<quint16, ContentPacket *> > > *tempContentList)
 {
     m_appStateMachine       = new QStateMachine(this);
     m_normalOperationState  = new QState(m_appStateMachine);
@@ -24,10 +25,12 @@ ApplicationStateMachine::ApplicationStateMachine(ContentList *contentList, DASH7
     m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_writeSyncState);
 
     QObject::connect(m_writeSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
-    m_writeSyncState->addTransition(core, SIGNAL(syncWritten()), m_waitSyncState);
+    QObject::connect(m_writeSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
+    m_writeSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_waitSyncState);
 
+    QObject::connect(m_waitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
     QObject::connect(m_waitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
-    m_waitSyncState->addTransition(core, SIGNAL(syncSent()), m_sendNewContentState);
+    m_waitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_sendNewContentState);
 
     m_allNewContentSentTransition->setTargetState(m_normalOperationState);
     m_sendNewContentState->addTransition(m_newContentSentTransition);
@@ -38,6 +41,7 @@ ApplicationStateMachine::ApplicationStateMachine(ContentList *contentList, DASH7
 
 void ApplicationStateMachine::enteredNormalOperationState()
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered normal operation state";
     /// Check if there are any content in the m_tempContentList, and if there is put it in the m_contentList and go to waitSyncState
     if(!m_tempContentList->isEmpty())
     {
@@ -50,12 +54,22 @@ void ApplicationStateMachine::enteredNormalOperationState()
 
 void ApplicationStateMachine::enteredWriteSyncState()
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered write sync state";
+}
+
+void ApplicationStateMachine::exitedWriteSyncState()
+{
     m_commStateMachine->setRevisionToSend(m_uploadedRevision);
     m_commStateMachine->requestTagListenOn();
 }
 
+void ApplicationStateMachine::enteredWaitSyncState()
+{
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered wait sync state";
+}
 
 void ApplicationStateMachine::exitedWaitSyncState()
 {
     m_contentTransmissionCount = 0;
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered send new content state";
 }

@@ -21,16 +21,20 @@ class ApplicationStateMachine : public QObject
     friend class SC1_Core;
 
 public:
-    explicit ApplicationStateMachine(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine,
-                                     QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > *tempContentList, SC1_Core *core);
+    explicit ApplicationStateMachine(SC1_Core *core);
+    void setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine,
+               QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > *tempContentList);
 
 signals:
 //    void newContent();
     
 public slots:
     void enteredNormalOperationState();
-    void enteredWriteSyncState();
 
+    void enteredWriteSyncState();
+    void exitedWriteSyncState();
+
+    void enteredWaitSyncState();
     void exitedWaitSyncState();
 
     void start() { m_appStateMachine->start(); }
