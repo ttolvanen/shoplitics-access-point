@@ -35,7 +35,7 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
 void DASH7CommunicationStateMachine::enteredIdleState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered idle state";
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered idle state";
     emit commCycleDone();
     /// @todo Find out if we can/should have both the tag & beacon listen bits on
     /// Check if we need to write sync
@@ -135,12 +135,12 @@ void DASH7CommunicationStateMachine::exitedIdleState()
 
 void DASH7CommunicationStateMachine::enteredWaitingForBeaconsState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered waiting for beacons state";
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered waiting for beacons state";
 }
 
 void DASH7CommunicationStateMachine::enteredAofState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered AOF state";
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered AOF state";
 }
 
 void DASH7CommunicationStateMachine::exitedAofState()
@@ -192,11 +192,12 @@ void DASH7CommunicationStateMachine::exitedAofState()
             ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
         }
 
-        /// Write the actual data packets in Gateway SRAM
+        /// Write the actual data packets in the Gateway's SRAM
         ((SC1_Core*)parent())->writeContentToSend(dataToSend);
-
+        /// update revision to send
+        m_revisionToSend = dataToSend.last().packetRevisionNumber();
         /// Emit signal with the revision number of the last packet we just sent
-        emit contentTransmissionDone(dataToSend.last().packetRevisionNumber());
+        emit contentTransmissionDone(m_revisionToSend);
     }
     else
     {
