@@ -55,12 +55,12 @@ void ApplicationStateMachine::enteredNormalOperationState()
 void ApplicationStateMachine::enteredWriteSyncState()
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered write sync state";
+    m_commStateMachine->requestTagListenOn();
 }
 
 void ApplicationStateMachine::exitedWriteSyncState()
 {
     m_commStateMachine->setRevisionToSend(m_uploadedRevision);
-    m_commStateMachine->requestTagListenOn();
 }
 
 void ApplicationStateMachine::enteredWaitSyncState()
