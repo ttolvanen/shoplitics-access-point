@@ -1716,8 +1716,19 @@ bool DASH7Server::reflash(/*Some parameters here?*/)
 void DASH7Server::messageHandler(const MPipeMessage& receivedMsg)
 {
     /// Check if this is an accepted message type (all file system messages & Agaidi API Shell data to SRAM slot responses
-    if(receivedMsg.DirectiveID() == ALP::DirID_FileSystem ||
-            (receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellDataToSRAM) )
+    if( (receivedMsg.DirectiveID() == ALP::DirID_FileSystem) ||
+            (receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == (ALP::DirCMD_ShellDataToSRAM | 0x40) )
+      )
+    {
+        /// @todo Check if null/set!
+        delete m_responseMsg;
+        /// Make a copy of the received message for parsing (cause the original might get destroyed before it is parsed)
+        m_responseMsg = new MPipeMessage(receivedMsg.toByteArray());
+        /// @todo This check should be protected with a mutex...
+//            if(m_responseSemaphore->available() == 0) m_responseSemaphore->release(1);    /// Wake up the sending function
+        m_responseMutex->unlock();
+    }
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == (ALP::DirCMD_ShellDataToSRAM | 0x40) )
     {
         /// @todo Check if null/set!
         delete m_responseMsg;
@@ -1813,12 +1824,17 @@ bool DASH7Server::shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destina
     emit reserveMPipe(this, 1000, reserved);
     if(reserved)
     {
-        MPipe_Agaidi_ShellDataToSRAMSlot msg(true);
+        MPipe_Agaidi_ShellDataToSRAMSlot msg(true/*false*/);
         int timeout = 0;
         msg.setShellData(slot, sourcePort, destinationPort, data);
 
         emit sendMessage(this, msg);
-//        while(!m_responseSemaphore->tryAcquire(1, 0))
+
+//        /// *** Response disabled for testing purposes *** ///
+//        emit releaseMPipe(this);
+//        return true;
+//        /// *** Response disabled for testing purposes *** ///
+
         while(!m_responseMutex->tryLock(0))
         {
             if(timeout++ > 100)
@@ -1832,7 +1848,7 @@ bool DASH7Server::shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destina
         emit releaseMPipe(this);
 
         /// Parse response data
-        if(m_responseMsg->DirectiveID() == ALP::DirID_Agaidi && m_responseMsg->DirectiveCMD() == ALP::DirCMD_FileError)
+        if(m_responseMsg->DirectiveID() == ALP::DirID_Agaidi && m_responseMsg->DirectiveCMD() == (ALP::DirCMD_ShellDataToSRAM | 0x40))
         {
             /// @todo check if successful
             return true;
