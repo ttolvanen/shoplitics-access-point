@@ -63,7 +63,7 @@ public slots:
     /// Connected to an AP Action's actionFailed signal
     void apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
 
-    /// posts an Tag Event to the backend
+    /// posts a Tag Event to the backend
     void logTagEvent(const QString &targetID, Client::EventType eventType, const QString &message, const QString &details);
 
     /// AP Action handler
