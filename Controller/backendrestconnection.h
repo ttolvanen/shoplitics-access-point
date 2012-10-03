@@ -66,7 +66,7 @@ public:
 
 
 private:
-    quint32 m_requestID;
+    quint32 m_requestIDCounter;
 
     QNetworkAccessManager *m_network;
     QString m_serverAddress;
@@ -96,12 +96,6 @@ signals:
 
 
 public slots:
-    /// Token fetching functions
-    void requestToken(bool force = false);
-    void receivedToken();
-
-    /// Used for embedded SSL error workaround
-    void sslErrorHandler(/*QNetworkReply* qnr, */const QList<QSslError> & );
 
     /// Put new AP
     bool putAP(QString apID, RESTRequest *request = 0);
@@ -144,6 +138,13 @@ public slots:
 //    void queryBackend();
 
 private slots:
+    /// Token fetching functions
+    void requestToken(bool force = false);
+    void receivedToken();
+
+    /// Used for embedded SSL error workaround
+    void sslErrorHandler(/*QNetworkReply* qnr, */const QList<QSslError> & );
+
     void getRequestFinished();
     void putRequestFinished();
     void postRequestFinished();

@@ -60,7 +60,7 @@ private:
     /// @todo Read these from the Gateway on start
     bool m_tagListenBitState;       /// The state of the tag listen bit in the Sync ISF
     bool m_beaconListenBitState;    /// The state of the beacon listen bit in the Sync ISF
-    quint16 m_syncRevisionNumber;   /// The revision number that is written in the Sync ISF, (unecessary?)
+    quint16 m_syncRevisionNumber;   /// The revision number that is written in the Sync ISF, (unnecessary?)
 
     bool m_tagListenOnRequested;
     bool m_tagListenOffRequested;

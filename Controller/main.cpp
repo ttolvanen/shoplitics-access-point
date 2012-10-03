@@ -52,6 +52,7 @@ int main(int argc, char *argv[])
         /// Default APID
 //        apid = "1122334455667788";
         apid = "00000000000000A1";
+//        apid = "1DAAAA1DBBBBBBA2";
     }
     else
     {
@@ -91,8 +92,8 @@ int main(int argc, char *argv[])
 //    endpoint.moveToThread(&clientThread);
 
 //    BackendRESTConnection backend("http://e2e93336ac7e4b35b033a87b947049ba.cloudapp.net", 81, "/APRestService.svc", apid.toULongLong(NULL, 16));
-//    BackendRESTConnection backend("http://agaididev.cloudapp.net", 81, "/APRestService.svc"/*, apid.toULongLong(NULL, 16)*/);
-    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc" /*, apid.toULongLong(NULL, 16)*/);
+    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc"/*, apid.toULongLong(NULL, 16)*/);
+//    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc" /*, apid.toULongLong(NULL, 16)*/);
 
 #if CONTROLLER_LOGIC == CL_SC1
     SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
@@ -112,7 +113,6 @@ int main(int argc, char *argv[])
     QObject::connect(&backend, SIGNAL(response(bool,quint32,QVariant)), &core, SLOT(backendResponseHandler(bool,quint32,QVariant)));
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
-
 
 
     int retval = a.exec();

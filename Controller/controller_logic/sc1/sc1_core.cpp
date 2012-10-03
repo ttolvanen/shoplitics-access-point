@@ -727,6 +727,7 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
     for(int i = 0; i < data.count(); i++)
     {
         m_server->shellDataToSRAM(i, Client::UploadDataPort, Client::UploadDataPort, data.at(i).toByteArray());
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM, packet revision number" << data.at(i).packetRevisionNumber();
     }
     return true;
 }
