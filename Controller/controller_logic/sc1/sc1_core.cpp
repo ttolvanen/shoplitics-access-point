@@ -10,7 +10,11 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 //    m_appState = NormalOperation;
 //    m_commState = Idle;
 //    m_cycleUnsentPacketCount = 0;
-    m_maxPacketCount = 3;
+    /// Reset Sync & ATT
+    this->writeSync(false, false, 0);
+    this->writeATT(0, 0, 0xFF);
+
+    m_maxPacketCount = 5;
     m_appStateMachine  = new ApplicationStateMachine(this);
     m_commStateMachine = new DASH7CommunicationStateMachine(this);
 
@@ -174,10 +178,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //        }
 
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
-        /// Get tag uid
-        QString uid = QString::number(aof->getID(), 16);
+        /// Get tag id
+        QString id = aof->getID();
         /// Prepend zeroes to uid if needed
-        while(uid.length() < 8) uid.prepend("0");
+//        while(id.length() < 8) id.prepend("0");
         qint8 rssi  = aof->getRSSI();
         /// Get AoF data
         QByteArray aofData;
@@ -186,7 +190,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(!aof->getPayloadData(fileID, offset, aofData))
         {
             /// Failed to extract AoF data from message (erroneous message?). Ignore message
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << id << "Ignoring";
             return;
         }
 
@@ -211,7 +215,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //            emit sendTagRSSIToBackend(uid, aof->getRSSI());
             /// Calculate voltage from received relative value
             float voltage = m_tagVoltageBase * (float)aofData.data()[1];
-            this->updateTagStatus(uid, aof->getRSSI(), voltage);
+            this->updateTagStatus(id, aof->getRSSI(), voltage);
 //            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
 //            emit sendTagVoltageToBackend(uid, voltage);
 //            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
@@ -238,7 +242,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 if(contentRevNo < m_contentList.highestRevision())
                 {
-                    QString vid = uid.left(2) + uid.right(2);
+                    QString vid = id.left(2) + id.right(2);
                     m_outDatedDevicesList.insertTag(vid, contentRevNo);
 
                     /// Update m_commStateMachine::m_revisionToSend if this is the lowest received rev num
@@ -253,7 +257,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                quint8 ctr_ptr       = aofData.data()[3];
                 float voltage        = aofData.data()[4] * m_tagVoltageBase;
                 /// Send tag status to backend
-                this->updateTagStatus(uid, rssi, voltage);
+                this->updateTagStatus(id, rssi, voltage);
 
                 /// Extract the (possible) beacon data from the message
     //            int beaconCount = (aofData.length() - 3) / 3;
@@ -300,6 +304,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort ))   /// Upload content shell command
                  )
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done ATT";
 //            if(m_commState == UploadContents)
 //            {
                 /// We don't need to send anything here anymore, the contents are now written to ISFB files in the gateway and it handles the sending automatically
@@ -312,6 +317,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)     /// UploadContentMessage
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done UploadContent";
             /// Check state
 //            if(m_commState == UploadContents)
 //            {
@@ -619,6 +625,11 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
 
     if(m_server->writeToISF(0xA0, 3, temp))
     {
+//        /// Test if the write was successtul
+//        QByteArray tempp;
+//        m_server->readFromISF(0xA0, 0, 6, tempp);
+//        qDebug() << tempp;
+
         /// Write successful, send signal?
         emit syncWritten();
         return true;
