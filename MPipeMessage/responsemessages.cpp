@@ -4,14 +4,31 @@
 /*************************************************************************
   * Response API - Base class for response messages
   ************************************************************************/
-quint64 MPipe_Response_Message::getID() const
+quint8 MPipe_Response_Message::getFlags() const
 {
-    return qFromBigEndian<quint64>((uchar*)&this->m_payload.data()[0]);
+    return this->m_payload.data()[0];
+}
+
+QString MPipe_Response_Message::getID() const
+{
+    QString id;
+    if(this->m_payload.data()[0] & 0xFE)
+    {
+        id = this->m_payload.mid(1, 2).toUpper();  /// VID
+        while(id.length() < 4) id.prepend("0");
+    }
+    else
+    {
+        id = this->m_payload.mid(1, 8).toUpper();  /// UID
+        while(id.length() < 16) id.prepend("0");
+    }
+    return id;
 }
 
 qint8 MPipe_Response_Message::getRSSI() const
 {
-    return this->m_payload.data()[8];
+    if(this->m_payload.data()[0] & 0xFE) return this->m_payload.data()[3];
+    else return this->m_payload.data()[9];
 }
 
 /*************************************************************************
@@ -19,13 +36,17 @@ qint8 MPipe_Response_Message::getRSSI() const
   ************************************************************************/
 bool MPipe_Response_ISFQuery::getPayloadData(quint8& fileID, quint8& offset, QByteArray& data)
 {
-    if(this->m_payload.length() >= 11)
+    int dataStart;
+    if(this->m_payload.data()[0] & 0xFE) dataStart = 4;
+    else dataStart = 10;
+
+    if(this->m_payload.length() >= dataStart + 2)
     {
         quint8 length;
-        fileID = (quint8)this->m_payload.data()[9];
-        offset = (quint8)this->m_payload.data()[10];
-        length = (quint8)this->m_payload.data()[11];
-        data   = this->m_payload.mid(12, length);
+        fileID = (quint8)this->m_payload.data()[dataStart];
+        offset = (quint8)this->m_payload.data()[dataStart+1];
+        length = (quint8)this->m_payload.data()[dataStart+2];
+        data   = this->m_payload.mid(dataStart+3, length);
         return true;
     }
     else
@@ -42,7 +63,8 @@ bool MPipe_Response_ISFQuery::getPayloadData(quint8& fileID, quint8& offset, QBy
   ************************************************************************/
 MPipeMessage* MPipe_Response_Datastream::getResponseALP() const
 {
-    return new MPipeMessage(this->m_payload.right(this->m_payload.length() - 9));
+    if(this->m_payload.data()[0] & 0xFE) return new MPipeMessage(this->m_payload.right(this->m_payload.length() - 4));
+    else                                 return new MPipeMessage(this->m_payload.right(this->m_payload.length() - 10));
 }
 
 
@@ -51,11 +73,15 @@ MPipeMessage* MPipe_Response_Datastream::getResponseALP() const
   ************************************************************************/
 bool MPipe_Response_ShellCommand::getShellResponseData(quint8& sourcePort, quint8& destinationPort, QByteArray& data)
 {
+    int dataStart;
+    if(this->m_payload.data()[0] & 0xFE) dataStart = 4;
+    else dataStart = 10;
+
     if(this->m_payload.length() >= 10)
     {
-        sourcePort      = (quint8)this->m_payload.data()[9];
-        destinationPort = (quint8)this->m_payload.data()[10];
-        data            = this->m_payload.right(m_payload.length() - 11);
+        sourcePort      = (quint8)this->m_payload.data()[dataStart];
+        destinationPort = (quint8)this->m_payload.data()[dataStart+1];
+        data            = this->m_payload.right(m_payload.length() - dataStart+2);
         return true;
     }
     else

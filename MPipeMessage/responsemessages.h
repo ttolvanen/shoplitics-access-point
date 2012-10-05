@@ -10,11 +10,12 @@
 class MPipe_Response_Message : public ALPMessage
 {
 public:
-    quint64 getID() const;
+    quint8 getFlags() const;
+    QString getID() const;
     qint8 getRSSI() const;
 
 protected:
-    MPipe_Response_Message(ALP::DirectiveCMD dirCMD, bool respond) : ALPMessage(ALP::DirID_Response, dirCMD, respond) {};
+    MPipe_Response_Message(ALP::DirectiveCMD dirCMD, bool respond) : ALPMessage(ALP::DirID_Response, dirCMD, respond) {}
     MPipe_Response_Message();
 };
 
