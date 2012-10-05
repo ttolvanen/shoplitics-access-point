@@ -15,13 +15,23 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
     m_requestedRevision      = -1;
     m_revisionToSend         = 0;
+
+    m_tagListenBitState     = false;
+    m_beaconListenBitState  = false;
+
+    m_tagListenOnRequested     = false;
+    m_tagListenOffRequested    = false;
+    m_beaconListenOnRequested  = false;
+    m_beaconListenOffRequested = false;
+
 //    m_uploadContent     = new QState(m_commStateMachine);
 
 //    QObject::connect(m_idle, SIGNAL(entered()), this, SIGNAL(commCycleDone()));
 //    QObject::connect(m_idle, SIGNAL(entered()), core, SLOT(writeSync()));   /// @todo This might need to be changed, we might need to send a parameter with the signal
     QObject::connect(m_idleState, SIGNAL(entered()), this, SLOT(enteredIdleState()));
     QObject::connect(m_idleState, SIGNAL(exited()), this, SLOT(exitedIdleState()));
-    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_waitingForBeaconsState);
+//    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_waitingForBeaconsState);
+    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_aofReceiveState);
 
     QObject::connect(m_waitingForBeaconsState, SIGNAL(entered()), this, SLOT(enteredWaitingForBeaconsState()));
     m_waitingForBeaconsState->addTransition(parent(), SIGNAL(beaconDataReceived()), m_aofReceiveState);
@@ -156,7 +166,16 @@ void DASH7CommunicationStateMachine::exitedAofState()
         if(Q_UNLIKELY(dataToSend.isEmpty()))
         {
             /// No data to send
-            ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
+            if(((SC1_Core*)parent())->writeATT(0, 0, 0xFF))
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                         << "packet count:" << dataToSend.count();
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                         << "packet count:" << dataToSend.count();
+            }
             return;
         }
 
@@ -179,17 +198,43 @@ void DASH7CommunicationStateMachine::exitedAofState()
             /// Check if the attData is empty
             if(!attData.isEmpty())
             {
-                ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData);
+                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                             << "packet count:" << dataToSend.count();
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                             << "packet count:" << dataToSend.count();
+                }
             }
             else
             {
-                /// We get here (mostly) when there is new content to send and the first new revision number isn't one bigger than the last sent revision (which shouldn't normally happen?)
-                ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
+                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                             << "packet count:" << dataToSend.count();
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                             << "packet count:" << dataToSend.count();
+                }
             }
         }
         else
         {
-            ((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF);
+            if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                         << "packet count:" << dataToSend.count();
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+                         << "packet count:" << dataToSend.count();
+            }
         }
 
         /// Write the actual data packets in the Gateway's SRAM
