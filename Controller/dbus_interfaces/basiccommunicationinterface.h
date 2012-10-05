@@ -221,9 +221,9 @@ Q_SIGNALS: // SIGNALS
     /// Response signals
     void error(int errorCode);
     void inventoryResult(const QDBusVariant &tagIDs);   /// The QDBusVariant here is a QMap<QString, QVariant> where the QString is the tag UID in hexadecimal and the QVariant is the 8-bit RSSI-value
-    void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
-    void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
-    void writeResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
+    void readResult(QString tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
+    void shellCommandResult(QString tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
+    void writeResult(QString tagID, uchar rssi, uchar fileID, int errorValue);
     void messageSent(bool status);
 };
 

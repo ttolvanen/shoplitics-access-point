@@ -527,7 +527,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         if(receivedMsg->DirectiveID() == ALP::DirID_Response)   /// Response API messages
                         {
                             /// Get tag data from the message
-                            quint64 id  = ((MPipe_Response_Message*)receivedMsg)->getID();
+                            QString id  = ((MPipe_Response_Message*)receivedMsg)->getID();
                             quint8 rssi = ((MPipe_Response_Message*)receivedMsg)->getRSSI();
 
                             if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ISFQueryResponse &&
@@ -535,7 +535,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             {
                                 /// Log RSSI & ID
                                 emit logEvent("BasicCommunication: ISF query response message received from tag ID: "
-                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Get read data from the message
@@ -576,7 +576,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_DatastreamResponse && m_pendingJobs.first()->m_type == Job::writeJob)
                             {
                                 emit logEvent("BasicCommunication: Datastream response message received from tag ID: "
-                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Get the embedded response message
@@ -682,7 +682,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_InventoryResponse && m_pendingJobs.first()->m_type == Job::inventoryJob)
                             {
                                 emit logEvent("BasicCommunication: Inventory response message received from tag ID: "
-                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Put tag data in the temporary list
@@ -698,7 +698,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::unicastShellcommandJob)
                             {
                                 emit logEvent("BasicCommunication: Shell command response message received from tag ID: "
-                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 quint8 sourcePort, destPort;
@@ -730,7 +730,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 /// Erroneous DirCMD
                                 /// @todo report to Controller
                                 emit logEvent("BasicCommunication: Erroneous response message received from tag ID: "
-                                              + QString::number(((MPipe_Response_Message*)receivedMsg)->getID())
+                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI())
                                               + ". Current job type: " + QString::number(m_pendingJobs.first()->m_type)
                                               + ". Received message DirID: 0x" + QString::number(receivedMsg->DirectiveID(), 16)

@@ -193,7 +193,7 @@ public Q_SLOTS: // METHODS
     void write(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, const QByteArray &data, bool flood);
 
 private Q_SLOTS:
-    void inventoryResult(const QMap<quint64, quint8> &tags);
+    void inventoryResult(const QMap<QString, quint8> &tags);
     void error(Client::ErrorCode errorCode);
 
 Q_SIGNALS: // SIGNALS

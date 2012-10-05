@@ -57,7 +57,7 @@ public slots:
                 m_comm->setClientResponseTimeout(5000);
 //                m_comm->setFlags(0x00);
 //                m_comm->setFlagMask(0x00);
-                m_disp->showImage(m_uid, false, 0);
+                m_disp->showImage(m_uid.toULongLong(0, 16), false, 0);
 //                m_jobrunning = false;
                 m_state = State_ShowImageSending;
             }
@@ -67,7 +67,7 @@ public slots:
                 m_comm->setClientResponseTimeout(150);
                 m_comm->setNetworkFrameFlags(0x00);
                 m_comm->setNetworkFrameFlagMask(0x00);
-                m_endpoint->endPacket(m_uid, false);
+                m_endpoint->endPacket(m_uid.toULongLong(0, 16), false);
                 m_state = State_EndPacket;
 //                QCoreApplication::exit(0);
             }
@@ -168,7 +168,7 @@ public slots:
 //                    m_comm->runJob(jobNo);
 
 
-                    m_disp->uploadImage(m_uid, false, 0, m_image->width(), m_image->height(), m_image->depth(), 0x02, m_imageData);
+                    m_disp->uploadImage(m_uid.toULongLong(0, 16), false, 0, m_image->width(), m_image->height(), m_image->depth(), 0x02, m_imageData);
                     m_state = State_NewImageSending;
         //            m_jobrunning = true;
 
@@ -180,7 +180,7 @@ public slots:
                 m_comm->setNetworkFrameFlagMask(0x80);
                 /// Get the UID of the tag
                 m_uid = ((MPipe_AnnouncementOfFile*)&msg)->getID();
-                m_disp->uploadText(m_uid, false, 1, "asdfasdfasdf");
+                m_disp->uploadText(m_uid.toULongLong(0, 16), false, 1, "asdfasdfasdf");
                 m_state = State_NewTextSending;
             }
             else if (m_state == State_ShowImageSending)
@@ -188,7 +188,7 @@ public slots:
                 m_comm->setClientResponseTimeout(5000);
                 m_comm->setNetworkFrameFlags(0x80);
                 m_comm->setNetworkFrameFlagMask(0x80);
-                m_disp->showImage(m_uid, false, 0);
+                m_disp->showImage(m_uid.toULongLong(0, 16), false, 0);
     //                m_jobrunning = false;
                 m_state = State_ShowImageSending;
             }
@@ -197,7 +197,7 @@ public slots:
                 m_comm->setClientResponseTimeout(150);
                 m_comm->setNetworkFrameFlags(0x00);
                 m_comm->setNetworkFrameFlagMask(0x00);
-                m_endpoint->endPacket(m_uid, false);
+                m_endpoint->endPacket(m_uid.toULongLong(0, 16), false);
                 m_state = State_EndPacket;
             }
             else if(m_state == State_Idle)
@@ -223,7 +223,7 @@ private:
     com::agaidi::DASH7Endpoint      *m_endpoint;
     QQueue<MPipeMessage>            m_messagequeue;
     bool m_jobrunning;
-    quint64 m_uid;
+    QString m_uid;
     QImage *m_image;
     QTimer *m_listenTimer;
     QByteArray m_imageData;

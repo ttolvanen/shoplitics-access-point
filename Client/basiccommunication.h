@@ -91,24 +91,24 @@ public:
         QObject::connect(this, SIGNAL(error(Client::ErrorCode)), caller, SLOT(error(Client::ErrorCode)), Qt::UniqueConnection);
     }
 
-    void inventoryCallback(QMap<quint64, quint8> &tags)
+    void inventoryCallback(QMap<QString, quint8> &tags)
     {
         emit inventoryResult(tags);
     }
 
-    void readCallback(quint64 tagID, quint8 rssi, quint8 fileID, quint8 offset, const QByteArray& data)
+    void readCallback(QString tagID, quint8 rssi, quint8 fileID, quint8 offset, const QByteArray& data)
     {
         emit readResult(tagID, rssi, fileID, offset, data);
     }
 
-    void writeCallback(quint64 uid, quint8 rssi, quint8 id, ALP::FileError errorValue)
+    void writeCallback(QString tagID, quint8 rssi, quint8 id, ALP::FileError errorValue)
     {
-        emit writeResult(uid, rssi, id, (int)errorValue);
+        emit writeResult(tagID, rssi, id, (int)errorValue);
     }
 
-    void shellCommandCallback(quint64 uid, quint8 rssi, quint8 sourcePort, quint8 destinationPort, const QByteArray& data)
+    void shellCommandCallback(QString tagID, quint8 rssi, quint8 sourcePort, quint8 destinationPort, const QByteArray& data)
     {
-        emit shellCommandResult(uid, rssi, sourcePort, destinationPort, data);
+        emit shellCommandResult(tagID, rssi, sourcePort, destinationPort, data);
     }
 
     void messageSentCallback(bool status)
@@ -151,10 +151,10 @@ public:
 
 signals:
     /// These are used to send "job" results back to the caller
-    void inventoryResult(QMap<quint64, quint8> tags);
-    void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data);
-    void writeResult(qulonglong tagID, uchar rssi, uchar id, int errorValue);
-    void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
+    void inventoryResult(QMap<QString, quint8> tags);
+    void readResult(QString tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data);
+    void writeResult(QString tagID, uchar rssi, uchar id, int errorValue);
+    void shellCommandResult(QString tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
     /// This callback is mainly used for broadcast messages where we don't get response message(s) at all
     void messageSent(bool status);
     void error(Client::ErrorCode);
@@ -277,7 +277,7 @@ private:
     quint16                 m_dialogResponseTimeout;    /// Radio dialog response timeout in tics
     QQueue<Job*>            m_pendingJobs;              /// A queue of pending jobs
     bool                    m_stateMachineRunning;      /// Used to check if a new job can be started or is there another job currently running
-    QMap<quint64, quint8>   m_tempInventoryList;        /// Used to temporarily store inventory results
+    QMap<QString, quint8>   m_tempInventoryList;        /// Used to temporarily store inventory results
     QMap<quint32, Job*>     m_unfinishedJobs;           /// Jobs that are not ready to run yet. Used with the custom job interface.
     QTimer                  m_inventoryTimer;           /// When this timer times out a inventory job is considered done and the contents of the m_tempInventoryList are sent to the job's caller (Controller)
     quint32                 m_jobNumber;                /// A running job number. Used with the custom job interface.

@@ -396,7 +396,6 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
-
     bool getactions = false;
     bool gettags    = false;
 
