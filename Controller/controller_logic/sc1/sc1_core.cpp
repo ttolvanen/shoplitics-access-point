@@ -640,7 +640,7 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write New content sync data!";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write sync data!";
         return false;
     }
 
