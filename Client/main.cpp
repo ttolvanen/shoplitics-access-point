@@ -31,6 +31,7 @@ int main(int argc, char *argv[])
 {
 //    qRegisterMetaType<MPipeMessage>("MPipeMessage");
 //    qDBusRegisterMetaType<MPipeMessage>();
+
     QFile conf("clientconf");
     QString serialport;
 

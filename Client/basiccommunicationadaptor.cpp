@@ -218,14 +218,14 @@ void BasicCommunicationAdaptor::write(qulonglong tagID, uchar fileID, int fileBl
 void BasicCommunicationAdaptor::inventoryResult(const QMap<QString, quint8> &tags)
 {
     /// Construct a QMap<QString, QVariant> that contains the values from tags and put that into a QDBusVariant and send that through the D-BUS!
-//    QMap<QString, QVariant> temp;
-//    QMapIterator<quint64, quint8> i(tags);
-//    while(i.hasNext())
-//    {
-//        i.next();
-//        temp.insert(QString::number(i.key(), 16), i.value());
-//    }
-    QDBusVariant variant(QVariant::fromValue(tags));
+    QMap<QString, QVariant> temp;
+    QMapIterator<QString, quint8> i(tags);
+    while(i.hasNext())
+    {
+        i.next();
+        temp.insert(i.key(), i.value());
+    }
+    QDBusVariant variant(QVariant::fromValue(temp));
     emit inventoryResult(variant);
 }
 
