@@ -4,8 +4,6 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
                                                        DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, /*quint64*/QString apID, QObject *parent) :
     QObject(parent)
 {
-    quint8 test = ALP::DirCMD_ShellDataToSRAM | 0x40;
-    qDebug() << test;
     m_comm              = comm;
     m_endpoint          = endpoint;
     m_client            = client;

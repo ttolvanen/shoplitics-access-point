@@ -168,6 +168,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
     /// Announcement of file messages should be sent straight to the Controller
     else if(msg.DirectiveID() == ALP::DirID_Response && msg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
     {
+        /// Why is this here?
         Client::SleeperThread::msleep(50);
         emit logEvent("DASH7Client: Received an announcement of file message: " + msg.payload());
         emit announcementOfFile(msg);

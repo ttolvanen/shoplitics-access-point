@@ -12,14 +12,14 @@ quint8 MPipe_Response_Message::getFlags() const
 QString MPipe_Response_Message::getID() const
 {
     QString id;
-    if(this->m_payload.data()[0] & 0xFE)
+    if(this->m_payload.data()[0] & 0x01)
     {
-        id = this->m_payload.mid(1, 2).toUpper();  /// VID
+        id = this->m_payload.mid(1, 2).toHex().toUpper();  /// VID
         while(id.length() < 4) id.prepend("0");
     }
     else
     {
-        id = this->m_payload.mid(1, 8).toUpper();  /// UID
+        id = this->m_payload.mid(1, 8).toHex().toUpper();  /// UID
         while(id.length() < 16) id.prepend("0");
     }
     return id;
@@ -27,7 +27,7 @@ QString MPipe_Response_Message::getID() const
 
 qint8 MPipe_Response_Message::getRSSI() const
 {
-    if(this->m_payload.data()[0] & 0xFE) return this->m_payload.data()[3];
+    if(this->m_payload.data()[0] & 0x01) return this->m_payload.data()[3];
     else return this->m_payload.data()[9];
 }
 
@@ -37,7 +37,7 @@ qint8 MPipe_Response_Message::getRSSI() const
 bool MPipe_Response_ISFQuery::getPayloadData(quint8& fileID, quint8& offset, QByteArray& data)
 {
     int dataStart;
-    if(this->m_payload.data()[0] & 0xFE) dataStart = 4;
+    if(this->m_payload.data()[0] & 0x01) dataStart = 4;
     else dataStart = 10;
 
     if(this->m_payload.length() >= dataStart + 2)
@@ -63,7 +63,7 @@ bool MPipe_Response_ISFQuery::getPayloadData(quint8& fileID, quint8& offset, QBy
   ************************************************************************/
 MPipeMessage* MPipe_Response_Datastream::getResponseALP() const
 {
-    if(this->m_payload.data()[0] & 0xFE) return new MPipeMessage(this->m_payload.right(this->m_payload.length() - 4));
+    if(this->m_payload.data()[0] & 0x01) return new MPipeMessage(this->m_payload.right(this->m_payload.length() - 4));
     else                                 return new MPipeMessage(this->m_payload.right(this->m_payload.length() - 10));
 }
 
@@ -74,7 +74,7 @@ MPipeMessage* MPipe_Response_Datastream::getResponseALP() const
 bool MPipe_Response_ShellCommand::getShellResponseData(quint8& sourcePort, quint8& destinationPort, QByteArray& data)
 {
     int dataStart;
-    if(this->m_payload.data()[0] & 0xFE) dataStart = 4;
+    if(this->m_payload.data()[0] & 0x01) dataStart = 4;
     else dataStart = 10;
 
     if(this->m_payload.length() >= 10)

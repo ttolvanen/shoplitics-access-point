@@ -91,9 +91,9 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 //    endpoint.moveToThread(&clientThread);
 
-//    BackendRESTConnection backend("http://e2e93336ac7e4b35b033a87b947049ba.cloudapp.net", 81, "/APRestService.svc", apid.toULongLong(NULL, 16));
-    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc"/*, apid.toULongLong(NULL, 16)*/);
-//    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc" /*, apid.toULongLong(NULL, 16)*/);
+//    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
+    BackendRESTConnection backend("http://192.168.0.222", 81, "/APRestService.svc");
+//    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc";
 
 #if CONTROLLER_LOGIC == CL_SC1
     SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
