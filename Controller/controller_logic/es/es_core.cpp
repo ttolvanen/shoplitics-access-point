@@ -129,18 +129,20 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                     action = new UploadContentAction(a.toMap());
                     ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                 }
-                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::GetContentActionType)
-                {
-                    /// @note GetContentAction is an AP action not a Tag action, something is wrong if you got in here!
-                }
+//                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::GetContentActionType)
+//                {
+//                    /// @note GetContentAction is an AP action not a Tag action, something is wrong if you got in here!
+//                }
                 else
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported ContentAction received";
+                    continue;
                 }
             }
             else
             {
                 /// Unsupported Action for this type of Controller, ignore.
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported Action received";
                 continue;
             }
 
