@@ -240,13 +240,16 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 /// Get the tag's current content serial number from the message data and update the Tag object's value
                 quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
 
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
+
                 if(contentRevNo < m_contentList.highestRevision())
                 {
                     QString vid = id.left(2) + id.right(2);
                     m_outDatedDevicesList.insertTag(vid, contentRevNo);
 
                     /// Update m_commStateMachine::m_revisionToSend if this is the lowest received rev num
-                    if(contentRevNo < m_outDatedDevicesList.getLowestRevision())
+                    int lowestRev = m_outDatedDevicesList.getLowestRevision();
+                    if(lowestRev == -1 || contentRevNo <= lowestRev)
                     {
                         m_commStateMachine->m_revisionToSend = contentRevNo;
                     }
@@ -254,20 +257,21 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 /// Parse tag data from message
                 quint8 currentScreen = aofData.data()[2];
-//                quint8 ctr_ptr       = aofData.data()[3];
-                float voltage        = aofData.data()[4] * m_tagVoltageBase;
+                quint8 locationCount = ((quint8)aofData.data()[3] & 0xF0) >> 4;
+                float voltage        = (quint8)aofData.data()[4] * m_tagVoltageBase;
                 /// Send tag status to backend
-                this->updateTagStatus(id, rssi, voltage);
+//                this->updateTagStatus(id, rssi, voltage);
 
                 /// Extract the (possible) beacon data from the message
-    //            int beaconCount = (aofData.length() - 3) / 3;
-                for(int i = 6; i+4 < aofData.length(); i+=4)
+                for(int i = 5; i+4 < aofData.length(); i+=4)
                 {
                     quint8  areaNum   = (quint8)aofData.data()[i];
                     quint8  percent   = (quint8)aofData.data()[i+1];
                     quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
+                    locationCount--;
 //                    qint8 rssi = aofData.data()[i+2];
                 }
+                if(locationCount != 0) qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
             }
             else
             {
@@ -549,7 +553,8 @@ bool SC1_Core::newContent(const QVariant &content)
         {
             m_contentList.deleteObsoleteContent(activeRevisions);
             m_contentList.addContent(tempList);
-//            m_appState = WriteNewContentSync;
+//            m_commStateMachine->m_revisionToSend = m_contentList.highestRevision(); /// @test
+//            this->writeSync(false, false, m_contentList.highestRevision());         /// @test
             return true;
         }
         else
@@ -708,6 +713,12 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
     /// First sent revision number
     attData.append(*((quint8*)(&revnum)+1));
     attData.append(*(quint8*)&revnum);
+    /// Get the number of data "rows" and OR it to the packetCount variable
+    if(data)
+    {
+        quint8 temp = data->count();
+        packetCount |= temp << 3;
+    }
     /// The amount of content packets we are sending
     attData.append(packetCount);
     /// Possible command byte
@@ -718,9 +729,14 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
         for(int i = 0; i < data->count(); i++)
         {
             /// Make sure that the VID is 4 characters long (in hexadecimal)
-            QByteArray temp = data->at(i).first.toAscii();
-            while(temp.length() < 4) temp.prepend("0");
-            attData.append(temp);                       /// VID
+//            QByteArray temp = data->at(i).first.toAscii();
+//            while(temp.length() < 4) temp.prepend("0");
+//            for(int i = 0; i < temp.length(); i++)
+//            {
+//                attData.append(QByteArray::fromHex(temp.data()[i]); /// VID
+//            }
+
+            attData.append(QByteArray::fromHex(data->at(i).first.toAscii()));
 
             quint16 tempData = data->at(i).second;
             attData.append(*((quint8*)(&tempData)+1));  /// Actual data
@@ -739,6 +755,12 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
     {
         m_server->shellDataToSRAM(i, Client::UploadDataPort, Client::UploadDataPort, data.at(i).toByteArray());
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM, packet revision number" << data.at(i).packetRevisionNumber();
+//        QByteArray temp;
+//        m_server->readFromISF(0, 0, 2, temp);
+//        for(int i = 0; i < temp.count(); i++)
+//        {
+//            qDebug() << (int)temp.data()[i];
+//        }
     }
     return true;
 }
