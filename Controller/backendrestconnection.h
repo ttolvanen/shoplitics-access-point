@@ -53,6 +53,7 @@ public:
 
         PutNewTag,
         PutTag,
+        PutSCTag,
         PutTagVoltage,
         PutTagRSSIValue,
         GetTagLocation,
@@ -122,6 +123,7 @@ public slots:
 
     bool putNewTag(const QString &tagID, RESTRequest *request);
     bool putTag(const QString &tagID, qint8 rssi, float voltage, RESTRequest *request = 0);
+    bool putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, int unixtime, const QVariantList locations, RESTRequest *request = 0);
     bool putTagVoltage(const QString &tagID, float voltage, RESTRequest *request = 0);
     bool putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request = 0);
     bool getAPTags(const QString &apID, RESTRequest *request = 0);

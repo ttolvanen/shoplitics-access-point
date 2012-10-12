@@ -5,7 +5,7 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
     QObject(parent)
 {
     m_requestIDCounter = 1;
-    m_useOAuth = true;
+    m_useOAuth = false;
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
 
@@ -234,19 +234,12 @@ void BackendRESTConnection::putRequestFinished()
     reply->deleteLater();
 
 
-
-//    /// @test bug hunting
-//    if(reply->dynamicPropertyNames().contains("RequestType"))
-//    {
-//        qDebug() << "RequestType" << reply->property("RequestType").toUInt();
-//    }
-
+    /// Check if the request was successful
+    bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
 
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
-        /// Check if the request was successful
-        bool replyOK = isReplyOK(reply, QNetworkAccessManager::PutOperation);
         emit response(replyOK, reply->property("RequestID").toUInt());
     }
 }
@@ -760,6 +753,57 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
     QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) +
                        ", \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
 
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper())))
+    {
+        reply = m_network->put(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, int unixtime, const QVariantList locations, RESTRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRESTConnection::PutSCTag;
+        request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(rssi));
+        request->parameters.append(QVariant(voltage));
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(currentScreen));
+        request->parameters.append(QVariant(currentRevNum));
+        request->parameters.append(QVariant(unixtime));
+        request->parameters.append(locations);
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+
+
+    QJson::Serializer serializer;
+    QVariantMap temp;
+    temp.insert("AccessPointId", apID);
+    temp.insert("CurrentDisplayedScreen", currentScreen);
+    temp.insert("RevisionNumber", currentRevNum);
+    temp.insert("RSSI", rssi);
+    temp.insert("UnixTime", unixtime);
+    temp.insert("Voltage",voltage);
+    temp.insert("Locations",locations);
+
+    QByteArray json = serializer.serialize(temp);
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper())))
     {
