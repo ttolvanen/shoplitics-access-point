@@ -16,9 +16,11 @@ class AllNewContentSentTransition;
 class ApplicationStateMachine : public QObject
 {
     Q_OBJECT
+    /// Why can't we all just be friends?
     friend class NewContentSentTransition;
     friend class AllNewContentSentTransition;
     friend class SC1_Core;
+    friend class DASH7CommunicationStateMachine;
 
 public:
     explicit ApplicationStateMachine(SC1_Core *core);
