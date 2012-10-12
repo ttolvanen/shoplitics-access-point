@@ -169,12 +169,12 @@ void DASH7CommunicationStateMachine::exitedAofState()
             if(((SC1_Core*)parent())->writeATT(0, 0, 0xFF))
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count();
+                         << "packet count:" << dataToSend.count() << "Skip off";
             }
             else
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count();
+                         << "packet count:" << dataToSend.count() << "Skip off";
             }
             return;
         }
@@ -184,6 +184,8 @@ void DASH7CommunicationStateMachine::exitedAofState()
         {
             /// Check to which revision number we need to skip
             quint16 skipto = m_contentList->nextPacketRevision(m_revisionToSend);
+            /// Because Antti is an illogical dummy we have to send a revision number that is actually one lower than the revision we are skipping to...
+            skipto--;
             /// Get VIDs of all tags that have a lower revision number
             QList<QString> m_tags = m_outdatedDevices->getVIDsOfTagsWithLowerRevision(skipto);
 
@@ -201,25 +203,28 @@ void DASH7CommunicationStateMachine::exitedAofState()
                 if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count();
+                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
                 else
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count();
+                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
             }
             else
             {
-                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
+                /// @test We write skip to all tags here for testing purposes. NEVER DO THIS IN PRODUCTION VERSION!!!!
+                attData.append(QPair<QString,quint16> ("FFFF",skipto));
+//                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
+                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count();
+                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
                 else
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count();
+                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
             }
         }
@@ -228,19 +233,29 @@ void DASH7CommunicationStateMachine::exitedAofState()
             if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count();
+                         << "packet count:" << dataToSend.count() << "Skip off";
             }
             else
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count();
+                         << "packet count:" << dataToSend.count() << "Skip off";
             }
         }
 
         /// Write the actual data packets in the Gateway's SRAM
         ((SC1_Core*)parent())->writeContentToSend(dataToSend);
-        /// update revision to send
-        m_revisionToSend = dataToSend.last().packetRevisionNumber();
+        /// Set the m_revisionToSend accoring to the app state machine state
+        QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
+        if(currentAppState.contains(m_appStateMachine->m_sendNewContentState))
+        {
+            /// update revision to send
+            m_revisionToSend = dataToSend.last().packetRevisionNumber();
+        }
+        else
+        {
+            /// Reset the revision to send variable to the highest revision number (is this ok?)
+            m_revisionToSend = m_contentList->highestRevision();
+        }
         /// Emit signal with the revision number of the last packet we just sent
         emit contentTransmissionDone(m_revisionToSend);
     }
@@ -249,6 +264,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         /// No data to send
         ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
     }
+
 }
 
 
