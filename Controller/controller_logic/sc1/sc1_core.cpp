@@ -259,19 +259,34 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 quint8 currentScreen = aofData.data()[2];
                 quint8 locationCount = ((quint8)aofData.data()[3] & 0xF0) >> 4;
                 float voltage        = (quint8)aofData.data()[4] * m_tagVoltageBase;
-                /// Send tag status to backend
-//                this->updateTagStatus(id, rssi, voltage);
-
+                QVariantList locations;
                 /// Extract the (possible) beacon data from the message
                 for(int i = 5; i+4 < aofData.length(); i+=4)
                 {
+                    QVariantMap tempMap;
                     quint8  areaNum   = (quint8)aofData.data()[i];
                     quint8  percent   = (quint8)aofData.data()[i+1];
-                    quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
+                    QString beaconVID = aofData.mid(i+2, 2).toHex();
+//                    quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
+                    tempMap.insert("AreaNumber", areaNum);
+                    tempMap.insert("Percent", percent);
+//                    tempMap.insert("BeaconId", QString::number(beaconVID, 16));
+                    tempMap.insert("BeaconId", beaconVID);
+                    locations << tempMap;
                     locationCount--;
 //                    qint8 rssi = aofData.data()[i+2];
                 }
                 if(locationCount != 0) qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
+                /// Send tag status to backend
+                if(m_backendRequests.count() < m_maxBackendRequests)
+                {
+                    RESTRequest *request = new RESTRequest();
+                    m_backend->putSCTag(id, rssi, voltage, m_apID, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch(), locations, request);
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    request->timer.start();
+                    m_backendRequests.append(request);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                }
             }
             else
             {
@@ -292,179 +307,23 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA0)     /// Sync message
         {
             emit syncSent();
-//            /// Reset lowest rev number variable
-//            m_lowestTagRevNum.first = "";
-//            m_lowestTagRevNum.second = 0xFFFFFFFF;
-//            /// New communication cycle, reset packet count variable
-//            m_cycleUnsentPacketCount = 0;
-
-//            /// Change state (Can we force it like this or should we check the current state first?)
-//            m_commState = WaitForBeacons;
         }
         else if( ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_AoF
-                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9 )                      /// ATT
-//                 ||
-//                 ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_ApplicationShell
-//                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort ))   /// Upload content shell command
-                 )
+                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9 ))                      /// ATT
+
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done ATT";
-//            if(m_commState == UploadContents)
-//            {
-                /// We don't need to send anything here anymore, the contents are now written to ISFB files in the gateway and it handles the sending automatically
-//                /// The Content might not be sent as an Action in the future, so we only change the m_commState to the Idle state atm.
-//                m_commState = Idle;
-//                /// Run the actionHandler, the proper action SHOULD be in the front of the list
-//                this->actionHandler();
-//            }
         }
         else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)     /// UploadContentMessage
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done UploadContent";
-            /// Check state
-//            if(m_commState == UploadContents)
-//            {
-//                /// Check the unsent packet count
-//                if(m_cycleUnsentPacketCount == 1)
-//                {
-//                    /// decrement counter
-//                    m_cycleUnsentPacketCount--;
-//                    /// All packets sent in this cycle, change state
-//                    m_commState = Idle;
-//                    /// Check app state, if it's SendNewContent check if we have just sent all new content
-//                    if(m_appState == SendNewContent)
-//                    {
-
-//                    }
-//                }
-//                else if(m_cycleUnsentPacketCount > 1)
-//                {
-//                    /// decrement counter
-//                    m_cycleUnsentPacketCount--;
-//                }
-//                else /// m_cycleUnsentPacketCount == 0
-//                {
-//                    /// An unknown packet was sent?
-//                }
-//            }
         }
     }
     /// Check if this was a ATT Request message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ATTRequest)
     {
         emit attRequestReceived();
-//        /// Check state
-//        if(m_commState == ReceiveTagLocations)
-//        {
-//            /** Create a local ISFB Write AP Action to write ATT file                            *
-//              * Then, if needed, create X amount of Upload content Actions to send data to tags  *
-//              * All of this based on data received from Tag AoFs received after the sync TX Done */
-
-////            QList<ContentPacket> tempContentPackets;
-//            m_tempContentPackets.clear();
-//            bool skip = false;
-//            /// Check the application state
-//            if(m_appState == SendNewContent)
-//            {
-//                /// Ignore all received revision numbers and just send the new content received from the backend
-//                /// Force the skip variable to be false, all new content SHOULD(!) be consecutive
-//                /// This is done because new content is always sent to all tags and tags that are not up-to-date could get screwed up if force new content to them
-//                skip = false;
-//            }
-//            else if(m_appState == NormalOperation)
-//            {
-//                /// Send data according to revision info received from tags
-
-//                /// Check if we received any AoFs
-//                if(m_lowestTagRevNum.first.length() != 4 && m_lowestTagRevNum.second != 0xFFFFFFFF)
-//                {
-//                    m_tempContentPackets = m_contentList.getPackets((quint16)m_lowestTagRevNum.second,m_maxPacketCount,&skip);
-//                }
-//            }
-
-//            m_cycleUnsentPacketCount = m_tempContentPackets.count();
-
-//            /// Create AP Action that writes the ATT file
-//    //        QMap<quint8, QByteArray> attDataArray;
-//            QByteArray attData;
-//            /// Check if there is new content to send
-//            if(m_tempContentPackets.isEmpty())
-//            {
-//                /// No new content
-//                attData.append((char)0);
-//                attData.append((char)0);
-//            }
-//            else
-//            {
-//                /// The serial number of the first content we are sending
-//                quint16 firstSerial = m_tempContentPackets.at(0).packetRevisionNumber();
-//                attData.append(*((quint8*)(&firstSerial)+1));
-//                attData.append(*(quint8*)&firstSerial);
-//            }
-//            /// The number of content packages we are sending
-//            attData.append(m_tempContentPackets.count());
-//            /// Command
-//            /// @todo Check other commands also
-//            if(skip && !m_tempContentPackets.isEmpty())
-//            {
-//                attData.append((char)0x04);  /// 0x04 == Skip revision number
-//                /// Tag VID's and data numbers
-//                attData.append((quint8)m_lowestTagRevNum.first.left(2).toUShort(NULL, 16));
-//                attData.append((quint8)m_lowestTagRevNum.first.right(2).toUShort(NULL, 16));
-//                quint16 firstSerial = m_tempContentPackets.at(0).packetRevisionNumber();
-//                attData.append(*((quint8*)(&firstSerial)+1));
-//                attData.append(*(quint8*)&firstSerial);
-//            }
-//            else
-//            {
-//                attData.append((char)0xFF);  /// 0xFF == no command
-//            }
-
-//    //        attDataArray.insert(0xA9, attData);
-//            /// There's really no need to fuss about with Actions here, we can just call the write method on the DASH7Server straight, it's synchronous!
-//    //        ISFBAction action(true, m_apID, "", attDataArray, 1);
-//    //        action.setRemote(false);
-//    //        action.run();
-//            if(m_server->writeToISF(0xA9, 0, attData))
-//            {
-//                if(!m_tempContentPackets.isEmpty())
-//                {
-//                    /// Write content data to gateway ISF file(s)
-
-
-//                    /// Change state
-//                    m_commState = UploadContents;
-
-
-////                    /// @todo MAKE SURE THERE ISN'T ANOTHER AP ACTION RUNNING!!
-////                    UploadContentAction *action = new UploadContentAction(m_tempContentPackets);
-////                    /// Connect actionDone signal
-////                    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(apActionDone(QString,bool)));
-////                    /// Connect uploadRSSI signal
-////            //        QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(updateRSSI(QString,qint8)));
-////                    /// Connect uploadRawStatus signal
-////            //        QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(updateTagStatus(QString,qint8,float)));
-////                    /// Connect actionFailed signal
-////                    QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
-////                    /// @todo Should this action be stored somewhere else than the AP ActionQueue?
-////                    m_apActions.prepend(action);
-//                }
-//                else
-//                {
-//                    /// No new content to send, write sync (if needed?)
-////                    writeSync();
-//                    /// Change state
-//                    m_commState = Idle;
-//                }
-//            }
-//            else
-//            {
-//                /// Failed to write ATT, change state to Idle (don't write sync?)w
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning. Failed to write ATT ISF";
-//                m_commState = Idle;
-//            }
-//        }
     }
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_LogISF)
     {
@@ -473,13 +332,6 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         {
             /// @todo Do something with the beacon data
             emit beaconDataReceived();
-//            /// Check current state
-//            if(m_commState == WaitForBeacons)
-//            {
-//                /// Now we can send a message to beacons if we need
-//                /// Change state (We can change the state here because according to Antti the gateway will always send this message to me, even if it doesn't receive any beacon messages
-//                m_commState = ReceiveTagLocations;
-//            }
         }
     }
     else

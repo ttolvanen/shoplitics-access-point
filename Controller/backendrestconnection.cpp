@@ -772,7 +772,7 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
     else return false;
 }
 
-bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, int unixtime, const QVariantList locations, RESTRequest *request)
+bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, float voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RESTRequest *request)
 {
     if(request != 0)
     {
