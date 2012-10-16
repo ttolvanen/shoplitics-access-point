@@ -113,14 +113,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             break;
 
             case BackendRESTConnection::PutTag:
-                if(ok)
-                {
-                    request->timer.stop();
-                    m_backendRequests.removeAll(request);
-                    delete request;
-                }
-            break;
-
+            case BackendRESTConnection::PutSCTag:
             case BackendRESTConnection::PutNewTag:
                 if(ok)
                 {
@@ -323,7 +316,7 @@ void ControllerCore::logTagEvent(const QString &targetID, Client::EventType even
     if(m_backendRequests.count() < m_maxBackendRequests)
     {
         RESTRequest *request = new RESTRequest();
-        m_backend->postTagEvent(targetID, eventType, message, details, request);
+        m_backend->postTagEvent(targetID, m_apID, eventType, message, details, request);
 
         QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
         request->timer.start();
@@ -394,6 +387,7 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
+    return; /// @test Testing the location AoF's. Don't get any data from backend
     bool getactions = false;
     bool gettags    = false;
 
@@ -568,6 +562,19 @@ void ControllerCore::retryRequest(RESTRequest *request)
             }
             break;
 
+            case BackendRESTConnection::PutSCTag:
+            {
+                RESTRequest *newreq = new RESTRequest();
+                m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
+                                    request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
+                                    request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
+            break;
+
             case BackendRESTConnection::PutTagVoltage:
             {
                 RESTRequest *newreq = new RESTRequest();
@@ -625,8 +632,8 @@ void ControllerCore::retryRequest(RESTRequest *request)
             case BackendRESTConnection::PostTagEvent:
             {
                 RESTRequest *newreq = new RESTRequest();
-                m_backend->postTagEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
-                                        request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
+                m_backend->postTagEvent(request->parameters.at(0).toString(), request->parameters.at(1).toString(), (Client::EventType)request->parameters.at(2).toInt(),
+                                        request->parameters.at(3).toString(), request->parameters.at(4).toString(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
