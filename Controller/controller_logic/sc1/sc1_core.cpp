@@ -258,30 +258,72 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 /// Parse tag data from message
                 quint8 currentScreen = aofData.data()[2];
                 quint8 locationCount = ((quint8)aofData.data()[3] & 0xF0) >> 4;
+                /// Calculate the amount of location data "rows"
+                locationCount = ((aofData.length() - 6) / 4);
+                /// Compare it to the location count in the message
+                if(locationCount != ((quint8)aofData.data()[3] & 0xF0) >> 4)
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
+                }
                 float voltage        = (quint8)aofData.data()[4] * m_tagVoltageBase;
                 QVariantList locations;
-                /// Extract the (possible) beacon data from the message
-                for(int i = 5; i+4 < aofData.length(); i+=4)
+                /// If there is any location data in the message, parse it
+                if(locationCount)
                 {
-                    QVariantMap tempMap;
-                    quint8  areaNum   = (quint8)aofData.data()[i];
-                    quint8  percent   = (quint8)aofData.data()[i+1];
-                    QString beaconVID = aofData.mid(i+2, 2).toHex();
-//                    quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
-                    tempMap.insert("AreaNumber", areaNum);
-                    tempMap.insert("Percent", percent);
-//                    tempMap.insert("BeaconId", QString::number(beaconVID, 16));
-                    tempMap.insert("BeaconId", beaconVID);
-                    locations << tempMap;
-                    locationCount--;
-//                    qint8 rssi = aofData.data()[i+2];
+                    /// Get the number of the "oldest" location data "row" where we will start the parsing
+                    quint8 nextRow = ((quint8)aofData.data()[3] & 0x0F);
+//                    if(latestLocationRow == 0) latestLocationRow = 6;
+//                    else                       latestLocationRow -= 1;
+
+                    /// Remove already parsed data and possible incomplete location data from the aofData QByteArray to make parsing the locationData easier
+                    aofData = aofData.right(aofData.length() - 6);
+                    aofData = aofData.left(locationCount * 4);
+
+                    for(int i = 0; i < locationCount; i++)
+                    {
+                        /// Check if the latestLocationRow has overflown(-flowed?)
+                        if(nextRow >= locationCount) nextRow = 0;
+
+                        /// Parse data
+                        QVariantMap tempMap;
+                        quint8  areaNum   = (quint8)aofData.data()[nextRow * 4];
+                        quint8  percent   = (quint8)aofData.data()[nextRow * 4+1];
+                        QString beaconVID = aofData.mid(nextRow * 4+2, 2).toHex().toUpper();
+
+                        /// insert data to map
+                        tempMap.insert("AreaNumber", areaNum);
+                        tempMap.insert("Percent", percent);
+                        tempMap.insert("BeaconId", beaconVID);
+                        /// Insert map to list
+                        locations << tempMap;
+
+                        /// increment latestLocationRow (duhh)
+                        nextRow++;
+                    }
+
+//                    /// Extract the (possible) beacon data from the message
+//                    for(int i = 6 + latestLocationRow * 4; i < aofData.length(); i+=4)
+//                    {
+//                        QVariantMap tempMap;
+//                        quint8  areaNum   = (quint8)aofData.data()[i];
+//                        quint8  percent   = (quint8)aofData.data()[i+1];
+//                        QString beaconVID = aofData.mid(i+2, 2).toHex().toUpper();
+//    //                    quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
+//                        tempMap.insert("AreaNumber", areaNum);
+//                        tempMap.insert("Percent", percent);
+//    //                    tempMap.insert("BeaconId", QString::number(beaconVID, 16));
+//                        tempMap.insert("BeaconId", beaconVID);
+//                        locations << tempMap;
+//                        locationCount--;
+//    //                    qint8 rssi = aofData.data()[i+2];
+//                    }
                 }
-                if(locationCount != 0) qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
+
                 /// Send tag status to backend
                 if(m_backendRequests.count() < m_maxBackendRequests)
                 {
                     RESTRequest *request = new RESTRequest();
-                    m_backend->putSCTag(id, rssi, voltage, m_apID, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch(), locations, request);
+                    m_backend->putSCTag(id, rssi, voltage, m_apID, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
                     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                     request->timer.start();
                     m_backendRequests.append(request);
@@ -290,7 +332,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Received Tag location AOF in wrong state.";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Received Tag location AOF in wrong state.";
             }
         }
         else if(fileID == 0x91) /// Beacon AoF
@@ -392,7 +434,11 @@ bool SC1_Core::newContent(const QVariant &content)
     foreach(QVariant content, contents)
     {
         ContentPacket *packet = new ContentPacket(content);
-        tempList.insert(packet->packetRevisionNumber(), packet);
+        /// Check if this packet is in the activeRevisions list
+        /// @note This should probably be removed in the final product cause the received packets should always be in the active revisions list?
+        /// @note If the backend does give us inactive packets on purpose, then we need to change the ContentList or the ContentPacket classes to somehow separate active/inactive packets
+        if(!activeRevisions.contains(packet->packetRevisionNumber())) delete packet;
+        else tempList.insert(packet->packetRevisionNumber(), packet);
     }
 
     /// Check if we can add the new content to the ContentList or not
