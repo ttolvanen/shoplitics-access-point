@@ -359,7 +359,108 @@ void ISFBAction::run()
         break;
 
         default:
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Action in an unknown state!";
+        break;
+    }
+}
+
+APFirmwareAction::APFirmwareAction(const QMap<QString, QVariant> &action) : Action(action)
+{
+    m_firmwareType      = action.value("FirmwareType").toString();
+    m_firmwareVersion   = action.value("FirmwareVersion").toString();
+    m_firmwareData      = action.value("FirmwareData").toByteArray();
+    m_state = 1;
+}
+
+void APFirmwareAction::run()
+{
+    switch(m_state)
+    {
+        case 1:
+        {
+            /// Check firmware type
+            if(m_firmwareType == "Cc430")
+            {
+                /// Check firmware start & end bytes
+                if(m_firmwareData.left(3) == "CC4" && m_firmwareData.right(4) == "0000")
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. APFirmwareAction, CC430 firmware updating not yet supported!";
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, erroneous gateway firmware received. Update aborted!";
+                }
+            }
+            else if(m_firmwareType == "AccessPoint")
+            {
+                /// Write the data to file
+                QFile file("Controller_new");
+                if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to open Controller_new files for writing new firmware!";
+                    return;
+                }
+
+                /// Write data to file
+                int bytesWritten = 0;
+                int tries = 0;
+                do
+                {
+                    bytesWritten += file.write(m_firmwareData.data() + bytesWritten, m_firmwareData.length() - bytesWritten);
+                } while(bytesWritten < m_firmwareData.length() && ++tries < 20);
+
+                /// Check if all data was written or if the write "timed out"
+                if(bytesWritten >= m_firmwareData.length())
+                {
+                    file.flush();
+                    file.close();
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to write all data to new AP firmware file!";
+                    file.close();
+                    return;
+                }
+
+                /// Delete old backup
+                if(QFile::exists("Controller_old"))
+                {
+                    if(!QFile::remove("Controller_old"))
+                    {
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old backup file!";
+                        return;
+                    }
+                }
+
+                /// Rename current program file
+                if(!QFile::rename("Controller","Controller_old"))
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename current program file!";
+                    return;
+                }
+                /// Rename new program
+                if(!QFile::rename("Controller_new","Controller"))
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename new program file, reverting to backup!";
+                    QFile::rename("Controller_old","Controller");    /// @todo Check return value!
+                    return;
+                }
+                this->stateDone();
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! APFirmwareAction has an incorrect/unsupported firmware type!";
+            }
+            break;
+        }
+
+        case 0:
+        /// Action done, inform Tag object
+        Action::run();
+        break;
+
+        default:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Action in an unknown state!";
         break;
     }
 }

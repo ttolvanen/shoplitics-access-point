@@ -24,6 +24,7 @@ public:
         APActionType            = 0,
         ISFBActionType          = 1,
         ContentActionType       = 2,
+        OpenVPNActionType       = 3,
 
         InvalidType
     };
@@ -280,14 +281,16 @@ protected:
 };
 
 
-class APAction : public Action
+class APFirmwareAction : public Action
 {
     Q_OBJECT
 public:
-    APAction();
-    APAction(const QMap<QString, QVariant> &action);
+    APFirmwareAction();
+    APFirmwareAction(const QMap<QString, QVariant> &action);
 
 public slots:
+    /// Action handler
+    virtual void run();
 //    virtual void actionTimeout()
 //    {
 //        /// Disconnect all(?) callbacks
@@ -299,12 +302,19 @@ public slots:
 //    }
 
 private:
-
-//    /// pointers to D-BUS interface objects
-//    com::agaidi::BasicCommunication *m_comm;
-//    com::agaidi::DASH7Client *m_client;
-//    com::agaidi::DASH7Server *m_server; /// ?
+    QByteArray m_firmwareData;
+    QString m_firmwareType;     /// @todo Change this into a bool?
+    QString m_firmwareVersion;
 };
 
+//class APParametersAction : public Action
+//{
+//    Q_OBJECT
+//public:
+//    APParametersAction();
+//    APParametersAction(const QMap<QString, QVariant> &action);
+
+//private:
+//};
 
 #endif // ACTION_H
