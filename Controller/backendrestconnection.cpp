@@ -772,7 +772,7 @@ bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float volta
     else return false;
 }
 
-bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, float voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RESTRequest *request)
+bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -784,7 +784,7 @@ bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, float vol
         request->parameters.append(QVariant(currentScreen));
         request->parameters.append(QVariant(currentRevNum));
         request->parameters.append(QVariant(unixtime));
-        request->parameters.append(locations);
+        request->parameters.append(QVariant(locations));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
@@ -804,6 +804,7 @@ bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, float vol
     temp.insert("Locations",locations);
 
     QByteArray json = serializer.serialize(temp);
+//    qDebug() << json;
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper())))
     {
@@ -823,7 +824,7 @@ bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, float vol
     else return false;
 }
 
-bool BackendRESTConnection::putTagVoltage(const QString &tagID, float voltage, RESTRequest *request)
+bool BackendRESTConnection::putTagVoltage(const QString &tagID, double voltage, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -1035,13 +1036,14 @@ bool BackendRESTConnection::postAPEvent(const QString &apID, Client::EventType e
     else return false;
 }
 
-bool BackendRESTConnection::postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request)
+bool BackendRESTConnection::postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request)
 {
     if(request != 0)
     {
 //        request = new RESTRequest;
         request->requestType = BackendRESTConnection::PostTagEvent;
         request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(eventType));
         request->parameters.append(QVariant(message));
         request->parameters.append(QVariant(details));
@@ -1052,7 +1054,8 @@ bool BackendRESTConnection::postTagEvent(const QString &tagID, Client::EventType
     QNetworkRequest netreq;
     QNetworkReply *reply;
 
-    QByteArray json = ( "{ \"EventType\" : " + QString::number((int)eventType) +
+    QByteArray json = ( "{ \"AccessPointId\" : " + apID +
+                       ", \"EventType\" : " + QString::number((int)eventType) +
                        ", \"Message\" : \"" + message).toAscii();
 
     if(details.isEmpty()) json.append("\"}");
@@ -1163,7 +1166,6 @@ void BackendRESTConnection::requestError(QNetworkReply::NetworkError error)
             case QNetworkReply::ProtocolFailure:
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolFailure";
             break;
-
     }
 }
 

@@ -123,7 +123,7 @@ public slots:
 
     bool putNewTag(const QString &tagID, RESTRequest *request);
     bool putTag(const QString &tagID, qint8 rssi, float voltage, RESTRequest *request = 0);
-    bool putSCTag(const QString &tagID, qint8 rssi, float voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RESTRequest *request = 0);
+    bool putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RESTRequest *request = 0);
     bool putTagVoltage(const QString &tagID, float voltage, RESTRequest *request = 0);
     bool putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request = 0);
     bool getAPTags(const QString &apID, RESTRequest *request = 0);
@@ -135,7 +135,7 @@ public slots:
     /// Log an event to the backend
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
     bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
-    bool postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
+    bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
 
 //    void queryBackend();
 
