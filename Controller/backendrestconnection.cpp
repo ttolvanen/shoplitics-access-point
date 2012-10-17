@@ -733,7 +733,7 @@ bool BackendRESTConnection::putNewTag(const QString &tagID, RESTRequest *request
     else return false;
 }
 
-bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, float voltage, RESTRequest *request)
+bool BackendRESTConnection::putTag(const QString &tagID, qint8 rssi, double voltage, RESTRequest *request)
 {
     if(request != 0)
     {
