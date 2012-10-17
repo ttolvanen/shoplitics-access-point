@@ -387,7 +387,6 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
-    return; /// @test Testing the location AoF's. Don't get any data from backend
     bool getactions = false;
     bool gettags    = false;
 

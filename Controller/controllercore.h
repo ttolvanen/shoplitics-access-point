@@ -37,6 +37,7 @@ signals:
 //    void getAction(const QString &actionID);
 
 //    void newTagFound(quint64 tagID);
+    void shutDown();    /// Used when updating software
 
 public slots:
 //    void newActions(QList<Action *> actions);
@@ -89,7 +90,9 @@ public slots:
 
 //    /// Checks if the Action with the given ID has already been requested from the backend
 //    virtual bool actionRequested(const QString &actionID, const QString &targetID);
-
+//public:
+//    /// @test
+//    DASH7Server *m_server;
 protected:
 //    quint64 m_apID;
     QString m_apID;
