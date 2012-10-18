@@ -663,13 +663,56 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
     return true;
 }
 
-//void SC1_Core::newContentSyncSent()
-//{
-//    /// Disconnect signal immediately
-//    QObject::disconnect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
-//    /// Change application state
-//    m_appState = SendNewContent;
-//}
+QVariantMap SC1_Core::toMap() const
+{
+    QVariantMap map = ControllerCore::toMap();
+    map.insert("ContentList", m_contentList.toMap());
+    map.insert("MaxPacketCount", m_maxPacketCount);
+
+    /// Parse the m_tempContentList monster
+    QVariantList tempContent;
+//    foreach(QPair<QList<quint16>, QMap<quint16, ContentPacket*> > dataPair, m_tempContentList)
+    for(int i = 0; i < m_tempContentList.count(); i++)              /// iterate through all temp data pairs in the list
+    {
+        QVariantMap tempContentPair;
+        QVariantList tempList;
+
+        foreach(quint16 revnum, m_tempContentList.at(i).first)          /// iterate through all revision numbers in the the data pair
+        {
+            tempList.append(revnum);
+        }
+        tempContentPair.insert("ActiveContents", tempList);
+
+        tempList.clear();
+        foreach(ContentPacket *packet, m_tempContentList.at(i).second)   /// iterate through all content packets in the the data pair
+        {
+            tempList.append(packet->toMap());
+        }
+        tempContentPair.insert("ContentPackets", tempList);
+
+        /// Append parsed content data pair into the QVariantList
+        tempContent.append(tempContentPair);
+    }
+
+    map.insert("TempContentList", tempContent);
+
+    return map;
+}
+
+void SC1_Core::saveControllerData() const
+{
+    /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
+    QFile file("controllerconf");
+
+    QVariantMap data;
+    data.insert("BackendRESTConnection", m_backend->toMap());
+    data.insert("SC1_Core", this->toMap());
+    QJson::Serializer ser;
+
+    file.write(ser.serialize(data));
+    file.close();
+}
+
 
 
 

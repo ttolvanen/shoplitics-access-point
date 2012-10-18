@@ -22,6 +22,52 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
     m_backendTimer->setInterval(BACKEND_QUERY_TIMEOUT);
     m_backendTimer->start();
+
+    m_saveTimerInterval = 60000;
+    m_saveTimer         = new QTimer(this);
+    QObject::connect(m_saveTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
+    m_saveTimer->setInterval(m_saveTimerInterval);
+    m_saveTimer->start();
+}
+
+ControllerCore::ControllerCore(const QVariantMap map)
+{
+    foreach(QVariant var, map.value("BackendRequests").toList())
+    {
+        RESTRequest *request = new RESTRequest(var.toMap());
+        QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+        request->timer.start();
+        m_backendRequests.append(request);
+    }
+
+    m_latestActionID        = map.value("LatestActionID").toULongLong();
+    m_apID                  = map.value("APID").toString();
+//    m_apActions      = map.value("APActions");
+    m_maxBackendRequests    = map.value("MaxBackendRequests");
+
+    m_pendingAction     = NULL;
+    m_defaultTagParams  = NULL;
+
+    m_backendTimer      = new QTimer(this);
+    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    m_backendTimer->setInterval(BACKEND_QUERY_TIMEOUT);
+    m_backendTimer->start();
+
+    m_saveTimerInterval = 60000;
+    m_saveTimer         = new QTimer(this);
+    QObject::connect(m_saveTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
+    m_saveTimer->setInterval(m_saveTimerInterval);
+    m_saveTimer->start();
+}
+
+void ControllerCore::setCommClassPointers(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend)
+{
+    m_comm              = comm;
+    m_endpoint          = endpoint;
+    m_client            = client;
+    m_server            = server;
+    m_display           = disp;
+    m_backend           = backend;
 }
 
 void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant responseData)
@@ -650,4 +696,20 @@ void ControllerCore::retryRequest(RESTRequest *request)
 //    request->reply->deleteLater();
 //    request->deleteLater();
     delete request;
+}
+
+QVariantMap ControllerCore::toMap() const
+{
+    QVariantMap map;
+    QVariantList backendRequests;
+    foreach(RESTRequest *req, m_backendRequests)
+    {
+        backendRequests.append(req->toMap());
+    }
+    map.insert("BackendRequests", backendRequests);
+    map.insert("LatestActionID", m_latestActionID);
+    map.insert("APID", m_apID);
+//    json.insert("APActions", m_apActions);
+    map.insert("MaxBackendRequests", m_maxBackendRequests);
+    return map;
 }

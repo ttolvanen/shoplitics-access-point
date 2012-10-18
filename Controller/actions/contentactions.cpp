@@ -647,27 +647,27 @@ GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : Cont
 
 
 
-ContentPacket::ContentPacket(const QVariant &content)
+ContentPacket::ContentPacket(const QVariantMap &content)
 {
 //    QVariantList contents = action.value("UploadContents").toList();
 
-    if(content.toMap().isEmpty())
-    {
-        /// ERROR!!!!
-        return;
-    }
+//    if(content.toMap().isEmpty())
+//    {
+//        /// ERROR!!!!
+//        return;
+//    }
 
     /// Parse the common data
-    m_pktNum            = content.toMap().value("PacketNumber").toUInt();
-    m_totalPktNum       = content.toMap().value("TotalPacketNumber").toUInt();
-    m_contentType       = (Client::ContentType)content.toMap().value("ContentType").toInt();
-    m_contentNumber     = content.toMap().value("ContentNumber").toUInt();
+    m_pktNum            = content.value("PacketNumber").toUInt();
+    m_totalPktNum       = content.value("TotalPacketNumber").toUInt();
+    m_contentType       = (Client::ContentType)content.value("ContentType").toInt();
+    m_contentNumber     = content.value("ContentNumber").toUInt();
 #if CONTROLLER_LOGIC == CL_SC1
-    m_packetRevisionNum = content.toMap().value("PacketRevisionNumber").toUInt();
+    m_packetRevisionNum = content.value("PacketRevisionNumber").toUInt();
 #elif CONTROLLER_LOGIC == CL_ES
-    m_packetRevisionNum = content.toMap().value("PacketSerialNumber").toUInt();
+    m_packetRevisionNum = content.value("PacketSerialNumber").toUInt();
 #endif
-    m_contentData       = QByteArray::fromBase64(content.toMap().value("Payload").toByteArray());
+    m_contentData       = QByteArray::fromBase64(content.value("Payload").toByteArray());
 }
 
 QByteArray ContentPacket::toByteArray() const
@@ -687,6 +687,19 @@ QByteArray ContentPacket::toByteArray() const
     tempData.append(m_contentData);
 
     return tempData;
+}
+
+QVariantMap ContentPacket::toMap() const
+{
+    QVariantMap map;
+    map.insert("PacketNumber", m_pktNum);
+    map.insert("TotalPacketNumber", m_totalPktNum);
+    map.insert("ContentType", m_contentType);
+    map.insert("ContentNumber", m_contentNumber);
+    map.insert("PacketRevisionNumber", m_packetRevisionNum);
+    map.insert("Payload", m_contentData.toBase64());    /// Base64 conversion done for compatibility
+
+    return map;
 }
 
 

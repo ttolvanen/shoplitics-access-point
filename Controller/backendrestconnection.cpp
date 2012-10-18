@@ -19,6 +19,23 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
     m_pendingRequests = 0;
 }
 
+BackendRESTConnection::BackendRESTConnection(QVariantMap map)
+{
+    m_requestIDCounter  = map.value("RequestIDCounter").toUInt();
+    m_serverAddress     = map.value("ServerAddress").toString();
+    m_serverPath        = map.value("ServerPath").toString();
+    m_serverPort        = map.value("ServerPort").toInt();
+    m_useOAuth          = map.value("UseOAuth").toBool();
+
+    m_tokenRequestPending = false;
+    m_network = new QNetworkAccessManager(this);
+    QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
+                     SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
+
+    m_pendingRequests = 0;
+}
+
+
 void BackendRESTConnection::requestToken(bool force)
 {
     /// Check if there is already a pending token request
@@ -1220,3 +1237,15 @@ void BackendRESTConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
 }
 
 
+QVariantMap BackendRESTConnection::toMap() const
+{
+    QVariantMap Map;
+    Map.insert("ServerPath",m_serverPath);
+    Map.insert("ServerAddress",m_serverAddress);
+    Map.insert("ServerPort", m_serverPort);
+    Map.insert("UseOAuth", m_useOAuth);
+    Map.insert("RequestIDCounter", m_requestIDCounter);
+//    QJson::Serializer ser;
+//    qDebug() << ser.serialize(json);
+    return Map;
+}

@@ -16,16 +16,18 @@ public:
     quint16 packetRevisionNumber() const { return m_packetRevisionNum; }
     Client::ContentType contentType() const { return m_contentType; }
     quint8 contentNumber() const { return m_contentNumber; }
-    quint16 totalPacketNumber() const { return m_totalPktNum; }
+    quint16 totalPacketCount() const { return m_totalPktCount; }
     const QByteArray &contentData() const { return m_contentData; }
 
     QByteArray toByteArray() const;
+
+    QVariantMap toMap() const;
 
 protected:
     ContentPacket();
 
     quint16 m_pktNum;
-    quint16 m_totalPktNum;
+    quint16 m_totalPktCount;
     Client::ContentType m_contentType;
     quint8 m_contentNumber;
     quint16 m_packetRevisionNum;

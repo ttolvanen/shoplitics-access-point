@@ -13,6 +13,7 @@
 #include "mpipemessage.h"
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
+#include "qjson/parser.h"
 
 //class ControllerLogic;
 
@@ -29,6 +30,8 @@ public:
     explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                                         DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
+    ControllerCore(const QVariantMap map);
+
 signals:
 //    void actionDone(const QString &actionID);
 //    void sendTagStatusToBackend(quint64 uid, qint8 rssi, float voltage);
@@ -39,7 +42,7 @@ signals:
 //    void newTagFound(quint64 tagID);
     void shutDown();    /// Used when updating software
 
-public slots:
+protected slots:
 //    void newActions(QList<Action *> actions);
 //    virtual void newActionIDs(QMap<QString,QString>);
     virtual void newActions(const QVariant &actionsJSON) = 0;
@@ -83,16 +86,11 @@ public slots:
     void retryRequest(RESTRequest *request);
 
     virtual void newTags(const QVariant &actionsJSON) = 0;
-//    void startBackendTimer()
-//    {
 
-//    }
+//protected slots:
+    virtual void saveControllerData() const = 0;
+    virtual QVariantMap toMap() const;
 
-//    /// Checks if the Action with the given ID has already been requested from the backend
-//    virtual bool actionRequested(const QString &actionID, const QString &targetID);
-//public:
-//    /// @test
-//    DASH7Server *m_server;
 protected:
 //    quint64 m_apID;
     QString m_apID;
@@ -132,6 +130,9 @@ protected:
     int m_maxBackendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)
     QTimer *m_backendTimer;
+    /// Used to periodically save program data to disk
+    QTimer *m_saveTimer;
+    int m_saveTimerInterval;
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

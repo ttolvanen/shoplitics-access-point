@@ -42,7 +42,7 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
 void ApplicationStateMachine::enteredNormalOperationState()
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered normal operation state";
-    /// Check if there are any content in the m_tempContentList, and if there is put it in the m_contentList and go to waitSyncState
+    /// Check if there is any content in the m_tempContentList, and if there is put it in the m_contentList and go to waitSyncState
     if(!m_tempContentList->isEmpty())
     {
         QPair<QList<quint16>,

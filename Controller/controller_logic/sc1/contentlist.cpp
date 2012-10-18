@@ -6,15 +6,25 @@ ContentList::ContentList(QObject *parent) :
     m_latestRevNum = 0;
 }
 
-
-
-void ContentList::addContent(QMap<quint16, ContentPacket*> &contentData)
+ContentList::ContentList(QVariantMap map)
 {
-    if(contentData.isEmpty()) return;
+    m_latestRevNum = map.value("LatestRevNum");
+
+    foreach (QVariant var, map.value("ContentPackets"))
+    {
+        ContentPacket *packet = new ContentPacket(var.toMap());
+        m_contentPackets.insert(packet->packetRevisionNumber(), packet);
+    }
+}
+
+
+void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
+{
+    if(newContentPackets.isEmpty()) return;
 
         /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
-        QList<quint16> currentKeys = m_contentData.keys();
-        QList<quint16> newKeys     =   contentData.keys();
+        QList<quint16> currentKeys = m_contentPackets.keys();
+        QList<quint16> newKeys     =   newContentPackets.keys();
         /// If the m_contentData is empty there is no need to go through these foreach-loops
         if(!currentKeys.isEmpty())
         {
@@ -22,7 +32,7 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &contentData)
             {
                 if(currentKeys.contains(sNum))
                 {
-                    delete m_contentData.take(sNum);
+                    delete m_contentPackets.take(sNum);
                 }
             }
 
@@ -44,7 +54,7 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &contentData)
         m_latestRevNum = newKeys.last();
 
         /// Finally insert the new content(s) into m_contentList
-        m_contentData.unite(contentData);
+        m_contentPackets.unite(newContentPackets);
         emit newContentAdded();
 
 }
@@ -59,10 +69,10 @@ QList<ContentPacket> ContentList::getPackets(quint16 minRevNo, int count, bool *
     QList<ContentPacket> tempList;
 
     /// Iterator that points to the next content from the given minSerialNo
-    QMap<quint16, ContentPacket*>::Iterator ite = m_contentData.upperBound(minRevNo);
+    QMap<quint16, ContentPacket*>::Iterator ite = m_contentPackets.upperBound(minRevNo);
 
     /// Check if the iterator actually points to a proper value
-    if(ite == m_contentData.end())
+    if(ite == m_contentPackets.end())
     {
         /// WAT DO? :(
         qFatal("Error, failed to get requested Packets from the ContentList");
@@ -102,14 +112,14 @@ UploadContentAction *ContentList::getAction(quint16 minSerialNo, int count, bool
 
 void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
 {
-    QList<quint16> currentRevisions = m_contentData.keys();
+    QList<quint16> currentRevisions = m_contentPackets.keys();
 
     foreach(quint16 rev, currentRevisions)
     {
         /// Check if the revision number is in the list of active revisions. If not delete the content from m_contentData
         if(!activeRevisions.contains(rev))
         {
-            delete m_contentData.take(rev);
+            delete m_contentPackets.take(rev);
         }
     }
 }
@@ -117,9 +127,9 @@ void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
 quint16 ContentList::nextPacketRevision(quint16 revnum) const
 {
     /// Iterator that points to the next content from the given revnum
-    QMap<quint16, ContentPacket*>::const_iterator ite = m_contentData.upperBound(revnum);
+    QMap<quint16, ContentPacket*>::const_iterator ite = m_contentPackets.upperBound(revnum);
     /// Check if the iterator actually points to a proper value
-    if(ite == m_contentData.end())
+    if(ite == m_contentPackets.end())
     {
         /// The given revision number was the highest one
         return revnum;
@@ -128,4 +138,18 @@ quint16 ContentList::nextPacketRevision(quint16 revnum) const
     {
         return ite.key();
     }
+}
+
+QVariantMap ContentList::toMap() const
+{
+    QVariantMap map;
+    map.insert("LatestRevNum", m_latestRevNum);
+    QVariantList content;
+    foreach(ContentPacket *packet, m_contentPackets)
+    {
+        content.append(packet->toMap());
+    }
+    map.insert("ContentPackets", content);
+
+    return map;
 }

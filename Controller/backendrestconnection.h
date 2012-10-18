@@ -30,6 +30,7 @@ class BackendRESTConnection : public QObject
     Q_OBJECT
 public:
     explicit BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
+    BackendRESTConnection(QVariantMap map);
 
     enum RESTRequestTypes
     {
@@ -64,7 +65,7 @@ public:
         GetAllContent
     };
 
-
+    QVariantMap toMap() const; /// Used when saving class data to disk
 
 private:
     quint32 m_requestIDCounter;
@@ -183,6 +184,31 @@ public:
         requestCounter = 0;
         reply = NULL;
         QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
+    }
+
+    RESTRequest(const QVariantMap map)
+    {
+        requestID = map.value("RequestID").toUInt();
+        requestCounter = map.value("RequestCounter").toUInt();
+        requestType = (BackendRESTConnection::RESTRequestTypes)map.value("RequestType").toInt();
+        parameters = map.value("Parameters").toList();
+
+        reply = NULL;
+        pending = false;
+        timer.setSingleShot(true);
+        timer.setInterval(20000);
+        QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
+    }
+
+    QVariantMap toMap() const
+    {
+        QVariantMap map;
+        map.insert("RequestID", requestID);
+//        json.insert("Pending", pending);
+        map.insert("RequestCounter", requestCounter);
+        map.insert("RequestType", requestType);
+        map.insert("Parameters", parameters);
+        return map;
     }
 
 //    ~RESTRequest()

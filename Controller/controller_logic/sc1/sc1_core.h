@@ -20,7 +20,7 @@ public:
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
     
-public slots:
+protected slots:
     /// Handles messages sent from Client (mostly AoF & TX Done messages)
     void messageHandler(const MPipeMessage &receivedMsg);
 
@@ -43,8 +43,11 @@ public slots:
 
     quint8 maxPacketCount() const { return m_maxPacketCount; }
 
-private slots:
+//protected slots:
 
+    /// Used to save program data to disk
+    void saveControllerData() const;
+    QVariantMap toMap() const;
 //    void newContentSyncSent();
 //    void forceScreenSyncSent(){}
 
@@ -100,6 +103,7 @@ private:
     ContentList m_contentList;
     OutdatedDevices m_outDatedDevicesList;
     /// Used to temporarily store new activeContent lists & new contents received from the backend, that we were unable to add to the actual content list because we were in the wrong state
+    /// @todo Create a wrapper class/struct for this hideous thing
     QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > m_tempContentList;
 //    ContentStates m_appState;
 //    CommunicationStates m_commState;
