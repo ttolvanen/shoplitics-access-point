@@ -48,7 +48,7 @@ namespace Client
         EndPacketPort           = 0x16,
         ShowScreenPort          = 0x17,
 
-        ShowLayoutResponsePort  = 0x40,
+        NetworkSyncMessagePort  = 0x40,
         UploadDataResponsePort  = 0x41,
 
         ErrorPort               = 0x50,
