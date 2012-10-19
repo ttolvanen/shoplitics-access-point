@@ -114,8 +114,8 @@ int main(int argc, char *argv[])
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
 
-    /// Connect shutdown signal
-    QObject::connect(&core, SIGNAL(shutDown()), &a, SLOT(quit()));
+    /// Connect exitEventLoop signal
+    QObject::connect(&core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
 
     int retval = a.exec();
 

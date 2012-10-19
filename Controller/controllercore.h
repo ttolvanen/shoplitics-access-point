@@ -28,25 +28,20 @@ class ControllerCore : public QObject
 
 public:
     explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                        DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
+                            DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
-    ControllerCore(const QVariantMap map);
+    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+                            DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap map, QObject *parent = 0);
+
+//    void setCommClassPointers(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+//                              DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend);
 
 signals:
-//    void actionDone(const QString &actionID);
-//    void sendTagStatusToBackend(quint64 uid, qint8 rssi, float voltage);
-//    void sendTagRSSIToBackend(quint64 uid, qint8 rssi);
-//    void sendTagVoltageToBackend(quint64 uid, float voltage);
-//    void getAction(const QString &actionID);
-
-//    void newTagFound(quint64 tagID);
-    void shutDown();    /// Used when updating software
+    void exitEventLoop();    /// Used to quit the program when updating
 
 protected slots:
-//    void newActions(QList<Action *> actions);
-//    virtual void newActionIDs(QMap<QString,QString>);
+    void shutDown();
     virtual void newActions(const QVariant &actionsJSON) = 0;
-//    virtual void newAction(const QVariant &actionJSON) = 0;
     virtual bool newContent(const QVariant &content)     = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
@@ -111,18 +106,12 @@ protected:
     DASH7Server *m_server;
     DisplayDevice *m_display;
     /// Backend REST connection class
-    // /// @note This is here just to connect signals (from Actions) to the backend's slots when needed (and vice versa).
-    // /// @note All communication between the BackendRESTConnection object & other objects should be through signals connected with Qt:QueuedConnection (?)
-    // /// @todo We should test if the QueuedConnection actually helps or not
     BackendRESTConnection *m_backend;
 
 
     /// Latest ActionID/SerialNum
     quint64 m_latestActionID;
 
-//    /// Latest Content SerialNum
-//    /// @note This is only used in SC Controller(?) It should be moved to SC1_Core.h
-//    quint64 m_latestContentSerialNum;
 
     /// A list of pending/unresolved REST requests
     QList<RESTRequest*> m_backendRequests;
