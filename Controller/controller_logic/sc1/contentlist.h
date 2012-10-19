@@ -20,7 +20,7 @@ public:
     QVariantMap toMap() const;
 
 public slots:
-    void addContent(QMap<quint16, ContentPacket*> &contentData);
+    void addContent(QMap<quint16, ContentPacket*> &newContentPackets);
     void addContent(QVariant contentData);
 
     QList<ContentPacket> getPackets(quint16 minRevNo, int count, bool *skip);

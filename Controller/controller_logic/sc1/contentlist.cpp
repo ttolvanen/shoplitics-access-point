@@ -8,9 +8,9 @@ ContentList::ContentList(QObject *parent) :
 
 ContentList::ContentList(QVariantMap map)
 {
-    m_latestRevNum = map.value("LatestRevNum");
+    m_latestRevNum = map.value("LatestRevNum").toUInt();
 
-    foreach (QVariant var, map.value("ContentPackets"))
+    foreach (QVariant var, map.value("ContentPackets").toList())
     {
         ContentPacket *packet = new ContentPacket(var.toMap());
         m_contentPackets.insert(packet->packetRevisionNumber(), packet);
