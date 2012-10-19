@@ -27,6 +27,12 @@ public:
     void setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine,
                QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > *tempContentList);
 
+    void setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine,
+               QList<QPair<QList<quint16>, QMap<quint16, ContentPacket*> > > *tempContentList,
+               const QVariantMap savedData);
+
+    QVariantMap toMap() const;
+
 signals:
 //    void newContent();
     
