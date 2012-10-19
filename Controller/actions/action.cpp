@@ -438,7 +438,7 @@ void APFirmwareAction::run()
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename current program file!";
                     return;
                 }
-                /// Rename new program
+                /// Rename new program file
                 if(!QFile::rename("Controller_new","Controller"))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename new program file, reverting to backup!";
@@ -455,8 +455,11 @@ void APFirmwareAction::run()
         }
 
         case 0:
-        /// Action done, inform Tag object
-        Action::run();
+//        /// Action done, inform Tag object
+//        Action::run();
+        /// Action is done, don't call base class run because this Action must be deleted after the software has restarted
+        m_done = true;
+
         break;
 
         default:

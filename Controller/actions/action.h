@@ -25,6 +25,7 @@ public:
         ISFBActionType          = 1,
         ContentActionType       = 2,
         OpenVPNActionType       = 3,
+        APFirmwareActionType    = 4,
 
         InvalidType
     };
@@ -97,7 +98,7 @@ public slots:
         }
     }
 
-    bool sendSyncTrain() const
+    bool isSyncTrainEnabled() const
     {
         return m_syncTrain;
     }
