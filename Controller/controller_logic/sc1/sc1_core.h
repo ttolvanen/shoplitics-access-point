@@ -19,7 +19,16 @@ public:
     explicit SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
+    explicit SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QVariantMap data, QObject *parent = 0);
     
+public slots:
+    bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
+    bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
+    bool writeContentToSend(const QList<ContentPacket> &data);
+
+    quint8 maxPacketCount() const { return m_maxPacketCount; }
+
 protected slots:
     /// Handles messages sent from Client (mostly AoF & TX Done messages)
     void messageHandler(const MPipeMessage &receivedMsg);
@@ -37,11 +46,7 @@ protected slots:
 
 //    virtual void apActionDone(const QString &actionID, bool local);
 
-    bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
-    bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
-    bool writeContentToSend(const QList<ContentPacket> &data);
 
-    quint8 maxPacketCount() const { return m_maxPacketCount; }
 
 //protected slots:
 

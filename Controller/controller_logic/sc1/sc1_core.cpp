@@ -23,8 +23,31 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     m_appStateMachine->start();
     m_commStateMachine->start();
-//    m_newContentReceived = false;
+    //    m_newContentReceived = false;
 }
+
+SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+                   BackendRESTConnection *backend, QVariantMap data, QObject *parent) :
+    ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
+{
+    m_tagVoltageBase = 4.0 / 0xFF;
+
+    /// Reset Sync & ATT
+    this->writeSync(false, false, 0);
+    this->writeATT(0, 0, 0xFF);
+
+    m_maxPacketCount = 5;
+    m_appStateMachine  = new ApplicationStateMachine(this);
+    m_commStateMachine = new DASH7CommunicationStateMachine(this);
+
+    m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList);
+    m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
+
+    m_appStateMachine->start();
+    m_commStateMachine->start();
+}
+
+
 
 
 void SC1_Core::newActions(const QVariant &actionsJSON)
@@ -92,6 +115,12 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 //                /// Run action handler
 //                this->actionHandler();
             }
+            else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
+            {
+                Action *action = new APFirmwareAction(a.toMap());
+                /// @todo Connect signals
+                m_apActions.append(action);
+            }
             else
             {
                 /// ERROR
@@ -103,6 +132,9 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             /// No tag specific actions for this Controller type!
         }
     }
+
+    /// Call action handler(?)
+    this->actionHandler();
 }
 
 
@@ -433,7 +465,7 @@ bool SC1_Core::newContent(const QVariant &content)
     QMap<quint16, ContentPacket*> tempList;
     foreach(QVariant content, contents)
     {
-        ContentPacket *packet = new ContentPacket(content);
+        ContentPacket *packet = new ContentPacket(content.toMap());
         /// Check if this packet is in the activeRevisions list
         /// @note This should probably be removed in the final product cause the received packets should always be in the active revisions list?
         /// @note If the backend does give us inactive packets on purpose, then we need to change the ContentList or the ContentPacket classes to somehow separate active/inactive packets
@@ -703,10 +735,16 @@ void SC1_Core::saveControllerData() const
 {
     /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
     QFile file("controllerconf");
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
+        return;
+    }
 
     QVariantMap data;
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("SC1_Core", this->toMap());
+    data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
     QJson::Serializer ser;
 
     file.write(ser.serialize(data));
