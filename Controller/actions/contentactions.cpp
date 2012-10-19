@@ -126,7 +126,7 @@ UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) 
     foreach(QVariant content, contents)
     {
 //        m_contentData.append(QByteArray::fromBase64(content.toMap().value("Payload").toByteArray()));
-        m_contentPackets.append(ContentPacket(content));
+        m_contentPackets.append(ContentPacket(content.toMap()));
     }
     m_state = 2;
     m_currentPacketIndex = 0;

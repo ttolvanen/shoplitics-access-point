@@ -9,14 +9,14 @@
 class ContentPacket
 {
 public:
-    ContentPacket(const QVariant &content);
+    ContentPacket(const QVariantMap &content);
 //    ContentChunk(const ContentChunk &chunk);
 
     quint16 packetNumber() const { return m_pktNum; }
     quint16 packetRevisionNumber() const { return m_packetRevisionNum; }
     Client::ContentType contentType() const { return m_contentType; }
     quint8 contentNumber() const { return m_contentNumber; }
-    quint16 totalPacketCount() const { return m_totalPktCount; }
+    quint16 totalPacketCount() const { return m_totalPktNum; }
     const QByteArray &contentData() const { return m_contentData; }
 
     QByteArray toByteArray() const;
@@ -27,7 +27,7 @@ protected:
     ContentPacket();
 
     quint16 m_pktNum;
-    quint16 m_totalPktCount;
+    quint16 m_totalPktNum;
     Client::ContentType m_contentType;
     quint8 m_contentNumber;
     quint16 m_packetRevisionNum;
