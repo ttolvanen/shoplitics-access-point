@@ -83,9 +83,10 @@ namespace Client
         TextType          = 0x30,
         ImageType         = 0x40,
         ScreenType        = 0x50,
-        RuleType        /*= 0x??*/,
         FirmwareGeckoType = 0x60,
-        FirmwareCC430Type = 0x70
+        FirmwareCC430Type = 0x70,
+        RTLSRuleType      = 0x80,
+        AreaRuleType      = 0x90
     };
 
     enum EventType
