@@ -120,7 +120,7 @@ protected:
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)
     QTimer *m_backendTimer;
     /// Used to periodically save program data to disk
-    QTimer *m_saveTimer;
+    QTimer *m_backupTimer;
     int m_saveTimerInterval;
 };
 

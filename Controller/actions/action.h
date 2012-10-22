@@ -39,6 +39,7 @@ public:
 
     virtual ~Action(){}
 
+    virtual QVariantMap toMap() const;
 
     const QString &actionID() const {return m_actionID;}
     const quint64 &apID() const {return m_apID;}
@@ -273,12 +274,6 @@ protected:
 //    quint8 m_fileID;
     quint8 m_isfbActionType;
     bool m_remote;
-
-//    /// pointers to D-BUS interface objects
-//    com::agaidi::BasicCommunication *m_comm;
-//    com::agaidi::DASH7Client *m_client;
-//    com::agaidi::DASH7Endpoint *m_endpoint;
-//    com::agaidi::DASH7Server *m_server;
 };
 
 
@@ -288,6 +283,11 @@ class APFirmwareAction : public Action
 public:
     APFirmwareAction();
     APFirmwareAction(const QMap<QString, QVariant> &action);
+
+    virtual QVariantMap toMap() const;
+
+signals:
+    void saveAndReboot();
 
 public slots:
     /// Action handler
@@ -301,6 +301,11 @@ public slots:
 //        /// Call base class timeout slot
 //        Action::actionTimeout();
 //    }
+
+    const QString &firmwareType() const
+    {
+        return m_firmwareType;
+    }
 
 private:
     QByteArray m_firmwareData;

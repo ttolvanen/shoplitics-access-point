@@ -24,10 +24,10 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backendTimer->start();
 
     m_saveTimerInterval = 60000;
-    m_saveTimer         = new QTimer(this);
-    QObject::connect(m_saveTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
-    m_saveTimer->setInterval(m_saveTimerInterval);
-    m_saveTimer->start();
+    m_backupTimer         = new QTimer(this);
+    QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
+    m_backupTimer->setInterval(m_saveTimerInterval);
+    m_backupTimer->start();
 }
 
 
@@ -43,6 +43,29 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_display           = disp;
     m_backend           = backend;
 
+    if(data.contains("APID"))
+    {
+        m_apID = data.value("APID").toString();
+    }
+    else
+    {
+        /// @note This default value is used only because of testing purposes. It should be removed in the final version!
+        m_apID = "00000000000000A1";
+//        /// The Controller cannot operate properly without an AP ID so we call qFatal here
+//        /// @todo maybe we should save the APID in a separate conf file as well, or keep the original conf file somewhere safe?
+//        qFatal("ERROR, no APID found in controllerconf-file");
+    }
+
+
+    if(data.contains("LatestActionID"))
+    {
+        m_latestActionID = data.value("LatestActionID").toULongLong();
+    }
+    else
+    {
+        m_latestActionID = 0 - 1;
+    }
+
     foreach(QVariant var, data.value("BackendRequests").toList())
     {
         RESTRequest *request = new RESTRequest(var.toMap());
@@ -51,10 +74,16 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
         m_backendRequests.append(request);
     }
 
-    m_latestActionID        = data.value("LatestActionID").toULongLong();
-    m_apID                  = data.value("APID").toString();
-//    m_apActions      = map.value("APActions");
-    m_maxBackendRequests    = data.value("MaxBackendRequests").toInt();
+    if(data.contains("MaxBackendRequests"))
+    {
+        m_maxBackendRequests = data.value("MaxBackendRequests").toInt();
+    }
+    else
+    {
+        m_maxBackendRequests = 20;
+    }
+
+    this->newActions(data.value("APActions"));
 
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
@@ -65,10 +94,10 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backendTimer->start();
 
     m_saveTimerInterval = 60000;
-    m_saveTimer         = new QTimer(this);
-    QObject::connect(m_saveTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
-    m_saveTimer->setInterval(m_saveTimerInterval);
-    m_saveTimer->start();
+    m_backupTimer         = new QTimer(this);
+    QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
+    m_backupTimer->setInterval(m_saveTimerInterval);
+    m_backupTimer->start();
 }
 
 void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant responseData)
@@ -306,9 +335,47 @@ void ControllerCore::actionDone(const QString &actionID)
 
 void ControllerCore::apActionDone(const QString &actionID, bool local)
 {
+
+
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
     if(m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+
+//    /// Check if this was an AP Firmware Action in which case we need to save data and reboot
+//    foreach(Action *a, m_apActions)
+//    {
+//        if(a->actionID() == actionID)
+//        {
+//            if(a->type() == Action::APFirmwareActionType)
+//            {
+//                if(((APFirmwareAction*)a)->firmwareType() = "AccessPoint")
+//                {
+//                    /// Stop timers
+//                    this->m_backendTimer->stop();
+//                    this->m_backupTimer->stop();
+//                    /// Delete local action immediately
+//                    /// @note This should never happen, AP Firmware Actions are never local(?)
+//                    if(local)
+//                    {
+//                        this->removeDoneAPAction(actionID);
+//                    }
+//                    else
+//                    {
+//                        /// Create a RESTRequest for deleting this action but don't run it, it will be ran after restart
+//                        RESTRequest req = new RESTRequest();
+//                        m_backend->deleteAction()
+//                    }
+//                    this->saveControllerData();
+//                }
+//            }
+//            else
+//            {
+//                /// Not an AP Firmware Action, break out from foreach-loop
+//                break;
+//            }
+//        }
+//    }
+
     /// Local Actions should be deleted immediately
     if(local)
     {
@@ -425,6 +492,7 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
+    return;
     bool getactions = false;
     bool gettags    = false;
 
@@ -693,20 +761,32 @@ void ControllerCore::retryRequest(RESTRequest *request)
 QVariantMap ControllerCore::toMap() const
 {
     QVariantMap map;
-    QVariantList backendRequests;
+    QVariantList tempList;
     foreach(RESTRequest *req, m_backendRequests)
     {
-        backendRequests.append(req->toMap());
+        tempList.append(req->toMap());
     }
-    map.insert("BackendRequests", backendRequests);
+    map.insert("BackendRequests", tempList);
     map.insert("LatestActionID", m_latestActionID);
     map.insert("APID", m_apID);
-//    json.insert("APActions", m_apActions);
+    tempList.clear();
+    foreach(Action *a, m_apActions)
+    {
+        tempList.append(a->toMap());
+    }
+    map.insert("APActions", tempList);
     map.insert("MaxBackendRequests", m_maxBackendRequests);
     return map;
 }
 
 void ControllerCore::shutDown()
 {
-
+    /// Stop timers
+    m_backendTimer->stop();
+    m_backupTimer->stop();
+    /// Save data
+    this->saveControllerData();
+    /// Exit event loop
+    /// @todo wait until pending backend requests are done
+    emit exitEventLoop();
 }

@@ -28,7 +28,8 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
 SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRESTConnection *backend, QVariantMap data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("SC1_Core").toMap(), parent),
+    m_contentList(data.value("ContentList").toMap())
 {
     m_tagVoltageBase = 4.0 / 0xFF;
 
@@ -36,11 +37,41 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     this->writeSync(false, false, 0);
     this->writeATT(0, 0, 0xFF);
 
-    m_maxPacketCount = 5;
+    if(data.contains("MaxPacketCount"))
+    {
+        m_maxPacketCount = data.value("MaxPacketCount");
+    }
+    else
+    {
+        m_maxPacketCount = 5;
+    }
+
+    /// Parse the temp content list
+    if(data.contains("TempContentList"))
+    {
+        foreach(QVariant var, data.value("TempContentList").toList())
+        {
+            QList<quint16> tempActiveList;
+            QMap<quint16, ContentPacket*> tempContentList;
+            foreach(QVariant revnumVar, var.toMap().value("ActiveContents").toList())
+            {
+                tempActiveList.append(revnumVar.toUInt());
+            }
+
+            foreach(QVariant packetVar, var.toMap().value("ContentPackets").toList())
+            {
+                ContentPacket *packet = new ContentPacket(packetVar.toMap());
+                tempContentList.append(packet->packetRevisionNumber(), packet);
+            }
+
+            m_tempContentList.append(qMakePair(tempActiveList,tempContentList));
+        }
+    }
+
     m_appStateMachine  = new ApplicationStateMachine(this);
     m_commStateMachine = new DASH7CommunicationStateMachine(this);
 
-    m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList);
+    m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine"));
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
 
     m_appStateMachine->start();
@@ -118,7 +149,10 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
                 Action *action = new APFirmwareAction(a.toMap());
-                /// @todo Connect signals
+                /// Connect signals
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
                 m_apActions.append(action);
             }
             else
@@ -506,34 +540,14 @@ bool SC1_Core::newContent(const QVariant &content)
 
 //void SC1_Core::apActionDone(const QString &actionID, bool local)
 //{
-//    /// Check if we have new content to send
-////    if(m_newContentReceived)
-////    {
-//        /// Check if we sent some new content in this Action
-//        foreach(Action *a, m_apActions)
+//    /// Check if this was an AP Firmware Action in which case we need to reboot
+//    foreach(Action *a, m_apActions)
+//    {
+//        if(a->actionID() == actionID)
 //        {
-//            if(a->actionID() == actionID)
-//            {
-//                if(a->type() == Action::ContentActionType && ((ContentAction*)a)->contentActionType() == ContentAction::UploadContentActionType)
-//                {
-//                    /// Update the m_latestSentNewSerialNum variable
-////                    m_latestSentNewRevNum = ((UploadContentAction*)a)->contentPackets().last().packetSerialNumber();
-//                    /// Check if we have sent all of the new content
-////                    if(m_latestSentNewRevNum == m_contentList.latestSerialNumber()) m_newContentReceived = false;
 
-//                    /// The Action we were looking for was found, no need to go through the other Actions
-//                    break;
-//                }
-//                else
-//                {
-//                    /// The done Action was not an UploadContentAction, no need to go through the other Actions
-//                    break;
-//                }
-//            }
 //        }
-////    }
-//    /// Call the base class apActionDone method
-//        ControllerCore::apActionDone(actionID, local);
+//    }
 //}
 
 bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
@@ -698,6 +712,7 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
 QVariantMap SC1_Core::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
+//    map.insert("CoreType", "SC1");
     map.insert("ContentList", m_contentList.toMap());
     map.insert("MaxPacketCount", m_maxPacketCount);
 

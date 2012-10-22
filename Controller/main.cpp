@@ -1,6 +1,7 @@
 #include <QtCore/QCoreApplication>
 #include <QDBusConnection>
 //#include "stdio.h"
+#include <qjson/parser.h>
 
 #include "controller_conf.h"
 #include "backendrestconnection.h"
@@ -44,32 +45,6 @@ int main(int argc, char *argv[])
 //    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
 
 
-    QFile conf("controllerconf");
-    QString apid;
-
-    if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
-    {
-        /// Default APID
-//        apid = "1122334455667788";
-        apid = "00000000000000A1";
-//        apid = "1DAAAA1DBBBBBBA2";
-    }
-    else
-    {
-        if(!conf.atEnd())
-        {
-            apid = conf.readLine();
-            apid = apid.left(apid.length() - 1).toUpper();
-        }
-        else
-        {
-            apid = "1122334455667788";
-        }
-    }
-
-//    qDebug() << "apid" << apid;
-//    qDebug() << "apid" << apid.toULongLong(NULL, 16);
-
     QCoreApplication a(argc, argv);
 
     /// Open D-Bus connection
@@ -77,31 +52,69 @@ int main(int argc, char *argv[])
     /// Connect D-Bus interface classes
     com::agaidi::DisplayDevice display(CLIENT_SERVICE, DISPLAY_PATH, connection);
 //    if(!display.isValid()) qFatal("Failed to connect the DisplayDevice dbus interface");
-//    display.moveToThread(&clientThread);
     com::agaidi::BasicCommunication comm(CLIENT_SERVICE, COMM_PATH, connection);
 //    if(!comm.isValid()) qFatal("Failed to connect the BasicCommunication dbus interface");
-//    comm.moveToThread(&clientThread);
     com::agaidi::DASH7Client client(CLIENT_SERVICE, CLIENT_PATH, connection);
 //    if(!client.isValid()) qFatal("Failed to connect the DASH7Client dbus interface");
-//    client.moveToThread(&clientThread);
     com::agaidi::DASH7Server server(CLIENT_SERVICE, SERVER_PATH, connection);
 //    if(!server.isValid()) qFatal("Failed to connect the DASH7Server dbus interface");
-//    server.moveToThread(&clientThread);
     com::agaidi::DASH7Endpoint endpoint(CLIENT_SERVICE, ENDPOINT_PATH, connection);
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
-//    endpoint.moveToThread(&clientThread);
 
-//    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
-    BackendRESTConnection backend("http://192.168.0.222", 81, "/APRestService.svc");
-//    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc";
+    QFile conf("controllerconf");
+    QString apid;
+    QJson::Parser par;
+    bool ok = true;
 
-#if CONTROLLER_LOGIC == CL_SC1
-    SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-#elif CONTROLLER_LOGIC == CL_SC2
-    SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-#elif CONTROLLER_LOGIC == CL_ES
-    ES_Core  core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-#endif
+    if (conf.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        QVariantMap data = par.parse(conf.readAll(), &ok);
+
+        if(!ok)
+        {
+            /// GASP! A GOTO! :O
+            goto noSavedData;
+        }
+
+        BackendRESTConnection backend(data.value("BackendRESTConnection").toMap());
+
+    #if CONTROLLER_LOGIC == CL_SC1
+        SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
+    #elif CONTROLLER_LOGIC == CL_SC2
+        SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
+    #elif CONTROLLER_LOGIC == CL_ES
+        ES_Core  core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
+    #endif
+    }
+    else
+    {
+noSavedData:
+        /// Default APID
+        QString apid;
+//        apid = "1122334455667788";
+        apid = "00000000000000A1";
+//        apid = "1DAAAA1DBBBBBBA2";
+
+
+        //    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
+            BackendRESTConnection backend("http://192.168.0.222", 81, "/APRestService.svc");
+        //    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc";
+
+        #if CONTROLLER_LOGIC == CL_SC1
+            SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
+        #elif CONTROLLER_LOGIC == CL_SC2
+            SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
+        #elif CONTROLLER_LOGIC == CL_ES
+            ES_Core  core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
+        #endif
+    }
+
+//    qDebug() << "apid" << apid;
+//    qDebug() << "apid" << apid.toULongLong(NULL, 16);
+
+
+
+
 
     /// Default dbus callback signals
     QObject::connect(&client, SIGNAL(announcementOfFile(MPipeMessage)),  &core, SLOT(messageHandler(MPipeMessage)));

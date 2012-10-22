@@ -81,18 +81,60 @@ Action::Action(const QMap<QString, QVariant> &action)
     m_actionID  = action.value("ActionSerialNumber").toString();
     m_targetID  = action.value("TargetDeviceID").toString();
     m_type      = (ActionType)action.value("ActionType").toInt();
-    m_done      = false;
+    /// Check for non backend data in the map
+
+    if(action.contains("Done"))
+    {
+        m_done = action.value("Done").toBool();
+    }
+    else
+    {
+        m_done      = false;
+    }
+
+    if(action.contains("Local"))
+    {
+        m_local = action.value("Local").toBool();
+    }
+    else
+    {
+        m_local     = false;
+    }
+
+    if(action.contains("Broadcast"))
+    {
+        m_broadcast = action.value("Broadcast").toBool();
+    }
+    else
+    {
+        m_broadcast = false;
+    }
+
+    if(action.contains("ActionDetails"))
+    {
+        m_actionDetails = action.value("ActionDetails").toString();
+    }
+    else
+    {
+        m_actionDetails    = "";
+    }
+
+    if(action.contains("SyncTrainLength"))
+    {
+        m_syncTrainLength = action.value("SyncTrainLength").toUInt();
+    }
+    else
+    {
+        m_syncTrainLength  = 2000;
+    }
+
     m_waitingForResponse   = false;
-    m_local     = false;
-    m_broadcast = false;
     m_running   = false;
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
     m_failCounter      = 0;
     m_radioFailCounter = 0;
-    m_syncTrainLength  = 2000;
-    m_actionDetails    = "";
 }
 
 
@@ -115,6 +157,24 @@ Action::Action(const Action &action) //: QObject(action)
     this->m_radioFailCounter = action.m_radioFailCounter;
     this->m_syncTrainLength = action.m_syncTrainLength;
     this->m_actionDetails = action.m_actionDetails;
+}
+
+QVariantMap Action::toMap() const
+{
+    QVariantMap map;
+    map.insert("AccessPoint", QString::number(m_apID, 16));
+    map.insert("ActionSerialNumber", m_actionID);
+    map.insert("TargetDeviceID", m_targetID);
+    map.insert("ActionType", m_type);
+    /// Parameters not in Action data received from backend
+    map.insert("Done", m_done);
+    map.insert("Local", m_local);
+    map.insert("State", m_state);
+    map.insert("ActionDetails", m_actionDetails);
+    map.insert("Broadcast", m_broadcast);
+    map.insert("SyncTrainLength", m_syncTrainLength);
+
+    return map;
 }
 
 void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
@@ -175,7 +235,18 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 {
 //    m_fileID   = action["ISFBNumber"].toUInt();
 //    m_writeData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
-    m_state    = 1;
+    m_data.insert(action.value("FileID").toUInt(), action.value("Payload").toByteArray());
+
+    if(!action.contains("State"))
+    {
+        m_state = 1;
+    }
+}
+
+QVariantMap toMap()
+{
+    QVariantMap map;
+    return map;
 }
 
 void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
@@ -369,14 +440,30 @@ APFirmwareAction::APFirmwareAction(const QMap<QString, QVariant> &action) : Acti
     m_firmwareType      = action.value("FirmwareType").toString();
     m_firmwareVersion   = action.value("FirmwareVersion").toString();
     m_firmwareData      = action.value("FirmwareData").toByteArray();
-    m_state = 1;
+    /// If the map doesn't have a "State" value, set m_state to default
+    /// If it has "State" value, then it was already set in the base class constructor and we don't set it here
+    if(!action.contains("State"))
+    {
+        m_state = 2;
+    }
 }
+
+QVariantMap APFirmwareAction::toMap() const
+{
+    QVariantMap map = Action::toMap();
+    map.insert("FirmwareType", m_firmwareType);
+    map.insert("FirmwareVersion", m_firmwareVersion);
+    map.insert("FirmwareData", m_firmwareData);
+
+    return map;
+}
+
 
 void APFirmwareAction::run()
 {
     switch(m_state)
     {
-        case 1:
+        case 2:
         {
             /// Check firmware type
             if(m_firmwareType == "Cc430")
@@ -445,7 +532,11 @@ void APFirmwareAction::run()
                     QFile::rename("Controller_old","Controller");    /// @todo Check return value!
                     return;
                 }
-                this->stateDone();
+
+//                this->stateDone();
+                /// Decrement state and emit saveAndReboot
+                m_state--;
+                emit saveAndReboot();
             }
             else
             {
@@ -454,11 +545,36 @@ void APFirmwareAction::run()
             break;
         }
 
+        case 1:
+        {
+            /// @todo Check if the update was successful and redo it if necessary
+            if(m_firmwareType == "Cc430")
+            {
+
+            }
+            else if(m_firmwareType == "AccessPoint")
+            {
+                if(true)
+                {
+                    /// Update successful
+                    this->stateDone();
+                }
+                else
+                {
+                    /// Go to previous state
+                    m_state++;
+                    /// Is this safe???
+                    this->run();
+                }
+            }
+            break;
+        }
+
         case 0:
-//        /// Action done, inform Tag object
-//        Action::run();
-        /// Action is done, don't call base class run because this Action must be deleted after the software has restarted
-        m_done = true;
+        /// Action done, inform Tag object
+        Action::run();
+//        /// Action is done, don't call base class run because this Action must be deleted after the software has restarted
+//        m_done = true;
 
         break;
 

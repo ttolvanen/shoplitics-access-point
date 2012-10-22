@@ -44,7 +44,8 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     m_appStateMachine->setInitialState(m_normalOperationState);
 }
 
-void ApplicationStateMachine::setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine, QList<QPair<QList<quint16>, QMap<quint16, ContentPacket *> > > *tempContentList, const QVariantMap savedData)
+void ApplicationStateMachine::setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine, QList<QPair<QList<quint16>,
+                                    QMap<quint16, ContentPacket *> > > *tempContentList, const QVariantMap savedData)
 {
     m_appStateMachine       = new QStateMachine(this);
     m_normalOperationState  = new QState(m_appStateMachine);
@@ -63,9 +64,32 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     m_commStateMachine = commStateMachine;
     m_tempContentList = tempContentList;
 
-    m_uploadedRevision = savedData.value("UploadedRevision").toInt();
-    m_highestSentRevision = savedData.value("HighestSentRevision").toInt();
-    m_contentTransmissionCount = savedData.value("ContentTransmissionCount").toInt();
+    if(savedData.contains("UploadedRevision"))
+    {
+        m_uploadedRevision = savedData.value("UploadedRevision").toInt();
+    }
+    else
+    {
+        m_uploadedRevision = 0;
+    }
+
+    if(savedData.contains("HighestSentRevision"))
+    {
+        m_highestSentRevision = savedData.value("HighestSentRevision").toInt();
+    }
+    else
+    {
+        m_highestSentRevision = 0;
+    }
+
+    if(savedData.contains("ContentTransmissionCount"))
+    {
+        m_contentTransmissionCount = savedData.value("ContentTransmissionCount").toInt();
+    }
+    else
+    {
+        m_contentTransmissionCount = 0;
+    }
 
     QObject::connect(m_normalOperationState, SIGNAL(entered()), this, SLOT(enteredNormalOperationState()));
     m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_writeSyncState);

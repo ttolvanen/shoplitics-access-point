@@ -8,12 +8,22 @@ ContentList::ContentList(QObject *parent) :
 
 ContentList::ContentList(QVariantMap map)
 {
-    m_latestRevNum = map.value("LatestRevNum").toUInt();
-
-    foreach (QVariant var, map.value("ContentPackets").toList())
+    if(map.contains("LatestRevNum"))
     {
-        ContentPacket *packet = new ContentPacket(var.toMap());
-        m_contentPackets.insert(packet->packetRevisionNumber(), packet);
+        m_latestRevNum = map.value("LatestRevNum").toUInt();
+    }
+    else
+    {
+        m_latestRevNum = 0;
+    }
+
+    if(map.contains("ContentPackets"))
+    {
+        foreach (QVariant var, map.value("ContentPackets").toList())
+        {
+            ContentPacket *packet = new ContentPacket(var.toMap());
+            m_contentPackets.insert(packet->packetRevisionNumber(), packet);
+        }
     }
 }
 

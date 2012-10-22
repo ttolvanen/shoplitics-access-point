@@ -19,13 +19,63 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
     m_pendingRequests = 0;
 }
 
-BackendRESTConnection::BackendRESTConnection(QVariantMap map)
+BackendRESTConnection::BackendRESTConnection(QVariantMap map, QObject *parent) :
+    QObject(parent)
 {
-    m_requestIDCounter  = map.value("RequestIDCounter").toUInt();
-    m_serverAddress     = map.value("ServerAddress").toString();
-    m_serverPath        = map.value("ServerPath").toString();
-    m_serverPort        = map.value("ServerPort").toInt();
-    m_useOAuth          = map.value("UseOAuth").toBool();
+    if(map.contains("RequestIDCounter"))
+    {
+        m_requestIDCounter = map.value("RequestIDCounter").toUInt();
+    }
+    else
+    {
+        m_requestIDCounter = 1;
+    }
+
+    if(map.contains("ServerAddress"))
+    {
+        m_serverAddress = map.value("ServerAddress").toString();
+    }
+    else
+    {
+        /// @note This default value is used only because of testing purposes. It should be removed in the final version!
+        m_serverAddress = "http://192.168.0.222";
+//        /// The Controller cannot operate properly without a server address so we call qFatal here
+//        qFatal("ERROR, no server address found in controllerconf-file");
+    }
+
+    if(map.contains("ServerPath"))
+    {
+        m_serverPath = map.value("ServerPath").toString();
+    }
+    else
+    {
+        /// @note This default value is used only because of testing purposes. It should be removed in the final version!
+        m_serverPath = "/APRestService.svc";
+//        /// The Controller cannot operate properly without a server path so we call qFatal here
+//        qFatal("ERROR, no server path found in controllerconf-file");
+    }
+
+    if(map.contains("ServerPort"))
+    {
+        m_serverPort = map.value("ServerPort").toInt();
+    }
+    else
+    {
+        /// @note This default value is used only because of testing purposes. It should be removed in the final version!
+        m_serverPort = 81;
+//        /// The Controller cannot operate properly without a server port so we call qFatal here
+//        qFatal("ERROR, no server port found in controllerconf-file");
+    }
+
+    if(map.contains("UseOAuth"))
+    {
+        m_useOAuth = map.value("UseOAuth").toBool();
+    }
+    else
+    {
+        /// Because OAuth is only disabled in testing cases, we can pretty safely assume here that it's enabled
+        m_useOAuth = true;
+    }
 
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);

@@ -30,7 +30,7 @@ class BackendRESTConnection : public QObject
     Q_OBJECT
 public:
     explicit BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
-    BackendRESTConnection(QVariantMap map);
+    BackendRESTConnection(QVariantMap map, QObject *parent = 0);
 
     enum RESTRequestTypes
     {
@@ -47,8 +47,8 @@ public:
 
         GetDefaultTagParameters,
 
-        PostAPAlert,    /// @obsolete Use PostAPEvent?
-        GetAPMeta,      /// @obsolete
+        PostAPAlert,    /// @obsolete Use PostAPEvent(?)
+        GetAPMeta,      /// @obsolete Use GetAPSettings(?)
         PostAPEvent,
         PostTagEvent,
 
