@@ -35,7 +35,7 @@ Action::Action(ActionType actionType)
     m_actionDetails    = "";
 }
 
-Action::Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType)
+Action::Action(bool local, const QString &apID, const QString &actionID, const QString &targetID, ActionType actionType)
 {
     m_local     = local;
     m_apID      = apID;
@@ -55,7 +55,7 @@ Action::Action(bool local, quint64 apID, const QString &actionID, const QString 
     m_actionDetails    = "";
 }
 
-Action::Action(bool local, quint64 apID, const QString &actionID, ActionType actionType)
+Action::Action(bool local, const QString &apID, const QString &actionID, ActionType actionType)
 {
     m_local     = local;
     m_apID      = apID;
@@ -77,10 +77,41 @@ Action::Action(bool local, quint64 apID, const QString &actionID, ActionType act
 
 Action::Action(const QMap<QString, QVariant> &action)
 {
-    m_apID      = action.value("AccessPoint").toString().toULongLong(0,16);
-    m_actionID  = action.value("ActionSerialNumber").toString();
-    m_targetID  = action.value("TargetDeviceID").toString();
-    m_type      = (ActionType)action.value("ActionType").toInt();
+    if(action.contains("AccessPoint"))
+    {
+        m_apID = action.value("AccessPoint").toString();
+    }
+    else
+    {
+        m_apID = "";
+    }
+
+    if(action.contains("ActionSerialNumber"))
+    {
+        m_actionID = action.value("ActionSerialNumber").toString();
+    }
+    else
+    {
+        m_actionID = "";
+    }
+
+    if(action.contains("TargetDeviceID"))
+    {
+        m_targetID = action.value("TargetDeviceID").toString();
+    }
+    else
+    {
+        m_targetID = "";
+    }
+
+    if(action.contains("ActionType"))
+    {
+        m_type = (ActionType)action.value("ActionType").toInt();
+    }
+    else
+    {
+        m_type = InvalidType;
+    }
     /// Check for non backend data in the map
 
     if(action.contains("Done"))
@@ -89,7 +120,7 @@ Action::Action(const QMap<QString, QVariant> &action)
     }
     else
     {
-        m_done      = false;
+        m_done = false;
     }
 
     if(action.contains("Local"))
@@ -98,7 +129,16 @@ Action::Action(const QMap<QString, QVariant> &action)
     }
     else
     {
-        m_local     = false;
+        m_local = false;
+    }
+
+    if(action.contains("State"))
+    {
+        m_state = action.value("State").toInt();
+    }
+    else
+    {
+        m_state = 0;
     }
 
     if(action.contains("Broadcast"))
@@ -116,7 +156,7 @@ Action::Action(const QMap<QString, QVariant> &action)
     }
     else
     {
-        m_actionDetails    = "";
+        m_actionDetails = "";
     }
 
     if(action.contains("SyncTrainLength"))
@@ -125,11 +165,11 @@ Action::Action(const QMap<QString, QVariant> &action)
     }
     else
     {
-        m_syncTrainLength  = 2000;
+        m_syncTrainLength = 2000;
     }
 
-    m_waitingForResponse   = false;
-    m_running   = false;
+    m_waitingForResponse = false;
+    m_running = false;
     m_actionTimer.setSingleShot(true);
     m_actionTimer.setInterval(ACTION_TIMEOUT);
     QObject::connect(&m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
@@ -162,7 +202,7 @@ Action::Action(const Action &action) //: QObject(action)
 QVariantMap Action::toMap() const
 {
     QVariantMap map;
-    map.insert("AccessPoint", QString::number(m_apID, 16));
+    map.insert("AccessPoint", m_apID);
     map.insert("ActionSerialNumber", m_actionID);
     map.insert("TargetDeviceID", m_targetID);
     map.insert("ActionType", m_type);
@@ -206,7 +246,7 @@ void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::Er
 }
 
 
-ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
+ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
     : Action(local, apID, actionID, targetID, Action::ISFBActionType)
 {
 //    m_fileID   = fileID;
@@ -223,7 +263,7 @@ ISFBAction::ISFBAction(const QString &actionID, const QString &targetID, const Q
     m_state          = 1;
 }
 
-ISFBAction::ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
+ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
     : Action(local, apID, actionID, Action::ISFBActionType)
 {
     m_isfbActionType = isfbActionType;
@@ -235,7 +275,13 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 {
 //    m_fileID   = action["ISFBNumber"].toUInt();
 //    m_writeData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
-    m_data.insert(action.value("FileID").toUInt(), action.value("Payload").toByteArray());
+    m_isfbActionType = action.value("ReadWrite").toInt();
+    QByteArray temp;
+    foreach (QVariant var, action.value("Payload").toList()/*.first().toList()*/)
+    {
+        temp.append(var.toUInt());
+    }
+    m_data.insert(action.value("FileId").toUInt(), temp);
 
     if(!action.contains("State"))
     {
@@ -243,7 +289,7 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
     }
 }
 
-QVariantMap toMap()
+QVariantMap ISFBAction::toMap() const
 {
     QVariantMap map;
     return map;
@@ -439,7 +485,14 @@ APFirmwareAction::APFirmwareAction(const QMap<QString, QVariant> &action) : Acti
 {
     m_firmwareType      = action.value("FirmwareType").toString();
     m_firmwareVersion   = action.value("FirmwareVersion").toString();
-    m_firmwareData      = action.value("FirmwareData").toByteArray();
+    /// Data is not in byte array format but in QVariantList format
+//    m_firmwareData      = action.value("FirmwareData").toByteArray();
+    foreach(QVariant var, action.value("FirmwareData").toList())
+    {
+        /// @todo Check if the conversion succeeds
+        m_firmwareData.append(var.toUInt());
+    }
+
     /// If the map doesn't have a "State" value, set m_state to default
     /// If it has "State" value, then it was already set in the base class constructor and we don't set it here
     if(!action.contains("State"))
@@ -453,8 +506,12 @@ QVariantMap APFirmwareAction::toMap() const
     QVariantMap map = Action::toMap();
     map.insert("FirmwareType", m_firmwareType);
     map.insert("FirmwareVersion", m_firmwareVersion);
-    map.insert("FirmwareData", m_firmwareData);
-
+    QVariantList firmwareData;
+    for(int i = 0; i < m_firmwareData.count(); i++)
+    {
+        firmwareData.append((uint)(m_firmwareData.data()[i]));
+    }
+    map.insert("FirmwareData", firmwareData);
     return map;
 }
 
@@ -554,18 +611,21 @@ void APFirmwareAction::run()
             }
             else if(m_firmwareType == "AccessPoint")
             {
-                if(true)
+                if(m_firmwareVersion != VERSION)
                 {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Controller update failed, version number mismatch!";
+                    /// @test Don't do anything while testing, in the final version we should inform the backend and retry the update (a few times)
+//                    /// Go to previous state so we can try again
+//                    /// @todo Add some sort of counter here so we don't retry infinitely!
+//                    m_state++;
+//                    /// Is this safe???
+//                    this->run();
+                }
+//                else
+//                {
                     /// Update successful
                     this->stateDone();
-                }
-                else
-                {
-                    /// Go to previous state
-                    m_state++;
-                    /// Is this safe???
-                    this->run();
-                }
+//                }
             }
             break;
         }
@@ -573,9 +633,6 @@ void APFirmwareAction::run()
         case 0:
         /// Action done, inform Tag object
         Action::run();
-//        /// Action is done, don't call base class run because this Action must be deleted after the software has restarted
-//        m_done = true;
-
         break;
 
         default:

@@ -32,8 +32,8 @@ public:
 
     Action();
     Action(ActionType actionType);
-    Action(bool local, quint64 apID, const QString &actionID, const QString &targetID, ActionType actionType);
-    Action(bool local, quint64 apID, const QString &actionID, ActionType actionType);
+    Action(bool local, const QString &apID, const QString &actionID, const QString &targetID, ActionType actionType);
+    Action(bool local, const QString &apID, const QString &actionID, ActionType actionType);
     Action(const QMap<QString, QVariant> &action);
     Action(const Action &action);
 
@@ -42,7 +42,7 @@ public:
     virtual QVariantMap toMap() const;
 
     const QString &actionID() const {return m_actionID;}
-    const quint64 &apID() const {return m_apID;}
+    const QString &apID() const {return m_apID;}
     const QString &targetID() const {return m_targetID;}
     const ActionType &type() const {return m_type;}
     bool isDone() const { return m_done; }
@@ -191,7 +191,7 @@ signals:
 
 protected:
     QString m_actionID;
-    quint64 m_apID;
+    QString m_apID;
     QString m_targetID;
     ActionType m_type;
     QString m_actionDetails;
@@ -226,9 +226,10 @@ class ISFBAction : public Action
 public:
     ISFBAction();
     ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
-    ISFBAction(bool local, quint64 apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(bool local, const QString &apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
     ISFBAction(const QMap<QString, QVariant> &action);
 
+    QVariantMap toMap() const;
 public slots:
     /// DBus callbacks
     /// BasicCommunication write callback
@@ -268,7 +269,7 @@ public slots:
 //    }
 
 protected:
-    ISFBAction(bool local, quint64 apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
 
     QMap<quint8, QByteArray> m_data;
 //    quint8 m_fileID;
