@@ -23,11 +23,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backendTimer->setInterval(BACKEND_QUERY_TIMEOUT);
     m_backendTimer->start();
 
-    m_saveTimerInterval = 60000;
+    m_saveTimerInterval = 86400000; /// 24 hours
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
     m_backupTimer->setInterval(m_saveTimerInterval);
-    m_backupTimer->start();
+//    m_backupTimer->start();
 }
 
 
@@ -83,7 +83,6 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
         m_maxBackendRequests = 20;
     }
 
-    this->newActions(data.value("APActions"));
 
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
@@ -93,11 +92,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backendTimer->setInterval(BACKEND_QUERY_TIMEOUT);
     m_backendTimer->start();
 
-    m_saveTimerInterval = 60000;
+    m_saveTimerInterval = 86400000; /// 24 hours
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
     m_backupTimer->setInterval(m_saveTimerInterval);
-    m_backupTimer->start();
+//    m_backupTimer->start();
 }
 
 void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant responseData)
@@ -492,7 +491,6 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
-    return;
     bool getactions = false;
     bool gettags    = false;
 
@@ -772,7 +770,10 @@ QVariantMap ControllerCore::toMap() const
     tempList.clear();
     foreach(Action *a, m_apActions)
     {
-        tempList.append(a->toMap());
+        /// Because the Action JSON data that we receive from the backend is a bit weird we have to create this unnecessarily complicated list to preserve compatibility with the Action parsing in the newActions-method
+        QVariantMap temp;
+        temp.insert("", a->toMap());
+        tempList.append(temp);
     }
     map.insert("APActions", tempList);
     map.insert("MaxBackendRequests", m_maxBackendRequests);
