@@ -37,6 +37,8 @@
 
 int main(int argc, char *argv[])
 {
+    qDebug() << "Controller version:" << VERSION;
+
     MPipeMessage::registerMetaType();
     qRegisterMetaType<QList<Action*> >("QList<Action*>");
     qRegisterMetaType<QVariant>("QVariant");
@@ -62,29 +64,32 @@ int main(int argc, char *argv[])
 //    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
 
     QFile conf("controllerconf");
-    QString apid;
+//    QString apid;
     QJson::Parser par;
     bool ok = true;
 
+    ControllerCore *core;
+    BackendRESTConnection *backend;
+
     if (conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
-        QVariantMap data = par.parse(conf.readAll(), &ok);
+        QVariantMap data = par.parse(conf.readAll(), &ok).toMap();
 
         if(!ok)
         {
-            /// GASP! A GOTO! :O
+            /// LE GASP! A GOTO! :O
             goto noSavedData;
         }
 
-        BackendRESTConnection backend(data.value("BackendRESTConnection").toMap());
+        backend = new BackendRESTConnection(data.value("BackendRESTConnection").toMap());
 
-    #if CONTROLLER_LOGIC == CL_SC1
-        SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-    #elif CONTROLLER_LOGIC == CL_SC2
-        SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-    #elif CONTROLLER_LOGIC == CL_ES
-        ES_Core  core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-    #endif
+#if CONTROLLER_LOGIC == CL_SC1
+            core = new SC1_Core(&comm, &endpoint, &client, &server, &display, backend, data, &a);
+#elif CONTROLLER_LOGIC == CL_SC2
+            core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, data, &a);
+#elif CONTROLLER_LOGIC == CL_ES
+            core = new ES_Core (&comm, &endpoint, &client, &server, &display, backend, data, &a);
+#endif
     }
     else
     {
@@ -97,41 +102,38 @@ noSavedData:
 
 
         //    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
-            BackendRESTConnection backend("http://192.168.0.222", 81, "/APRestService.svc");
+        backend = new BackendRESTConnection("http://192.168.0.222", 81, "/APRestService.svc");
         //    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc";
 
-        #if CONTROLLER_LOGIC == CL_SC1
-            SC1_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-        #elif CONTROLLER_LOGIC == CL_SC2
-            SC2_Core core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-        #elif CONTROLLER_LOGIC == CL_ES
-            ES_Core  core(&comm, &endpoint, &client, &server, &display, &backend, apid/*.toULongLong(NULL, 16)*/, &a);
-        #endif
+#if CONTROLLER_LOGIC == CL_SC1
+            core = new SC1_Core(&comm, &endpoint, &client, &server, &display, backend, apid/*.toULongLong(NULL, 16)*/, &a);
+#elif CONTROLLER_LOGIC == CL_SC2
+            core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid/*.toULongLong(NULL, 16)*/, &a);
+#elif CONTROLLER_LOGIC == CL_ES
+            core = new ES_Core (&comm, &endpoint, &client, &server, &display, backend, apid/*.toULongLong(NULL, 16)*/, &a);
+#endif
     }
 
 //    qDebug() << "apid" << apid;
 //    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
-
-
-
-
     /// Default dbus callback signals
-    QObject::connect(&client, SIGNAL(announcementOfFile(MPipeMessage)),  &core, SLOT(messageHandler(MPipeMessage)));
-    QObject::connect(&client, SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
+    QObject::connect(&client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));
+    QObject::connect(&client, SIGNAL(messageToController(MPipeMessage)), core, SLOT(messageHandler(MPipeMessage)));
 //    QObject::connect(&comm,   SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
 
-
     /// Backend response signal
-    QObject::connect(&backend, SIGNAL(response(bool,quint32,QVariant)), &core, SLOT(backendResponseHandler(bool,quint32,QVariant)));
+    QObject::connect(backend, SIGNAL(response(bool,quint32,QVariant)), core, SLOT(backendResponseHandler(bool,quint32,QVariant)));
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
 
     /// Connect exitEventLoop signal
-    QObject::connect(&core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
+    QObject::connect(core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
 
     int retval = a.exec();
 
+    delete backend;
+    delete core;
 
     return retval;
 }
