@@ -4,24 +4,13 @@
 
 #include <QThread>
 #include <QDBusArgument>
-//#include <QImage>
 
-//struct DeviecSettings
-//{
 
-//};
+#define VERSION "0.7"
+
 
 namespace Client
 {
-//    enum ClientObject
-//    {
-//        None,
-//        Server,
-//        Communication,
-//        GUI,
-//        Sync
-//    };
-
     enum ErrorCode
     {
         Timeout           = 0,
