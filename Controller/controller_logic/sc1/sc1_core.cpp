@@ -27,19 +27,20 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 }
 
 SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                   BackendRESTConnection *backend, QVariantMap data, QObject *parent) :
+                   BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("SC1_Core").toMap(), parent),
     m_contentList(data.value("ContentList").toMap())
 {
+    QVariantMap coreData = data.value("SC1_Core").toMap();
     m_tagVoltageBase = 4.0 / 0xFF;
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
     this->writeATT(0, 0, 0xFF);
 
-    if(data.contains("MaxPacketCount"))
+    if(coreData.contains("MaxPacketCount"))
     {
-        m_maxPacketCount = data.value("MaxPacketCount");
+        m_maxPacketCount = coreData.value("MaxPacketCount").toUInt();
     }
     else
     {
@@ -47,9 +48,9 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
 
     /// Parse the temp content list
-    if(data.contains("TempContentList"))
+    if(coreData.contains("TempContentList"))
     {
-        foreach(QVariant var, data.value("TempContentList").toList())
+        foreach(QVariant var, coreData.value("TempContentList").toList())
         {
             QList<quint16> tempActiveList;
             QMap<quint16, ContentPacket*> tempContentList;
@@ -61,17 +62,21 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
             foreach(QVariant packetVar, var.toMap().value("ContentPackets").toList())
             {
                 ContentPacket *packet = new ContentPacket(packetVar.toMap());
-                tempContentList.append(packet->packetRevisionNumber(), packet);
+                tempContentList.insert(packet->packetRevisionNumber(), packet);
             }
 
             m_tempContentList.append(qMakePair(tempActiveList,tempContentList));
         }
     }
 
+    /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
+    /// and since this class isn't constructed yet it can't call this class' newActions
+    this->newActions(coreData.value("APActions"));
+
     m_appStateMachine  = new ApplicationStateMachine(this);
     m_commStateMachine = new DASH7CommunicationStateMachine(this);
 
-    m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine"));
+    m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine").toMap());
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
 
     m_appStateMachine->start();
@@ -83,13 +88,13 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
 void SC1_Core::newActions(const QVariant &actionsJSON)
 {
-    foreach(QVariant a, actionsJSON.toList())
+    foreach(QVariant var, actionsJSON.toList())
     {
         /** @todo There is something funky in the JSON.
           * There is an "extra level" in the array that we receive so we have to jump through hoops a bit here to get the actual QVariant that we want
           * Figure out with Shahin how to fix this in the backend if possible.
           * @note No need to fix the JSON, the data format will be changed to BSON in the future and it will have a much better parser class(es) and everything */
-        a = a.toMap().begin().value();
+        QVariant a = var.toMap().begin().value();
 
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
 
@@ -153,6 +158,14 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                m_apActions.append(action);
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
+            {
+                Action *action = new ISFBAction(a.toMap());
+                action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
             }
             else
@@ -749,18 +762,18 @@ QVariantMap SC1_Core::toMap() const
 void SC1_Core::saveControllerData() const
 {
     /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
+    QVariantMap data;
+    data.insert("BackendRESTConnection", m_backend->toMap());
+    data.insert("SC1_Core", this->toMap());
+    data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
+    QJson::Serializer ser;
+
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
         return;
     }
-
-    QVariantMap data;
-    data.insert("BackendRESTConnection", m_backend->toMap());
-    data.insert("SC1_Core", this->toMap());
-    data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
-    QJson::Serializer ser;
 
     file.write(ser.serialize(data));
     file.close();

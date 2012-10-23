@@ -20,7 +20,7 @@ public:
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
     explicit SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QVariantMap data, QObject *parent = 0);
+                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap &data, QObject *parent = 0);
     
 public slots:
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
