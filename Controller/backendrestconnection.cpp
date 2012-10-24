@@ -1169,6 +1169,41 @@ bool BackendRESTConnection::postTagEvent(const QString &tagID, const QString &ap
     else return false;
 }
 
+bool BackendRESTConnection::postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RESTRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRESTConnection::PostTagEvent;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(rssiRecords);
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QJson::Serializer serializer;
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+
+    QByteArray json = serializer.serialize(rssiRecords);
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/RssiRecord")))
+    {
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
 
 
 void BackendRESTConnection::requestError(QNetworkReply::NetworkError error)

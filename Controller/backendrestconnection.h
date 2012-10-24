@@ -47,10 +47,9 @@ public:
 
         GetDefaultTagParameters,
 
-        PostAPAlert,    /// @obsolete Use PostAPEvent(?)
-        GetAPMeta,      /// @obsolete Use GetAPSettings(?)
         PostAPEvent,
         PostTagEvent,
+        PostRSSIRecords,
 
         PutNewTag,
         PutTag,
@@ -143,7 +142,7 @@ public slots:
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
     bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
     bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
-
+    bool postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RESTRequest *request = 0);
 //    void queryBackend();
 
     void setMaxRunningRequests(const int maxRequests)

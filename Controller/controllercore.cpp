@@ -35,10 +35,10 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backendTimer->setInterval(m_backendQueryInterval);
     m_backendTimer->start();
 
-    m_saveTimerInterval = 86400000; /// 24 hours
+    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
-    m_backupTimer->setInterval(m_saveTimerInterval);
+    m_backupTimer->setInterval(m_backupTimerInterval);
 //    m_backupTimer->start();
 }
 
@@ -138,10 +138,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backendTimer->setInterval(m_backendQueryInterval);
     m_backendTimer->start();
 
-    m_saveTimerInterval = 86400000; /// 24 hours
+    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
-    m_backupTimer->setInterval(m_saveTimerInterval);
+    m_backupTimer->setInterval(m_backupTimerInterval);
+    /// @test Commmented for testing purposes
 //    m_backupTimer->start();
 }
 
@@ -305,15 +306,8 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             break;
 
             case BackendRESTConnection::PostAPEvent:
-            if(ok)
-            {
-                request->timer.stop();
-                m_backendRequests.removeAll(request);
-                delete request;
-            }
-            break;
-
             case BackendRESTConnection::PostTagEvent:
+            case BackendRESTConnection::PostRSSIRecords:
             if(ok)
             {
                 request->timer.stop();
@@ -728,7 +722,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
     //        case BackendRESTConnection::DeleteAPActionQueue:
             case BackendRESTConnection::DeleteAPAction:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->deleteAction(request->parameters.at(0).toString(), request->parameters.at(1).toString(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
@@ -743,7 +737,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::PutNewTag:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->putNewTag(request->parameters.at(0).toString(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
@@ -754,7 +748,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::PutTag:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->putTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
@@ -765,7 +759,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::PutSCTag:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
                                     request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
                                     request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
@@ -778,7 +772,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::PutTagVoltage:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->putTagVoltage(request->parameters.at(0).toString(), request->parameters.at(1).toFloat(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
@@ -789,7 +783,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::PutTagRSSIValue:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->putTagRSSIValue(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
@@ -807,7 +801,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             case BackendRESTConnection::GetContent:
             {
                 /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->getContent(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
                 /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
                 if(request->parameters.count() >= 3)
@@ -823,7 +817,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::GetAPParameters:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->getAPParameters(request->parameters.at(0).toString(), newreq);
                 /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
                 if(request->parameters.count() >= 2)
@@ -839,7 +833,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::PostAPEvent:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->postAPEvent(request->parameters.at(0).toString(), (Client::EventType)request->parameters.at(1).toInt(),
                                        request->parameters.at(2).toString(), request->parameters.at(3).toString(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
@@ -851,9 +845,20 @@ void ControllerCore::retryRequest(RESTRequest *request)
 
             case BackendRESTConnection::PostTagEvent:
             {
-                RESTRequest *newreq = new RESTRequest();
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->postTagEvent(request->parameters.at(0).toString(), request->parameters.at(1).toString(), (Client::EventType)request->parameters.at(2).toInt(),
                                         request->parameters.at(3).toString(), request->parameters.at(4).toString(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
+            break;
+
+            case BackendRESTConnection::PostRSSIRecords:
+            {
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                m_backend->postRSSIRecords(request->parameters.at(0).toString(), request->parameters.at(1).toList(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);

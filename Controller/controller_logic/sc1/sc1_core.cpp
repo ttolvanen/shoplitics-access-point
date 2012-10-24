@@ -287,34 +287,40 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             return;
         }
 
-//        /// Check if we have this tag in the tag list
-//        if(!m_tags.contains(uid))
-//        {
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from an new tag. UID:" << uid;
-//            /// New tag found, inform backend
-////            emit newTagFound(uid);
-
-//            /// Add new tag to list
-//            Tag* tag = new Tag(uid, m_endpoint, m_comm, m_client, m_server, m_display);
-//            /// Connect deleteActionFromBackend signal
-//            QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SIGNAL(actionDone(QString)));
-//            m_tags.insert(uid, tag);
-//        }
-
-        /// Check what file was sent in AoF
-        if(fileID == 0x20)  /// Normal AoF (flags & voltage) Do we ever get these in the SC case?
+        if (fileID == 0xB0)     /// RSSI record/Beacon list message
         {
-            /// Send tag status data to backend
-//            emit sendTagRSSIToBackend(uid, aof->getRSSI());
-            /// Calculate voltage from received relative value
-            float voltage = m_tagVoltageBase * (float)aofData.data()[1];
-            this->updateTagStatus(id, aof->getRSSI(), voltage);
-//            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
-//            emit sendTagVoltageToBackend(uid, voltage);
-//            emit sendTagStatusToBackend(uid, aof->getRSSI(), voltage);
+            /// @todo Should we have a separate (app) state where we accept these messages
+            /// Check if there is enough data in the message to parse from
+            if(aofData.length() < 8)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "RSSI record/Beacon list AOF corrupted, not enough data to parse from.";
+                return;
+            }
 
-            /// Call tag's action handler
-//            m_tags.value(uid)->actionHandler();
+            QVariantList rssiList;
+            qint64 currentTime = QDateTime::currentMSecsSinceEpoch() / 1000;
+
+            for(int i = 0; i < aofData.length(); i+=8)
+            {
+                QVariantMap rssiRecord;
+                QString bvid;
+                qint8 rssi;
+                bvid = aofData.mid(i, 2).toHex().toUpper();
+                rssi = aofData.data()[i+7];
+                rssiRecord.insert("DeviceId", bvid);
+                rssiRecord.insert("RssiValue", rssi);
+                rssiRecord.insert("UnixTimeStamp", currentTime);
+                rssiList.append(rssiRecord);
+            }
+
+            if(!rssiList.isEmpty())
+            {
+                RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+                m_backend->postRSSIRecords(m_apID, rssiList, request);
+                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                request->timer.start();
+                m_backendRequests.append(request);
+            }
         }
         else if(fileID == 0xB3) /// Tag location message
         {
