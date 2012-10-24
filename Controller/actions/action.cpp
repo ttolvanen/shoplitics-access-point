@@ -283,6 +283,16 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
     }
     m_data.insert(action.value("FileId").toUInt(), temp);
 
+    /// Check if this is a remote Action
+    if(m_apID == m_targetID)
+    {
+        m_remote = false;
+    }
+    else
+    {
+        m_remote = true;
+    }
+
     if(!action.contains("State"))
     {
         m_state = 1;
