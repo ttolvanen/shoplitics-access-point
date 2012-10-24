@@ -291,7 +291,16 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 
 QVariantMap ISFBAction::toMap() const
 {
-    QVariantMap map;
+    QVariantMap map = Action::toMap();
+    map.insert("ReadWrite", m_isfbActionType);
+    map.insert("FileId",m_data.begin().key());
+    QVariantList tempList;
+    QByteArray tempArray = m_data.begin().value();
+    for(int i = 0; i < tempArray.count(); i++)
+    {
+        tempList.append((uint)(tempArray.data()[i]));
+    }
+    map.insert("Payload", tempList);
     return map;
 }
 
