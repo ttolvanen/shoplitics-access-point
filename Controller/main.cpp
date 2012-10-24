@@ -102,7 +102,7 @@ noSavedData:
 
 
         //    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
-        backend = new BackendRESTConnection("http://192.168.0.222", 81, "/APRestService.svc");
+        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
         //    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc";
 
 #if CONTROLLER_LOGIC == CL_SC1
