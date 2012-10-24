@@ -17,7 +17,7 @@
 
 //class ControllerLogic;
 
-#define BACKEND_QUERY_TIMEOUT   5000
+//#define BACKEND_QUERY_TIMEOUT   5000
 
 
 using namespace com::agaidi;
@@ -53,6 +53,8 @@ protected slots:
 
 //    /// Connected to BackendRESTConnection's defaultTagParameters signal
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
+    /// Used to parse the Get AP Parameters response
+    virtual void setParameters(const QVariantMap &parameters);
 
     /// @todo These two methods should probably be combined somehow
     /// Connected to a Tag Action's actionDone signal
@@ -119,9 +121,13 @@ protected:
     int m_maxBackendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)
     QTimer *m_backendTimer;
+    int m_backendQueryInterval;
     /// Used to periodically save program data to disk
     QTimer *m_backupTimer;
     int m_saveTimerInterval;
+
+    int m_restRequestTimeout;
+    int m_defaultSyncTrainLength;   /// Only used in C-3PO-case?
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

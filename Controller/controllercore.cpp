@@ -18,9 +18,13 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_maxBackendRequests = 20;
 
+    m_restRequestTimeout = 20000;
+    m_defaultSyncTrainLength = 2000;
+
+    m_backendQueryInterval = 5000;
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(BACKEND_QUERY_TIMEOUT);
+    m_backendTimer->setInterval(m_backendQueryInterval);
     m_backendTimer->start();
 
     m_saveTimerInterval = 86400000; /// 24 hours
@@ -74,22 +78,48 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
         m_backendRequests.append(request);
     }
 
-    if(data.contains("MaxBackendRequests"))
+    if(data.contains("MaxPendingQueries"))
     {
-        m_maxBackendRequests = data.value("MaxBackendRequests").toInt();
+        m_maxBackendRequests = data.value("MaxPendingQueries").toInt();
     }
     else
     {
         m_maxBackendRequests = 20;
+    }    
+
+    if(data.contains("BackendQueryInterval"))
+    {
+        m_backendQueryInterval = data.value("BackendQueryInterval").toInt() * 1000;
+    }
+    else
+    {
+        m_backendQueryInterval = 5000;
     }
 
+    if(data.contains("QueryTimeout"))
+    {
+        m_restRequestTimeout = data.value("QueryTimeout").toInt() * 1000;
+    }
+    else
+    {
+        m_restRequestTimeout = 20000;
+    }
+
+    if(data.contains("SyncTrainLength"))
+    {
+        m_defaultSyncTrainLength = data.value("SyncTrainLength").toInt();
+    }
+    else
+    {
+        m_defaultSyncTrainLength = 2000;
+    }
 
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
 
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(BACKEND_QUERY_TIMEOUT);
+    m_backendTimer->setInterval(m_backendQueryInterval);
     m_backendTimer->start();
 
     m_saveTimerInterval = 86400000; /// 24 hours
@@ -214,8 +244,8 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 /// @todo Don't stop the timer until you check that the response data is OK!
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
-                if(m_backendRequests.count() < m_maxBackendRequests)
-                {
+//                if(m_backendRequests.count() < m_maxBackendRequests)
+//                {
                     /// Delete GetContentAction from the backend
                     RESTRequest *newreq = new RESTRequest();
                     /// The Action's ID is stored in the request parameters
@@ -224,8 +254,30 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-                }
+//                }
                 this->newContent(responseData);
+                delete request;
+            }
+            break;
+
+            case BackendRESTConnection::GetAPParameters:
+            if(ok)
+            {
+                /// @todo Don't stop the timer until you check that the response data is OK!
+                request->timer.stop();
+                m_backendRequests.removeAll(request);
+//                if(m_backendRequests.count() < m_maxBackendRequests)
+//                {
+                    /// Delete GetContentAction from the backend
+                    RESTRequest *newreq = new RESTRequest();
+                    /// The Action's ID is stored in the request parameters
+                    m_backend->deleteAction(m_apID, request->parameters.at(1).toString(), newreq);
+                    QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    newreq->timer.start();
+                    m_backendRequests.append(newreq);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//                }
+                this->setParameters(responseData.toMap());
                 delete request;
             }
             break;
@@ -540,7 +592,31 @@ void ControllerCore::queryBackend()
 //        {
 //            delete request;
 //        }
-//    }
+    //    }
+}
+
+void ControllerCore::setParameters(const QVariantMap &parameters)
+{
+    if(parameters.contains("BackendQueryInterval"))
+    {
+        m_backendQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
+    }
+    if(parameters.contains("MaxPendingQueries"))
+    {
+        m_maxBackendRequests = parameters.value("MaxPendingQueries").toInt();
+    }
+    if(parameters.contains("QueryTimeout"))
+    {
+        m_restRequestTimeout = parameters.value("QueryTimeout").toInt() * 1000;
+    }
+    if(parameters.contains("SyncTrainLength"))
+    {
+        m_defaultSyncTrainLength = parameters.value("SyncTrainLength").toInt();
+    }
+    if(parameters.contains("MaxRunningQueries"))
+    {
+        m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
+    }
 }
 
 void ControllerCore::updateRSSI(const QString &tagID, qint8 rssi)
@@ -776,7 +852,11 @@ QVariantMap ControllerCore::toMap() const
         tempList.append(temp);
     }
     map.insert("APActions", tempList);
-    map.insert("MaxBackendRequests", m_maxBackendRequests);
+    map.insert("MaxPendingQueries", m_maxBackendRequests);
+    map.insert("BackendQueryInterval", m_backendQueryInterval/1000);
+    map.insert("QueryTimeout", m_restRequestTimeout/1000);
+    map.insert("SyncTrainLength", m_defaultSyncTrainLength);
+
     return map;
 }
 

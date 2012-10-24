@@ -14,7 +14,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     this->writeSync(false, false, 0);
     this->writeATT(0, 0, 0xFF);
 
-    m_maxPacketCount = 5;
+    m_maxPacketsPerCycle = 5;
     m_appStateMachine  = new ApplicationStateMachine(this);
     m_commStateMachine = new DASH7CommunicationStateMachine(this);
 
@@ -38,13 +38,13 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     this->writeSync(false, false, 0);
     this->writeATT(0, 0, 0xFF);
 
-    if(coreData.contains("MaxPacketCount"))
+    if(coreData.contains("MaxPacketsPerCycle"))
     {
-        m_maxPacketCount = coreData.value("MaxPacketCount").toUInt();
+        m_maxPacketsPerCycle = coreData.value("MaxPacketsPerCycle").toUInt();
     }
     else
     {
-        m_maxPacketCount = 5;
+        m_maxPacketsPerCycle = 5;
     }
 
     /// Parse the temp content list
@@ -150,6 +150,20 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 
 //                /// Run action handler
 //                this->actionHandler();
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
+            {
+                if(m_backendRequests.count() < m_maxBackendRequests)
+                {
+                    /// The GetAPParametersAction is handled similarly to the GetContentAction
+                    RESTRequest *request = new RESTRequest();
+                    m_backend->getAPParameters(m_apID, request);
+                    /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
+                    request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    request->timer.start();
+                    m_backendRequests.append(request);
+                }
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
@@ -551,6 +565,16 @@ bool SC1_Core::newContent(const QVariant &content)
     }
 }
 
+void SC1_Core::setParameters(const QVariantMap &parameters)
+{
+    /// Set common parameters
+    ControllerCore::setParameters(parameters);
+    if(parameters.contains("MaxPacketsPerCycle"))
+    {
+        m_maxPacketsPerCycle = parameters.value("MaxPacketsPerCycle").toUInt();
+    }
+}
+
 //void SC1_Core::apActionDone(const QString &actionID, bool local)
 //{
 //    /// Check if this was an AP Firmware Action in which case we need to reboot
@@ -727,7 +751,7 @@ QVariantMap SC1_Core::toMap() const
     QVariantMap map = ControllerCore::toMap();
 //    map.insert("CoreType", "SC1");
     map.insert("ContentList", m_contentList.toMap());
-    map.insert("MaxPacketCount", m_maxPacketCount);
+    map.insert("MaxPacketsPerCycle", m_maxPacketsPerCycle);
 
     /// Parse the m_tempContentList monster
     QVariantList tempContent;

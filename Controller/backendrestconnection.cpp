@@ -16,7 +16,8 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-    m_pendingRequests = 0;
+    m_runningRequests = 0;
+    m_maxRunningRequests = 5;
 }
 
 BackendRESTConnection::BackendRESTConnection(QVariantMap map, QObject *parent) :
@@ -77,12 +78,36 @@ BackendRESTConnection::BackendRESTConnection(QVariantMap map, QObject *parent) :
         m_useOAuth = true;
     }
 
+    if(map.contains("MaxRunningQueries"))
+    {
+        m_maxRunningRequests = map.value("MaxRunningQueries").toInt();
+    }
+    else
+    {
+        m_maxRunningRequests = 5;
+    }
+
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-    m_pendingRequests = 0;
+    m_runningRequests = 0;
+}
+
+
+QVariantMap BackendRESTConnection::toMap() const
+{
+    QVariantMap map;
+    map.insert("ServerPath",m_serverPath);
+    map.insert("ServerAddress",m_serverAddress);
+    map.insert("ServerPort", m_serverPort);
+    map.insert("UseOAuth", m_useOAuth);
+    map.insert("RequestIDCounter", m_requestIDCounter);
+    map.insert("MaxRunningQueries", m_maxRunningRequests);
+//    QJson::Serializer ser;
+//    qDebug() << ser.serialize(json);
+    return map;
 }
 
 
@@ -244,7 +269,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
 void BackendRESTConnection::getRequestFinished()
 {
     /// Decrement m_pendingRequests variable
-    if(m_pendingRequests > 0) m_pendingRequests--;
+    if(m_runningRequests > 0) m_runningRequests--;
 
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Get request response received";
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
@@ -295,7 +320,7 @@ void BackendRESTConnection::getRequestFinished()
 void BackendRESTConnection::putRequestFinished()
 {
     /// Decrement m_pendingRequests variable
-    if(m_pendingRequests > 0) m_pendingRequests--;
+    if(m_runningRequests > 0) m_runningRequests--;
 
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
@@ -314,7 +339,7 @@ void BackendRESTConnection::putRequestFinished()
 void BackendRESTConnection::postRequestFinished()
 {
     /// Decrement m_pendingRequests variable
-    if(m_pendingRequests > 0) m_pendingRequests--;
+    if(m_runningRequests > 0) m_runningRequests--;
 
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
@@ -343,7 +368,7 @@ void BackendRESTConnection::postRequestFinished()
 void BackendRESTConnection::deleteRequestFinished()
 {
     /// Decrement m_pendingRequests variable
-    if(m_pendingRequests > 0) m_pendingRequests--;
+    if(m_runningRequests > 0) m_runningRequests--;
 
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
@@ -381,10 +406,10 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
     /// @todo Can we increment the variable here or only after the actual request has been made?
     if(!bypassRequestCountCheck)
     {
-        if(m_pendingRequests >= MAX_PENDING_REQUESTS) return false;
-        else m_pendingRequests++;
+        if(m_runningRequests >= m_maxRunningRequests) return false;
+        else m_runningRequests++;
     }
-    else m_pendingRequests++;
+    else m_runningRequests++;
 
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -428,12 +453,12 @@ bool BackendRESTConnection::putAP(QString apID, RESTRequest *request)
     else return false;
 }
 
-bool BackendRESTConnection::putAPSettings(QString apID, const QByteArray &settings, RESTRequest *request)
+bool BackendRESTConnection::putAPParameters(QString apID, const QByteArray &settings, RESTRequest *request)
 {
     if(request != 0)
     {
 //        request = new RESTRequest;
-        request->requestType = BackendRESTConnection::PutAPSettings;
+        request->requestType = BackendRESTConnection::PutAPParameters;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(settings));
 //        request->timestamp = QDateTime::currentDateTime();
@@ -461,21 +486,19 @@ bool BackendRESTConnection::putAPSettings(QString apID, const QByteArray &settin
     else return false;
 }
 
-bool BackendRESTConnection::getAPSettings(QString apID, RESTRequest *request)
+bool BackendRESTConnection::getAPParameters(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
-//        request = new RESTRequest;
-        request->requestType = BackendRESTConnection::GetAPSettings;
+        request->requestType = BackendRESTConnection::GetAPParameters;
         request->parameters.append(QVariant(apID));
-//        request->timestamp = QDateTime::currentDateTime();
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Settings")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/GetParameters")))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -1287,15 +1310,3 @@ void BackendRESTConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
 }
 
 
-QVariantMap BackendRESTConnection::toMap() const
-{
-    QVariantMap Map;
-    Map.insert("ServerPath",m_serverPath);
-    Map.insert("ServerAddress",m_serverAddress);
-    Map.insert("ServerPort", m_serverPort);
-    Map.insert("UseOAuth", m_useOAuth);
-    Map.insert("RequestIDCounter", m_requestIDCounter);
-//    QJson::Serializer ser;
-//    qDebug() << ser.serialize(json);
-    return Map;
-}

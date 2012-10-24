@@ -27,7 +27,7 @@ public slots:
     bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
     bool writeContentToSend(const QList<ContentPacket> &data);
 
-    quint8 maxPacketCount() const { return m_maxPacketCount; }
+    quint8 maxPacketCount() const { return m_maxPacketsPerCycle; }
 
 protected slots:
     /// Handles messages sent from Client (mostly AoF & TX Done messages)
@@ -46,7 +46,7 @@ protected slots:
 
 //    virtual void apActionDone(const QString &actionID, bool local);
 
-
+    virtual void setParameters(const QVariantMap &parameters);
 
 //protected slots:
 
@@ -99,7 +99,7 @@ private:
 //    int m_att;  /// @todo Do we need this separate int or can we just use the interval property of the m_attTimer?
 
     /// Maximum amount of Content packets that can be sent after the att
-    quint8 m_maxPacketCount;
+    quint8 m_maxPacketsPerCycle;
 
 //    /// A map containing the current Tag content data as "targetless" ContentUploadActions
 //    QMap<Client::ContentDataType, QMap<quint8, QList<ContentUploadAction*> > m_contentData;

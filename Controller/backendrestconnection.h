@@ -20,7 +20,7 @@
 #include "common.h"
 //#include "actions/action.h"
 
-#define MAX_PENDING_REQUESTS 5
+//#define MAX_PENDING_REQUESTS 5
 
 class RESTRequest;
 
@@ -36,8 +36,8 @@ public:
     {
         PutAP,
 
-        PutAPSettings,
-        GetAPSettings,
+        PutAPParameters,
+        GetAPParameters,
 
         GetAPActionIDList,
         GetAction,
@@ -62,7 +62,9 @@ public:
 
         GetRules,
         GetContent,
-        GetAllContent
+        GetAllContent,
+
+        InvalidType
     };
 
     QVariantMap toMap() const; /// Used when saving class data to disk
@@ -82,8 +84,8 @@ private:
     /// Used to check if there is already a pending token request
     bool m_tokenRequestPending;
 
-    int m_pendingRequests;
-
+    int m_runningRequests;
+    int m_maxRunningRequests;
 
 
     /// Prepares a QNetworkRequest object for a request
@@ -91,6 +93,10 @@ private:
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 
+    int maxRunningRequests() const
+    {
+        return m_maxRunningRequests;
+    }
 
 signals:
 
@@ -101,10 +107,10 @@ public slots:
 
     /// Put new AP
     bool putAP(QString apID, RESTRequest *request = 0);
-    /// Put AP settings
-    bool putAPSettings(QString apID, const QByteArray &settings, RESTRequest *request = 0);
-    /// Get AP settings
-    bool getAPSettings(QString apID, RESTRequest *request = 0);
+    /// @obsolete Put AP parameters
+    bool putAPParameters(QString apID, const QByteArray &settings, RESTRequest *request = 0);
+    /// Get AP parameters
+    bool getAPParameters(QString apID, RESTRequest *request = 0);
     /// Get a list of all action IDs for all the tags (in this APs area) from backend
     bool getAPActionIDList(QString apID, RESTRequest *request = 0);
     /// Get an Action with the given ID
@@ -139,6 +145,11 @@ public slots:
     bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
 
 //    void queryBackend();
+
+    void setMaxRunningRequests(const int maxRequests)
+    {
+        m_maxRunningRequests = maxRequests;
+    }
 
 private slots:
     /// Token fetching functions
@@ -175,12 +186,12 @@ class RESTRequest : public QObject
 {
     Q_OBJECT
 public:
-    RESTRequest()
+    RESTRequest(int timeout = 20000)
     {
         requestID = 0;
         pending = false;
         timer.setSingleShot(true);
-        timer.setInterval(20000);
+        timer.setInterval(timeout);
         requestCounter = 0;
         reply = NULL;
         QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
@@ -190,13 +201,29 @@ public:
     {
         requestID = map.value("RequestID").toUInt();
         requestCounter = map.value("RequestCounter").toUInt();
-        requestType = (BackendRESTConnection::RESTRequestTypes)map.value("RequestType").toInt();
-        parameters = map.value("Parameters").toList();
+
+        if(map.contains("RequestType"))
+        {
+            requestType = (BackendRESTConnection::RESTRequestTypes)map.value("RequestType").toInt();
+        }
+        else
+        {
+            requestType = BackendRESTConnection::InvalidType;
+        }
+
+         parameters = map.value("Parameters").toList();
 
         reply = NULL;
         pending = false;
         timer.setSingleShot(true);
-        timer.setInterval(20000);
+        if(map.contains("QueryTimeout"))
+        {
+            timer.setInterval(map.value("QueryTimeout").toInt()*1000);
+        }
+        else
+        {
+            timer.setInterval(20000);
+        }
         QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
     }
 
@@ -208,6 +235,7 @@ public:
         map.insert("RequestCounter", requestCounter);
         map.insert("RequestType", requestType);
         map.insert("Parameters", parameters);
+        map.insert("QueryTimeout", timer.interval()/1000);
         return map;
     }
 
