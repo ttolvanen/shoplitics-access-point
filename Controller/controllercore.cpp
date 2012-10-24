@@ -21,6 +21,14 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_restRequestTimeout = 20000;
     m_defaultSyncTrainLength = 2000;
 
+    /// Query the backend for parameters
+    /// @test Commmented for testing purposes
+//    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+//    m_backend->getAPParameters(m_apID, request);
+//    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//    request->timer.start();
+//    m_backendRequests.append(request);
+
     m_backendQueryInterval = 5000;
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
@@ -116,6 +124,14 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
+
+    /// Query the backend for parameters
+    /// @test Commmented for testing purposes
+//    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+//    m_backend->getAPParameters(m_apID, request);
+//    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//    request->timer.start();
+//    m_backendRequests.append(request);
 
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
@@ -246,6 +262,8 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 m_backendRequests.removeAll(request);
 //                if(m_backendRequests.count() < m_maxBackendRequests)
 //                {
+                if(request->parameters.count() >= 3)
+                {
                     /// Delete GetContentAction from the backend
                     RESTRequest *newreq = new RESTRequest();
                     /// The Action's ID is stored in the request parameters
@@ -254,6 +272,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                }
 //                }
                 this->newContent(responseData);
                 delete request;
@@ -268,7 +287,9 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                 m_backendRequests.removeAll(request);
 //                if(m_backendRequests.count() < m_maxBackendRequests)
 //                {
-                    /// Delete GetContentAction from the backend
+                if(request->parameters.count() >= 2)
+                {
+                    /// Delete GetAPParametersAction from the backend
                     RESTRequest *newreq = new RESTRequest();
                     /// The Action's ID is stored in the request parameters
                     m_backend->deleteAction(m_apID, request->parameters.at(1).toString(), newreq);
@@ -276,6 +297,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                }
 //                }
                 this->setParameters(responseData.toMap());
                 delete request;
@@ -787,8 +809,27 @@ void ControllerCore::retryRequest(RESTRequest *request)
                 /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
                 RESTRequest *newreq = new RESTRequest();
                 m_backend->getContent(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
-                /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
-                newreq->parameters.append(request->parameters.at(2).toString());
+                /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
+                if(request->parameters.count() >= 3)
+                {
+                    newreq->parameters.append(request->parameters.at(2).toString());
+                }
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
+            break;
+
+            case BackendRESTConnection::GetAPParameters:
+            {
+                RESTRequest *newreq = new RESTRequest();
+                m_backend->getAPParameters(request->parameters.at(0).toString(), newreq);
+                /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
+                if(request->parameters.count() >= 2)
+                {
+                    newreq->parameters.append(request->parameters.at(1).toString());
+                }
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
