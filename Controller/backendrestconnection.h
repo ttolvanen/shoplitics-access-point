@@ -123,9 +123,9 @@ public slots:
     /// Get default tag parameters for tags in this AP's area
     bool getDefaultTagParameters(QString apID, RESTRequest *request = 0);
     /// Put AP Alert
-    bool postAPAlert(QString apID/* alert */, RESTRequest *request = 0);
+//    bool postAPAlert(QString apID/* alert */, RESTRequest *request = 0);
     /// Get AP Meta (?)
-    bool getAPMeta(QString apID, RESTRequest *request = 0);
+//    bool getAPMeta(QString apID, RESTRequest *request = 0);
 
     bool putNewTag(const QString &tagID, RESTRequest *request);
     bool putTag(const QString &tagID, qint8 rssi, double voltage, RESTRequest *request = 0);

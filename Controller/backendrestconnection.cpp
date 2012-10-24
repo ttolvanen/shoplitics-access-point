@@ -722,71 +722,71 @@ bool BackendRESTConnection::getDefaultTagParameters(QString apID, RESTRequest *r
     else return false;
 }
 
-bool BackendRESTConnection::postAPAlert(QString apID/* alert */, RESTRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRESTConnection::PostAPAlert;
-        request->parameters.append(QVariant(apID));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
+//bool BackendRESTConnection::postAPAlert(QString apID/* alert */, RESTRequest *request)
+//{
+//    if(request != 0)
+//    {
+////        request = new RESTRequest;
+//        request->requestType = BackendRESTConnection::PostAPAlert;
+//        request->parameters.append(QVariant(apID));
+////        request->timestamp = QDateTime::currentDateTime();
+//        request->requestID = m_requestIDCounter++;
+//        request->pending   = false;
+//    }
 
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    QByteArray json = "{ \"Alert\" : \"0\"}";
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Alert")))
-    {
-        reply = m_network->post(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+//    QNetworkRequest netreq;
+//    QNetworkReply *reply;
+//    QByteArray json = "{ \"Alert\" : \"0\"}";
+//    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Alert")))
+//    {
+//        reply = m_network->post(netreq, json);
+//        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
 
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
+//        /// Set Request ID property type for response
+//        if(request != 0)
+//        {
+//            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+//            request->pending     = true;
+//            reply->setProperty("RequestID", QVariant(request->requestID));
+//            request->reply       = reply;
+//        }
+//        return true;
+//    }
+//    else return false;
+//}
 
-bool BackendRESTConnection::getAPMeta(QString apID, RESTRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRESTConnection::GetAPMeta;
-        request->parameters.append(QVariant(apID));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
+//bool BackendRESTConnection::getAPMeta(QString apID, RESTRequest *request)
+//{
+//    if(request != 0)
+//    {
+////        request = new RESTRequest;
+//        request->requestType = BackendRESTConnection::GetAPMeta;
+//        request->parameters.append(QVariant(apID));
+////        request->timestamp = QDateTime::currentDateTime();
+//        request->requestID = m_requestIDCounter++;
+//        request->pending   = false;
+//    }
 
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    if(!newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Meta")))
-    {
-        reply = m_network->get(netreq);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+//    QNetworkRequest netreq;
+//    QNetworkReply *reply;
+//    if(!newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Meta")))
+//    {
+//        reply = m_network->get(netreq);
+//        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
 
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
+//        /// Set Request ID property type for response
+//        if(request != 0)
+//        {
+//            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+//            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
+//            request->pending     = true;
+//            reply->setProperty("RequestID", QVariant(request->requestID));
+//            request->reply       = reply;
+//        }
+//        return true;
+//    }
+//    else return false;
+//}
 
 bool BackendRESTConnection::putNewTag(const QString &tagID, RESTRequest *request)
 {
@@ -1173,7 +1173,7 @@ bool BackendRESTConnection::postRSSIRecords(const QString &apID, const QVariantL
 {
     if(request != 0)
     {
-        request->requestType = BackendRESTConnection::PostTagEvent;
+        request->requestType = BackendRESTConnection::PostRSSIRecords;
         request->parameters.append(QVariant(apID));
         request->parameters.append(rssiRecords);
         request->requestID = m_requestIDCounter++;

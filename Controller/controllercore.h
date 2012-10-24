@@ -124,7 +124,7 @@ protected:
     int m_backendQueryInterval;
     /// Used to periodically save program data to disk
     QTimer *m_backupTimer;
-    int m_saveTimerInterval;
+    int m_backupTimerInterval;
 
     int m_restRequestTimeout;
     int m_defaultSyncTrainLength;   /// Only used in C-3PO-case?
