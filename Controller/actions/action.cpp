@@ -451,7 +451,7 @@ void ISFBAction::run()
         else
         {
             m_actionTimer.start(ACTION_TIMEOUT);
-            m_waitingForResponse = true;
+//            m_waitingForResponse = true;
 
             if(m_isfbActionType == 1)
             {
@@ -463,7 +463,6 @@ void ISFBAction::run()
                         /// remove written data from the list
                         m_data.take(m_data.begin().key());
                     }
-                    /// @todo emit callback!
                 }
             }
             else

@@ -28,7 +28,6 @@ public:
         OpenVPNActionType         = 3,
         APFirmwareActionType      = 4,
 
-
         InvalidType
     };
 
