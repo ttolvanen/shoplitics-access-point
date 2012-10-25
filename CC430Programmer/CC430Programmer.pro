@@ -14,11 +14,11 @@ CONFIG   -= app_bundle
 
 TEMPLATE = app
 
-CONFIG(debug, debug|release) {
-    LIBS  += -lqextserialportd
-} else {
-    LIBS  += -lqextserialport
-}
+#CONFIG(debug, debug|release) {
+#    LIBS  += -lqextserialportd
+#} else {
+#    LIBS  += -lqextserialport
+#}
 
 SOURCES += main.cpp \
     cc430programmer.cpp
