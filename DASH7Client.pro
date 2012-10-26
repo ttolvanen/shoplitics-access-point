@@ -8,6 +8,7 @@ SUBDIRS  = CRC16 \
     DASH7Browser \
     Client \
     Controller \
-    CmdLineController
+    CmdLineController \
+    CC430Programmer
 
  
