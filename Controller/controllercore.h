@@ -13,7 +13,7 @@
 #include "mpipemessage.h"
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
-#include "qjson/parser.h"
+#include "parser.h"
 
 //class ControllerLogic;
 

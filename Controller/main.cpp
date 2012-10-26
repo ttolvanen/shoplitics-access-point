@@ -1,7 +1,7 @@
 #include <QtCore/QCoreApplication>
 #include <QDBusConnection>
 //#include "stdio.h"
-#include <qjson/parser.h>
+#include <parser.h>
 
 #include "controller_conf.h"
 #include "backendrestconnection.h"
