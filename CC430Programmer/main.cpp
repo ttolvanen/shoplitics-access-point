@@ -14,7 +14,8 @@ int main(int argc, char *argv[])
     }
     fileData = file.readAll();
     CC430Programmer prog("/dev/ttyUSB0");
-    if(prog.CC430_fwUpdate(fileData) < 0)
+    prog.parseTxtData(fileData);
+    if(prog.CC430_fwUpdate(fileData, true) < 0)
     {
         qDebug() << "ERROR. Failed to write the new CC430 firmware to device!";
         return -1;

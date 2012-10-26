@@ -5,10 +5,12 @@
 #include <unistd.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <sys/ioctl.h>
 
 #include <QByteArray>
 #include <QString>
 #include <qendian.h>
+#include <QDebug>
 //#include "qextserialport.h"
 
 /* Timing settings (delay inaccurate but relative!) */
@@ -59,8 +61,9 @@ public:
 
     ~CC430Programmer();
 
-    int CC430_fwUpdate(const QByteArray data);
+    int CC430_fwUpdate(const QByteArray data, bool useRTSDTR);
 
+    bool parseTxtData(QByteArray &txtData) const;
 private:
     /* Used for calculating the CRC value to packet wrapper */
     static quint16 flash_crc(quint16 oldcrc, quint8 data)
@@ -73,11 +76,16 @@ private:
 
     quint8 sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd);
     quint8 sub_send_cmd_noAddr(BSL_CoreCMD cmd, quint8 *data, quint16 length);
+    quint8 sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr);
     quint8 sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 addr, quint16 length);
 
     int  set_interface_attribs(int fd, int speed, int parity);
     void set_blocking(int fd, int should_block);
+    void setRts(bool set);
+    void setDtr(bool set);
 
+    void initBSL();
+    void resetController();
 //    QextSerialPort m_serialPort;
     int             fd;
     QString         port_path;
