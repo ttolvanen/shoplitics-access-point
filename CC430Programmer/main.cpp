@@ -5,24 +5,12 @@
 #include "cc430programmer.h"
 #include "argtable2.h"
 
-struct arg_end  *end1, *end2, *end3;
+struct arg_end  *end1, *end2, *end3, *end4, *end5;
 struct arg_file *filename, *serialport;
-struct arg_lit  *embedded, *desktop;
+struct arg_lit  *embedded, *desktop, *init, *rst;
 
 int main(int argc, char *argv[])
 {
-    QFile test("args");
-    test.open(QIODevice::WriteOnly);
-    QByteArray args;
-    for(int i = 1; i < argc; i++)
-    {
-        args.append(argv[i]);
-    }
-    test.write("Command line parameters:");
-    test.write(args);
-    test.flush();
-    test.close();
-
     QByteArray fileData;
     QString sportName;
     QFile file;
@@ -33,18 +21,26 @@ int main(int argc, char *argv[])
     serialport = arg_file0("sS", "serialport", "<serialport>", "Name of the serial port");
     embedded = arg_lit1("eE", "embedded", "Use GPIO pins for RESET/TEST");
     desktop  = arg_lit1("dD", "desktop",  "Use DTR/RTS pins for RESET/TEST");
+    init     = arg_lit0("iI", "init", "Just run the BSL init cycle");
+    rst      = arg_lit0("rR", "reset", "Just run the reset cycle");
     end1 = arg_end(20);
     end2 = arg_end(20);
     end3 = arg_end(20);
+    end4 = arg_end(20);
+    end5 = arg_end(20);
 
-    void *argtable1[] = {filename, serialport, embedded, end1};
-    void *argtable2[] = {filename, serialport, desktop, end2};
-    void *argtable3[] = {filename, serialport, end3};
+    void *argtable1[] = {filename, serialport, embedded, init, end1};
+    void *argtable2[] = {filename, serialport, embedded, rst, end2};
+    void *argtable3[] = {filename, serialport, desktop, init, end3};
+    void *argtable4[] = {filename, serialport, desktop, rst, end4};
+    void *argtable5[] = {filename, serialport, end5};
 
     /// Parse arguments
     int nerrors1 = arg_parse(argc,argv,argtable1);
     int nerrors2 = arg_parse(argc,argv,argtable2);
     int nerrors3 = arg_parse(argc,argv,argtable3);
+    int nerrors4 = arg_parse(argc,argv,argtable4);
+    int nerrors5 = arg_parse(argc,argv,argtable5);
 
     /// Check the common variables (file & serialport name)
     if(filename->count > 0)
@@ -78,16 +74,38 @@ int main(int argc, char *argv[])
         sportName = "/dev/ttyUSB0";
     }
 
+    CC430Programmer prog(sportName);
+
     /// Check which command was called (if any)
-    if (nerrors1==0)        /// GPIO
+    if (nerrors1==0 || nerrors2==0)        /// GPIO
     {
         useGPIO = true;
+        if(init->count > 0)
+        {
+            /// Just run the init
+            return prog.initBSL(false);
+        }
+        else if(rst->count > 0)
+        {
+            /// Just run reset
+            return prog.resetController(false);
+        }
     }
-    else if(nerrors2 == 0)  /// DTR/RTS
+    else if(nerrors3==0 || nerrors4==0)  /// DTR/RTS
     {
         useRTSDTR = true;
+        if(init->count > 0)
+        {
+            /// Just run the init
+            return prog.initBSL(true);
+        }
+        else if(rst->count > 0)
+        {
+            /// Just run reset
+            return prog.resetController(true);
+        }
     }
-    else if(nerrors3 == 0)  /// Don't run init&reset
+    else if(nerrors5 == 0)  /// Don't run init&reset
     {
         /// Nothing to do here!
     }
@@ -97,6 +115,8 @@ int main(int argc, char *argv[])
         arg_print_errors(stdout, end1, "CC430Programmer");
         arg_print_errors(stdout, end2, "CC430Programmer");
         arg_print_errors(stdout, end3, "CC430Programmer");
+        arg_print_errors(stdout, end4, "CC430Programmer");
+        arg_print_errors(stdout, end5, "CC430Programmer");
         return -1;
     }
 
@@ -106,7 +126,6 @@ int main(int argc, char *argv[])
         return -1;
     }
     fileData = file.readAll();
-    CC430Programmer prog(sportName);
     prog.parseTxtData(fileData);
     return prog.CC430_fwUpdate(fileData, useRTSDTR, useGPIO);
 //    {

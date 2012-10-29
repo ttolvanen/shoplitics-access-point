@@ -65,6 +65,9 @@ public:
     int CC430_fwUpdate(const QByteArray data, const bool useRTSDTR, const bool useGPIO);
 
     bool parseTxtData(QByteArray &txtData) const;
+
+    int initBSL(const bool useRTSDTR);
+    int resetController(const bool useRTSDTR);
 private:
     /* Used for calculating the CRC value to packet wrapper */
     static quint16 flash_crc(quint16 oldcrc, quint8 data)
@@ -85,8 +88,6 @@ private:
     void setRts(bool set);
     void setDtr(bool set);
 
-    int initBSL(const bool useRTSDTR);
-    int resetController(const bool useRTSDTR);
 //    QextSerialPort m_serialPort;
     int             fd;
     QString         port_path;
