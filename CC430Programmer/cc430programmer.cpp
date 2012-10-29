@@ -102,61 +102,110 @@ void CC430Programmer::set_blocking(int fd, int should_block)
     //        error_message ("error %d setting term attributes", errno);
 }
 
-void CC430Programmer::initBSL()
+int CC430Programmer::initBSL(const bool useRTSDTR)
 {
-//    /// Clear RTS/TEST
-//    ioctl(fd, TIOCMBIC, TIOCM_RTS);
-//    usleep(TST_LOW);
+    if(useRTSDTR)
+    {
+        /// Clear DTR/RESET
+        setDtr(true);
+        usleep(RST_DELAY);
+        /// Set RTS/TEST
+        setRts(false);
+        usleep(TST_PULSE_1);
+        /// Clear RTS/TEST
+        setRts(true);
+        usleep(TST_LOW);
+        /// Set RTS/TEST
+        setRts(false);
+        usleep(TST_PULSE_2 / 2);
+        /// Set DTR/RESET
+        setDtr(false);
+        usleep(TST_PULSE_2 / 2);
+        /// Clear RTS/TEST
+        setRts(true);
+    }
+    else
+    {
+        int retval;
+        retval = system("echo out > /sys/class/gpio/gpio10/direction");
+        if(retval < 0) return retval;
+        retval = system("echo out > /sys/class/gpio/gpio186/direction");
+        if(retval < 0) return retval;
 
-    /// Clear DTR/RESET
-//    qDebug() << ioctl(fd, TIOCMBIC, TIOCM_DTR);
-    setDtr(true);
-    usleep(RST_DELAY);
-    /// Set RTS/TEST
-//    qDebug() << ioctl(fd, TIOCMBIS, TIOCM_RTS);
-    setRts(false);
-    usleep(TST_PULSE_1);
-    /// Clear RTS/TEST
-//    qDebug() << ioctl(fd, TIOCMBIC, TIOCM_RTS);
-    setRts(true);
-    usleep(TST_LOW);
-    /// Set RTS/TEST
-//    qDebug() << ioctl(fd, TIOCMBIS, TIOCM_RTS);
-    setRts(false);
-    usleep(TST_PULSE_2 / 2);
-    /// Set DTR/RESET
-//    qDebug() << ioctl(fd, TIOCMBIS, TIOCM_DTR);
-    setDtr(false);
-    usleep(TST_PULSE_2 / 2);
-    /// Clear RTS/TEST
-//    qDebug() << ioctl(fd, TIOCMBIC, TIOCM_RTS);
-    setRts(true);
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        if(retval < 0) return retval;
+        usleep(RST_DELAY);
+        /// Set RTS/TEST
+        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+        /// Clear RTS/TEST
+        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+        if(retval < 0) return retval;
+        usleep(TST_LOW);
+
+        /// Set RTS/TEST
+        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_2 / 2);
+//        retval = system("echo in  > /sys/class/gpio/gpio186/direction");
+//        if(retval < 0) return retval;
+        /// Set DTR/RESET
+        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_2 / 2);
+        /// Clear RTS/TEST
+        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+        if(retval < 0) return retval;
+//        retval = system("echo in  > /sys/class/gpio/gpio10/direction");
+//        if(retval < 0) return retval;
+    }
     usleep(BSL_SETTLING * 1000);
+    return 0;
 }
 
-void CC430Programmer::resetController()
+int CC430Programmer::resetController(const bool useRTSDTR)
 {
-    /// Clear DTR/RESET
-//    ioctl(fd, TIOCMBIC, TIOCM_DTR);
-    setDtr(true);
-    usleep(RST_DELAY);
-    /// Set RTS/TEST
-//    ioctl(fd, TIOCMBIS, TIOCM_RTS);
-//    setRts(false);
-    /// Set DTR/RESET
-//    ioctl(fd, TIOCMBIS, TIOCM_DTR);
-    setDtr(false);
-    /// Clear RTS/TEST
-//    ioctl(fd, TIOCMBIC, TIOCM_RTS);
-//    setRts(true);
+    if(useRTSDTR)
+    {
+        /// Clear DTR/RESET
+        setDtr(true);
+        usleep(RST_DELAY);
+        /// Set RTS/TEST
+    //    setRts(false);
+        /// Set DTR/RESET
+        setDtr(false);
+        /// Clear RTS/TEST
+    //    setRts(true);
+    }
+    else
+    {
+        int retval = 0;
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        if(retval < 0) return retval;
+        usleep(RST_DELAY);
+        /// Set RTS/TEST
+    //    retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+//        if(retval < 0) return retval;
+        /// Set DTR/RESET
+        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+        if(retval < 0) return retval;
+        /// Clear RTS/TEST
+    //    retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+//        if(retval < 0) return retval;
+    }
+    return 0;
 }
 
-int CC430Programmer::CC430_fwUpdate(const QByteArray data, bool useRTSDTR)
+int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR, const bool useGPIO)
 {
     quint16 cc430TargetAddr;
     quint32 bytesLeft, dataCounter = 3;
     quint8 passwd[32];
-    for(int i = 0; i<32; i++)
+    int i;
+    for(i = 0; i<32; i++)
     {
         passwd[i] = 0xFF;
     }
@@ -170,11 +219,11 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, bool useRTSDTR)
     /// INIT BSL
     if(useRTSDTR)
     {
-        initBSL();
+        initBSL(true);
     }
-    else
+    else if(useGPIO)
     {
-    /// @todo Call bash script
+        initBSL(false);
     }
 
     /// Erase program memory
@@ -184,11 +233,11 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, bool useRTSDTR)
         /// RESET
         if(useRTSDTR)
         {
-            resetController();
+            resetController(true);
         }
-        else
+        else if(useGPIO)
         {
-        /// @todo Call bash script
+            resetController(false);
         }
         return -1;
     }
@@ -200,11 +249,11 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, bool useRTSDTR)
         /// RESET
         if(useRTSDTR)
         {
-            resetController();
+            resetController(true);
         }
-        else
+        else if(useGPIO)
         {
-        /// @todo Call bash script
+            resetController(false);
         }
         return -1;
     }
@@ -218,25 +267,33 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, bool useRTSDTR)
     {
         while(bytesLeft / BLOCK_SIZE)
         {
+            i = 0;
             bytesLeft -= BLOCK_SIZE;
 
             /* Write data to device */
             do
             {
+//                qDebug() << "Writing " << BLOCK_SIZE << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
                 retval = sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, BLOCK_SIZE);
             }
-            while(retval != 0);
+            while(retval != 0 && ++i < 10);
+            if(retval != 0)
+                return retval;
             cc430TargetAddr += BLOCK_SIZE;
             dataCounter     += BLOCK_SIZE;
         }
+        i = 0;
         if(bytesLeft)
         {
             /* Write data to device */
             do
             {
+//                qDebug() << "Writing " << bytesLeft << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
                 retval = sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, bytesLeft);
             }
-            while(retval != 0);
+            while(retval != 0 && ++i < 10);
+            if(retval != 0)
+                return retval;
             dataCounter    += bytesLeft;
         }
 
@@ -245,16 +302,16 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, bool useRTSDTR)
         dataCounter += 4;
     }
 
-    sub_send_cmd_noPay(LOAD_PC, 0x8000);
-//    /// RESET
-//    if(useRTSDTR)
-//    {
-//        resetController();
-//    }
-//    else
-//    {
-//    /// @todo Call bash script
-//    }
+//    sub_send_cmd_noPay(LOAD_PC, 0x8000);
+    /// RESET
+    if(useRTSDTR)
+    {
+        resetController(true);
+    }
+    else if(useGPIO)
+    {
+        resetController(false);
+    }
 
     return 0;
 }
@@ -353,11 +410,11 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     do
     {
         bytes = read(fd, &ret_val, 1);
-    } while(bytes <= 0 && ++i < 20);
+    } while(bytes <= 0 && ++i < 10);
 //    bytes=read(fd, message, 100);
 
     /// Check if we managed to read the response
-    if(i>=20)
+    if(i>=10)
     {
         return -1;
     }

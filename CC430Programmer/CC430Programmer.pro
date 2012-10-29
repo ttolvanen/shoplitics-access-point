@@ -25,3 +25,5 @@ SOURCES += main.cpp \
 
 HEADERS += \
     cc430programmer.h
+
+LIBS  += -largtable2

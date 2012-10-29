@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
+#include <stdlib.h>
 
 #include <QByteArray>
 #include <QString>
@@ -21,13 +22,13 @@
 #define BSL_SETTLING       100   // [ms]
 
 /* Delay after cmd (delay inaccurate but relative!) */
-#define CMD_FULL           8     // [ms]
+#define CMD_FULL           20     // [ms]
 #define CMD_NOPAY          8     // [ms]
 #define CMD_NOPAYNOADDR    40    // [ms]
 #define CMD_NOADDR         100   // [ms]
 
 /* CC430 memory configuration */
-#define BLOCK_SIZE         512
+#define BLOCK_SIZE         256
 
 /* Header bytes of cmd types */
 enum FP_len
@@ -61,7 +62,7 @@ public:
 
     ~CC430Programmer();
 
-    int CC430_fwUpdate(const QByteArray data, bool useRTSDTR);
+    int CC430_fwUpdate(const QByteArray data, const bool useRTSDTR, const bool useGPIO);
 
     bool parseTxtData(QByteArray &txtData) const;
 private:
@@ -84,8 +85,8 @@ private:
     void setRts(bool set);
     void setDtr(bool set);
 
-    void initBSL();
-    void resetController();
+    int initBSL(const bool useRTSDTR);
+    int resetController(const bool useRTSDTR);
 //    QextSerialPort m_serialPort;
     int             fd;
     QString         port_path;
