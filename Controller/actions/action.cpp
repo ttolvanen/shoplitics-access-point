@@ -543,14 +543,183 @@ void APFirmwareAction::run()
             /// Check firmware type
             if(m_firmwareType == "Cc430")
             {
-                /// Check firmware start & end bytes
-                if(m_firmwareData.left(3) == "CC4" && m_firmwareData.right(4) == "0000")
+                /// This is now done in the programmer software
+//                /// Check firmware start & end bytes
+//                if(m_firmwareData.left(3) == "CC4" && m_firmwareData.right(4) == "0000")
+//                {
+//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. APFirmwareAction, CC430 firmware updating not yet supported!";
+//                }
+//                else
+//                {
+//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, erroneous gateway firmware received. Update aborted!";
+//                }
+                /// Delete possible older backup
+                if(QFile::exists("CC430FW_old"))
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. APFirmwareAction, CC430 firmware updating not yet supported!";
+                    if(!QFile::remove("CC430FW_old"))
+                    {
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old CC430 backup firmware file!";
+                        emit actionFailed(m_actionID, m_local, "Failed to delete old CC430 backup firmware file", m_actionDetails);
+                        return;
+                    }
+                }
+
+                /// Rename old backup
+                if(QFile::exists("CC430FW"))
+                {
+                    if(!QFile::rename("CC430FW","CC430FW_old"))
+                    {
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
+                        emit actionFailed(m_actionID, m_local, "Failed to rename CC430 backup firmware file", m_actionDetails);
+                        return;
+                    }
+                }
+
+                /// Write the data to file
+                QFile file("CC430FW");
+                if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to open CC430FW file for writing new CC430 firmware!";
+                    emit actionFailed(m_actionID, m_local, "Failed to open CC430FW file for writing new CC430 firmware", m_actionDetails);
+                    return;
+                }
+
+                /// Write data to file
+                int bytesWritten = 0;
+                int tries = 0;
+                do
+                {
+                    bytesWritten += file.write(m_firmwareData.data() + bytesWritten, m_firmwareData.length() - bytesWritten);
+                } while(bytesWritten < m_firmwareData.length() && ++tries < 20);
+
+                /// Check if all data was written or if the write "timed out"
+                if(bytesWritten >= m_firmwareData.length())
+                {
+                    file.flush();
+                    file.close();
                 }
                 else
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, erroneous gateway firmware received. Update aborted!";
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to write new CC430 firmware to file!";
+                    file.close();
+                    emit actionFailed(m_actionID, m_local, "Failed to write new CC430 firmware to file", m_actionDetails);
+                    return;
+                }
+
+                /// Update firmware
+                QString arguments = "./CC430Programmer -f CC430FW -s ";
+//                arguments << "-f" << "CC430FW" << "-s" ;
+#ifdef Q_WS_QWS
+                arguments.append("/dev/ttyS0 -e");
+#else
+                arguments.append("/dev/ttyUSB0 -d");
+#endif
+                QProcess *programmer = new QProcess();
+                int retval = 0, i = 0;
+                QProcess::ExitStatus status = QProcess::NormalExit;
+                programmer->setStandardOutputFile("test");
+                do
+                {
+                    programmer->start(/*"CC430Programmer", */arguments);
+                    /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
+                    if(!programmer->waitForFinished(45000))
+                    {
+                        /// Programmer hanged, call terminate
+                        programmer->terminate();
+                        if(!programmer->waitForFinished(5000))
+                        {
+                            /// Still no response, call kill
+                            programmer->kill();
+                        }
+//                        retval == -1;
+                    }
+                    /// Check program output
+                    retval = programmer->exitCode();
+                    status = programmer->exitStatus();
+                } while(((retval != 0) || (status != QProcess::NormalExit)) && (++i < 5));
+
+//                qDebug() << status;
+
+                delete programmer;
+                /// Check if the update was successful
+                if(retval == 0 && status == QProcess::NormalExit)
+                {
+                    /// Update successful, remove old backup file
+                    if(!QFile::remove("CC430FW_old"))
+                    {
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old backup file!";
+//                        return;
+                    }
+                    /// Skip state 1 and call state done to finish Action
+                    m_state--;
+                    this->stateDone();
+                }
+                else
+                {
+                    /// Update failed, try to program the old backup to the CC430
+                    /// Delete the new file
+                    if(!QFile::remove("CC430FW"))
+                    {
+//                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
+//                            emit actionFailed(m_actionID, m_local, "Failed to rename CC430 backup firmware file", m_actionDetails);
+//                            return;
+                    }
+
+                    retval = i = 0;
+                    arguments.clear();
+                    arguments = "./CC430Programmer -f CC430FW_old -s ";
+#ifdef Q_WS_QWS
+                    arguments.append("/dev/ttyS0 -e");
+#else
+                    arguments.append("/dev/ttyUSB0 -d");
+#endif
+                    QProcess *programmer = new QProcess();
+                    do
+                    {
+                        programmer->start(arguments);
+                        /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
+                        if(!programmer->waitForFinished(45000))
+                        {
+                            /// Programmer hanged, call terminate
+                            programmer->terminate();
+                            if(!programmer->waitForFinished(5000))
+                            {
+                                /// Still no response, call kill
+                                programmer->kill();
+                            }
+    //                        retval == -1;
+                        }
+                        /// Check program output
+                        retval = programmer->exitCode();
+                        status = programmer->exitStatus();
+                    } while(((retval != 0) || (status != QProcess::NormalExit)) && (++i < 5));
+
+    //                qDebug() << status;
+
+                    delete programmer;
+                    /// Check if the update was successful
+                    if(retval == 0 && status == QProcess::NormalExit)
+                    {
+                        /// Update successful, rename bavkup file
+                        if(!QFile::rename("CC430FW_old","CC430FW"))
+                        {
+//                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
+//                            emit actionFailed(m_actionID, m_local, "Failed to rename CC430 backup firmware file", m_actionDetails);
+//                            return;
+                        }
+                        /// inform backend
+                        emit actionFailed(m_actionID, m_local, "Failed to update CC430 firmware, reverted to backup", m_actionDetails);
+                    }
+                    else
+                    {
+                        /// Oh noes! No running program in the CC430!
+                        /// inform backend
+                        emit actionFailed(m_actionID, m_local, "FATAL ERROR! Failed to update CC430 firmware! Also failed to revert to backup!", m_actionDetails);
+                        /// @todo Should we have another way to inform the backend about this?
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR! Could not program backup file to CC430";
+//                        QString error(QTime::currentTime().toString("HH:mm:ss.zzz") + ":" + "FATAL ERROR! Could not program backup file to CC430");
+//                        qFatal(error.toAscii().data);
+                    }
                 }
             }
             else if(m_firmwareType == "AccessPoint")
