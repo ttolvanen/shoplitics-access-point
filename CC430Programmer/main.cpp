@@ -128,11 +128,11 @@ int main(int argc, char *argv[])
     fileData = file.readAll();
     prog.parseTxtData(fileData);
     int retval = prog.CC430_fwUpdate(fileData, useRTSDTR, useGPIO);
-    if(useGPIO)
-    {
-        system("echo in > /sys/class/gpio/gpio10/direction");
-        system("echo in > /sys/class/gpio/gpio186/direction");
-    }
+//    if(useGPIO)
+//    {
+//        system("echo in > /sys/class/gpio/gpio10/direction");
+//        system("echo in > /sys/class/gpio/gpio186/direction");
+//    }
     return retval;
 //    {
 //        qDebug() << "ERROR. Failed to write the new CC430 firmware to device!";

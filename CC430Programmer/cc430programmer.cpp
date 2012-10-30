@@ -303,15 +303,15 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
     }
 
 //    sub_send_cmd_noPay(LOAD_PC, 0x8000);
-    /// RESET
-    if(useRTSDTR)
-    {
-        resetController(true);
-    }
-    else if(useGPIO)
-    {
-        resetController(false);
-    }
+//    /// RESET
+//    if(useRTSDTR)
+//    {
+//        resetController(true);
+//    }
+//    else if(useGPIO)
+//    {
+//        resetController(false);
+//    }
 
     return 0;
 }
