@@ -3,9 +3,11 @@
 #define FOOTERLENGTH 4
 //#define ACK_ON
 
-MPipe::MPipe(QextSerialPort::QueryMode queryMode, QObject *parent):
+MPipe::MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent):
         QObject(parent)
 {
+    m_useGPIO = useGPIO;
+    /// Set serial port parameters
     this->m_serialPort = new QextSerialPort("", queryMode);
     m_serialPort->setBaudRate(BAUD921600);
     m_serialPort->setFlowControl(FLOW_OFF);
@@ -21,9 +23,10 @@ MPipe::MPipe(QextSerialPort::QueryMode queryMode, QObject *parent):
     m_seqNum      = 0;
 }
 
-MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, QObject *parent):
+MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent):
         QObject(parent)
 {
+    m_useGPIO = useGPIO;
     /// Set serial port parameters
     this->m_serialPort = new QextSerialPort(portName, queryMode);
     m_serialPort->setBaudRate(BAUD921600);
@@ -54,12 +57,77 @@ bool MPipe::open()
         {
             /// If connection is successful then connect signals
             connect(m_serialPort, SIGNAL(readyRead()), this, SLOT(onReadyRead()));
-            m_serialPort->setDtr(true);
-            Client::SleeperThread::usleep(2000);
-            m_serialPort->setRts(false);
-            Client::SleeperThread::usleep(20);
-            m_serialPort->setDtr(false);
-            m_serialPort->setRts(true);
+            if(m_useGPIO)
+            {
+                int retval = 0;
+                retval = system("echo out > /sys/class/gpio/gpio10/direction");
+                /// Set RTS/TEST
+                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+                Client::SleeperThread::usleep(20);
+                /// Clear RTS/TEST
+                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+
+                retval = system("echo out > /sys/class/gpio/gpio186/direction");
+                Client::SleeperThread::usleep(20);
+//                /// Clear RTS/TEST
+//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                Client::SleeperThread::usleep(20);
+                /// Clear DTR/RESET
+                retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+                Client::SleeperThread::usleep(2000);
+//                /// Set RTS/TEST
+//                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+                Client::SleeperThread::usleep(20);
+                /// Set DTR/RESET
+                retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+                Client::SleeperThread::usleep(20);
+//                /// Clear RTS/TEST
+//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                Client::SleeperThread::usleep(5000);
+
+                retval = system("echo in > /sys/class/gpio/gpio10/direction");
+                retval = system("echo in > /sys/class/gpio/gpio186/direction");
+                Client::SleeperThread::msleep(1000);
+
+                retval = system("echo out > /sys/class/gpio/gpio10/direction");
+                /// Set RTS/TEST
+                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+                Client::SleeperThread::usleep(20);
+                /// Clear RTS/TEST
+                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+
+                retval = system("echo out > /sys/class/gpio/gpio186/direction");
+                Client::SleeperThread::usleep(20);
+//                /// Clear RTS/TEST
+//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                Client::SleeperThread::usleep(20);
+                /// Clear DTR/RESET
+                retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+                Client::SleeperThread::usleep(2000);
+//                /// Set RTS/TEST
+//                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+                Client::SleeperThread::usleep(20);
+                /// Set DTR/RESET
+                retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+                Client::SleeperThread::usleep(20);
+//                /// Clear RTS/TEST
+//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                Client::SleeperThread::usleep(5000);
+
+                retval = system("echo in > /sys/class/gpio/gpio10/direction");
+                retval = system("echo in > /sys/class/gpio/gpio186/direction");
+                Client::SleeperThread::msleep(1000);
+            }
+            else
+            {
+                m_serialPort->setDtr(true);
+                Client::SleeperThread::usleep(2000);
+                m_serialPort->setRts(false);
+                Client::SleeperThread::usleep(20);
+                m_serialPort->setDtr(false);
+                m_serialPort->setRts(true);
+            }
+
             emit logEvent("MPipe: Serial port opened");
             return true;
         }

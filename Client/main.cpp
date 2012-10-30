@@ -34,6 +34,7 @@ int main(int argc, char *argv[])
 
     QFile conf("clientconf");
     QString serialport;
+    bool useGPIO;
 
     if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
@@ -45,6 +46,19 @@ int main(int argc, char *argv[])
         {
             serialport = conf.readLine();
             serialport = serialport.left(serialport.length() - 1);
+        }
+        else
+        {
+            serialport = "/dev/ttyUSB0";
+        }
+
+        if(!conf.atEnd())
+        {
+            int temp = conf.readLine().toInt();
+            if(temp == 1)
+            {
+                useGPIO = true;
+            }
         }
     }
 
@@ -59,7 +73,7 @@ int main(int argc, char *argv[])
 
     QDBusConnection connection  = QDBusConnection::sessionBus();
 
-    MPipe *mpipe                = new MPipe(QextSerialPort::EventDriven, &a);
+    MPipe *mpipe                = new MPipe(QextSerialPort::EventDriven, useGPIO, &a);
 #if QT_VERSION >= 0x040700
     DASH7Client *client         = new DASH7Client(mpipe, &uptime, &a);
 #else

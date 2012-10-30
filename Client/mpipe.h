@@ -17,8 +17,8 @@ class MPipe : public QObject
 {
     Q_OBJECT
 public:
-    MPipe(QextSerialPort::QueryMode queryMode, QObject *parent = 0);
-    MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, QObject *parent = 0);
+    MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent = 0);
+    MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent = 0);
     ~MPipe();
 
 
@@ -32,6 +32,8 @@ private:
     MPipeMessage *m_lastSentMsg;
     /// ACK message
     MPipe_ACK *m_ackMsg;
+
+    bool m_useGPIO;
 
     bool startBytesOk(char*);
 
