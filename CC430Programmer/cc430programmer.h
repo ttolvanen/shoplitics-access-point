@@ -52,7 +52,6 @@ enum BSL_CoreCMD
    TX_DATABLK        = 0x18,
    TX_BSL_VERSION    = 0x19,
    TX_BUF_SIZE       = 0x1A
-
 };
 
 class CC430Programmer
