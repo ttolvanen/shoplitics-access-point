@@ -54,6 +54,12 @@ bool MPipe::open()
         {
             /// If connection is successful then connect signals
             connect(m_serialPort, SIGNAL(readyRead()), this, SLOT(onReadyRead()));
+            m_serialPort->setDtr(true);
+            Client::SleeperThread::usleep(2000);
+            m_serialPort->setRts(false);
+            Client::SleeperThread::usleep(20);
+            m_serialPort->setDtr(false);
+            m_serialPort->setRts(true);
             emit logEvent("MPipe: Serial port opened");
             return true;
         }
@@ -74,8 +80,10 @@ bool MPipe::open()
 
 void MPipe::close()
 {
+    /// Disconnect signals
     QObject::disconnect(m_serialPort);
     m_serialPort->close();
+    qDebug() << "MPipe: Connection closed";
 }
 
 bool MPipe::isOpen()

@@ -168,6 +168,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
                 Action *action = new APFirmwareAction(a.toMap());
+                /// Set interface objects, (only DASH7Client needed)
+                action->setInterfaceObjects(NULL, m_client, NULL, NULL, NULL);
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));

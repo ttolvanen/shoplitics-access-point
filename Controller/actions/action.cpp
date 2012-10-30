@@ -610,14 +610,16 @@ void APFirmwareAction::run()
                 QString arguments = "./CC430Programmer -f CC430FW -s ";
 //                arguments << "-f" << "CC430FW" << "-s" ;
 #ifdef Q_WS_QWS
-                arguments.append("/dev/ttyS0 -e");
+                arguments.append("/dev/ttyO0 -e");
 #else
                 arguments.append("/dev/ttyUSB0 -d");
 #endif
                 QProcess *programmer = new QProcess();
                 int retval = 0, i = 0;
                 QProcess::ExitStatus status = QProcess::NormalExit;
-                programmer->setStandardOutputFile("test");
+//                programmer->setStandardOutputFile("test");
+                /// Close MPipe connection for the duration of the update
+                m_client->closeSerialport();
                 do
                 {
                     programmer->start(/*"CC430Programmer", */arguments);
@@ -721,6 +723,8 @@ void APFirmwareAction::run()
 //                        qFatal(error.toAscii().data);
                     }
                 }
+                /// Reconnect MPipe connection
+                m_client->openSerialport();
             }
             else if(m_firmwareType == "AccessPoint")
             {
