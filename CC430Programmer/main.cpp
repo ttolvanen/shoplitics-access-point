@@ -3,7 +3,7 @@
 #include <QDebug>
 #include <cstdio>
 #include "cc430programmer.h"
-#include "argtable2.h"
+#include "/usr/include/argtable2.h"
 
 struct arg_end  *end1, *end2, *end3, *end4, *end5;
 struct arg_file *filename, *serialport;
@@ -127,7 +127,13 @@ int main(int argc, char *argv[])
     }
     fileData = file.readAll();
     prog.parseTxtData(fileData);
-    return prog.CC430_fwUpdate(fileData, useRTSDTR, useGPIO);
+    int retval = prog.CC430_fwUpdate(fileData, useRTSDTR, useGPIO);
+    if(useGPIO)
+    {
+        system("echo in > /sys/class/gpio/gpio10/direction");
+        system("echo in > /sys/class/gpio/gpio186/direction");
+    }
+    return retval;
 //    {
 //        qDebug() << "ERROR. Failed to write the new CC430 firmware to device!";
 //        return -1;

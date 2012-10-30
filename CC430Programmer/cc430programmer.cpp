@@ -133,30 +133,30 @@ int CC430Programmer::initBSL(const bool useRTSDTR)
         if(retval < 0) return retval;
 
         /// Clear DTR/RESET
-        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
         if(retval < 0) return retval;
         usleep(RST_DELAY);
         /// Set RTS/TEST
-        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
         if(retval < 0) return retval;
         usleep(TST_PULSE_1);
         /// Clear RTS/TEST
-        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
         if(retval < 0) return retval;
         usleep(TST_LOW);
 
         /// Set RTS/TEST
-        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
         if(retval < 0) return retval;
         usleep(TST_PULSE_2 / 2);
 //        retval = system("echo in  > /sys/class/gpio/gpio186/direction");
 //        if(retval < 0) return retval;
         /// Set DTR/RESET
-        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
         if(retval < 0) return retval;
         usleep(TST_PULSE_2 / 2);
         /// Clear RTS/TEST
-        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
         if(retval < 0) return retval;
 //        retval = system("echo in  > /sys/class/gpio/gpio10/direction");
 //        if(retval < 0) return retval;
@@ -183,18 +183,18 @@ int CC430Programmer::resetController(const bool useRTSDTR)
     {
         int retval = 0;
         /// Clear DTR/RESET
-        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
         if(retval < 0) return retval;
         usleep(RST_DELAY);
         /// Set RTS/TEST
-    //    retval = system("echo 0   > /sys/class/gpio/gpio186/value");
-//        if(retval < 0) return retval;
-        /// Set DTR/RESET
         retval = system("echo 1   > /sys/class/gpio/gpio10/value");
         if(retval < 0) return retval;
+        /// Set DTR/RESET
+        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+        if(retval < 0) return retval;
         /// Clear RTS/TEST
-    //    retval = system("echo 1   > /sys/class/gpio/gpio186/value");
-//        if(retval < 0) return retval;
+        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        if(retval < 0) return retval;
     }
     return 0;
 }
@@ -273,7 +273,7 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
             /* Write data to device */
             do
             {
-//                qDebug() << "Writing " << BLOCK_SIZE << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
+                qDebug() << "Writing " << BLOCK_SIZE << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
                 retval = sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, BLOCK_SIZE);
             }
             while(retval != 0 && ++i < 10);
@@ -288,7 +288,7 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
             /* Write data to device */
             do
             {
-//                qDebug() << "Writing " << bytesLeft << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
+                qDebug() << "Writing " << bytesLeft << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
                 retval = sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, bytesLeft);
             }
             while(retval != 0 && ++i < 10);
