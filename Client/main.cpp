@@ -34,7 +34,7 @@ int main(int argc, char *argv[])
 
     QFile conf("clientconf");
     QString serialport;
-    bool useGPIO;
+    bool useGPIO = false;
 
     if (!conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
