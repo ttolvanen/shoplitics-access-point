@@ -553,6 +553,10 @@ void APFirmwareAction::run()
 //                {
 //                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, erroneous gateway firmware received. Update aborted!";
 //                }
+                /// Close MPipe connection for the duration of the update
+                m_client->closeSerialport();
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe closed for CC430 firmware update";
+
                 /// Delete possible older backup
                 if(QFile::exists("CC430FW_old"))
                 {
@@ -560,6 +564,10 @@ void APFirmwareAction::run()
                     {
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old CC430 backup firmware file!";
                         emit actionFailed(m_actionID, m_local, "Failed to delete old CC430 backup firmware file", m_actionDetails);
+
+                        /// Reconnect MPipe connection
+                        m_client->openSerialport();
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
                         return;
                     }
                 }
@@ -571,6 +579,10 @@ void APFirmwareAction::run()
                     {
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
                         emit actionFailed(m_actionID, m_local, "Failed to rename CC430 backup firmware file", m_actionDetails);
+
+                        /// Reconnect MPipe connection
+                        m_client->openSerialport();
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
                         return;
                     }
                 }
@@ -581,6 +593,10 @@ void APFirmwareAction::run()
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to open CC430FW file for writing new CC430 firmware!";
                     emit actionFailed(m_actionID, m_local, "Failed to open CC430FW file for writing new CC430 firmware", m_actionDetails);
+
+                    /// Reconnect MPipe connection
+                    m_client->openSerialport();
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
                     return;
                 }
 
@@ -603,6 +619,10 @@ void APFirmwareAction::run()
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to write new CC430 firmware to file!";
                     file.close();
                     emit actionFailed(m_actionID, m_local, "Failed to write new CC430 firmware to file", m_actionDetails);
+
+                    /// Reconnect MPipe connection
+                    m_client->openSerialport();
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
                     return;
                 }
 
@@ -618,11 +638,10 @@ void APFirmwareAction::run()
                 int retval = 0, i = 0;
                 QProcess::ExitStatus status = QProcess::NormalExit;
 //                programmer->setStandardOutputFile("test");
-                /// Close MPipe connection for the duration of the update
-                m_client->closeSerialport();
                 do
                 {
                     programmer->start(/*"CC430Programmer", */arguments);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware update started";
                     /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
                     if(!programmer->waitForFinished(45000))
                     {
@@ -646,6 +665,7 @@ void APFirmwareAction::run()
                 /// Check if the update was successful
                 if(retval == 0 && status == QProcess::NormalExit)
                 {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware update successful";
                     /// Update successful, remove old backup file
                     if(!QFile::remove("CC430FW_old"))
                     {
@@ -658,6 +678,7 @@ void APFirmwareAction::run()
                 }
                 else
                 {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware update failed, reverting to backup.";
                     /// Update failed, try to program the old backup to the CC430
                     /// Delete the new file
                     if(!QFile::remove("CC430FW"))
@@ -725,6 +746,9 @@ void APFirmwareAction::run()
                 }
                 /// Reconnect MPipe connection
                 m_client->openSerialport();
+//                m_client->closeSerialport();
+//                m_client->openSerialport();
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
             }
             else if(m_firmwareType == "AccessPoint")
             {
