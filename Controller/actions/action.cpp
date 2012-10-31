@@ -822,7 +822,7 @@ void APFirmwareAction::run()
             /// @todo Check if the update was successful and redo it if necessary
             if(m_firmwareType == "Cc430")
             {
-
+                /// @todo Read the firware version from ISFB file 0x01
             }
             else if(m_firmwareType == "AccessPoint")
             {
