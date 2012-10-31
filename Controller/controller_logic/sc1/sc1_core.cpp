@@ -4,7 +4,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
                    BackendRESTConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
-    m_tagVoltageBase = 4.0 / 0xFF;
+    m_tagVoltageBase = 74.0 / 935.0;
 //    m_lowestTagRevNum.first = "";
 //    m_lowestTagRevNum.second = 0xFFFFFFFF;
 //    m_appState = NormalOperation;
