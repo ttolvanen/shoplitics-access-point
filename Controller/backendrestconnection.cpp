@@ -1175,7 +1175,7 @@ bool BackendRESTConnection::postRSSIRecords(const QString &apID, const QVariantL
     {
         request->requestType = BackendRESTConnection::PostRSSIRecords;
         request->parameters.append(QVariant(apID));
-        request->parameters.append(rssiRecords);
+        request->parameters.append(QVariant(rssiRecords));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
@@ -1183,8 +1183,10 @@ bool BackendRESTConnection::postRSSIRecords(const QString &apID, const QVariantL
     QJson::Serializer serializer;
     QNetworkRequest netreq;
     QNetworkReply *reply;
+    QVariantMap temp;
+    temp.insert("RssiRecords", rssiRecords);
 
-    QByteArray json = serializer.serialize(rssiRecords);
+    QByteArray json = serializer.serialize(temp);
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/RssiRecord")))
     {
