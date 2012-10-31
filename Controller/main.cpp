@@ -97,8 +97,9 @@ noSavedData:
         /// Default APID
         QString apid;
 //        apid = "1122334455667788";
-        apid = "00000000000000A1";
+//        apid = "00000000000000A1";
 //        apid = "1DAAAA1DBBBBBBA2";
+        apid = "88888888888888A0";
 
 
         //    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
