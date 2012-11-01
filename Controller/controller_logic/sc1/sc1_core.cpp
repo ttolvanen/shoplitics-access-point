@@ -169,7 +169,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 Action *action = new APFirmwareAction(a.toMap());
                 /// Set interface objects, (only DASH7Client needed)
-                action->setInterfaceObjects(NULL, m_client, NULL, NULL, NULL);
+                action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -312,16 +312,37 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 rssiRecord.insert("DeviceId", bvid);
                 rssiRecord.insert("RssiValue", rssi);
                 rssiRecord.insert("UnixTimeStamp", currentTime);
-                rssiList.append(rssiRecord);
+
+                /// Check if there already is an entry with this vid (shouldn't be!)
+                foreach (QVariant record, rssiList)
+                {
+                    if(record.toMap().value("DeviceId") == rssiRecord.value("DeviceId"))
+                    {
+                        /// Duplicate found, clear rssiRecord and exit foreach loop
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Duplicate data found in a RSSI record/Beacon list message";
+                        rssiRecord.clear();
+                        break;
+                    }
+                }
+                /// Check if we found a duplicate record, if not add record to to list
+                if(!rssiRecord.isEmpty())
+                {
+                    rssiList.append(rssiRecord);
+                }
             }
 
             if(!rssiList.isEmpty())
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Parsed" << rssiList.count() << "beacons from the RSSI record/Beacon list message";
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
                 m_backend->postRSSIRecords(m_apID, rssiList, request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Could not parse any data from the RSSI record/Beacon list message";
             }
         }
         else if(fileID == 0xB3) /// Tag location message
@@ -733,7 +754,12 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
         }
     }
     /// Write ISF
-    return m_server->writeToISF(0xA9, 0, attData);
+    bool retval = m_server->writeToISF(0xA9, 0, attData);
+    if(!retval)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+    }
+    return retval;
 }
 
 
