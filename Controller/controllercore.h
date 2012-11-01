@@ -66,6 +66,8 @@ protected slots:
 
     /// posts a Tag Event to the backend
     void logTagEvent(const QString &targetID, Client::EventType eventType, const QString &message, const QString &details);
+    /// posts an AP Event to the backend
+    void logAPEvent(Client::EventType eventType, const QString &message, const QString &details);
 
     /// AP Action handler
     virtual void actionHandler();
