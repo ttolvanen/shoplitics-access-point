@@ -475,11 +475,11 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
     {
         /// @note Can we just delete locally created AP Actions like this when they fail?
         this->apActionDone(actionID, local);
-        this->logTagEvent(m_apID, Client::ErrorEvent, "A locally created AP Action has failed:" + failMessage, actionDetails);
+        this->logAPEvent(Client::ErrorEvent, "A locally created AP Action has failed:" + failMessage, actionDetails);
     }
     else
     {
-        this->logTagEvent(m_apID, Client::ErrorEvent, "An AP Action ID" + actionID + "has failed:" + failMessage, actionDetails);
+        this->logAPEvent(Client::ErrorEvent, "An AP Action ID" + actionID + "has failed:" + failMessage, actionDetails);
     }
 }
 
@@ -489,6 +489,20 @@ void ControllerCore::logTagEvent(const QString &targetID, Client::EventType even
     {
         RESTRequest *request = new RESTRequest();
         m_backend->postTagEvent(targetID, m_apID, eventType, message, details, request);
+
+        QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+        request->timer.start();
+        m_backendRequests.append(request);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+    }
+}
+
+void ControllerCore::logAPEvent(Client::EventType eventType, const QString &message, const QString &details)
+{
+    if(m_backendRequests.count() < m_maxBackendRequests)
+    {
+        RESTRequest *request = new RESTRequest();
+        m_backend->postAPEvent(m_apID, eventType, message, details, request);
 
         QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
         request->timer.start();
