@@ -672,8 +672,10 @@ void APFirmwareAction::run()
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old backup file!";
 //                        return;
                     }
-                    /// Skip state 1 and call state done to finish Action
-                    m_state--;
+                    /// Reconnect MPipe connection
+                    m_client->openSerialport();
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
+                    /// Go to next state
                     this->stateDone();
                 }
                 else
@@ -743,12 +745,12 @@ void APFirmwareAction::run()
 //                        QString error(QTime::currentTime().toString("HH:mm:ss.zzz") + ":" + "FATAL ERROR! Could not program backup file to CC430");
 //                        qFatal(error.toAscii().data);
                     }
+                    /// Reconnect MPipe connection
+                    m_client->openSerialport();
+    //                m_client->closeSerialport();
+    //                m_client->openSerialport();
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
                 }
-                /// Reconnect MPipe connection
-                m_client->openSerialport();
-//                m_client->closeSerialport();
-//                m_client->openSerialport();
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
             }
             else if(m_firmwareType == "AccessPoint")
             {
@@ -823,12 +825,27 @@ void APFirmwareAction::run()
             if(m_firmwareType == "Cc430")
             {
                 /// @todo Read the firware version from ISFB file 0x01
+                QString version = m_server->firmwareAndVersion();
+
+                if(version != m_firmwareVersion)
+                {
+                    /// Version mismatch
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! CC430 firmware update failed, version number mismatch!";
+                    emit actionFailed(m_actionID, m_local, "CC430 firmware update error, version number mismatch!", m_actionDetails);
+                }
+//                else
+//                {
+                    /// Update successful
+                    this->stateDone();
+//                }
             }
             else if(m_firmwareType == "AccessPoint")
             {
                 if(m_firmwareVersion != VERSION)
                 {
+                    /// Version mismatch
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Controller update failed, version number mismatch!";
+                    emit actionFailed(m_actionID, m_local, "AccessPoint firmware update error, version number mismatch!", m_actionDetails);
                     /// @test Don't do anything while testing, in the final version we should inform the backend and retry the update (a few times)
 //                    /// Go to previous state so we can try again
 //                    /// @todo Add some sort of counter here so we don't retry infinitely!
