@@ -694,7 +694,7 @@ void APFirmwareAction::run()
                     arguments.clear();
                     arguments = "./CC430Programmer -f CC430FW_old -s ";
 #ifdef Q_WS_QWS
-                    arguments.append("/dev/ttyS0 -e");
+                    arguments.append("/dev/ttyO0 -e");
 #else
                     arguments.append("/dev/ttyUSB0 -d");
 #endif
