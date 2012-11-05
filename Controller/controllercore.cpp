@@ -23,11 +23,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     /// Query the backend for parameters
     /// @test Commmented for testing purposes
-//    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-//    m_backend->getAPParameters(m_apID, request);
-//    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//    request->timer.start();
-//    m_backendRequests.append(request);
+    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+    m_backend->getAPParameters(m_apID, request);
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+    request->timer.start();
+    m_backendRequests.append(request);
 
     m_backendQueryInterval = 5000;
     m_backendTimer      = new QTimer(this);
@@ -630,6 +630,7 @@ void ControllerCore::setParameters(const QVariantMap &parameters)
     if(parameters.contains("BackendQueryInterval"))
     {
         m_backendQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
+        m_backendTimer->setInterval(m_backendQueryInterval);
     }
     if(parameters.contains("MaxPendingQueries"))
     {
