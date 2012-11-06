@@ -32,9 +32,15 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
 {
     if(newContentPackets.isEmpty()) return;
 
-        /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
-        QList<quint16> currentKeys = m_contentPackets.keys();
-        QList<quint16> newKeys     =   newContentPackets.keys();
+    /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
+    QList<quint16> currentKeys = m_contentPackets.keys();
+    QList<quint16> newKeys     =   newContentPackets.keys();
+
+    /// Check if there is content with bigger revision number than the current
+    /// @todo This _should_ be ok. If a content packet is supposed to be replaced it will be replaced with a different revnum.
+    /// @todo Also the revnum overflow is a special case that should be handled differently
+    if(m_latestRevNum < newKeys.last())
+    {
         /// If the m_contentData is empty there is no need to go through these foreach-loops
         if(!currentKeys.isEmpty())
         {
@@ -66,7 +72,11 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
         /// Finally insert the new content(s) into m_contentList
         m_contentPackets.unite(newContentPackets);
         emit newContentAdded();
-
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. ContentList::addContent called with old content, ContentList was not modified";
+    }
 }
 
 void ContentList::addContent(QVariant contentData)
