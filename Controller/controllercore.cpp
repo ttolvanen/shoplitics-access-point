@@ -39,7 +39,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
     m_backupTimer->setInterval(m_backupTimerInterval);
-//    m_backupTimer->start();
+    m_backupTimer->start();
 }
 
 
@@ -142,8 +142,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
     m_backupTimer->setInterval(m_backupTimerInterval);
-    /// @test Commmented for testing purposes
-//    m_backupTimer->start();
+    m_backupTimer->start();
 }
 
 void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant responseData)
