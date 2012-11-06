@@ -500,6 +500,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         /// Check if this was a Beacon listen done message
         if( ((MPipe_Agaidi_LogISFFile*)&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
             /// @todo Do something with the beacon data
             emit beaconDataReceived();
         }

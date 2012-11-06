@@ -34,7 +34,7 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
 
     /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
     QList<quint16> currentKeys = m_contentPackets.keys();
-    QList<quint16> newKeys     =   newContentPackets.keys();
+    QList<quint16> newKeys     = newContentPackets.keys();
 
     /// Check if there is content with bigger revision number than the current
     /// @todo This _should_ be ok. If a content packet is supposed to be replaced it will be replaced with a different revnum.
@@ -44,11 +44,11 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
         /// If the m_contentData is empty there is no need to go through these foreach-loops
         if(!currentKeys.isEmpty())
         {
-            foreach (quint16 sNum, newKeys)
+            foreach (quint16 revNum, newKeys)
             {
-                if(currentKeys.contains(sNum))
+                if(currentKeys.contains(revNum))
                 {
-                    delete m_contentPackets.take(sNum);
+                    delete m_contentPackets.take(revNum);
                 }
             }
 
