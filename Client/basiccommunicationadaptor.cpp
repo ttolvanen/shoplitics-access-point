@@ -22,10 +22,10 @@
  */
 
 BasicCommunicationAdaptor::BasicCommunicationAdaptor(QObject *parent)
-    : QDBusAbstractAdaptor(parent)
+    : QObject(parent)
 {
     // constructor
-    setAutoRelaySignals(true);
+//    setAutoRelaySignals(true);
 }
 
 BasicCommunicationAdaptor::~BasicCommunicationAdaptor()
@@ -141,11 +141,11 @@ void BasicCommunicationAdaptor::setSynctrainLength(ushort value)
     parent()->setProperty("synctrainLength", qVariantFromValue(value));
 }
 
-uint BasicCommunicationAdaptor::addJob(int jobType)
+uint BasicCommunicationAdaptor::addJob(int jobType, bool waitForRadioResponse)
 {
     // handle method call com.agaidi.BasicCommunication.addJob
     uint out0;
-    QMetaObject::invokeMethod(parent(), "addJob", Q_RETURN_ARG(uint, out0), Q_ARG(QObject*, this), Q_ARG(Job::JobType, (Job::JobType)jobType));
+    QMetaObject::invokeMethod(parent(), "addJob", Q_RETURN_ARG(uint, out0), Q_ARG(QObject*, this), Q_ARG(Job::JobType, (Job::JobType)jobType), Q_ARG(bool, waitForRadioResponse));
     return out0;
 }
 
@@ -215,19 +215,19 @@ void BasicCommunicationAdaptor::write(qulonglong tagID, uchar fileID, int fileBl
     QMetaObject::invokeMethod(parent(), "write", Q_ARG(QObject*, this), Q_ARG(const quint64, tagID), Q_ARG(const quint8, fileID), Q_ARG(const ALP::FileBlock, (ALP::FileBlock)fileBlock), Q_ARG(quint16, offset), Q_ARG(const QByteArray&, data), Q_ARG(const bool, flood));
 }
 
-void BasicCommunicationAdaptor::inventoryResult(const QMap<QString, quint8> &tags)
-{
-    /// Construct a QMap<QString, QVariant> that contains the values from tags and put that into a QDBusVariant and send that through the D-BUS!
-    QMap<QString, QVariant> temp;
-    QMapIterator<QString, quint8> i(tags);
-    while(i.hasNext())
-    {
-        i.next();
-        temp.insert(i.key(), i.value());
-    }
-    QDBusVariant variant(QVariant::fromValue(temp));
-    emit inventoryResult(variant);
-}
+//void BasicCommunicationAdaptor::inventoryResult(const QMap<QString, quint8> &tags)
+//{
+//    /// Construct a QMap<QString, QVariant> that contains the values from tags and put that into a QDBusVariant and send that through the D-BUS!
+//    QMap<QString, QVariant> temp;
+//    QMapIterator<QString, quint8> i(tags);
+//    while(i.hasNext())
+//    {
+//        i.next();
+//        temp.insert(i.key(), i.value());
+//    }
+//    QDBusVariant variant(QVariant::fromValue(temp));
+//    emit inventoryResult(variant);
+//}
 
 void BasicCommunicationAdaptor::error(Client::ErrorCode errorCode)
 {

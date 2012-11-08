@@ -13,7 +13,6 @@
 #define BASICCOMMUNICATIONADAPTOR_H_1331125343
 
 #include <QtCore/QObject>
-#include <QtDBus/QtDBus>
 #include "basiccommunication.h"
 #include "mpipemessage.h"
 class QByteArray;
@@ -26,121 +25,12 @@ class QVariant;
 /*
  * Adaptor class for interface com.agaidi.BasicCommunication
  */
-class BasicCommunicationAdaptor: public QDBusAbstractAdaptor
+class BasicCommunicationAdaptor: public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "com.agaidi.BasicCommunication")
-    Q_CLASSINFO("D-Bus Introspection", ""
-"  <interface name=\"com.agaidi.BasicCommunication\">\n"
-"    <property access=\"readwrite\" type=\"q\" name=\"synctrainLength\"/>\n"
-"    <property access=\"readwrite\" type=\"y\" name=\"channelID\"/>\n"
-"    <property access=\"readwrite\" type=\"y\" name=\"subnet\"/>\n"
-"    <property access=\"readwrite\" type=\"y\" name=\"subnetMask\"/>\n"
-"    <property access=\"readwrite\" type=\"q\" name=\"clientResponseTimeout\"/>\n"
-"    <property access=\"readwrite\" type=\"q\" name=\"dialogResponseTimeout\"/>\n"
-"    <property access=\"readwrite\" type=\"q\" name=\"sessionTimeout\"/>\n"
-"    <property access=\"readwrite\" type=\"y\" name=\"networkFrameFlags\"/>\n"
-"    <property access=\"readwrite\" type=\"y\" name=\"networkFrameFlagMask\"/>\n"
-"    <signal name=\"inventoryResult\">\n"
-"      <arg direction=\"out\" type=\"v\" name=\"tagIDs\"/>\n"
-"    </signal>\n"
-"    <signal name=\"readResult\">\n"
-"      <arg direction=\"out\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"rssi\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"fileID\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"offset\"/>\n"
-"      <arg direction=\"out\" type=\"ay\" name=\"data\"/>\n"
-"    </signal>\n"
-"    <signal name=\"writeResult\">\n"
-"      <arg direction=\"out\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"rssi\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"id\"/>\n"
-"      <arg direction=\"out\" type=\"i\" name=\"errorValue\"/>\n"
-"    </signal>\n"
-"    <signal name=\"shellCommandResult\">\n"
-"      <arg direction=\"out\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"rssi\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"sourcePort\"/>\n"
-"      <arg direction=\"out\" type=\"y\" name=\"destinationPort\"/>\n"
-"      <arg direction=\"out\" type=\"ay\" name=\"data\"/>\n"
-"    </signal>\n"
-"    <signal name=\"messageSent\">\n"
-"      <arg direction=\"out\" type=\"b\" name=\"status\"/>\n"
-"    </signal>\n"
-/*"    <signal name=\"messageToController\">\n"
-"      <arg direction=\"out\" type=\"ay\" name=\"message\"/>\n"
-"      <annotation value=\"MPipeMessage\" name=\"com.trolltech.QtDBus.QtTypeName.Out0\"/>\n"
-"    </signal>\n"*/
-"    <signal name=\"error\">\n"
-"      <arg direction=\"out\" type=\"i\" name=\"errorCode\"/>\n"
-"    </signal>\n"
-"    <method name=\"shellCommand\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"sourcePort\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"destPort\"/>\n"
-"      <arg direction=\"in\" type=\"ay\" name=\"shellData\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"waitForRadioResponse\"/>\n"
-"    </method>\n"
-"    <method name=\"unicastFastShellCommand\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"sourcePort\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"destPort\"/>\n"
-"      <arg direction=\"in\" type=\"ay\" name=\"shellData\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"waitForRadioResponse\"/>\n"
-"    </method>\n"
-"    <method name=\"broadcastFastShellCommand\">\n"
-"      <arg direction=\"in\" type=\"y\" name=\"sourcePort\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"destPort\"/>\n"
-"      <arg direction=\"in\" type=\"ay\" name=\"shellData\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"waitForRadioResponse\"/>\n"
-"    </method>\n"
-"    <method name=\"read\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"fileID\"/>\n"
-"      <arg direction=\"in\" type=\"i\" name=\"fileBlock\"/>\n"
-"      <arg direction=\"in\" type=\"q\" name=\"offset\"/>\n"
-"      <arg direction=\"in\" type=\"q\" name=\"length\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"    </method>\n"
-"    <method name=\"write\">\n"
-"      <arg direction=\"in\" type=\"t\" name=\"tagID\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"fileID\"/>\n"
-"      <arg direction=\"in\" type=\"i\" name=\"fileBlock\"/>\n"
-"      <arg direction=\"in\" type=\"q\" name=\"offset\"/>\n"
-"      <arg direction=\"in\" type=\"ay\" name=\"data\"/>\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"    </method>\n"
-"    <method name=\"inventory\">\n"
-"      <arg direction=\"in\" type=\"b\" name=\"flood\"/>\n"
-"      <arg direction=\"in\" type=\"y\" name=\"compareFileID\"/>\n"
-"      <arg direction=\"in\" type=\"q\" name=\"compareOffset\"/>\n"
-"      <arg direction=\"in\" type=\"i\" name=\"timeout\"/>\n"
-"    </method>\n"
-"    <method name=\"addJob\">\n"
-"      <arg direction=\"out\" type=\"u\"/>\n"
-"      <arg direction=\"in\" type=\"i\" name=\"jobType\"/>\n"
-"    </method>\n"
-"    <method name=\"removeJob\">\n"
-"      <arg direction=\"out\" type=\"b\"/>\n"
-"      <arg direction=\"in\" type=\"u\" name=\"jobNumber\"/>\n"
-"    </method>\n"
-"    <method name=\"runJob\">\n"
-"      <arg direction=\"out\" type=\"b\"/>\n"
-"      <arg direction=\"in\" type=\"u\" name=\"jobNumber\"/>\n"
-"    </method>\n"
-"    <method name=\"addMessageToJob\">\n"
-"      <arg direction=\"out\" type=\"b\" />\n"
-"      <arg direction=\"in\" type=\"u\" name=\"jobNumber\"/>\n"
-"      <arg direction=\"in\" type=\"ay\" name=\"message\"/>\n"
-"      <annotation value=\"MPipeMessage\" name=\"com.trolltech.QtDBus.QtTypeName.Out0\"/>\n"
-"    </method>\n"
-"  </interface>\n"
-        "")
+
 public:
-    BasicCommunicationAdaptor(QObject *parent);
+    BasicCommunicationAdaptor(QObject *parent = 0);
     virtual ~BasicCommunicationAdaptor();
 
 public: // PROPERTIES
@@ -181,7 +71,7 @@ public: // PROPERTIES
     void setSynctrainLength(ushort value);
 
 public Q_SLOTS: // METHODS
-    uint addJob(int jobType);
+    uint addJob(int jobType, bool waitForRadioResponse);
     void inventory(bool flood, uchar compareFileID, ushort compareOffset, int timeout);
     void read(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, ushort length, bool flood);
     bool removeJob(uint jobNumber);
@@ -193,12 +83,13 @@ public Q_SLOTS: // METHODS
     void write(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, const QByteArray &data, bool flood);
 
 private Q_SLOTS:
-    void inventoryResult(const QMap<QString, quint8> &tags);
+//    void inventoryResult(const QMap<QString, quint8> &tags);
     void error(Client::ErrorCode errorCode);
 
 Q_SIGNALS: // SIGNALS
     void error(int errorCode);
-    void inventoryResult(const QDBusVariant &tagIDs);
+//    void inventoryResult(const QDBusVariant &tagIDs);
+    void inventoryResult(const QMap<quint64, quint8> &tags);
 //    void messageToController(const MPipeMessage &message);
     void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
