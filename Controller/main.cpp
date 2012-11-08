@@ -1,5 +1,6 @@
 #include <QtCore/QCoreApplication>
-#include <QDBusConnection>
+#include <QFile>
+//#include <QDBusConnection>
 //#include "stdio.h"
 #include <parser.h>
 
@@ -9,11 +10,19 @@
 //#include "clientcommunicationhandler.h"
 #include "controllercore.h"
 
-#include "displaydeviceinterface.h"
-#include "basiccommunicationinterface.h"
-#include "dash7clientinterface.h"
-#include "dash7serverinterface.h"
-#include "dash7endpointinterface.h"
+//#include "displaydeviceinterface.h"
+//#include "basiccommunicationinterface.h"
+//#include "dash7clientinterface.h"
+//#include "dash7serverinterface.h"
+//#include "dash7endpointinterface.h"
+
+#include "displaydevice.h"
+#include "basiccommunicationadaptor.h"
+#include "basiccommunication.h"
+#include "dash7client.h"
+#include "dash7server.h"
+#include "dash7endpoint.h"
+#include "mpipe.h"
 
 #include "lzg/datacompressor.h"
 #include "mpipemessage.h"
@@ -49,25 +58,60 @@ int main(int argc, char *argv[])
 
     QCoreApplication a(argc, argv);
 
-    /// Open D-Bus connection
-    QDBusConnection connection = QDBusConnection::sessionBus();
-    /// Connect D-Bus interface classes
-    com::agaidi::DisplayDevice display(CLIENT_SERVICE, DISPLAY_PATH, connection);
-//    if(!display.isValid()) qFatal("Failed to connect the DisplayDevice dbus interface");
-    com::agaidi::BasicCommunication comm(CLIENT_SERVICE, COMM_PATH, connection);
-//    if(!comm.isValid()) qFatal("Failed to connect the BasicCommunication dbus interface");
-    com::agaidi::DASH7Client client(CLIENT_SERVICE, CLIENT_PATH, connection);
-//    if(!client.isValid()) qFatal("Failed to connect the DASH7Client dbus interface");
-    com::agaidi::DASH7Server server(CLIENT_SERVICE, SERVER_PATH, connection);
-//    if(!server.isValid()) qFatal("Failed to connect the DASH7Server dbus interface");
-    com::agaidi::DASH7Endpoint endpoint(CLIENT_SERVICE, ENDPOINT_PATH, connection);
-//    if(!endpoint.isValid()) qFatal("Failed to connect the DASH7Endpoint dbus interface");
-
     QFile conf("controllerconf");
 //    QString apid;
     QJson::Parser par;
     bool ok = true;
+    bool useGPIO = false;
+    QString serialport;
+    serialport = "/dev/ttyUSB0";
 
+    /** Client classes **/
+    MPipe *mpipe = new MPipe(QextSerialPort::EventDriven, useGPIO, &a);
+
+    /// Connect serialport
+    mpipe->setPortName(serialport);
+    if(!mpipe->open())
+    {
+        serialport.prepend("Failed to open serial port: ");
+        qFatal(serialport.toAscii().data());
+    }
+
+#if QT_VERSION >= 0x040700
+    QElapsedTimer uptime;
+    DASH7Client *client         = new DASH7Client(mpipe, &uptime, &a);
+#else
+    DASH7Client *client         = new DASH7Client(mpipe, &a);
+#endif
+    DASH7Server *server         = new DASH7Server(&a);
+    BasicCommunication *comm    = new BasicCommunication(&a);
+    DisplayDevice *display      = new DisplayDevice(&a);
+    DASH7Endpoint *endpoint     = new DASH7Endpoint(&a);
+
+    BasicCommunicationAdaptor *commAdaptor  = new BasicCommunicationAdaptor(comm);
+//    commAdaptor->setParent(comm);
+    /** **** Client signals *******/
+    QObject::connect(server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
+    QObject::connect(server,   SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
+    QObject::connect(server,   SIGNAL(sendMessage(const QObject*,MPipeMessage&)), client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
+
+    QObject::connect(comm,     SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
+    QObject::connect(comm,     SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
+    QObject::connect(comm,     SIGNAL(sendMessage(const QObject*,MPipeMessage&)), client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
+
+    QObject::connect(display,  SIGNAL(sendShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)),     comm, SLOT(shellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
+    QObject::connect(display,  SIGNAL(sendFastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)), comm, SLOT(unicastFastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
+
+    QObject::connect(endpoint, SIGNAL(sendFastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)), comm, SLOT(/*shellCommand*/unicastFastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
+    QObject::connect(endpoint, SIGNAL(sendShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)), comm, SLOT(shellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
+    QObject::connect(endpoint, SIGNAL(write(QObject*,quint64,quint8,ALP::FileBlock,quint16,QByteArray,bool)), comm, SLOT(write(QObject*,quint64,quint8,ALP::FileBlock,quint16,QByteArray,bool)));
+    QObject::connect(endpoint, SIGNAL(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)),     comm, SLOT(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)));
+
+    /// Connect messageToController signals
+    QObject::connect(server,   SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
+    QObject::connect(comm,     SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
+
+    /** Controller classes **/
     ControllerCore *core;
     BackendRESTConnection *backend;
 
@@ -84,11 +128,11 @@ int main(int argc, char *argv[])
         backend = new BackendRESTConnection(data.value("BackendRESTConnection").toMap());
 
 #if CONTROLLER_LOGIC == CL_SC1
-            core = new SC1_Core(&comm, &endpoint, &client, &server, &display, backend, data, &a);
+            core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
             core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-            core = new ES_Core (&comm, &endpoint, &client, &server, &display, backend, data, &a);
+            core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
 #endif
     }
     else
@@ -100,28 +144,31 @@ noSavedData:
 //        apid = "00000000000000A1";
 //        apid = "1DAAAA1DBBBBBBA2";
         apid = "88888888888888A0";
+//        apid = "88888888888888A1";
 
 
-        //    BackendRESTConnection backend("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
+//        backend = new BackendRESTConnection("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
         backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
-        //    BackendRESTConnection backend("http://ecosign.agaidi.com", 81, "/APRestService.svc";
+    //    backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc";
 
 #if CONTROLLER_LOGIC == CL_SC1
-            core = new SC1_Core(&comm, &endpoint, &client, &server, &display, backend, apid/*.toULongLong(NULL, 16)*/, &a);
+            core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
-            core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid/*.toULongLong(NULL, 16)*/, &a);
+            core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-            core = new ES_Core (&comm, &endpoint, &client, &server, &display, backend, apid/*.toULongLong(NULL, 16)*/, &a);
+            core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #endif
     }
 
 //    qDebug() << "apid" << apid;
 //    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
-    /// Default dbus callback signals
-    QObject::connect(&client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));
-    QObject::connect(&client, SIGNAL(messageToController(MPipeMessage)), core, SLOT(messageHandler(MPipeMessage)));
+    /// Default client callback signals
+    QObject::connect(client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));
+    QObject::connect(client, SIGNAL(messageToController(MPipeMessage)), core, SLOT(messageHandler(MPipeMessage)));
 //    QObject::connect(&comm,   SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
+
+
 
     /// Backend response signal
     QObject::connect(backend, SIGNAL(response(bool,quint32,QVariant)), core, SLOT(backendResponseHandler(bool,quint32,QVariant)));
