@@ -1,6 +1,6 @@
 #include "controllercore.h"
 
-ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                                                        DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, /*quint64*/QString apID, QObject *parent) :
     QObject(parent)
 {
@@ -13,7 +13,12 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
-    m_apID              = apID;
+    /// Try to read APID from radio ISFB 0x01
+    m_apID              = QString::number(m_server->UID(), 16).toUpper();
+    if(m_apID.length() < 16)
+    {
+        m_apID          = apID;
+    }
     m_latestActionID    = 0 - 1;
 
     m_maxBackendRequests = 20;
@@ -44,7 +49,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
 
 
-ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend,
+ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend,
                                const QVariantMap data, QObject *parent) :
     QObject(parent)
 {
@@ -61,11 +66,16 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
     else
     {
-        /// @note This default value is used only because of testing purposes. It should be removed in the final version!
-        m_apID = "00000000000000A1";
-//        /// The Controller cannot operate properly without an AP ID so we call qFatal here
-//        /// @todo maybe we should save the APID in a separate conf file as well, or keep the original conf file somewhere safe?
-//        qFatal("ERROR, no APID found in controllerconf-file");
+        /// Try to read APID from gateway ISFB 0x01
+        m_apID = QString::number(m_server->UID(), 16).toUpper();
+        if(m_apID.length() < 16)
+        {
+            /// @note This default value is used only because of testing purposes. It should be removed in the final version!
+            m_apID = "00000000000000A1";
+            /// The Controller cannot operate properly without an AP ID so we call qFatal here
+    //        /// @todo maybe we should save the APID in a separate conf file as well, or keep the original conf file somewhere safe?
+    //        qFatal("ERROR, no APID found in controllerconf-file and couldn't read the ID from the gateway memory");
+        }
     }
 
 

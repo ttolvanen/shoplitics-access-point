@@ -5,11 +5,11 @@
 #include <QObject>
 #include "actions/action.h"
 #include "tag.h"
-#include "basiccommunicationinterface.h"
-#include "dash7endpointinterface.h"
-#include "dash7clientinterface.h"
-#include "dash7serverinterface.h"
-#include "displaydeviceinterface.h"
+#include "basiccommunicationadaptor.h"
+#include "dash7endpoint.h"
+#include "dash7client.h"
+#include "dash7server.h"
+#include "displaydevice.h"
 #include "mpipemessage.h"
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
@@ -20,17 +20,15 @@
 //#define BACKEND_QUERY_TIMEOUT   5000
 
 
-using namespace com::agaidi;
-
 class ControllerCore : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
-    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap map, QObject *parent = 0);
 
 //    void setCommClassPointers(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
@@ -104,7 +102,7 @@ protected:
     QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
 
     /// D-BUS interface classes
-    BasicCommunication *m_comm;
+    BasicCommunicationAdaptor *m_comm;
     DASH7Endpoint *m_endpoint;
     DASH7Client *m_client;
     DASH7Server *m_server;
