@@ -1,6 +1,7 @@
 #ifndef ES_CORE_H
 #define ES_CORE_H
 
+#include <QLinkedList>
 #include "controllercore.h"
 #include "actions/contentactions.h"
 
@@ -8,11 +9,13 @@ class ES_Core : public ControllerCore
 {
     Q_OBJECT
 public:
-    explicit ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
 
+    explicit ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
-public slots:
+protected slots:
     /// Handles messages sent from Client
     void messageHandler(const MPipeMessage &receivedMsg);
 
@@ -34,6 +37,8 @@ public slots:
     void clearCurrentTarget(const QString &targetID);
 
     void tagCommunicationTimeout();
+
+    void saveControllerData() const;
 
 private:
     /// Used to store pointers to the Tag object's of this AP

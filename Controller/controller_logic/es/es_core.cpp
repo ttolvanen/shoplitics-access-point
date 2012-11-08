@@ -1,7 +1,7 @@
 #include "es_core.h"
 
-ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                   BackendRESTConnection *backend, /*quint64*/QString apID, QObject *parent) :
+ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+                   BackendRESTConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_IDOfCurrentTarget = "";
@@ -44,7 +44,17 @@ ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client 
 //    QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
 //    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB9");
 //    m_tags.insert("1DAAAA1DBBBBBBB9", tag);
-//    tagTimer->start();
+    //    tagTimer->start();
+}
+
+ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+                 BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
+    ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
+{
+    m_IDOfCurrentTarget = "";
+    m_tagTimeoutValue = 200000;
+
+    /// @todo Parse data
 }
 
 
@@ -122,6 +132,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::DeleteContentActionType)
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! DeleteContentActions not supported yet!";
+                    continue;
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadContentActionType
                      || (ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadAndShowContentActionType)
@@ -516,4 +527,9 @@ void ES_Core::tagCommunicationTimeout()
         /// @note Do we want to restart the timer?
         timer->start();
     }
+}
+
+void ES_Core::saveControllerData() const
+{
+    /// @todo ALL
 }
