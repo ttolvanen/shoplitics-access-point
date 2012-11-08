@@ -5,15 +5,15 @@
 #include <QQueue>
 #include "actions/action.h"
 #include "actions/contentactions.h"
-#include "dash7endpointinterface.h"
-#include "basiccommunicationinterface.h"
+#include "dash7endpoint.h"
+//#include "basiccommunicationinterface.h"
+#include "basiccommunicationadaptor.h"
 
 class Tag : public QObject
 {
     Q_OBJECT
 public:
-    Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
-                            com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display);
+    Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client, DASH7Server *server, DisplayDevice *display);
 
     float getVoltageBase() const
     {
@@ -120,12 +120,12 @@ protected:
     /// @todo Add other tag parameters like display pixel depth, max image count etc...?
 
 
-    /// Pointers to dbus interface objects
-    com::agaidi::BasicCommunication *m_comm;
-    com::agaidi::DASH7Client        *m_client;
-    com::agaidi::DASH7Endpoint      *m_endpoint;
-    com::agaidi::DASH7Server        *m_server;
-    com::agaidi::DisplayDevice      *m_display;
+    /// Pointers to Client objects
+    BasicCommunicationAdaptor *m_comm;
+    DASH7Client        *m_client;
+    DASH7Endpoint      *m_endpoint;
+    DASH7Server        *m_server;
+    DisplayDevice      *m_display;
 };
 
 //class SC_Tag : public Tag
@@ -148,8 +148,8 @@ class ES_Tag : public Tag
 {
     Q_OBJECT
 public:
-    ES_Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
-           com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display) : Tag(uid, endpoint, comm, client, server, display)
+    ES_Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client,
+           DASH7Server *server, DisplayDevice *display) : Tag(uid, endpoint, comm, client, server, display)
     {
 //        /// @todo Make this timeout interval be modifiable from backend
 ////        m_statusTimer.setInterval(86400000);  /// 1 Day

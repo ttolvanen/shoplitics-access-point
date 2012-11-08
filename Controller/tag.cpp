@@ -1,7 +1,6 @@
 #include "tag.h"
 
-Tag::Tag(const QString &uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client,
-         com::agaidi::DASH7Server *server, com::agaidi::DisplayDevice *display)
+Tag::Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client, DASH7Server *server, DisplayDevice *display)
 {
     m_uid = uid;
     m_endpoint = endpoint;
