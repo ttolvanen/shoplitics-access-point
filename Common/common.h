@@ -3,7 +3,7 @@
 
 
 #include <QThread>
-#include <QDBusArgument>
+//#include <QDBusArgument>
 
 
 #define VERSION "0.7"
