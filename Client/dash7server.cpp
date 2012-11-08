@@ -729,7 +729,7 @@ void DASH7Server::setHoldScanSeriesCycles(const quint16 cycles)
 /// Device parameters
 quint64 DASH7Server::UID() const
 {
-    quint64 temp;
+    quint64 temp = 0;
     QByteArray data;
     if(readData(0x01, 0, 8, data))
     {
