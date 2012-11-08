@@ -88,7 +88,7 @@ void DASH7Client::releaseMPipe(const QObject* commObj)
 {
     if(m_activeCommObject == commObj || m_activeCommObject == NULL)
     {
-        qDebug() << "DASH7Client: MPipe successfully released!";
+//        qDebug() << "DASH7Client: MPipe successfully released!";
         /// Stop the communication timer
         m_commTimer.stop();
         m_commTimeout = TIMER_TIMEOUT;
@@ -180,7 +180,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
         if(m_activeCommObject == NULL)
         {
             /// No active communication object, send message to controller
-            qDebug() << "DASH7Client: No active comm object, sending message to Controller";
+//            qDebug() << "DASH7Client: No active comm object, sending message to Controller";
             emit messageToController(msg);
         }
         else
@@ -198,10 +198,10 @@ void DASH7Client::communicationTimeout()
 //    releaseMPipe(m_activeCommObject);
 }
 
-void DASH7Client::shutdown()
-{
-    emit shutdownCalled();
-}
+//void DASH7Client::shutdown()
+//{
+//    emit shutdownCalled();
+//}
 
 void DASH7Client::timerEvent(QTimerEvent *event)
 {

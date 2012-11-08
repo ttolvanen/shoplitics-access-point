@@ -57,7 +57,7 @@ signals:
 
     void logEvent(const QString &event);
 
-    void shutdownCalled();
+//    void shutdownCalled();
 
 public slots:
     /// Opens the mpipe serial connection
@@ -70,8 +70,8 @@ public slots:
     /// Closes the mpipe serial connection
     inline void closeSerialport() { m_mpipe->close(); }
 
-    /// Shuts the Client software down by emitting the shutdownCalled signal that is connected to the QCoreApplication object's quit slot
-    void shutdown();
+//    /// Shuts the Client software down by emitting the shutdownCalled signal that is connected to the QCoreApplication object's quit slot
+//    void shutdown();
 
     /// These are used to reserve and release the mpipe before and after communication
 
@@ -105,8 +105,6 @@ private:
 //    QTimer *m_commTimer;                /// Used to release the MPipe if a timeout occurs
     QBasicTimer m_commTimer;            /// Used to release the MPipe if a timeout occurs
     int m_commTimeout;                  /// Used to store the timeout value given when reserveMPipe is called. This is used when the timer is restarted when a message is sent.
-
-//    QElapsedTimer m_test;
 };
 
 #endif // CLIENT_H

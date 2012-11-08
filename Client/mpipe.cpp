@@ -287,11 +287,8 @@ void MPipe::onReadyRead()
                 {
                     msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
                 }
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
 
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum "   << msg.sequenceNumber() << "DirID: "
-//                         << QString::number(msg.DirectiveID(), 16)  << " DirCMD: "
-//                         << QString::number(msg.DirectiveCMD(), 16) << ")";
 
                 emit messageReceived(msg);
             }
@@ -337,7 +334,7 @@ BaudRateType MPipe::baudrate() const
 
 bool MPipe::sendMessage(MPipeMessage& message)
 {
-    /// @todo Do we need some sort of "ACKPending"-state to let the onReadyRead slot know if we are waiting for an ACK?
+//    /// @todo Do we need some sort of "ACKPending"-state to let the onReadyRead slot know if we are waiting for an ACK?
     message.setSequenceNumber(m_seqNum++);
     message.calculateCrc();
     QString msg;
@@ -345,7 +342,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
     {
         msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
     }
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
