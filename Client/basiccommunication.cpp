@@ -254,9 +254,9 @@ void BasicCommunication::finishRequest(Job *job, bool flood)
     }
 }
 
-void BasicCommunication::addJob(QObject* caller, Job::JobType jobType, uint &jobNumber)
+void BasicCommunication::addJob(QObject* caller, Job::JobType jobType, uint &jobNumber, bool waitForRadioResponse)
 {
-    Job *job = new Job(m_jobNumber++, jobType, m_clientResponseTimeout);
+    Job *job = new Job(m_jobNumber++, jobType, m_clientResponseTimeout, waitForRadioResponse);
     job->connectCallbacks(caller);
     m_unfinishedJobs.insert(job->m_jobNumber, job);
     jobNumber = job->m_jobNumber;
