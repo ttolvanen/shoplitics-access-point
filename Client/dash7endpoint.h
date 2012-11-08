@@ -2,6 +2,7 @@
 #define DASH7ENDPOINT_H
 
 #include <QObject>
+#include <QMap>
 #include "mpipemessage.h"
 #include "common.h"
 
