@@ -81,7 +81,7 @@ public:
     MPipe_Query_PutCommand(bool respond);
 
     void setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode);
-    void setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode, QueryAPI::CAType catype, bool csma, bool response);
+    void setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode, QueryAPI::CAType catype, bool csma, bool radioResponse);
     bool getCommandData(QueryAPI::CommandType& cmdType, QueryAPI::Opcode& cmdOpcode, quint8& cmdExt);
 
 protected:
