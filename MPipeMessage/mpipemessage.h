@@ -3,9 +3,10 @@
 
 #include <QByteArray>
 #include <QtEndian>
+#include <QMetaType>
 #ifdef Q_OS_UNIX
-#include <QtDBus>
-#include <QtDBus/QDBusArgument>
+//#include <QtDBus>
+//#include <QtDBus/QDBusArgument>
 #endif
 #include "crc16.h"
 
@@ -135,7 +136,7 @@ namespace ALP
 class MPipeMessage
 {
 public:
-    MPipeMessage(){} /// QDBus requires this to be public (should probably just use QByteArray instead)
+    MPipeMessage(){} /// QMetaType requires this to be public
     MPipeMessage(const quint8 flags, const ALP::DirectiveID, const ALP::DirectiveCMD,
                  const bool respond, const QByteArray payload);
     MPipeMessage(const quint8 flags, const ALP::DirectiveID, const ALP::DirectiveCMD, const bool respond);
@@ -215,12 +216,12 @@ public:
     static void registerMetaType();
 
 #ifdef Q_OS_UNIX
-    friend QDBusArgument &operator<<(QDBusArgument &argument, const MPipeMessage &message);
-    friend const QDBusArgument &operator>>(const QDBusArgument &argument, MPipeMessage &message);
+//    friend QDBusArgument &operator<<(QDBusArgument &argument, const MPipeMessage &message);
+//    friend const QDBusArgument &operator>>(const QDBusArgument &argument, MPipeMessage &message);
 #endif
 
 protected:
-//    MPipeMessage(){};
+//    MPipeMessage(){}
     quint8              m_flags;
     //quint8              typeLength;    //Always zero
     //quint8              _payloadLength;
@@ -238,6 +239,7 @@ protected:
 };
 
 
+Q_DECLARE_METATYPE(MPipeMessage)
 
 /// Non instanceable convenience class that disables direct manipulation of the directive ID & CMD & payload
 class ALPMessage : public MPipeMessage
@@ -271,6 +273,5 @@ private:
 };
 
 
-Q_DECLARE_METATYPE(MPipeMessage)
 
 #endif // MPIPEMESSAGE_H

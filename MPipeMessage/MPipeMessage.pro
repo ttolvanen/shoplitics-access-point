@@ -2,7 +2,7 @@
 TEMPLATE                = lib
 CONFIG                  += static
 QT                      -= gui
-QT                      += dbus
+#QT                      += dbus
 
 HEADERS                 = mpipemessage.h \
     filesystemmessages.h \

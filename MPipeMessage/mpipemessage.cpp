@@ -221,30 +221,30 @@ void MPipeMessage::registerMetaType()
 {
     qRegisterMetaType<MPipeMessage>("MPipeMessage");
 #ifdef Q_OS_UNIX
-    qDBusRegisterMetaType<MPipeMessage>();
+//    qDBusRegisterMetaType<MPipeMessage>();
 #endif
 }
 
 #ifdef Q_OS_UNIX
-// Marshall the MPipeMessage data into a D-Bus argument
-QDBusArgument &operator<<(QDBusArgument &argument, const MPipeMessage &message)
-{
-    argument.beginStructure();
-    argument << message.toByteArray();
-    argument.endStructure();
-    return argument;
-}
+///// Marshall the MPipeMessage data into a D-Bus argument
+//QDBusArgument &operator<<(QDBusArgument &argument, const MPipeMessage &message)
+//{
+//    argument.beginStructure();
+//    argument << message.toByteArray();
+//    argument.endStructure();
+//    return argument;
+//}
 
-// Retrieve the MPipeMessage data from the D-Bus argument
-const QDBusArgument &operator>>(const QDBusArgument &argument, MPipeMessage &message)
-{
-    QByteArray temp;
-    argument.beginStructure();
-    argument >> temp;
-    argument.endStructure();
-    message = MPipeMessage(temp);
-    return argument;
-}
+//// Retrieve the MPipeMessage data from the D-Bus argument
+//const QDBusArgument &operator>>(const QDBusArgument &argument, MPipeMessage &message)
+//{
+//    QByteArray temp;
+//    argument.beginStructure();
+//    argument >> temp;
+//    argument.endStructure();
+//    message = MPipeMessage(temp);
+//    return argument;
+//}
 #endif
 
 /********************************************
