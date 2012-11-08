@@ -160,28 +160,65 @@ protected:
     quint8 m_dataNumber;
 };
 
-/// Upload new default image (screen & index 0) and display it
-class ImageChangeAction : public ContentAction
+
+
+
+class ShowScreenAction : public ContentAction
 {
     Q_OBJECT
 public:
-    ImageChangeAction();
-    ImageChangeAction(const QMap<QString, QVariant> &action);
+    ShowScreenAction();
+    ShowScreenAction(const QMap<QString, QVariant> &action);
+
+    quint8 screenNumber() const
+    {
+        return m_screenNumber;
+    }
+
+    int contentSerialNumber() const
+    {
+        return m_contentSerialNumber;
+    }
 
 public slots:
-    /// DisplayDevice callback
-//    virtual void displayDeviceResult(bool status);
-    /// Action handler
     virtual void run();
 
 protected:
-    QByteArray m_imageData;
-    Client::Compression m_compressionType;
-    quint16 m_height;
-    quint16 m_width;
-    quint8 m_depth;
-    quint8 m_imageNumber;
+    quint8  m_screenNumber;
+    int m_contentSerialNumber;
 };
+
+
+
+
+
+/** All of these Actions below are obsolete and will not be used in the future. **/
+/** They are left here for backwards compatibility's sake.                      **/
+
+/*
+
+/// Upload new default image (screen & index 0) and display it
+//class ImageChangeAction : public ContentAction
+//{
+//    Q_OBJECT
+//public:
+//    ImageChangeAction();
+//    ImageChangeAction(const QMap<QString, QVariant> &action);
+
+//public slots:
+//    /// DisplayDevice callback
+////    virtual void displayDeviceResult(bool status);
+//    /// Action handler
+//    virtual void run();
+
+//protected:
+//    QByteArray m_imageData;
+//    Client::Compression m_compressionType;
+//    quint16 m_height;
+//    quint16 m_width;
+//    quint8 m_depth;
+//    quint8 m_imageNumber;
+//};
 
 /// @obsolete This is now unused. Content is queried by the Core when it receives the GetContentAction JSON data from the backend
 /// Not really a content action like the others
@@ -220,40 +257,6 @@ private:
 
 };
 
-
-
-class ShowScreenAction : public ContentAction
-{
-    Q_OBJECT
-public:
-    ShowScreenAction();
-    ShowScreenAction(const QMap<QString, QVariant> &action);
-
-    quint8 screenNumber() const
-    {
-        return m_screenNumber;
-    }
-
-    int contentSerialNumber() const
-    {
-        return m_contentSerialNumber;
-    }
-
-public slots:
-    virtual void run();
-
-protected:
-    quint8  m_screenNumber;
-    int m_contentSerialNumber;
-};
-
-
-
-
-
-/** All of these Actions below are obsolete and will not be used in the future. **/
-/** They are left here for backwards compatibility's sake.                      **/
-/*
 
 class ImageUploadAction : public ContentAction
 {

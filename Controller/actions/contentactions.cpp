@@ -58,7 +58,9 @@ void ContentAction::displayDeviceResult(bool status)
 void ContentAction::basicCommunicationMessageSent(bool status)
 {
     m_actionTimer.stop();
-    m_comm->disconnectCallbacks(this);
+//    m_comm->disconnectCallbacks(this);
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)));
     m_waitingForResponse = false;
     if(status)
     {
@@ -192,6 +194,14 @@ UploadContentAction::UploadContentAction(QList<ContentPacket> contents) : Conten
 
 void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
+    /// Check tagID
+    if(tagID != m_targetID.toULongLong(0, 16))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Shell command response received from different tag than expected. ID:" << m_targetID.toULongLong(0, 16);
+        /// Can we just ignore this?
+        return;
+    }
+
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
     QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
@@ -510,7 +520,7 @@ void ContentDeleteAction::run()
     switch(m_state)
     {
         case 1:
-        m_display->connectCallbacks(this);
+//        m_display->connectCallbacks(this);
         m_comm->setNetworkFrameFlags(0x00);
         m_comm->setNetworkFrameFlagMask(0x00);
         if(m_syncTrain && !m_running)
@@ -563,7 +573,8 @@ void ShowScreenAction::run()
         case 1:
         m_comm->setNetworkFrameFlags(0x80);
         m_comm->setNetworkFrameFlagMask(0x80);
-        m_display->connectCallbacks(this);
+//        m_display->connectCallbacks(this);
+        QObject::connect(m_display, SIGNAL(result(bool)), this, SLOT(displayDeviceResult(bool)));
         m_comm->setClientResponseTimeout(100);
         m_display->showScreen(m_targetID.toULongLong(NULL, 16), false, m_screenNumber);
         m_waitingForResponse = true;
@@ -580,67 +591,6 @@ void ShowScreenAction::run()
     }
 }
 
-GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
-{
-//    m_state = 1;
-//    m_currentSerNum = 0;
-}
-
-//void GetContentAction::run()
-//{
-//    if(m_waitingForResponse) return;
-//    switch(m_state)
-//    {
-//        case 1:
-//        /// @todo This doesn't work anymore! All backend requests (that we want a response to) must be made from the Core(?)
-//        /// Connect callback
-//        QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
-//        m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum, NULL);
-//        m_waitingForResponse = true;
-//        m_actionTimer.start(ACTION_TIMEOUT);
-//        break;
-
-////        case 1:
-////        /// Connect callback
-////        QObject::connect(m_backend, SIGNAL(newRules(QVariant)), this, SLOT(backendNewRulesCallback(QVariant)), Qt::QueuedConnection);
-////        m_backend->getRules(m_targetID.toULongLong(NULL, 16));
-////        m_running = true;
-////        m_actionTimer.start();
-////        break;
-
-//        case 0:
-//        /// Action done, inform Tag object
-//        Action::run();
-//        break;
-
-//        default:
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
-//        break;
-//    }
-//}
-
-//void GetContentAction::backendNewContentCallback(QVariant data)
-//{
-//    /// Disconnect callback
-//    QObject::disconnect(this, SLOT(backendNewContentCallback(QVariant)));
-//    m_waitingForResponse = false;
-//    m_actionTimer.stop();
-
-//    emit newContent(data);
-
-//    this->stateDone();
-//}
-
-//void GetContentAction::backendNewRulesCallback(QVariant data)
-//{
-//    /// Disconnect callback
-//    QObject::disconnect(this, SLOT(backendNewRulesCallback(QVariant)));
-//    m_running = false;
-
-//    emit newRules(data);
-
-//    this->stateDone();
-//}
 
 
 
@@ -706,71 +656,134 @@ QVariantMap ContentPacket::toMap() const
 
 /** @obsolete Obsolete old Actions **/
 
+//GetContentAction::GetContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+//{
+//    m_state = 1;
+//    m_currentSerNum = 0;
+//}
 
-ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : ContentAction(action)
-{
-    m_height      = action.value("Height").toUInt();
-    m_width       = action.value("Width").toUInt();
-    m_depth       = action.value("PixelDepth").toUInt();
-    m_imageNumber = 0;
+//void GetContentAction::run()
+//{
+//    if(m_waitingForResponse) return;
+//    switch(m_state)
+//    {
+//        case 1:
+//        /// @todo This doesn't work anymore! All backend requests (that we want a response to) must be made from the Core(?)
+//        /// Connect callback
+//        QObject::connect(m_backend, SIGNAL(newContent(QVariant)), this, SLOT(backendNewContentCallback(QVariant)), Qt::QueuedConnection);
+//        m_backend->getContent(m_targetID.toULongLong(NULL, 16), m_currentSerNum, NULL);
+//        m_waitingForResponse = true;
+//        m_actionTimer.start(ACTION_TIMEOUT);
+//        break;
 
-    if(action.value("Compression").toInt())
-    {
-        /// Already compressed
-        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
-    }
-    else
-    {
-        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
+////        case 1:
+////        /// Connect callback
+////        QObject::connect(m_backend, SIGNAL(newRules(QVariant)), this, SLOT(backendNewRulesCallback(QVariant)), Qt::QueuedConnection);
+////        m_backend->getRules(m_targetID.toULongLong(NULL, 16));
+////        m_running = true;
+////        m_actionTimer.start();
+////        break;
 
-//        QImage image((uchar*)m_imageData.data(), m_width, m_height, 128, QImage::Format_Mono);
-//        image.save("downloaded.bmp");
-//        QFile image("data");
-//        image.open(QFile::WriteOnly | QFile::Truncate);
-//        image.write(m_imageData);
-//        image.flush();
-//        image.close();
+//        case 0:
+//        /// Action done, inform Tag object
+//        Action::run();
+//        break;
 
-        QImage image = QImage::fromData(m_imageData).mirrored(true, false);
-//        image.save("downloaded.bmp");
-        m_imageData.clear();
-        /// Remove possible extra 0-bytes from end of each line
-        if((image.bytesPerLine() - (image.width() / 8)) > 0)
-        {
-            /// Allocate memory for the QByteArray beforehand
-            m_imageData.reserve((image.width() / 8) * image.height() + 1);
-            for(int i = 0; i < image.height(); i++)
-            {
-                m_imageData.append((char*)image.scanLine(i), (image.width() / 8));
-            }
-        }
-        else
-        {
-//    #if QT_VERSION >= 0x040700
-//            m_imageData.setRawData((char*)m_image.bits(), m_image.byteCount());
-//    #else
-            m_imageData.append((char*)image.bits(), image.byteCount());
-//    #endif
-        }
-        /// @note Is it ok to do this compression here in the constructor or should it be done later elsewhere?
-        /// @todo Check return value!
-        DataCompressor::compressData(0x02, m_imageData);
+//        default:
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
+//        break;
+//    }
+//}
 
-//        QFile file("data");
-//        file.open(QFile::WriteOnly | QFile::Truncate);
-//        file.write(temp);
-//        file.flush();
-//        file.close();
-//        qDebug() << "File written";
-    }
-    m_compressionType = Client::LZ77;
-    m_state           = 2;
-}
+//void GetContentAction::backendNewContentCallback(QVariant data)
+//{
+//    /// Disconnect callback
+//    QObject::disconnect(this, SLOT(backendNewContentCallback(QVariant)));
+//    m_waitingForResponse = false;
+//    m_actionTimer.stop();
+
+//    emit newContent(data);
+
+//    this->stateDone();
+//}
+
+//void GetContentAction::backendNewRulesCallback(QVariant data)
+//{
+//    /// Disconnect callback
+//    QObject::disconnect(this, SLOT(backendNewRulesCallback(QVariant)));
+//    m_running = false;
+
+//    emit newRules(data);
+
+//    this->stateDone();
+//}
+
+//ImageChangeAction::ImageChangeAction(const QMap<QString, QVariant> &action) : ContentAction(action)
+//{
+//    m_height      = action.value("Height").toUInt();
+//    m_width       = action.value("Width").toUInt();
+//    m_depth       = action.value("PixelDepth").toUInt();
+//    m_imageNumber = 0;
+
+//    if(action.value("Compression").toInt())
+//    {
+//        /// Already compressed
+//        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
+//    }
+//    else
+//    {
+//        m_imageData = QByteArray::fromBase64(action.value("Image").toByteArray());
+
+////        QImage image((uchar*)m_imageData.data(), m_width, m_height, 128, QImage::Format_Mono);
+////        image.save("downloaded.bmp");
+////        QFile image("data");
+////        image.open(QFile::WriteOnly | QFile::Truncate);
+////        image.write(m_imageData);
+////        image.flush();
+////        image.close();
+
+//        QImage image = QImage::fromData(m_imageData).mirrored(true, false);
+////        image.save("downloaded.bmp");
+//        m_imageData.clear();
+//        /// Remove possible extra 0-bytes from end of each line
+//        if((image.bytesPerLine() - (image.width() / 8)) > 0)
+//        {
+//            /// Allocate memory for the QByteArray beforehand
+//            m_imageData.reserve((image.width() / 8) * image.height() + 1);
+//            for(int i = 0; i < image.height(); i++)
+//            {
+//                m_imageData.append((char*)image.scanLine(i), (image.width() / 8));
+//            }
+//        }
+//        else
+//        {
+////    #if QT_VERSION >= 0x040700
+////            m_imageData.setRawData((char*)m_image.bits(), m_image.byteCount());
+////    #else
+//            m_imageData.append((char*)image.bits(), image.byteCount());
+////    #endif
+//        }
+//        /// @note Is it ok to do this compression here in the constructor or should it be done later elsewhere?
+//        /// @todo Check return value!
+//        DataCompressor::compressData(0x02, m_imageData);
+
+////        QFile file("data");
+////        file.open(QFile::WriteOnly | QFile::Truncate);
+////        file.write(temp);
+////        file.flush();
+////        file.close();
+////        qDebug() << "File written";
+//    }
+//    m_compressionType = Client::LZ77;
+//    m_state           = 2;
+//}
 
 
 
-void ImageChangeAction::run()
-{
+//void ImageChangeAction::run()
+//{
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Obsolete Action!";
+    /*
     if(m_waitingForResponse) return;
     switch(m_state)
     {
@@ -801,8 +814,8 @@ void ImageChangeAction::run()
         default:
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Action in wrong state";
         break;
-    }
-}
+    }*/
+//}
 
 
 

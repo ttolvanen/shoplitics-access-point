@@ -2,10 +2,15 @@
 #define ACTION_H
 
 #include "controller_conf.h"
-#include <qglobal.h>
+#include <QFile>
+#include <QProcess>
 #include "common.h"
 #include "lzg/datacompressor.h"
-#include "interfaces.h"
+#include "basiccommunicationadaptor.h"
+#include "dash7client.h"
+#include "dash7endpoint.h"
+#include "dash7server.h"
+#include "displaydevice.h"
 #include "backendrestconnection.h"
 /// @test Used to check if the image was downloaded properly
 //#include <QImage>
@@ -88,10 +93,10 @@ public slots:
     virtual void actionTimeout()
     {
         /// Disconnect ALL callbacks
-        m_comm->disconnectCallbacks(this);
-        m_client->disconnectCallbacks(this);
-        m_display->disconnectCallbacks(this);
-        m_endpoint->disconnectCallbacks(this);
+//        m_comm->disconnectCallbacks(this);
+//        m_client->disconnectCallbacks(this);
+//        m_display->disconnectCallbacks(this);
+//        m_endpoint->disconnectCallbacks(this);
 
         this->m_waitingForResponse = false;
         if(incrementRadioFailCounter())
@@ -110,8 +115,7 @@ public slots:
         m_syncTrain = state;
     }
 
-    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint,
-                             com::agaidi::DisplayDevice *display, com::agaidi::DASH7Server *server)
+    void setInterfaceObjects(BasicCommunicationAdaptor *comm, DASH7Client *client, DASH7Endpoint *endpoint, DisplayDevice *display, DASH7Server *server)
     {
         m_comm = comm;
         m_client = client;
@@ -210,12 +214,12 @@ protected:
     quint8 m_radioFailCounter;  /// Used to count radio communication fails
     quint8 m_failCounter;       /// Used to count the times the Action has failed
 
-    /// pointers to D-BUS interface objects
-    com::agaidi::BasicCommunication *m_comm;
-    com::agaidi::DASH7Client *m_client;
-    com::agaidi::DASH7Endpoint *m_endpoint;
-    com::agaidi::DisplayDevice *m_display;
-    com::agaidi::DASH7Server *m_server;
+    /// pointers to Client objects
+    BasicCommunicationAdaptor *m_comm;
+    DASH7Client *m_client;
+    DASH7Endpoint *m_endpoint;
+    DisplayDevice *m_display;
+    DASH7Server *m_server;
 //    QByteArray m_data;
 };
 
