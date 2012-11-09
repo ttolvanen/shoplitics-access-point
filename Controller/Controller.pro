@@ -5,7 +5,7 @@
 #-------------------------------------------------
 
 QT       += core \
-            dbus \
+#            dbus \
             network
 
 #QT       -= gui
@@ -14,13 +14,21 @@ TARGET    = Controller
 CONFIG   += console
 CONFIG   -= app_bundle
 
+
+#CONFIG(debug, debug|release) {
+#    QMAKE_LIBDIR += ../../../DASH7Client-build-desktop/Debug/Client
+#} else {
+#    QMAKE_LIBDIR += ../../../DASH7Client-build-desktop/Release/Client
+#}
+
+
 TEMPLATE  = app
 
 INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \
                ../CRC16 \
+               ../Client \
                /usr/include/qjson/ \
-               dbus_interfaces/ \
                controller_logic
 
 SOURCES  += main.cpp \
@@ -39,13 +47,7 @@ SOURCES  += main.cpp \
     ../MPipeMessage/agaidiapimessages.cpp \
     backendrestconnection.cpp \
     actions/action.cpp \
-#    backendcommunicationhandler.cpp \
     tag.cpp \
-    dbus_interfaces/displaydeviceinterface.cpp \
-    dbus_interfaces/dash7serverinterface.cpp \
-    dbus_interfaces/dash7endpointinterface.cpp \
-    dbus_interfaces/dash7clientinterface.cpp \
-    dbus_interfaces/basiccommunicationinterface.cpp \
     controllercore.cpp \
     actions/contentactions.cpp \
     controller_logic/sc1/sc1_core.cpp \
@@ -54,7 +56,8 @@ SOURCES  += main.cpp \
     controller_logic/sc1/dash7communicationstatemachine.cpp \
     controller_logic/sc1/applicationstatemachine.cpp \
     controller_logic/sc1/outdateddevices.cpp \
-    controller_logic/sc1/newcontenttransitions.cpp
+    controller_logic/sc1/newcontenttransitions.cpp \
+    controller_logic/p2d/p2d_core.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -63,14 +66,7 @@ HEADERS  += \
     lzg/datacompressor.h \
     backendrestconnection.h \
     actions/action.h \
-#    backendcommunicationhandler.h \
     tag.h \
-    dbus_interfaces/displaydeviceinterface.h \
-    dbus_interfaces/dash7serverinterface.h \
-    dbus_interfaces/dash7endpointinterface.h \
-    dbus_interfaces/dash7clientinterface.h \
-    dbus_interfaces/basiccommunicationinterface.h \
-    dbus_interfaces/interfaces.h \
     controller_conf.h \
     controllercore.h \
     actions/contentactions.h \
@@ -80,6 +76,14 @@ HEADERS  += \
     controller_logic/sc1/dash7communicationstatemachine.h \
     controller_logic/sc1/applicationstatemachine.h \
     controller_logic/sc1/outdateddevices.h \
-    controller_logic/sc1/newcontenttransitions.h
+    controller_logic/sc1/newcontenttransitions.h \
+    controller_logic/p2d/p2d_core.h
 
-LIBS  += -lqjson
+LIBS  += -lqjson \
+         -lClient
+
+#CONFIG(debug, debug|release) {
+#    LIBS  += -L../../../DASH7Client-build-desktop/Debug/Client/libClient.so
+#} else {
+#    LIBS  += -L../../../DASH7Client-build-desktop/Release/Client/libClient.so
+#}

@@ -1,20 +1,10 @@
 #include <QtCore/QCoreApplication>
 #include <QFile>
-//#include <QDBusConnection>
-//#include "stdio.h"
 #include <parser.h>
 
 #include "controller_conf.h"
 #include "backendrestconnection.h"
-#include "backendcommunicationhandler.h"
-//#include "clientcommunicationhandler.h"
 #include "controllercore.h"
-
-//#include "displaydeviceinterface.h"
-//#include "basiccommunicationinterface.h"
-//#include "dash7clientinterface.h"
-//#include "dash7serverinterface.h"
-//#include "dash7endpointinterface.h"
 
 #include "displaydevice.h"
 #include "basiccommunicationadaptor.h"
