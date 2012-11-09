@@ -171,8 +171,8 @@ class BasicCommunication : public QObject
     Q_PROPERTY(quint16 clientResponseTimeout READ clientResponseTimeout WRITE setClientResponseTimeout)
     Q_PROPERTY(quint16 dialogResponseTimeout READ dialogResponseTimeout WRITE setDialogResponseTimeout)
     Q_PROPERTY(quint16 sessionTimeout READ sessionTimeout WRITE setSessionTimeout)
-    Q_PROPERTY(quint8 networkFrameFlags READ networkFrameFlags WRITE setNetworkFrameFlags)
-    Q_PROPERTY(quint8 networkFrameFlagMask READ networkFrameFlagMask WRITE setNetworkFrameFlagMask)
+    Q_PROPERTY(quint8 frameControlFlags READ frameControlFlags WRITE setFrameControlFlags)
+    Q_PROPERTY(quint8 frameControlFlagMask READ frameControlFlagMask WRITE setFrameControlFlagMask)
     /// @todo local/global query template parameters?
 
 public:
@@ -194,10 +194,10 @@ public:
     inline void setDialogResponseTimeout(const quint16 timeout) { m_dialogResponseTimeout = timeout; }
     inline quint16 sessionTimeout() { return m_sessionTimeout; }
     inline void setSessionTimeout(const quint16 timeout) { m_sessionTimeout = timeout; }
-    inline quint8 networkFrameFlags() const { return m_networkFrameflags; }
-    inline void setNetworkFrameFlags(quint8 flags) { m_networkFrameflags = flags; }
-    inline quint8 networkFrameFlagMask() const { return m_networkFrameFlagMask; }
-    inline void setNetworkFrameFlagMask(quint8 flagMask) { m_networkFrameFlagMask = flagMask; }
+    inline quint8 frameControlFlags() const { return m_frameControlFlags; }
+    inline void setFrameControlFlags(quint8 flags) { m_frameControlFlags = flags; }
+    inline quint8 frameControlFlagMask() const { return m_frameControlFlagMask; }
+    inline void setFrameControlFlagMask(quint8 flagMask) { m_frameControlFlagMask = flagMask; }
 
 
 signals:
@@ -234,7 +234,7 @@ public slots:
 
     /// These functions allow the user (Controller) to build a job with "custom" messages
     /// Creates an empty Job to the queue and returns it job number
-    void addJob(QObject *caller, Job::JobType, uint& jobNumber);
+    void addJob(QObject *caller, Job::JobType, uint& jobNumber, bool waitForRadioResponse);
     /// Deletes an unfinished job @todo Should this work on running jobs as well?
     void removeJob(quint32 jobNumber, bool& result);
     /// Adds a message into a Job's message queue
@@ -263,15 +263,15 @@ private:
 
     void newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode);
     void newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode,
-                    QueryAPI::CAType catype, bool csma, bool response);
+                    QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse);
     void finishRequest(Job *job, bool flood);
 
     quint16                 m_syncTrainLength;          /// Length of the "synctrain" or flood in tics
     quint8                  m_channelID;                /// Radio channel ID
     quint8                  m_subnet;                   /// Radio subnet
     quint8                  m_subnetMask;               /// Radio subnet mask
-    quint8                  m_networkFrameflags;        /// Session network frame flags
-    quint8                  m_networkFrameFlagMask;     /// Session network frame flag mask
+    quint8                  m_frameControlFlags;        /// Session network frame flags
+    quint8                  m_frameControlFlagMask;     /// Session network frame flag mask
     quint16                 m_clientResponseTimeout;    /// The time that the Client software waits for a response to a sent message in msecs
     quint16                 m_sessionTimeout;           /// Radio session timeout in tics
     quint16                 m_dialogResponseTimeout;    /// Radio dialog response timeout in tics

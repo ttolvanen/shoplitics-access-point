@@ -9,7 +9,7 @@ quint8 MPipe_Response_Message::getFlags() const
     return this->m_payload.data()[0];
 }
 
-QString MPipe_Response_Message::getID() const
+QString MPipe_Response_Message::getSenderID() const
 {
     QString id;
     if(this->m_payload.data()[0] & 0x01)

@@ -46,13 +46,13 @@ public: // PROPERTIES
     ushort dialogResponseTimeout() const;
     void setDialogResponseTimeout(ushort value);
 
-    Q_PROPERTY(uchar networkFrameFlagMask READ networkFrameFlagMask WRITE setNetworkFrameFlagMask)
-    uchar networkFrameFlagMask() const;
-    void setNetworkFrameFlagMask(uchar value);
+    Q_PROPERTY(uchar frameControlFlagMask READ frameControlFlagMask WRITE setFrameControlFlagMask)
+    uchar frameControlFlagMask() const;
+    void setFrameControlFlagMask(uchar value);
 
-    Q_PROPERTY(uchar networkFrameFlags READ networkFrameFlags WRITE setNetworkFrameFlags)
-    uchar networkFrameFlags() const;
-    void setNetworkFrameFlags(uchar value);
+    Q_PROPERTY(uchar frameControlFlags READ frameControlFlags WRITE setFrameControlFlags)
+    uchar frameControlFlags() const;
+    void setFrameControlFlags(uchar value);
 
     Q_PROPERTY(ushort sessionTimeout READ sessionTimeout WRITE setSessionTimeout)
     ushort sessionTimeout() const;

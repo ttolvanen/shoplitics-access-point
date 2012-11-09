@@ -6,7 +6,7 @@
 MPipe_System_NewSession::MPipe_System_NewSession(bool respond)  : ALPMessage(ALP::DirID_System, ALP::DirCMD_NewSession, respond) {}
 
 void MPipe_System_NewSession::setSessionData(quint8 channel, quint8 subnet, quint8 subnetMask,
-                                             quint8 flags, quint8 flagMask, quint16 timeout)
+                                             quint8 flags, quint8 flagMask, quint16 timeout, quint8 dlls)
 {
     this->m_payload.clear();
     this->m_payload.append(channel);
@@ -16,12 +16,13 @@ void MPipe_System_NewSession::setSessionData(quint8 channel, quint8 subnet, quin
     this->m_payload.append(flagMask);
     this->m_payload.append(*((quint8*)(&timeout)+1));
     this->m_payload.append(*(quint8*)&timeout);
+    this->m_payload.append(dlls);
 }
 
 bool MPipe_System_NewSession::getSessionData(quint8& channel, quint8& subnet, quint8& subnetMask,
-                                             quint8& flags, quint8& flagMask, quint16& timeout)
+                                             quint8& flags, quint8& flagMask, quint16& timeout, quint8 &dlls)
 {
-    if(this->m_payload.length() == 7)
+    if(this->m_payload.length() == 8)
     {
         channel    = this->m_payload.data()[0];
         subnet     = this->m_payload.data()[1];
@@ -29,6 +30,7 @@ bool MPipe_System_NewSession::getSessionData(quint8& channel, quint8& subnet, qu
         flags      = this->m_payload.data()[3];
         flagMask   = this->m_payload.data()[4];
         timeout    = qFromBigEndian<quint16>((uchar*)&this->m_payload.data()[5]);
+        dlls       = this->m_payload.data()[7];
         return true;
     }
     else
@@ -39,6 +41,7 @@ bool MPipe_System_NewSession::getSessionData(quint8& channel, quint8& subnet, qu
         flags      = 0;
         flagMask   = 0;
         timeout    = 0;
+        dlls       = 0;
         return false;
     }
 }

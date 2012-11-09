@@ -266,7 +266,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
 
         /// Get tag id
-        QString uid = aof->getID();
+        QString uid = aof->getSenderID();
 
         /// Get AoF data
         QByteArray aofData;

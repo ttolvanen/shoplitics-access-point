@@ -74,7 +74,7 @@ BackendRESTConnection::BackendRESTConnection(QVariantMap map, QObject *parent) :
     }
     else
     {
-        /// Because OAuth is only disabled in testing cases, we can pretty safely assume here that it's enabled
+        /// Because OAuth is only disabled in testing cases, we can pretty safely assume here that it should be enabled
         m_useOAuth = true;
     }
 

@@ -22,7 +22,7 @@
 #define BSL_SETTLING       100   // [ms]
 
 /* Delay after cmd (delay inaccurate but relative!) */
-#define CMD_FULL           20     // [ms]
+#define CMD_FULL           20    // [ms]
 #define CMD_NOPAY          8     // [ms]
 #define CMD_NOPAYNOADDR    40    // [ms]
 #define CMD_NOADDR         100   // [ms]

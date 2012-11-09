@@ -17,18 +17,18 @@ namespace QueryAPI
 
     enum Opcode
     {
-        Opcode_AoF                      = 0,
-        Opcode_AoFS                     = 1,
-        Opcode_InvFromFile              = 2,
-        Opcode_InvFromFileSeries        = 3,
-        Opcode_FileFileCollection       = 4,
-        Opcode_SeriesFileCollection     = 5,
-        Opcode_FileSeriesCollection     = 6,
-        Opcode_SeriesSeriesCollection   = 7,
-        Opcode_RequestDatastream        = 8,
-        Opcode_ProposeDatastream        = 9,
-        Opcode_AckDatastream            = 10,
-        Opcode_ApplicationShell         = 15
+        Opcode_AoF                      = 0x00,
+        Opcode_AoFS                     = 0x01,
+        Opcode_InvFromFile              = 0x02,
+        Opcode_InvFromFileSeries        = 0x03,
+        Opcode_FileFileCollection       = 0x04,
+        Opcode_SeriesFileCollection     = 0x05,
+        Opcode_FileSeriesCollection     = 0x06,
+        Opcode_SeriesSeriesCollection   = 0x07,
+        Opcode_RequestDatastream        = 0x08,
+        Opcode_ProposeDatastream        = 0x09,
+        Opcode_AckDatastream            = 0x0A,
+        Opcode_ApplicationShell         = 0x0F
     };
 
     enum ComparisonType
@@ -81,7 +81,7 @@ public:
     MPipe_Query_PutCommand(bool respond);
 
     void setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode);
-    void setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode, QueryAPI::CAType catype, bool csma, bool radioResponse);
+    void setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode, QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse);
     bool getCommandData(QueryAPI::CommandType& cmdType, QueryAPI::Opcode& cmdOpcode, quint8& cmdExt);
 
 protected:

@@ -306,7 +306,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
     {
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&message;
         /// Get tag id
-        QString uid = aof->getID();//QString::number(aof->getID(), 16).toUpper();
+        QString uid = aof->getSenderID();//QString::number(aof->getID(), 16).toUpper();
         /// Check uid
         if(m_targetID == uid)
         {
@@ -400,28 +400,13 @@ void UploadContentAction::run()
 
             /// Construct a proper Upload Data Shell command QByteArray from the Action parameters
             QByteArray tempData = m_contentPackets.at(m_currentPacketIndex).toByteArray();
-//            quint16 temp;
-//            tempData.reserve(m_contentPackets.at(m_currentPacketIndex).contentData().length() + 9);   /// Does this help at all?
-//            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentData().length());
-//            temp = m_contentPackets.at(m_currentPacketIndex).packetNumber();
-//            tempData.append(*((quint8*)(&temp)+1));
-//            tempData.append(*(quint8*)&temp);
-//            temp = m_contentPackets.at(m_currentPacketIndex).totalPacketNumber();
-//            tempData.append(*((quint8*)(&temp)+1));
-//            tempData.append(*(quint8*)&temp);
-//            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentType());
-//            tempData.append((char)m_contentPackets.at(m_currentPacketIndex).contentNumber());
-//            temp = m_contentPackets.at(m_currentPacketIndex).packetRevisionNumber();
-//            tempData.append(*((quint8*)(&temp)+1));
-//            tempData.append(*(quint8*)&temp);
-//            tempData.append(m_contentPackets.at(m_currentPacketIndex).contentData());
 
             /// Bypass the DisplayDevice interface and use the BasicCommunication interface straight
             if(m_broadcast)
             {
                 QObject::connect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)), Qt::UniqueConnection);
-                m_comm->setNetworkFrameFlags(0x80);
-                m_comm->setNetworkFrameFlagMask(0x80);
+                m_comm->setFrameControlFlags(0x80);
+                m_comm->setFrameControlFlagMask(0x80);
                 /// Check if we need to send a synctrain
                 if(m_syncTrain && !m_running)
 //                if(m_syncTrain && m_currentPktNum == 0)
@@ -438,8 +423,8 @@ void UploadContentAction::run()
             else
             {
                 QObject::connect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-                m_comm->setNetworkFrameFlags(0x80);
-                m_comm->setNetworkFrameFlagMask(0x80);
+                m_comm->setFrameControlFlags(0x80);
+                m_comm->setFrameControlFlagMask(0x80);
                 /// Check if we need to send a synctrain
                 if(m_syncTrain && !m_running)
 //                if(m_syncTrain && m_currentPktNum == 0)
@@ -460,8 +445,8 @@ void UploadContentAction::run()
         break;
 
         case 1:
-        m_comm->setNetworkFrameFlags(0x80);
-        m_comm->setNetworkFrameFlagMask(0x80);
+        m_comm->setFrameControlFlags(0x80);
+        m_comm->setFrameControlFlagMask(0x80);
 //        m_display->connectCallbacks(this);
         QObject::connect(m_display, SIGNAL(result(bool)), this, SLOT(displayDeviceResult(bool)), Qt::UniqueConnection);
         if(m_syncTrain && !m_running)
@@ -480,8 +465,8 @@ void UploadContentAction::run()
         break;
 
         case 0:
-        m_comm->setNetworkFrameFlags(0x00);
-        m_comm->setNetworkFrameFlagMask(0x00);
+        m_comm->setFrameControlFlags(0x00);
+        m_comm->setFrameControlFlagMask(0x00);
         m_comm->setClientResponseTimeout(100);
         QObject::connect(m_client, SIGNAL(announcementOfFile(MPipeMessage)), this, SLOT(announcementOfFile(MPipeMessage)), Qt::UniqueConnection);
 //        if(m_syncTrain && !m_running)
@@ -521,8 +506,8 @@ void ContentDeleteAction::run()
     {
         case 1:
 //        m_display->connectCallbacks(this);
-        m_comm->setNetworkFrameFlags(0x00);
-        m_comm->setNetworkFrameFlagMask(0x00);
+        m_comm->setFrameControlFlags(0x00);
+        m_comm->setFrameControlFlagMask(0x00);
         if(m_syncTrain && !m_running)
         {
             m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
@@ -571,8 +556,8 @@ void ShowScreenAction::run()
     switch(m_state)
     {
         case 1:
-        m_comm->setNetworkFrameFlags(0x80);
-        m_comm->setNetworkFrameFlagMask(0x80);
+        m_comm->setFrameControlFlags(0x80);
+        m_comm->setFrameControlFlagMask(0x80);
 //        m_display->connectCallbacks(this);
         QObject::connect(m_display, SIGNAL(result(bool)), this, SLOT(displayDeviceResult(bool)));
         m_comm->setClientResponseTimeout(100);

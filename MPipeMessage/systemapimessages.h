@@ -24,8 +24,8 @@ class MPipe_System_NewSession : public ALPMessage
 public:
     MPipe_System_NewSession(bool respond);
 
-    void setSessionData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout);
-    bool getSessionData(quint8& channel, quint8& subnet, quint8& subnetMask, quint8& flags, quint8& flagMask, quint16& timeout);
+    void setSessionData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout, quint8 dlls);
+    bool getSessionData(quint8& channel, quint8& subnet, quint8& subnetMask, quint8& flags, quint8& flagMask, quint16& timeout, quint8 &dlls);
 
 protected:
     MPipe_System_NewSession();

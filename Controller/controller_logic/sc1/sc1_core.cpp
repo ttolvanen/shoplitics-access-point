@@ -274,7 +274,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
         /// Get tag id
-        QString id = aof->getID();
+        QString id = aof->getSenderID();
         /// Prepend zeroes to uid if needed
 //        while(id.length() < 8) id.prepend("0");
         qint8 rssi  = aof->getRSSI();

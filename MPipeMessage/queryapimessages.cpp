@@ -26,7 +26,7 @@ void MPipe_Query_PutCommand::setCommandData(QueryAPI::CommandType cmdType, Query
     /*else*/       this->m_payload.append((char)0); /// No cmd extension
 }
 
-void MPipe_Query_PutCommand::setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode, QueryAPI::CAType catype, bool csma, bool radioResponse)
+void MPipe_Query_PutCommand::setCommandData(QueryAPI::CommandType cmdType, QueryAPI::Opcode cmdOpcode, QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse)
 {
     this->m_payload.clear();
 //    this->_payload.data()[0] = (quint8)(cmdType << 4) + (quint8)cmdOpcode;
@@ -34,8 +34,8 @@ void MPipe_Query_PutCommand::setCommandData(QueryAPI::CommandType cmdType, Query
     this->m_payload.append(cmdType);
     this->m_payload.append(cmdOpcode);
     quint8 temp = (quint8)catype;
-    if(!csma)     temp |= 0x04;
-    if(!radioResponse) temp |= 0x02;
+    if(noCSMA)     temp |= 0x04;
+    if(noRadioResponse) temp |= 0x02;
     this->m_payload.append(temp);
 }
 

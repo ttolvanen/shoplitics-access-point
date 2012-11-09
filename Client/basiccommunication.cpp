@@ -11,8 +11,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_clientResponseTimeout = 2000;
     m_subnet                = 0xFF;
     m_subnetMask            = 0xFF;
-    m_networkFrameflags     = 0x00;
-    m_networkFrameFlagMask  = 0x00;
+    m_frameControlFlags     = 0x00;
+    m_frameControlFlagMask  = 0x00;
     m_syncTrainLength       = 1000;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
@@ -41,7 +41,7 @@ void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, cons
     else
     {
         /// "No response" bit must be set
-        newRequest(job, tagID, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell, QueryAPI::CAType_RIGD, false, false);
+        newRequest(job, tagID, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell, QueryAPI::CAType_RAIND, true, true);
     }
 
     /// 3. Add ALP messages unique for this job to the queue
@@ -63,7 +63,7 @@ void BasicCommunication::unicastFastShellCommand(QObject *caller, const quint64 
     job->connectCallbacks(caller);
 
     job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
-    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
+    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
                        QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
@@ -87,7 +87,7 @@ void BasicCommunication::broadcastFastShellCommand(QObject *caller, const quint8
 
     job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
 
-    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout,
+    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout,
                                                                                    m_dialogResponseTimeout, QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
@@ -164,7 +164,7 @@ void BasicCommunication::inventory(QObject *caller, const bool flood, const quin
     job->connectCallbacks(caller);
 
     /// 2. New session
-    newRequest(job, 0, true, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_InvFromFile, QueryAPI::CAType_RAIND, true, true);
+    newRequest(job, 0, true, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_InvFromFile, QueryAPI::CAType_RAIND, false, false);
 
     /// 3. ALP messages unique for this action
     /// ISF comparison template
@@ -184,7 +184,7 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 {
     /// New session
     job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout);
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, 0);
 
 
     /// Open request
@@ -210,11 +210,11 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 }
 
 void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType,
-                                    QueryAPI::Opcode opcode, QueryAPI::CAType catype, bool csma, bool response)
+                                    QueryAPI::Opcode opcode, QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse)
 {
     /// New session
     job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_networkFrameflags, m_networkFrameFlagMask, m_sessionTimeout);
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, 0);
 
     /// Open request
     if(broadcast)
@@ -229,7 +229,7 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 
     /// Command template
     job->m_commMessages.enqueue(MPipe_Query_PutCommand(true));
-    ((MPipe_Query_PutCommand*)&job->m_commMessages.last())->setCommandData(cmdType, opcode, catype, csma, response);
+    ((MPipe_Query_PutCommand*)&job->m_commMessages.last())->setCommandData(cmdType, opcode, catype, noCSMA, noRadioResponse);
 
     /// Dialog template
     QByteArray temp;
@@ -527,7 +527,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         if(receivedMsg->DirectiveID() == ALP::DirID_Response)   /// Response API messages
                         {
                             /// Get tag data from the message
-                            QString id  = ((MPipe_Response_Message*)receivedMsg)->getID();
+                            QString id  = ((MPipe_Response_Message*)receivedMsg)->getSenderID();
                             quint8 rssi = ((MPipe_Response_Message*)receivedMsg)->getRSSI();
 
                             if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ISFQueryResponse &&
@@ -535,7 +535,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             {
                                 /// Log RSSI & ID
                                 emit logEvent("BasicCommunication: ISF query response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
+                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Get read data from the message
@@ -576,7 +576,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_DatastreamResponse && m_pendingJobs.first()->m_type == Job::writeJob)
                             {
                                 emit logEvent("BasicCommunication: Datastream response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
+                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Get the embedded response message
@@ -682,11 +682,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_InventoryResponse && m_pendingJobs.first()->m_type == Job::inventoryJob)
                             {
                                 emit logEvent("BasicCommunication: Inventory response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
+                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Put tag data in the temporary list
-                                m_tempInventoryList.insert(((MPipe_Response_Inventory*)receivedMsg)->getID(), ((MPipe_Response_Inventory*)receivedMsg)->getRSSI());
+                                m_tempInventoryList.insert(((MPipe_Response_Inventory*)receivedMsg)->getSenderID(), ((MPipe_Response_Inventory*)receivedMsg)->getRSSI());
                                 /// Exit state machine
                                 run = false;
                             }
@@ -698,7 +698,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::unicastShellcommandJob)
                             {
                                 emit logEvent("BasicCommunication: Shell command response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
+                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 quint8 sourcePort, destPort;
@@ -730,7 +730,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 /// Erroneous DirCMD
                                 /// @todo report to Controller
                                 emit logEvent("BasicCommunication: Erroneous response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getID()
+                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
                                               + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI())
                                               + ". Current job type: " + QString::number(m_pendingJobs.first()->m_type)
                                               + ". Received message DirID: 0x" + QString::number(receivedMsg->DirectiveID(), 16)
