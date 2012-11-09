@@ -73,17 +73,17 @@ public:
         /// Connect callback signals to the caller's slots or signals
         /// @note The callbacks should preferably implement only the slot OR the signal. Not both!
         /// @todo This callback system should probably be revamped somehow. This does work but is pretty clumsy/ugly
-        if(!QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller,   SLOT(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
-            QObject::connect(this, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+        if(!QObject::connect(this, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), caller,   SLOT(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
 
-        if(!QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller,   SLOT(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
-            QObject::connect(this, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+        if(!QObject::connect(this, SIGNAL(readResult(QString,uchar,uchar,uchar,QByteArray)), caller,   SLOT(readResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(readResult(QString,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(readResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
 
-        if(!QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), caller,   SLOT(writeResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection))
-            QObject::connect(this, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), caller, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
+        if(!QObject::connect(this, SIGNAL(writeResult(QString,uchar,uchar,int)), caller,   SLOT(writeResult(QString,uchar,uchar,int)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(writeResult(QString,uchar,uchar,int)), caller, SIGNAL(writeResult(QString,uchar,uchar,int)), Qt::UniqueConnection);
 
-        if(!QObject::connect(this, SIGNAL(inventoryResult(QMap<quint64,quint8>)), caller,   SLOT(inventoryResult(QMap<quint64,quint8>)), Qt::UniqueConnection))
-            QObject::connect(this, SIGNAL(inventoryResult(QMap<quint64,quint8>)), caller, SIGNAL(inventoryResult(QMap<quint64,quint8>)), Qt::UniqueConnection);
+        if(!QObject::connect(this, SIGNAL(inventoryResult(QMap<QString,quint8>)), caller,   SLOT(inventoryResult(QMap<QString,quint8>)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(inventoryResult(QMap<QString,quint8>)), caller, SIGNAL(inventoryResult(QMap<QString,quint8>)), Qt::UniqueConnection);
 
         if(!QObject::connect(this, SIGNAL(messageSent(bool)), caller,   SLOT(messageSent(bool)), Qt::UniqueConnection))
             QObject::connect(this, SIGNAL(messageSent(bool)), caller, SIGNAL(messageSent(bool)), Qt::UniqueConnection);
@@ -234,13 +234,13 @@ public slots:
 
     /// These functions allow the user (Controller) to build a job with "custom" messages
     /// Creates an empty Job to the queue and returns it job number
-    void addJob(QObject *caller, Job::JobType, uint& jobNumber, bool waitForRadioResponse);
+    uint addJob(QObject *caller, Job::JobType, bool waitForRadioResponse);
     /// Deletes an unfinished job @todo Should this work on running jobs as well?
-    void removeJob(quint32 jobNumber, bool& result);
+    bool removeJob(quint32 jobNumber);
     /// Adds a message into a Job's message queue
-    void addMessageToJob(quint32 jobNumber, const MPipeMessage& message, bool& result);
+    bool addMessageToJob(quint32 jobNumber, const MPipeMessage& message);
     /// Marks the Job as ready to be run
-    void runJob(quint32 jobNumber, bool& result);
+    bool runJob(quint32 jobNumber);
 
 private slots:
     /// This slot is called when a response message is received and it in turn calls the stateMachine slot that parses the message

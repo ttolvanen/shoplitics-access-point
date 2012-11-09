@@ -89,11 +89,11 @@ private Q_SLOTS:
 Q_SIGNALS: // SIGNALS
     void error(int errorCode);
 //    void inventoryResult(const QDBusVariant &tagIDs);
-    void inventoryResult(const QMap<quint64, quint8> &tags);
+    void inventoryResult(const QMap<QString, quint8> &tags);
 //    void messageToController(const MPipeMessage &message);
-    void readResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
-    void shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
-    void writeResult(qulonglong tagID, uchar rssi, uchar id, int errorValue);
+    void readResult(QString tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
+    void shellCommandResult(QString tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
+    void writeResult(QString tagID, uchar rssi, uchar id, int errorValue);
     void messageSent(bool status);
 };
 

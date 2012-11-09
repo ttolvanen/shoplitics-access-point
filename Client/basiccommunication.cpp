@@ -254,52 +254,52 @@ void BasicCommunication::finishRequest(Job *job, bool flood)
     }
 }
 
-void BasicCommunication::addJob(QObject* caller, Job::JobType jobType, uint &jobNumber, bool waitForRadioResponse)
+uint BasicCommunication::addJob(QObject* caller, Job::JobType jobType, bool waitForRadioResponse)
 {
     Job *job = new Job(m_jobNumber++, jobType, m_clientResponseTimeout, waitForRadioResponse);
     job->connectCallbacks(caller);
     m_unfinishedJobs.insert(job->m_jobNumber, job);
-    jobNumber = job->m_jobNumber;
+    return job->m_jobNumber;
 }
 
-void BasicCommunication::removeJob(quint32 jobNumber, bool &result)
+bool BasicCommunication::removeJob(quint32 jobNumber)
 {
     if(m_unfinishedJobs.contains(jobNumber))
     {
         delete m_unfinishedJobs.take(jobNumber);
-        result = true;
+        return true;
     }
     else
     {
-        result = false;
+        return false;
     }
 }
 
-void BasicCommunication::addMessageToJob(quint32 jobNumber, const MPipeMessage& message, bool &result)
+bool BasicCommunication::addMessageToJob(quint32 jobNumber, const MPipeMessage& message)
 {
     if(m_unfinishedJobs.contains(jobNumber))
     {
         m_unfinishedJobs[jobNumber]->m_commMessages.enqueue(message);
-        result = true;
+        return true;
     }
     else
     {
-        result = false;
+        return false;
     }
 }
 
-void BasicCommunication::runJob(quint32 jobNumber, bool &result)
+bool BasicCommunication::runJob(quint32 jobNumber)
 {
     if(m_unfinishedJobs.contains(jobNumber))
     {
         m_unfinishedJobs[jobNumber]->m_state = Job::pending;
         m_pendingJobs.append(m_unfinishedJobs.take(jobNumber));
         emit startStateMachine(true);
-        result = true;
+        return true;
     }
     else
     {
-        result = false;
+        return false;
     }
 }
 

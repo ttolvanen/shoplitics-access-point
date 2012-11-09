@@ -144,16 +144,18 @@ void BasicCommunicationAdaptor::setSynctrainLength(ushort value)
 uint BasicCommunicationAdaptor::addJob(int jobType, bool waitForRadioResponse)
 {
     // handle method call com.agaidi.BasicCommunication.addJob
-    uint out0;
-    QMetaObject::invokeMethod(parent(), "addJob", Q_RETURN_ARG(uint, out0), Q_ARG(QObject*, this), Q_ARG(Job::JobType, (Job::JobType)jobType), Q_ARG(bool, waitForRadioResponse));
-    return out0;
+//    uint out0;
+    return static_cast<BasicCommunication *>(parent())->addJob(this, (Job::JobType)jobType, waitForRadioResponse);
+//    QMetaObject::invokeMethod(parent(), "addJob", Q_RETURN_ARG(uint, out0), Q_ARG(QObject*, this), Q_ARG(Job::JobType, (Job::JobType)jobType), Q_ARG(bool, waitForRadioResponse));
+//    return out0;
 }
 
 bool BasicCommunicationAdaptor::addMessageToJob(uint jobNumber, const MPipeMessage& message)
 {
-    bool retval;
-    QMetaObject::invokeMethod(parent(), "addMessageToJob", Q_RETURN_ARG(bool, retval), Q_ARG(quint32, jobNumber), Q_ARG(const MPipeMessage&, message));
-    return retval;
+//    bool retval;
+//    QMetaObject::invokeMethod(parent(), "addMessageToJob", Q_RETURN_ARG(bool, retval), Q_ARG(quint32, jobNumber), Q_ARG(const MPipeMessage&, message));
+//    return retval;
+    return static_cast<BasicCommunication *>(parent())->addMessageToJob(jobNumber, message);
 }
 
 void BasicCommunicationAdaptor::inventory(bool flood, uchar compareFileID, ushort compareOffset, int timeout)
@@ -173,9 +175,10 @@ void BasicCommunicationAdaptor::read(qulonglong tagID, uchar fileID, int fileBlo
 bool BasicCommunicationAdaptor::removeJob(uint jobNumber)
 {
     // handle method call com.agaidi.BasicCommunication.removeJob
-    bool out0;
-    QMetaObject::invokeMethod(parent(), "removeJob", Q_RETURN_ARG(bool, out0), Q_ARG(quint32, jobNumber));
-    return out0;
+//    bool out0;
+//    QMetaObject::invokeMethod(parent(), "removeJob", Q_RETURN_ARG(bool, out0), Q_ARG(quint32, jobNumber));
+//    return out0;
+    return static_cast<BasicCommunication *>(parent())->removeJob(jobNumber);
 }
 
 bool BasicCommunicationAdaptor::runJob(uint jobNumber)
