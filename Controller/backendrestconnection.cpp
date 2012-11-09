@@ -1084,6 +1084,47 @@ bool BackendRESTConnection::getContent(QString apID, quint16 minSerialNo, RESTRe
     else return false;
 }
 
+bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, quint8 voltage, const QVariantMap &RTLSData, RESTRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRESTConnection::PostRTLS;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(RTLSData));
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QJson::Serializer serializer;
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    QVariantMap temp;
+    temp.insert("AccessPointId", apID);
+    temp.insert("TagId", tagID);
+    temp.insert("Voltage", voltage);
+    temp.insert("NmeaMessage", RTLSData);
+
+    QByteArray json = serializer.serialize(temp);
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort + 1) + /*m_serverPath + */"/api/rtls")))
+    {
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
 
 bool BackendRESTConnection::postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request)
 {
