@@ -24,6 +24,8 @@
 #include "sc2_core.h"
 #elif CONTROLLER_LOGIC == CL_ES
 #include "es/es_core.h"
+#elif CONTROLLER_LOGIC == CL_P2D
+#include "p2d/p2d_core.h"
 #endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
@@ -138,8 +140,9 @@ noSavedData:
 
 
 //        backend = new BackendRESTConnection("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
-        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
+//        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
     //    backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc";
+        backend = new BackendRESTConnection("https://194.136.85.118", 444, "/APRestService.svc");
 
 #if CONTROLLER_LOGIC == CL_SC1
             core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
@@ -147,6 +150,8 @@ noSavedData:
             core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_ES
             core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
+#elif CONTROLLER_LOGIC == CL_P2D
+            core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #endif
     }
 

@@ -1,20 +1,25 @@
 #ifndef P2D_CORE_H
 #define P2D_CORE_H
 
+#include <QObject>
 #include "controllercore.h"
 
 class P2D_Core : public ControllerCore
 {
+    Q_OBJECT
 public:
     P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent);
 
     P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap &data, QObject *parent);
+
 protected slots:
     void newActions(const QVariant &actionsJSON);
-    bool newContent(const QVariant&) {}
+    bool newContent(const QVariant&) {return false;}
     void newTags(const QVariant&) {}
     void saveControllerData() const;
+    QVariantMap toMap() const;
     void messageHandler(const MPipeMessage &receivedMsg);
+    void setParameters(const QVariantMap &parameters);
 
     void queryForTags();
 
@@ -30,10 +35,16 @@ private:
     MPipe_System_CloseRequest *m_closeRequestMsg;
     MPipe_System_StartFlood *m_startFloodMsg;
 
-    QString m_latestLatitude;
-    QString m_latestLongitude;
-    bool m_gpsFix;
-
+    /// NMEA data
+//    bool m_gpsFix;
+    QDateTime m_timestamp;
+    QString m_status;
+    QString m_latitude;
+    QString m_longitude;
+    double m_speedInKnots;
+    double m_course;
+    QString m_magneticVariation;
+    int m_checksum;
 };
 
 #endif // P2D_CORE_H

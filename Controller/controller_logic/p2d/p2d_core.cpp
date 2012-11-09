@@ -7,6 +7,16 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Set correct radio channel (unused, radio channel set manually in Controller?)
     m_comm->setChannelID(0x12);
 
+    /// @test Set default values for NMEA variables
+    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
+    m_status = "A";
+    m_latitude = "5133.82,N";
+    m_longitude = "00042.24,W";
+    m_speedInKnots = 173.8;
+    m_course = 231.8;
+    m_magneticVariation = "004.2,W";
+    m_checksum = 70;
+
     /// Set DLLS flag in Network Configuration Settings ISF 0x00
     /// @note Is this necessary? The bit should be set by the uC code.
 //    quint8 frameConf = m_server->defaultFrameConfig();
@@ -18,6 +28,72 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //            m_server->setDefaultFrameConfig(frameConf | 0x40);
 //        }
 //    }
+
+    /** Construct the MPipe messages needed for the Query "Job" **/
+    /// New session
+    m_sessionMsg = new MPipe_System_NewSession(true);
+    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, 0x01);
+
+    /// Open request
+    /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
+    /// @todo Check if MPipe_System_OpenRequest class supports ANYCAST & MULTICAST!
+    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+
+    /// Command template
+    /// @todo Check if we need command extension & if MPipe_Query_PutCommand class supports it!
+    m_commandMsg = new MPipe_Query_PutCommand(true);
+    m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
+
+    /// Dialog template
+    QByteArray tempRespChanList;
+    m_dialogMsg = new MPipe_Query_PutDialog(true);
+    /// Dialog timeout should be the same or less than the session timeout!
+    m_dialogMsg->setDialogData(200, tempRespChanList);
+
+    /// ISF Query template
+    /// @note This needs to be updated for every query!
+//    QByteArray tempComp;
+//    queryMsg = new MPipe_Query_PutQuery(true);
+//    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
+
+    /// ISF comparison template
+    /// Compare UID
+    m_isfCompMsg = new MPipe_Query_PutISFComp(true);
+    m_isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
+
+    /// ISF call template
+    m_isfCallMsg = new MPipe_Query_PutISFCall(true);
+    m_isfCallMsg->setCallData(false, 0xD2, 2, 0);   /// 0xD2 == ag_voltage_file
+
+    /// Close request
+    m_closeRequestMsg = new MPipe_System_CloseRequest(true);
+
+    /// Begin dialog
+    m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
+
+
+    m_queryTimer = new QTimer(this);
+    QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
+    m_queryTimer->setInterval(10000);
+    m_queryTimer->start();
+}
+
+P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+                 BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
+    ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
+{
+    /// Set correct radio channel
+    m_comm->setChannelID(0x12);
+
+    /// @test Set default values for NMEA variables
+    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
+    m_status = "A";
+    m_latitude = "5133.82,N";
+    m_longitude = "00042.24,W";
+    m_speedInKnots = 173.8;
+    m_course = 231.8;
+    m_magneticVariation = "004.2,W";
+    m_checksum = 70;
 
     /** Construct the MPipe messages needed for the Query "Job" **/
     /// New session
@@ -62,22 +138,10 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
 
 
-    m_queryTimer = new QTimer(this);
-    this->connect(m_queryTimer, SIGNAL(timeout()), SLOT(queryForTags()));
-    m_queryTimer->setInterval(10000);
-    m_queryTimer->start();
-}
-
-P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                 BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
-{
-    /// Set correct radio channel
-    m_comm->setChannelID(0x12);
 
     /// @todo Load parameters from "data"
     m_queryTimer = new QTimer(this);
-    this->connect(m_queryTimer, SIGNAL(timeout()), SLOT(queryForTags()));
+    QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
     m_queryTimer->setInterval(10000);
     m_queryTimer->start();
 }
@@ -165,8 +229,16 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
     }
 }
 
+
 void P2D_Core::saveControllerData() const
 {
+
+}
+
+QVariantMap P2D_Core::toMap() const
+{
+    QVariantMap map = ControllerCore::toMap();
+    return map;
 }
 
 
@@ -280,12 +352,30 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
         if(responseMsg->getPayloadData(fileID, offset, data))
         {
-            if(fileID == 0xD2 && offset == 0 /*&& data.length() == 4*/)  /// 0xD2 == ag_voltage_file
+            if(fileID == 0xD2 && offset == 0 && data.length() == 2)  /// 0xD2 == ag_voltage_file
             {
-                /// Parse
-//                m_backend
+                /// Parse dada
+                quint8 voltage = data.data()[0];
+
+                QVariantMap nmeaMsg;
+                nmeaMsg.insert("Alias", "ALIAS");
+                nmeaMsg.insert("Timestamp", m_timestamp.toString(Qt::ISODate));
+                nmeaMsg.insert("Status", m_status);
+                nmeaMsg.insert("Latitude", m_latitude);
+                nmeaMsg.insert("Longitude", m_longitude);
+                nmeaMsg.insert("SpeedInKnots", QString::number(m_speedInKnots));
+                nmeaMsg.insert("Course", QString::number(m_course));
+                nmeaMsg.insert("MagneticVariation", m_magneticVariation);
+                nmeaMsg.insert("Checksum", QString::number(m_checksum));
+
+                m_backend->postRTLS(m_apID, tagID, voltage, nmeaMsg);
             }
         }
     }
+}
+
+void P2D_Core::setParameters(const QVariantMap &parameters)
+{
+    ControllerCore::setParameters(parameters);
 }
 
