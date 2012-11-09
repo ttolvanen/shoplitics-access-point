@@ -406,8 +406,8 @@ void ISFBAction::run()
         if(m_remote)
         {
 //            m_comm->connectCallbacks(this);
-            m_comm->setNetworkFrameFlags(0x00);
-            m_comm->setNetworkFrameFlagMask(0x00);
+            m_comm->setFrameControlFlags(0x00);
+            m_comm->setFrameControlFlagMask(0x00);
 //            m_comm->setClientResponseTimeout(100);
             /// @todo check m_broadcast!
             /// Check if we need to send a synctrain
