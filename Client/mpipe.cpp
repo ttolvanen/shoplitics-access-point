@@ -287,7 +287,7 @@ void MPipe::onReadyRead()
                 {
                     msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
                 }
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
 
 
                 emit messageReceived(msg);
@@ -342,7 +342,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
     {
         msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
     }
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
