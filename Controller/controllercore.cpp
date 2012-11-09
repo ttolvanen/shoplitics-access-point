@@ -24,10 +24,10 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_maxBackendRequests = 20;
 
     m_restRequestTimeout = 20000;
-    m_defaultSyncTrainLength = 2000;
+    m_defaultSyncTrainLength = 112;
 
     /// Query the backend for parameters
-    /// @test Commmented for testing purposes
+//    /// @test Commmented for testing purposes
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
     m_backend->getAPParameters(m_apID, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
@@ -129,7 +129,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     }
     else
     {
-        m_defaultSyncTrainLength = 2000;
+        m_defaultSyncTrainLength = 112;
     }
 
     m_pendingAction     = NULL;
@@ -314,6 +314,7 @@ void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant
             }
             break;
 
+            case BackendRESTConnection::PostRTLS:
             case BackendRESTConnection::PostAPEvent:
             case BackendRESTConnection::PostTagEvent:
             case BackendRESTConnection::PostRSSIRecords:
@@ -582,6 +583,7 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
+    return;
     bool getactions = false;
     bool gettags    = false;
 
@@ -883,6 +885,18 @@ void ControllerCore::retryRequest(RESTRequest *request)
             {
                 RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->postRSSIRecords(request->parameters.at(0).toString(), request->parameters.at(1).toList(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
+            break;
+
+            case BackendRESTConnection::PostRTLS:
+            {
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                m_backend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
+                                    request->parameters.at(3).toMap(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
