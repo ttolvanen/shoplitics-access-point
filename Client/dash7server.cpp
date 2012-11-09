@@ -542,7 +542,7 @@ void DASH7Server::setActiveChannelClass(const quint8 channelClass)
 
 quint8 DASH7Server::defaultFrameConfig() const
 {
-    quint8 temp;
+    quint8 temp = 0xFF;
     QByteArray data;
     if(readData(0x00, 6, 1, data))
     {
