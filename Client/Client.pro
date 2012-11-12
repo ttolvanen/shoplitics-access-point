@@ -8,17 +8,18 @@ QT       += core
 #            dbus
 
 TARGET = Client
-CONFIG   += console
-##CONFIG   -= app_bundle
+CONFIG += staticlib
+#CONFIG   += console
+CONFIG   -= app_bundle
 
 #TEMPLATE = app
 TEMPLATE = lib
 
-CONFIG(debug, debug|release) {
-    LIBS  += -lqextserialportd
-} else {
-    LIBS  += -lqextserialport
-}
+#CONFIG(debug, debug|release) {
+#    LIBS  += -L/home/mnordstr/Code/roinaa/qt/qextserialport-build-desktop/src/build -lqextserialportd
+#} else {
+#    LIBS  += -lqextserialport
+#}
 
 INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \

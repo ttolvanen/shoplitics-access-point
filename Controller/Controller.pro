@@ -14,14 +14,6 @@ TARGET    = Controller
 CONFIG   += console
 CONFIG   -= app_bundle
 
-
-#CONFIG(debug, debug|release) {
-#    QMAKE_LIBDIR += ../../../DASH7Client-build-desktop/Debug/Client
-#} else {
-#    QMAKE_LIBDIR += ../../../DASH7Client-build-desktop/Release/Client
-#}
-
-
 TEMPLATE  = app
 
 INCLUDEPATH += ../Common/ \
@@ -79,11 +71,14 @@ HEADERS  += \
     controller_logic/sc1/newcontenttransitions.h \
     controller_logic/p2d/p2d_core.h
 
-LIBS  += -lqjson \
-         -lClient
+LIBS  += -lqjson
+#         -lClient
 
-#CONFIG(debug, debug|release) {
-#    LIBS  += -L../../../DASH7Client-build-desktop/Debug/Client/libClient.so
-#} else {
-#    LIBS  += -L../../../DASH7Client-build-desktop/Release/Client/libClient.so
-#}
+CONFIG(debug, debug|release) {
+    LIBS  += -L../../../DASH7Client-build-desktop/Debug/Client -lClient
+    LIBS  += -lqextserialportd
+} else {
+    LIBS  += -L../../../DASH7Client-build-desktop/Release/Client -lClient
+    LIBS  += -lqextserialport
+}
+
