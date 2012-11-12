@@ -36,12 +36,12 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     QList<quint16> currentKeys = m_contentPackets.keys();
     QList<quint16> newKeys     = newContentPackets.keys();
 
-    /// Check if there is content with bigger revision number than the current
-    /// @todo This _should_ be ok. If a content packet is supposed to be replaced it will be replaced with a different revnum.
-    /// @todo Also the revnum overflow is a special case that should be handled differently
-    if(m_latestRevNum < newKeys.last())
-    {
-        /// If the m_contentData is empty there is no need to go through these foreach-loops
+//    /// Check if there is content with bigger revision number than the current
+//    /// @todo This _should_ be ok. If a content packet is supposed to be replaced it will be replaced with a different revnum.
+//    /// @todo Also the revnum overflow is a special case that should be handled differently
+//    if(m_latestRevNum < newKeys.last())
+//    {
+        /// If the m_contentPackets is empty there is no need to go through these foreach-loops
         if(!currentKeys.isEmpty())
         {
             foreach (quint16 revNum, newKeys)
@@ -66,17 +66,25 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
 //                }
 //            }
         }
-        /// Store the "highest" serial number
-        m_latestRevNum = newKeys.last();
-
-        /// Finally insert the new content(s) into m_contentList
+        /// Insert the new content(s) into m_contentList
         m_contentPackets.unite(newContentPackets);
-        emit newContentAdded();
-    }
-    else
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. ContentList::addContent called with old content, ContentList was not modified";
-    }
+
+        /// Change the lastest revnum if needed
+        if(m_latestRevNum != newKeys.last())
+        {
+            m_latestRevNum = newKeys.last();
+
+            emit newContentAdded();
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted and m_latestRevNum not changed";
+        }
+//    }
+//    else
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. ContentList::addContent called with old content, ContentList was not modified";
+//    }
 }
 
 void ContentList::addContent(QVariant contentData)
@@ -141,6 +149,11 @@ void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
         {
             delete m_contentPackets.take(rev);
         }
+    }
+    /// Update m_latestRevNum if packets were removed from the end
+    if(m_latestRevNum > currentRevisions.last())
+    {
+        m_latestRevNum = currentRevisions.last();
     }
 }
 
