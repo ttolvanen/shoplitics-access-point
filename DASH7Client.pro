@@ -6,6 +6,7 @@ SUBDIRS  = CRC16 \
  #          APMaster \
     Client \
     Controller \
-    CC430Programmer
+    CC430Programmer \
+    NMEAReader
 
  
