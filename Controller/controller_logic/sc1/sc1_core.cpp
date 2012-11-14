@@ -32,7 +32,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_contentList(data.value("ContentList").toMap())
 {
     QVariantMap coreData = data.value("SC1_Core").toMap();
-    m_tagVoltageBase = 4.0 / 0xFF;
+    m_tagVoltageBase = 74.0 / 935.0;
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
