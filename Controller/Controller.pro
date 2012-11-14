@@ -20,6 +20,7 @@ INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \
                ../CRC16 \
                ../Client \
+               ../NMEAReader \
                /usr/include/qjson/ \
                controller_logic
 
@@ -71,14 +72,14 @@ HEADERS  += \
     controller_logic/sc1/newcontenttransitions.h \
     controller_logic/p2d/p2d_core.h
 
-LIBS  += -lqjson
-#         -lClient
+LIBS  += -lqjson\
+         -L../Client -lClient \
+         -L../NMEAReader -lNMEAReader
 
 CONFIG(debug, debug|release) {
-    LIBS  += -L../../../DASH7Client-build-desktop/Debug/Client -lClient
     LIBS  += -lqextserialportd
 } else {
-    LIBS  += -L../../../DASH7Client-build-desktop/Release/Client -lClient
+#    LIBS  += -L../Client -lClient
     LIBS  += -lqextserialport
 }
 

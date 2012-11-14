@@ -26,6 +26,7 @@
 #include "es/es_core.h"
 #elif CONTROLLER_LOGIC == CL_P2D
 #include "p2d/p2d_core.h"
+#include "nmeareader.h"
 #endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
@@ -56,7 +57,7 @@ int main(int argc, char *argv[])
     bool ok = true;
     bool useGPIO = false;
     QString serialport;
-    serialport = "/dev/ttyUSB0";
+    serialport = "/dev/ttyO0";
 
     /** Client classes **/
     MPipe *mpipe = new MPipe(QextSerialPort::EventDriven, useGPIO, &a);
@@ -106,6 +107,9 @@ int main(int argc, char *argv[])
     /** Controller classes **/
     ControllerCore *core;
     BackendRESTConnection *backend;
+#if CONTROLLER_LOGIC == CL_P2D
+    NMEAReader *nmeaReader;
+#endif
 
     if (conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
@@ -120,11 +124,14 @@ int main(int argc, char *argv[])
         backend = new BackendRESTConnection(data.value("BackendRESTConnection").toMap());
 
 #if CONTROLLER_LOGIC == CL_SC1
-            core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
+        core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
-            core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, data, &a);
+        core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-            core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
+        core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
+#elif CONTROLLER_LOGIC == CL_P2D
+        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
+        nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
 #endif
     }
     else
@@ -152,6 +159,7 @@ noSavedData:
             core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
             core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
+            nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
 #endif
     }
 
@@ -172,6 +180,11 @@ noSavedData:
 
     /// Connect exitEventLoop signal
     QObject::connect(core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
+
+#if CONTROLLER_LOGIC == CL_P2D
+    QObject::connect(nmeaReader, SIGNAL(receivedNMEA(QVariantMap)), core, SLOT(parseNMEA(QVariantMap));
+    nmeaReader->open();
+#endif
 
     int retval = a.exec();
 
