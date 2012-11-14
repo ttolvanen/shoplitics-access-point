@@ -379,3 +379,50 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
     ControllerCore::setParameters(parameters);
 }
 
+void P2D_Core::parseNMEA(const QVariantMap &nmea)
+{
+    /// Check validity
+    if(isValidNMEA(nmea))
+    {
+        /// Check if we have a fix
+        m_status = nmea.value("Validity").toString();
+        if(m_status == "A")
+        {
+            m_timestamp = QDateTime.fromString(nmea.value("TimeStamp").toString() );
+        }
+        else/* if(m_status == "V")*/
+        {
+            /// No GPS fix
+            m_status = nmea.value("Validity").toString();
+        }
+    }
+}
+
+bool P2D_Core::isValidNMEA(const QVariantMap &nmea)
+{
+    if(!nmea.contains("Validity")) return false;
+    if(nmea.value("Validity").toString().isEmpty()) return false;
+    bool validity;
+    if(nmea.value("Validity").toString() == "A") validity = true;
+    else if(nmea.value("Validity").toString() == "V") validity = false;
+    else return false;
+
+    if(!nmea.contains("Checksum")) return false;
+    if(!nmea.contains("TimeStamp")) return false;
+    if(!nmea.contains("Latitude")) return false;
+    if(!nmea.contains("Longitude")) return false;
+    if(!nmea.contains("Speed")) return false;
+    if(!nmea.contains("Course")) return false;
+    if(!nmea.contains("DateStamp")) return false;
+    if(!nmea.contains("Variation")) return false;
+
+    if(validity)
+    {
+        /// No need to check these if no GPS fix
+        if(nmea.value("TimeStamp").toString().isEmpty()) return false;
+        if(nmea.value("Latitude").toString().isEmpty())  return false;
+        if(nmea.value("Longitude").toString().isEmpty()) return false;
+        if(nmea.value("DateStamp").toString().isEmpty()) return false;
+    }
+    return true;
+}

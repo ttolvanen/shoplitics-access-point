@@ -23,7 +23,11 @@ protected slots:
 
     void queryForTags();
 
+    void parseNMEA(const QVariantMap &nmea);
+
 private:
+    bool isValidNMEA(const QVariantMap &nmea);
+
     QTimer *m_queryTimer;
 
     MPipe_System_NewSession *m_sessionMsg;
@@ -36,7 +40,6 @@ private:
     MPipe_System_StartFlood *m_startFloodMsg;
 
     /// NMEA data
-//    bool m_gpsFix;
     QDateTime m_timestamp;
     QString m_status;
     QString m_latitude;
