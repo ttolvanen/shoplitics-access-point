@@ -74,7 +74,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     m_queryTimer = new QTimer(this);
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
-    m_queryTimer->setInterval(10000);
+    m_queryTimer->setInterval(1015);
     m_queryTimer->start();
 }
 
@@ -245,6 +245,9 @@ QVariantMap P2D_Core::toMap() const
 
 void P2D_Core::queryForTags()
 {
+    /// @todo Check if there is already a pending query "job" in the BasicCommunication
+    if(m_comm->pendingJobCount() > 0) return;
+
     /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
     uint jobNo = m_comm->addJob(0x02, false);  /// 0x02 = readJob @todo move Job::Jobtype enum to common.h?
 
