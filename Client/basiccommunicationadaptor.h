@@ -77,6 +77,7 @@ public Q_SLOTS: // METHODS
     bool removeJob(uint jobNumber);
     bool addMessageToJob(uint jobNumber, const MPipeMessage& message);
     bool runJob(uint jobNumber);
+    int pendingJobCount() const;
     void unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void broadcastFastShellCommand(uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);

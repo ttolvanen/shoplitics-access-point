@@ -303,6 +303,11 @@ bool BasicCommunication::runJob(quint32 jobNumber)
     }
 }
 
+int BasicCommunication::pendingJobCount() const
+{
+    return m_pendingJobs.count();
+}
+
 
 void BasicCommunication::messageHandler(const MPipeMessage& msg)
 {

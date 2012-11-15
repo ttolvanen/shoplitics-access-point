@@ -241,6 +241,8 @@ public slots:
     bool addMessageToJob(quint32 jobNumber, const MPipeMessage& message);
     /// Marks the Job as ready to be run
     bool runJob(quint32 jobNumber);
+    /// Returns the number of pending jobs
+    int pendingJobCount() const;
 
 private slots:
     /// This slot is called when a response message is received and it in turn calls the stateMachine slot that parses the message

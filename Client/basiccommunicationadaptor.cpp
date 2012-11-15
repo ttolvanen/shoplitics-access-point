@@ -189,6 +189,11 @@ bool BasicCommunicationAdaptor::runJob(uint jobNumber)
     return out0;
 }
 
+int BasicCommunicationAdaptor::pendingJobCount() const
+{
+    return static_cast<BasicCommunication *>(parent())->pendingJobCount();
+}
+
 void BasicCommunicationAdaptor::shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
 {
     // handle method call com.agaidi.BasicCommunication.shellCommand
