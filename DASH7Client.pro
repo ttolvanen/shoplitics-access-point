@@ -7,6 +7,7 @@ SUBDIRS  = CRC16 \
     Client \
     Controller \
     CC430Programmer \
-    NMEAReader
+    NMEAReader \
+    TagConfigurator
 
  
