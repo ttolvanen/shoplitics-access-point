@@ -11,6 +11,10 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 TARGET = TagConfigurator
 TEMPLATE = app
 
+INCLUDEPATH += ../Client \
+               ../Common/ \
+               ../MPipeMessage \
+               ../CRC16
 
 SOURCES += main.cpp\
         mainwindow.cpp
@@ -18,3 +22,11 @@ SOURCES += main.cpp\
 HEADERS  += mainwindow.h
 
 FORMS    += mainwindow.ui
+
+LIBS += -L../Client -lClient
+
+CONFIG(debug, debug|release) {
+    LIBS  += -lqextserialportd
+} else {
+    LIBS  += -lqextserialport
+}
