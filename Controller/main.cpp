@@ -57,7 +57,11 @@ int main(int argc, char *argv[])
     bool ok = true;
     bool useGPIO = false;
     QString serialport;
+#if defined(Q_WS_QWS)
     serialport = "/dev/ttyO0";
+#elif defined(Q_WS_X11)
+    serialport = "/dev/ttyUSB2";
+#endif
 
     /** Client classes **/
     MPipe *mpipe = new MPipe(QextSerialPort::EventDriven, useGPIO, &a);
@@ -108,7 +112,9 @@ int main(int argc, char *argv[])
     ControllerCore *core;
     BackendRESTConnection *backend;
 #if CONTROLLER_LOGIC == CL_P2D
-    NMEAReader *nmeaReader;
+    #if defined(Q_WS_QWS)
+        NMEAReader *nmeaReader;
+    #endif
 #endif
 
     if (conf.open(QIODevice::ReadOnly | QIODevice::Text))
@@ -131,7 +137,9 @@ int main(int argc, char *argv[])
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
+    #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
+    #endif
 #endif
     }
     else
@@ -142,24 +150,26 @@ noSavedData:
 //        apid = "1122334455667788";
 //        apid = "00000000000000A1";
 //        apid = "1DAAAA1DBBBBBBA2";
-        apid = "88888888888888A0";
-//        apid = "88888888888888A1";
+//        apid = "88888888888888A0";
+        apid = "88888888888888A1";
 
 
-//        backend = new BackendRESTConnection("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
+        backend = new BackendRESTConnection("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
 //        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
     //    backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc";
-        backend = new BackendRESTConnection("https://194.136.85.118", 444, "/APRestService.svc");
+//        backend = new BackendRESTConnection("http://194.136.85.118", 81, "/APRestService.svc");
 
 #if CONTROLLER_LOGIC == CL_SC1
-            core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
+        core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
-            core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
+        core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-            core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
+        core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
-            core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
-            nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
+        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
+    #if defined(Q_WS_QWS)
+        nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
+    #endif
 #endif
     }
 
@@ -182,8 +192,10 @@ noSavedData:
     QObject::connect(core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
 
 #if CONTROLLER_LOGIC == CL_P2D
+    #if defined(Q_WS_QWS)
     QObject::connect(nmeaReader, SIGNAL(receivedNMEA(QVariantMap)), core, SLOT(parseNMEA(QVariantMap)));
     nmeaReader->open();
+    #endif
 #endif
 
     int retval = a.exec();
