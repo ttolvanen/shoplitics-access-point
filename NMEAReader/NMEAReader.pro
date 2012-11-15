@@ -13,8 +13,8 @@ TEMPLATE = lib
 
 #DEFINES += NMEAREADER_LIBRARY
 
-SOURCES += nmeareader.cpp \
-    main.cpp
+SOURCES += nmeareader.cpp
+#    main.cpp
 
 HEADERS += nmeareader.h
 
