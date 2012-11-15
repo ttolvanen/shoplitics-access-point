@@ -27,7 +27,7 @@ private:
 //    bool readSegment(QString &buffer);
 
 
-    QFile *m_nmea;
+    QFile *m_nmeaPort;
     QSocketNotifier *m_socketNotifier;
     QByteArray *m_dataBuffer;
 //    QLinkedList<char> m_dataBuffer;

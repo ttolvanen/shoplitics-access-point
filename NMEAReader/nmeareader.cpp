@@ -88,7 +88,7 @@ void NMEAReader::parseBuffer()
 //        qDebug() << "Read Data:" << *m_dataBuffer;
         if(gprmcStartBytesOk(m_dataBuffer->data()))
         {
-//            qDebug() << "GPRMC Data:" << *m_dataBuffer;
+            qDebug() << "GPRMC Data:" << *m_dataBuffer;
             /// GPRMC "row" found, split it into separate data & checksum byte arrays
 //            QByteArray readChecksum = .at(1);
             QList<QByteArray> gprmcRow = m_dataBuffer->split('*');
@@ -119,22 +119,32 @@ void NMEAReader::parseBuffer()
                     checksum ^= dataPtr[i];
                 }
 
-                qDebug() << "Calculated checksum:" << checksum << "Read checksum:" << gprmcRow.at(1).toInt(0, 16);
+//                qDebug() << "Calculated checksum:" << checksum << "Read checksum:" << gprmcRow.at(1).toInt(0, 16);
                 if(checksum != gprmcRow.at(1).toInt(0, 16))
                 {
 //                    qDebug() << "ERROR: Checksum mismatch";
+                    return;
                 }
 
                 QVariantMap nmeaMsg;
-                nmeaMsg.insert("TimeStamp", gprmcData.at(1));
+                nmeaMsg.insert("TimeStamp", gprmcData.at(1).split('.').at(0));  /// Discard possible milliseconds-part in the timestamp
                 nmeaMsg.insert("Validity", gprmcData.at(2));
                 nmeaMsg.insert("Latitude", gprmcData.at(3)+","+gprmcData.at(4));
                 nmeaMsg.insert("Longitude", gprmcData.at(5)+","+gprmcData.at(6));
                 nmeaMsg.insert("Speed", gprmcData.at(7));
                 nmeaMsg.insert("Course", gprmcData.at(8));
                 nmeaMsg.insert("DateStamp", gprmcData.at(9));
-                /// The data at index 11 contains both the Variation East/West and the checksum
-                nmeaMsg.insert("Variation", gprmcData.at(10)+","+gprmcData.at(11));
+
+                if(gprmcData.at(10).isEmpty() || gprmcData.at(11).isEmpty())
+                {
+                    /// No variation
+                    nmeaMsg.insert("Variation", "");
+                }
+                else
+                {
+                    nmeaMsg.insert("Variation", gprmcData.at(10)+","+gprmcData.at(11));
+                }
+
                 /// Check if there is a "Mode" element in the data
                 if(gprmcData.count() >= 13) nmeaMsg.insert("Mode", gprmcData.at(12));
                 else nmeaMsg.insert("Mode", "");
