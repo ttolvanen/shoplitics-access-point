@@ -182,7 +182,7 @@ noSavedData:
     QObject::connect(core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
 
 #if CONTROLLER_LOGIC == CL_P2D
-    QObject::connect(nmeaReader, SIGNAL(receivedNMEA(QVariantMap)), core, SLOT(parseNMEA(QVariantMap));
+    QObject::connect(nmeaReader, SIGNAL(receivedNMEA(QVariantMap)), core, SLOT(parseNMEA(QVariantMap)));
     nmeaReader->open();
 #endif
 

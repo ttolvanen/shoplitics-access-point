@@ -386,9 +386,28 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
     {
         /// Check if we have a fix
         m_status = nmea.value("Validity").toString();
+        qDebug() << "Validity from GPS:" << m_status;
         if(m_status == "A")
         {
-            m_timestamp = QDateTime.fromString(nmea.value("TimeStamp").toString() );
+            qDebug() << "Raw Timetamp from GPS" << nmea.value("TimeStamp").toByteArray();
+            qDebug() << "Raw Datetamp from GPS" << nmea.value("DateStamp").toByteArray();
+            m_timestamp = QDateTime::fromString(nmea.value("TimeStamp").toString()
+                                                + nmea.value("DateStamp").toString(), "HHmmssddMMyy");
+            m_timestamp.setTimeSpec(Qt::UTC);
+            qDebug() << "DateTimeStamp from GPS:" << m_timestamp.toString(Qt::ISODate);
+
+            m_latitude = nmea.value("Latitude").toString();
+            qDebug() << "Latitude from GPS:" << m_latitude;
+            m_longitude = nmea.value("Longitude").toString();
+            qDebug() << "Longitude from GPS:" << m_longitude;
+            m_speedInKnots = nmea.value("Speed").toDouble();
+            qDebug() << "Speed from GPS:" << m_speedInKnots;
+            m_course = nmea.value("Course").toDouble();
+            qDebug() << "Course from GPS:" << m_course;
+            m_magneticVariation = nmea.value("Variation").toString();
+            qDebug() << "Magnetic variation from GPS:" << m_magneticVariation;
+            m_checksum = nmea.value("Checksum").toString().toInt(0, 16);
+            qDebug() << "Checksum from GPS:" << QString::number(m_checksum, 16);
         }
         else/* if(m_status == "V")*/
         {
@@ -400,6 +419,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
 
 bool P2D_Core::isValidNMEA(const QVariantMap &nmea)
 {
+    /// Checksum is checked in NMEAReader so do we need to check it here? Do we even need to to this validity check here at all?
     if(!nmea.contains("Validity")) return false;
     if(nmea.value("Validity").toString().isEmpty()) return false;
     bool validity;
