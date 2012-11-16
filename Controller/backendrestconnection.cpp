@@ -254,7 +254,6 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     }
 
 
-
     if(status >= 200 && status <= 226)  /// Success
     {
         return true;
@@ -344,7 +343,7 @@ void BackendRESTConnection::postRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-//    qDebug() << isReplyOK(reply, QNetworkAccessManager::PostOperation);
+    qDebug() << isReplyOK(reply, QNetworkAccessManager::PostOperation);
 
 //    qDebug() << reply->readAll();
 
@@ -1108,6 +1107,47 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
     QByteArray json = serializer.serialize(temp);
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort + 1) + /*m_serverPath + */"/api/rtls")))
+    {
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRESTConnection::postGPSFix(const QString &apID, const QString &latitude, const QString &longitude, bool fix, RESTRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRESTConnection::PostRTLS;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(latitude));
+        request->parameters.append(QVariant(longitude));
+        request->parameters.append(QVariant(fix));
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QJson::Serializer serializer;
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    QVariantMap temp;
+    temp.insert("Latitude", latitude);
+    temp.insert("Longitude", longitude);
+    temp.insert("Fix", fix);
+
+    QByteArray json = serializer.serialize(temp);
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort + 1) /*+ m_serverPath + "/api/rtls"*/)))
     {
         reply = m_network->post(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
