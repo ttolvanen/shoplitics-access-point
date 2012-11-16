@@ -14,11 +14,11 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     /// Try to read APID from radio ISFB 0x01
-    m_apID              = QString::number(m_server->UID(), 16).toUpper();
-    if(m_apID.length() < 16)
-    {
+//    m_apID              = QString::number(m_server->UID(), 16).toUpper();
+//    if(m_apID.length() < 16)
+//    {
         m_apID          = apID;
-    }
+//    }
     m_latestActionID    = 0 - 1;
 
     m_maxBackendRequests = 20;
