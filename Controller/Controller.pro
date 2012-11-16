@@ -73,8 +73,10 @@ HEADERS  += \
     controller_logic/p2d/p2d_core.h
 
 LIBS  += -lqjson\
-         -L../Client -lClient \
-         -L../NMEAReader -lNMEAReader
+         -L../Client -lClient
+embedded {
+LIBS  += -L../NMEAReader -lNMEAReader
+}
 
 CONFIG(debug, debug|release) {
     LIBS  += -lqextserialportd
