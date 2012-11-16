@@ -388,6 +388,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
     if(isValidNMEA(nmea))
     {
         /// Check if we have a fix
+        /// @todo Send GPS Fix message to backend
         m_status = nmea.value("Validity").toString();
         qDebug() << "Validity from GPS:" << m_status;
         if(m_status == "A")
