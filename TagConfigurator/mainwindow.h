@@ -32,11 +32,19 @@ private slots:
     void connectMPipe();
     void disconnectMPipe();
     void messageHandler(const MPipeMessage &receivedMsg);
-    
+    void checkFactoryKeyValidity();
+    void checkNewKeyValidity();
+    void updateSelectedTag();
+    void writeResult(const QString &tagID, quint8 rssi, quint8 fileID, int errorValue);
+    void commError(int);
+
+    void updateTimeout();
+
 private:
     Ui::MainWindow *ui;
 
     QTimer m_queryTimer;
+    QTimer m_updateTimer;
 
     /// Client classes
     BasicCommunicationAdaptor *m_comm;
@@ -54,6 +62,8 @@ private:
     MPipe_Query_PutISFCall *m_isfCallMsg;
     MPipe_System_CloseRequest *m_closeRequestMsg;
     MPipe_System_StartFlood *m_startFloodMsg;
+
+    int m_updateState;
 };
 
 #endif // MAINWINDOW_H
