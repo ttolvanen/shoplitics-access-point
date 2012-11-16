@@ -70,6 +70,10 @@ public: // PROPERTIES
     ushort synctrainLength() const;
     void setSynctrainLength(ushort value);
 
+    Q_PROPERTY(uchar dlls READ DLLS WRITE setDLLS)
+    uchar DLLS() const;
+    void setDLLS(uchar value);
+
 public Q_SLOTS: // METHODS
     uint addJob(int jobType, bool waitForRadioResponse);
     void inventory(bool flood, uchar compareFileID, ushort compareOffset, int timeout);
@@ -94,7 +98,7 @@ Q_SIGNALS: // SIGNALS
 //    void messageToController(const MPipeMessage &message);
     void readResult(QString tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
     void shellCommandResult(QString tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
-    void writeResult(QString tagID, uchar rssi, uchar id, int errorValue);
+    void writeResult(QString tagID, uchar rssi, uchar fileID, int errorValue);
     void messageSent(bool status);
 };
 

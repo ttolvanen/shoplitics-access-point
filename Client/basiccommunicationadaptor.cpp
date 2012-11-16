@@ -141,6 +141,16 @@ void BasicCommunicationAdaptor::setSynctrainLength(ushort value)
     parent()->setProperty("synctrainLength", qVariantFromValue(value));
 }
 
+uchar BasicCommunicationAdaptor::DLLS() const
+{
+    return qvariant_cast< uchar >(parent()->property("DLLS"));
+}
+
+void BasicCommunicationAdaptor::setDLLS(uchar value)
+{
+    parent()->setProperty("DLLS", qVariantFromValue(value));
+}
+
 uint BasicCommunicationAdaptor::addJob(int jobType, bool waitForRadioResponse)
 {
     // handle method call com.agaidi.BasicCommunication.addJob

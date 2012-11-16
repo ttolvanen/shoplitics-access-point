@@ -173,6 +173,7 @@ class BasicCommunication : public QObject
     Q_PROPERTY(quint16 sessionTimeout READ sessionTimeout WRITE setSessionTimeout)
     Q_PROPERTY(quint8 frameControlFlags READ frameControlFlags WRITE setFrameControlFlags)
     Q_PROPERTY(quint8 frameControlFlagMask READ frameControlFlagMask WRITE setFrameControlFlagMask)
+    Q_PROPERTY(quint8 dlls READ DLLS WRITE setDLLS)
     /// @todo local/global query template parameters?
 
 public:
@@ -198,7 +199,8 @@ public:
     inline void setFrameControlFlags(quint8 flags) { m_frameControlFlags = flags; }
     inline quint8 frameControlFlagMask() const { return m_frameControlFlagMask; }
     inline void setFrameControlFlagMask(quint8 flagMask) { m_frameControlFlagMask = flagMask; }
-
+    inline void setDLLS(quint8 dlls) { m_dlls = dlls; }
+    inline quint8 DLLS() { return m_dlls; }
 
 signals:
     /// Relays messages to the Controller @todo Add some variable that explains why this message was relayed to the Controller
@@ -274,6 +276,7 @@ private:
     quint8                  m_subnetMask;               /// Radio subnet mask
     quint8                  m_frameControlFlags;        /// Session network frame flags
     quint8                  m_frameControlFlagMask;     /// Session network frame flag mask
+    quint8                  m_dlls;                     /// DLLS something something
     quint16                 m_clientResponseTimeout;    /// The time that the Client software waits for a response to a sent message in msecs
     quint16                 m_sessionTimeout;           /// Radio session timeout in tics
     quint16                 m_dialogResponseTimeout;    /// Radio dialog response timeout in tics

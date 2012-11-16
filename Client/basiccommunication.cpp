@@ -13,6 +13,7 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_subnetMask            = 0xFF;
     m_frameControlFlags     = 0x00;
     m_frameControlFlagMask  = 0x00;
+    m_dlls                  = 0x00;
     m_syncTrainLength       = 1000;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
