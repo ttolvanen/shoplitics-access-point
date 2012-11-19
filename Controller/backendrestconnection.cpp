@@ -1124,7 +1124,7 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
     else return false;
 }
 
-bool BackendRESTConnection::postGPSFix(const QString &apID, const QString &latitude, const QString &longitude, bool fix, RESTRequest *request)
+bool BackendRESTConnection::putGPSFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RESTRequest *request)
 {
     if(request != 0)
     {
@@ -1133,6 +1133,7 @@ bool BackendRESTConnection::postGPSFix(const QString &apID, const QString &latit
         request->parameters.append(QVariant(latitude));
         request->parameters.append(QVariant(longitude));
         request->parameters.append(QVariant(fix));
+        request->parameters.append(QVariant(timestamp));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
@@ -1143,14 +1144,15 @@ bool BackendRESTConnection::postGPSFix(const QString &apID, const QString &latit
     QVariantMap temp;
     temp.insert("Latitude", latitude);
     temp.insert("Longitude", longitude);
-    temp.insert("Fix", fix);
+    temp.insert("GPSFixStatus", fix);
+    temp.insert("TimeStamp", timestamp);
 
     QByteArray json = serializer.serialize(temp);
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort + 1) /*+ m_serverPath + "/api/rtls"*/)))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort + 1) + m_serverPath + "/AP/" + apID + "/GpsFix")))
     {
-        reply = m_network->post(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+        reply = m_network->put(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
         /// Set Request ID property type for response
         if(request != 0)
