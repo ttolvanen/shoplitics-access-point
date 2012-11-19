@@ -4,6 +4,11 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
                     BackendRESTConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
+    /// Read IMEI code from 3G modem
+#if defined(Q_WS_QWS)
+    readIMEI();
+#endif
+
     /// Set correct radio channel (unused, radio channel set manually in Controller?)
     m_comm->setChannelID(0x12);
 
@@ -32,7 +37,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /** Construct the MPipe messages needed for the Query "Job" **/
     /// New session
     m_sessionMsg = new MPipe_System_NewSession(true);
-    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, 0x01);
+    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
+    m_comm->setDllsHeader(QByteArray(1,(char)0x01));
 
     /// Open request
     /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
@@ -82,6 +88,11 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
                  BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
 {
+    /// Read IMEI code from 3G modem
+#if defined(Q_WS_QWS)
+    readIMEI();
+#endif
+
     /// Set correct radio channel
     m_comm->setChannelID(0x12);
 
@@ -98,7 +109,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /** Construct the MPipe messages needed for the Query "Job" **/
     /// New session
     m_sessionMsg = new MPipe_System_NewSession(true);
-    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 2000, 0x01);
+    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
+    m_comm->setDllsHeader(QByteArray(1,(char)0x01));
 
     /// Open request
     /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
@@ -114,7 +126,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QByteArray tempRespChanList;
     m_dialogMsg = new MPipe_Query_PutDialog(true);
     /// Dialog timeout should be the same or less than the session timeout!
-    m_dialogMsg->setDialogData(900, tempRespChanList);
+    m_dialogMsg->setDialogData(200, tempRespChanList);
 
     /// ISF Query template
     /// @note This needs to be updated for every query!
@@ -137,9 +149,9 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Begin dialog
     m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
 
-
-
     /// @todo Load parameters from "data"
+
+
     m_queryTimer = new QTimer(this);
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
     m_queryTimer->setInterval(10000);
@@ -388,11 +400,12 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
     if(isValidNMEA(nmea))
     {
         /// Check if we have a fix
-        /// @todo Send GPS Fix message to backend
         m_status = nmea.value("Validity").toString();
+        int tempStatus = 0;
         qDebug() << "Validity from GPS:" << m_status;
         if(m_status == "A")
         {
+            tempStatus = 1;
             qDebug() << "Raw Timetamp from GPS" << nmea.value("TimeStamp").toByteArray();
             qDebug() << "Raw Datetamp from GPS" << nmea.value("DateStamp").toByteArray();
             m_timestamp = QDateTime::fromString(nmea.value("TimeStamp").toString()
@@ -413,11 +426,43 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             m_checksum = nmea.value("Checksum").toString().toInt(0, 16);
             qDebug() << "Checksum from GPS:" << QString::number(m_checksum, 16);
         }
-        else/* if(m_status == "V")*/
+        else if(m_status == "V")
         {
+            tempStatus = 2;
             /// No GPS fix
             m_status = nmea.value("Validity").toString();
         }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Erroneous Status value received from NMEAReader";
+        }
+        /// Send GPS Fix message to backend
+        m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    }
+}
+
+void P2D_Core::readIMEI()
+{
+    QFile modemPort("/dev/ttyUSB3");
+    if (!modemPort.open(QIODevice::ReadWrite | QIODevice::Unbuffered))
+    {
+        /// @todo Inform backend of error (how, we don't know the apID?)
+        qFatal("ERROR. Failed to read IMEI code from 3G modem");
+//        return;
+    }
+    else
+    {
+//        m_socketNotifier = new QSocketNotifier(m_nmeaPort->handle(), QSocketNotifier::Read, this);
+//        /// If connection is successful then connect signal
+//        connect(m_socketNotifier, SIGNAL(activated(int)), this, SLOT(onReadyRead()));
+//        m_socketNotifier->setEnabled(true);
+        modemPort.write("AT+CGSN\r");
+        QByteArray imei = modemPort.read(20);
+
+        qDebug() << "IMEI code read from modem" << imei;
+
+        m_apID = imei;
+        modemPort.close();
     }
 }
 

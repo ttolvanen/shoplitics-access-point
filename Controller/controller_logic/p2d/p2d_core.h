@@ -2,6 +2,7 @@
 #define P2D_CORE_H
 
 #include <QObject>
+#include <QFile>
 #include "controllercore.h"
 
 class P2D_Core : public ControllerCore
@@ -24,6 +25,8 @@ protected slots:
     void queryForTags();
 
     void parseNMEA(const QVariantMap &nmea);
+
+    void readIMEI();
 
 private:
     bool isValidNMEA(const QVariantMap &nmea);

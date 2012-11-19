@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
 #if defined(Q_WS_QWS)
     serialport = "/dev/ttyO0";
 #elif defined(Q_WS_X11)
-    serialport = "/dev/ttyUSB2";
+    serialport = "/dev/ttyUSB0";
 #endif
 
     /** Client classes **/
