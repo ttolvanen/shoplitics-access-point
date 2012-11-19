@@ -15,6 +15,25 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->factoryKeyLineEdit->setValidator(hexValid);
     ui->newKeyLineEdit->setValidator(hexValid);
 
+    /// Load settings from file
+    QString serPort, factoryKey;
+
+    QFile settings("tc_settings");
+    if(!settings.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        serPort    = "COM3";
+        factoryKey = "0B1528FAE563057299D4A4A83572366C";
+    }
+    else
+    {
+        serPort = settings.readLine();
+        factoryKey = settings.readLine();
+    }
+
+    ui->factoryKeyLineEdit->setText(factoryKey.trimmed());
+    ui->serialPortLineEdit->setText(serPort.trimmed());
+
+    settings.close();
 
     /// Construct the Client classes
     m_mpipe = new MPipe(QextSerialPort::EventDriven, false, this);
@@ -27,14 +46,16 @@ MainWindow::MainWindow(QWidget *parent) :
     /** Construct the MPipe messages needed for the Query "Job" **/
     /// New session
     m_sessionMsg = new MPipe_System_NewSession(true);
-    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, 0x01);
+    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
     m_comm->setChannelID(0x12);
     m_comm->setSubnet(0xFF);
     m_comm->setSubnetMask(0xFF);
     m_comm->setFrameControlFlags(0x40);
     m_comm->setFrameControlFlagMask(0x40);
     m_comm->setSessionTimeout(220);
-    m_comm->setDLLS(0x01);
+    m_comm->setDllsHeader(QByteArray(1,(char)0x01));
+
+//    qDebug() << "Current DLLS HEADER" << (quint8)m_comm->dllsHeader().data()[0];
     /// Open request
     /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
     /// @todo Check if MPipe_System_OpenRequest class supports ANYCAST & MULTICAST!
@@ -86,21 +107,36 @@ MainWindow::MainWindow(QWidget *parent) :
     QObject::connect(m_server,   SIGNAL(messageToController(MPipeMessage)), m_client, SIGNAL(messageToController(MPipeMessage)));
     QObject::connect(m_com,     SIGNAL(messageToController(MPipeMessage)), m_client, SIGNAL(messageToController(MPipeMessage)));
 
-    QObject::connect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
-    QObject::connect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
-
-    QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,quint8,quint8,int)));
-    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
-
     m_updateState = 0;
-    m_updateTimer.setInterval(2000);
+    m_updateTimer.setInterval(3000);
+    m_updateTimer.setSingleShot(true);
     QObject::connect(&m_updateTimer, SIGNAL(timeout()), this, SLOT(updateTimeout()));
+
+    m_queryTimer.setInterval(1000);
+    m_queryTimer.setSingleShot(true);
+    QObject::connect(&m_queryTimer, SIGNAL(timeout()), this, SLOT(queryTimeout()));
 }
 
 MainWindow::~MainWindow()
 {
     this->disconnectMPipe();
     delete ui;
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    QFile settings("tc_settings");
+    if(!settings.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
+        return;
+    }
+
+    settings.write(ui->serialPortLineEdit->text().toAscii());
+    settings.write("\n");
+    settings.write(ui->factoryKeyLineEdit->text().toAscii());
+    settings.close();
+    event->accept();
 }
 
 void MainWindow::tagListSelectionChanged(int rowNo)
@@ -116,11 +152,8 @@ void MainWindow::tagListSelectionChanged(int rowNo)
 }
 
 
-
 void MainWindow::queryForTags()
 {
-    ui->tagList->clear();
-    /// @todo Disable tagList and start queryTimer that enables it again when it times out
 
     /// Check if there is already a pending query "job" in the BasicCommunication
     if(m_comm->pendingJobCount() > 0) return;
@@ -160,6 +193,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_sessionMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -170,6 +204,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_requestMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -179,6 +214,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_commandMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -187,6 +223,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_dialogMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -198,6 +235,7 @@ void MainWindow::queryForTags()
     //    if(!m_comm->addMessageToJob(jobNo, m_queryMsg));
     //    {
     //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
+//    ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
     //        m_comm->removeJob(jobNo);
     //        return;
     //    }
@@ -206,6 +244,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_isfCompMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -214,6 +253,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_isfCallMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -222,6 +262,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_closeRequestMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -230,6 +271,7 @@ void MainWindow::queryForTags()
     if(!m_comm->addMessageToJob(jobNo, *m_startFloodMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
@@ -238,15 +280,25 @@ void MainWindow::queryForTags()
     if(!m_comm->runJob(jobNo))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to start the BasicCommunication Job";
+        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
         return;
     }
+
+    ui->tagList->clear();
+    /// Disable tagList and start queryTimer that enables it again when it times out
+    ui->tagList->setEnabled(false);
+    m_queryTimer.start();
+    /// Connect callback signals
+    QObject::connect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
+    QObject::connect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
+    ui->statusBar->showMessage("Tag query started", 5000);
 }
 
-void MainWindow::updateTag()
-{
+//void MainWindow::updateTag()
+//{
 
-}
+//}
 
 void MainWindow::connectMPipe()
 {
@@ -261,6 +313,11 @@ void MainWindow::connectMPipe()
             ui->tagList->setEnabled(true);
             ui->tagList->clear();
             m_updateState = 0;
+            ui->statusBar->showMessage("Serial port connection opened", 5000);
+        }
+        else
+        {
+            ui->statusBar->showMessage("ERROR. Failed to open serial port connection. Please check settings", 5000);
         }
     }
 }
@@ -277,6 +334,7 @@ void MainWindow::disconnectMPipe()
     ui->queryButton->setEnabled(false);
     ui->updateButton->setEnabled(false);
     ui->tagList->setEnabled(false);
+    ui->statusBar->showMessage("Serial port connection closed", 5000);
 }
 
 
@@ -295,6 +353,12 @@ void MainWindow::messageHandler(const MPipeMessage &receivedMsg)
         {
             if(fileID == 0xD2 && offset == 0 && data.length() == 2)  /// 0xD2 == ag_voltage_file
             {
+                /// Check if the tag is already in the list
+                for(int i = 0; i < ui->tagList->count(); i++)
+                {
+                    if(ui->tagList->item(i)->text() == tagID) return;
+                }
+                /// New tag, insert to list
                 ui->tagList->addItem(tagID);
             }
         }
@@ -325,6 +389,10 @@ void MainWindow::checkNewKeyValidity()
 
 void MainWindow::updateSelectedTag()
 {
+    /// Connect callbacks
+    QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+
     ui->updateButton->setEnabled(false);
     qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
@@ -344,8 +412,9 @@ void MainWindow::updateSelectedTag()
 //    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
 }
 
-void MainWindow::writeResult(const QString &tagID, quint8 rssi, quint8 fileID, int errorValue)
+void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int errorValue)
 {
+    Q_UNUSED(rssi);
     /// @todo check tagID
 
     if(errorValue == 0) /// No error
@@ -362,16 +431,30 @@ void MainWindow::writeResult(const QString &tagID, quint8 rssi, quint8 fileID, i
         else if(fileID == 0x0F && m_updateState == 2)  /// Key
         {
             m_updateTimer.stop();
-            ui->statusBar->showMessage("Key successfully written to tag" + tagID, 5000);
+            ui->statusBar->showMessage("Time & key successfully written to tag " + tagID, 5000);
             m_updateState = 0;
             ui->updateButton->setEnabled(true);
+            /// Disconnect callbacks
+            QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
         }
     }
     else
     {
+        m_updateTimer.stop();
         ui->updateButton->setEnabled(true);
-        ui->statusBar->showMessage("Tag update failed");
+        if(m_updateState == 1)
+        {
+            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
+        }
+        else if(m_updateState == 2)
+        {
+            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully. Error code:" + QString::number(errorValue), 5000);
+        }
         m_updateState = 0;
+        /// Disconnect callbacks
+        QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+        QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
     }
 }
 
@@ -380,15 +463,53 @@ void MainWindow::commError(int)
     /// @todo Check error value
     if(m_updateState > 0)
     {
+        m_updateTimer.stop();
         ui->updateButton->setEnabled(true);
-        ui->statusBar->showMessage("Tag update failed");
+        if(m_updateState == 1)
+        {
+            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
+        }
+        else if(m_updateState == 2)
+        {
+            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully", 5000);
+        }
         m_updateState = 0;
+        /// Disconnect callbacks
+        QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+        QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+    }
+}
+
+void MainWindow::queryTimeout()
+{
+    ui->tagList->setEnabled(true);
+    /// Disconnect callback signals
+    QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
+    QObject::disconnect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
+    /// Check if any tags were found
+    if(ui->tagList->count() <= 0)
+    {
+        ui->statusBar->showMessage("No tags were found. Please check antenna connection and the used encryption key", 5000);
+    }
+    else
+    {
+        ui->statusBar->showMessage(QString::number(ui->tagList->count()) + " tag(s) found", 5000);
     }
 }
 
 void MainWindow::updateTimeout()
 {
     ui->updateButton->setEnabled(true);
-    ui->statusBar->showMessage("Tag update timed out");
+    if(m_updateState == 1)
+    {
+        ui->statusBar->showMessage("ERROR. Tag time & key configuration timed out", 5000);
+    }
+    else if(m_updateState == 2)
+    {
+        ui->statusBar->showMessage("ERROR. Tag key configuration timed out. Time was written successfully", 5000);
+    }
     m_updateState = 0;
+    /// Disconnect callbacks
+    QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
 }

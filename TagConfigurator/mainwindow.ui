@@ -53,7 +53,7 @@
        <item>
         <widget class="QLineEdit" name="serialPortLineEdit">
          <property name="text">
-          <string>/dev/ttyUSB3</string>
+          <string>/dev/ttyUSB0</string>
          </property>
         </widget>
        </item>

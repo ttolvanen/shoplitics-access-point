@@ -2,6 +2,8 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QCloseEvent>
+#include <QFile>
 
 #include "basiccommunicationadaptor.h"
 #include "basiccommunication.h"
@@ -28,18 +30,20 @@ public:
 private slots:
     void tagListSelectionChanged(int rowNo);
     void queryForTags();
-    void updateTag();
+//    void updateTag();
     void connectMPipe();
     void disconnectMPipe();
     void messageHandler(const MPipeMessage &receivedMsg);
     void checkFactoryKeyValidity();
     void checkNewKeyValidity();
     void updateSelectedTag();
-    void writeResult(const QString &tagID, quint8 rssi, quint8 fileID, int errorValue);
+    void writeResult(const QString &tagID, uchar rssi, uchar fileID, int errorValue);
     void commError(int);
 
+    void queryTimeout();
     void updateTimeout();
 
+    void closeEvent(QCloseEvent *event);
 private:
     Ui::MainWindow *ui;
 
