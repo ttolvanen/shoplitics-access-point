@@ -70,9 +70,9 @@ public: // PROPERTIES
     ushort synctrainLength() const;
     void setSynctrainLength(ushort value);
 
-    Q_PROPERTY(uchar dlls READ DLLS WRITE setDLLS)
-    uchar DLLS() const;
-    void setDLLS(uchar value);
+    Q_PROPERTY(QByteArray dllsHeader READ dllsHeader WRITE setDllsHeader)
+    const QByteArray &dllsHeader() const;
+    void setDllsHeader(const QByteArray &value);
 
 public Q_SLOTS: // METHODS
     uint addJob(int jobType, bool waitForRadioResponse);

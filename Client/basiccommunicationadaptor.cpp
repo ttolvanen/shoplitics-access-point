@@ -141,14 +141,15 @@ void BasicCommunicationAdaptor::setSynctrainLength(ushort value)
     parent()->setProperty("synctrainLength", qVariantFromValue(value));
 }
 
-uchar BasicCommunicationAdaptor::DLLS() const
+const QByteArray &BasicCommunicationAdaptor::dllsHeader() const
 {
-    return qvariant_cast< uchar >(parent()->property("DLLS"));
+//    return qvariant_cast< const QByteArray & >(parent()->property("dllsHeader"));
+    return ((BasicCommunication*)parent())->dllsHeader();
 }
 
-void BasicCommunicationAdaptor::setDLLS(uchar value)
+void BasicCommunicationAdaptor::setDllsHeader(const QByteArray &value)
 {
-    parent()->setProperty("DLLS", qVariantFromValue(value));
+    parent()->setProperty("dllsHeader", qVariantFromValue(value));
 }
 
 uint BasicCommunicationAdaptor::addJob(int jobType, bool waitForRadioResponse)

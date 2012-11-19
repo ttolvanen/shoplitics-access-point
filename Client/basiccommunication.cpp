@@ -13,7 +13,8 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_subnetMask            = 0xFF;
     m_frameControlFlags     = 0x00;
     m_frameControlFlagMask  = 0x00;
-    m_dlls                  = 0x00;
+    m_dllsHeader.append((char)0);
+//    m_dlls                  = 0x00;
     m_syncTrainLength       = 1000;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
@@ -185,7 +186,7 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 {
     /// New session
     job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, 0);
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader);
 
 
     /// Open request
@@ -215,7 +216,7 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 {
     /// New session
     job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, 0);
+    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader);
 
     /// Open request
     if(broadcast)
