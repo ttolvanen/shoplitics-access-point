@@ -431,7 +431,8 @@ void MainWindow::updateSelectedTag()
     if(tagID.isEmpty()) return;
 
     /// Write the UTC time to the tag
-    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
+//    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
+    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
     m_updateTimer.start();
     m_updateState = 1;
 //    /// Write new key
@@ -450,8 +451,11 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             if(ui->newKeyLineEdit->text().isEmpty()) return;
             QByteArray key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
 
+//            /// Set the timeout
+//            m_comm->setClientResponseTimeout(100);
             /// Write new key
-            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+//            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
             m_updateState = 2;
         }
         else if(fileID == 0x0F && m_updateState == 2)  /// Key
