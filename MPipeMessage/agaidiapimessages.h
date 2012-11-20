@@ -121,4 +121,13 @@ public:
     void setShellData(quint8 slot, quint8 sourcePort, quint8 destPort, const QByteArray &data);
 };
 
+class MPipe_Agaidi_ShellDataToSRAMSlotResponse : public ALPMessage
+{
+private:
+    MPipe_Agaidi_ShellDataToSRAMSlotResponse();
+
+public:
+//    void setShellData(quint8 slot, quint8 sourcePort, quint8 destPort, const QByteArray &data);
+};
+
 #endif // AGAIDIALPMESSAGES_H
