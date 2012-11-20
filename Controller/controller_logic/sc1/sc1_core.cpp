@@ -775,14 +775,14 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
     /// @todo check shellDataToSRAM return values and do something with them
     for(int i = 0; i < data.count(); i++)
     {
-        m_server->shellDataToSRAM(i, Client::UploadDataPort, Client::UploadDataPort, data.at(i).toByteArray());
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM, packet revision number" << data.at(i).packetRevisionNumber();
-//        QByteArray temp;
-//        m_server->readFromISF(0, 0, 2, temp);
-//        for(int i = 0; i < temp.count(); i++)
-//        {
-//            qDebug() << (int)temp.data()[i];
-//        }
+        if(m_server->shellDataToSRAM(i, Client::UploadDataPort, Client::UploadDataPort, data.at(i).toByteArray()))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM, packet revision number" << data.at(i).packetRevisionNumber();
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM, packet revision number" << data.at(i).packetRevisionNumber();
+        }
     }
     return true;
 }
