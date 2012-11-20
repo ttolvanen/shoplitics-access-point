@@ -232,6 +232,7 @@ public slots:
     void broadcastFastShellCommand(QObject *caller, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);
     void read(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const quint16 length, const bool flood);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood);
+        void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood);
     void inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout);
 
     /// These functions allow the user (Controller) to build a job with "custom" messages

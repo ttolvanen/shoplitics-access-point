@@ -159,6 +159,31 @@ void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint
     emit startStateMachine(true);
 }
 
+void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset,
+                               const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood)
+{
+    Job *job = new Job(m_jobNumber++, Job::writeJob, m_clientResponseTimeout, !noRadioResponse);
+    /// 1. Connect callback signal
+    job->connectCallbacks(caller);
+
+    /// 2. Build new session & request
+    newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_ProposeDatastream, caType, noCSMA, noRadioResponse);
+
+    /// 3. ALP messages unique for this job
+    /// Propose datastream template with ALP message
+    MPipe_FileSystem_WriteData submsg(fb, true);
+    submsg.appendPayloadData(fileID, offset, data);
+    /// Footer bytes are unnecessary in the embedded ALP message so they are removed (footer is always the last 4 bytes in the msg)
+    job->m_commMessages.append(MPipe_Query_PutPropDs(true));
+    ((MPipe_Query_PutPropDs*)&job->m_commMessages.last())->setPropDsData(QByteArray(), submsg.toByteArray().left(submsg.length() - 4));
+
+    /// 4. Close and send
+    finishRequest(job, flood);
+    job->m_state = Job::pending;
+    m_pendingJobs.enqueue(job);
+    emit startStateMachine(true);
+}
+
 void BasicCommunication::inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout)
 {
     Job *job = new Job(m_jobNumber++, Job::inventoryJob, m_clientResponseTimeout);

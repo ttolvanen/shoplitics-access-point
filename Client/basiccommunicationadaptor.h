@@ -86,6 +86,7 @@ public Q_SLOTS: // METHODS
     void broadcastFastShellCommand(uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void write(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, const QByteArray &data, bool flood);
+    void write(const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood);
 
 private Q_SLOTS:
 //    void inventoryResult(const QMap<QString, quint8> &tags);

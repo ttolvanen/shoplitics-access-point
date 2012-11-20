@@ -234,6 +234,11 @@ void BasicCommunicationAdaptor::write(qulonglong tagID, uchar fileID, int fileBl
     QMetaObject::invokeMethod(parent(), "write", Q_ARG(QObject*, this), Q_ARG(const quint64, tagID), Q_ARG(const quint8, fileID), Q_ARG(const ALP::FileBlock, (ALP::FileBlock)fileBlock), Q_ARG(quint16, offset), Q_ARG(const QByteArray&, data), Q_ARG(const bool, flood));
 }
 
+void BasicCommunicationAdaptor::write(const quint64 tagID, const quint8 fileID, const ALP::FileBlock fileBlock, const quint16 offset, const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood)
+{
+    static_cast<BasicCommunication *>(parent())->write(this, tagID, fileID, fileBlock, offset, data, caType, noCSMA, noRadioResponse, flood);
+}
+
 //void BasicCommunicationAdaptor::inventoryResult(const QMap<QString, quint8> &tags)
 //{
 //    /// Construct a QMap<QString, QVariant> that contains the values from tags and put that into a QDBusVariant and send that through the D-BUS!
