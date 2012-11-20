@@ -112,6 +112,7 @@ MainWindow::MainWindow(QWidget *parent) :
     m_updateTimer.setSingleShot(true);
     QObject::connect(&m_updateTimer, SIGNAL(timeout()), this, SLOT(updateTimeout()));
 
+    m_queryState = 0;
     m_queryTimer.setInterval(1000);
     m_queryTimer.setSingleShot(true);
     QObject::connect(&m_queryTimer, SIGNAL(timeout()), this, SLOT(queryTimeout()));
@@ -151,40 +152,45 @@ void MainWindow::tagListSelectionChanged(int rowNo)
     }
 }
 
-
-void MainWindow::queryForTags()
+void MainWindow::queryButtonClicked()
 {
-
     /// Check if there is already a pending query "job" in the BasicCommunication
-    if(m_comm->pendingJobCount() > 0) return;
-
-    /// Write the selected encryption key to the gateaway
-    /// @todo Check if the selected line edit is empty and if it is inform the user
-    QByteArray key;
-    if(ui->newKeyRadioButton->isChecked())
+    if(m_comm->pendingJobCount() > 0)
     {
-        key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
-    }
-    else
-    {
-        key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
-    }
-
-    if(!m_server->writeToISF(0x0F,0,key))
-    {
+        ui->statusBar->showMessage("Failed to query tags", 5000);
         return;
     }
 
-//    key.clear();
-//    if(m_server->readFromISF(0x0F, 0, 16, key))
+    /// Write the factory encryption key to the gateaway
+    /// @todo Check if the selected line edit is empty and if it is inform the user
+    QByteArray key;
+//    if(ui->newKeyRadioButton->isChecked())
 //    {
-//        ui->tagList->addItem("key from isfb" + key.toHex());
+//        key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
 //    }
 //    else
 //    {
-//        return;
+        key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
 //    }
 
+    if(!m_server->writeToISF(0x0F,0,key))
+    {
+        ui->statusBar->showMessage("Failed to query tags", 5000);
+        return;
+    }
+
+    if(queryForTags())
+    {
+        ui->statusBar->showMessage("Factory key tag query started", 5000);
+        m_queryState = 1;
+        ui->factoryKeyTagList->clear();
+        ui->newKeyTagList->clear();
+    }
+}
+
+
+bool MainWindow::queryForTags()
+{
 
     /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
     uint jobNo = m_comm->addJob(0x02, false);  /// 0x02 = readJob @todo move Job::Jobtype enum either to common.h or to basiccommunicationadaptor.h?
@@ -195,7 +201,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     /// Open request
@@ -206,7 +212,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     /// Command template
@@ -216,7 +222,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     /// Dialog template
@@ -225,7 +231,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     //    /// ISF Query template
@@ -246,7 +252,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     /// ISF call template
@@ -255,7 +261,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     /// Close request
@@ -264,7 +270,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     /// Begin dialog
@@ -273,7 +279,7 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
 
     /// Run job
@@ -282,23 +288,18 @@ void MainWindow::queryForTags()
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to start the BasicCommunication Job";
         ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
         m_comm->removeJob(jobNo);
-        return;
+        return false;
     }
-
-    ui->tagList->clear();
     /// Disable tagList and start queryTimer that enables it again when it times out
-    ui->tagList->setEnabled(false);
+    ui->factoryKeyTagList->setEnabled(false);
+    ui->queryButton->setEnabled(false);
     m_queryTimer.start();
     /// Connect callback signals
     QObject::connect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
     QObject::connect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
-    ui->statusBar->showMessage("Tag query started", 5000);
+    return true;
 }
 
-//void MainWindow::updateTag()
-//{
-
-//}
 
 void MainWindow::connectMPipe()
 {
@@ -310,8 +311,9 @@ void MainWindow::connectMPipe()
             ui->disconnectButton->setEnabled(true);
             ui->connectButton->setEnabled(false);
             ui->queryButton->setEnabled(true);
-            ui->tagList->setEnabled(true);
-            ui->tagList->clear();
+            ui->factoryKeyTagList->setEnabled(true);
+            ui->factoryKeyTagList->clear();
+            ui->newKeyTagList->clear();
             m_updateState = 0;
             ui->statusBar->showMessage("Serial port connection opened", 5000);
         }
@@ -333,7 +335,7 @@ void MainWindow::disconnectMPipe()
     ui->connectButton->setEnabled(true);
     ui->queryButton->setEnabled(false);
     ui->updateButton->setEnabled(false);
-    ui->tagList->setEnabled(false);
+    ui->factoryKeyTagList->setEnabled(false);
     ui->statusBar->showMessage("Serial port connection closed", 5000);
 }
 
@@ -353,13 +355,27 @@ void MainWindow::messageHandler(const MPipeMessage &receivedMsg)
         {
             if(fileID == 0xD2 && offset == 0 && data.length() == 2)  /// 0xD2 == ag_voltage_file
             {
-                /// Check if the tag is already in the list
-                for(int i = 0; i < ui->tagList->count(); i++)
+                /// Check which key we are querying with
+                if(m_queryState == 1)
                 {
-                    if(ui->tagList->item(i)->text() == tagID) return;
+                    /// Check if the tag is already in the list
+                    for(int i = 0; i < ui->factoryKeyTagList->count(); i++)
+                    {
+                        if(ui->factoryKeyTagList->item(i)->text() == tagID) return;
+                    }
+                    /// New tag, insert to list
+                    ui->factoryKeyTagList->addItem(tagID);
                 }
-                /// New tag, insert to list
-                ui->tagList->addItem(tagID);
+                else if(m_queryState == 2)
+                {
+                    /// Check if the tag is already in the list
+                    for(int i = 0; i < ui->newKeyTagList->count(); i++)
+                    {
+                        if(ui->newKeyTagList->item(i)->text() == tagID) return;
+                    }
+                    /// New tag, insert to list
+                    ui->newKeyTagList->addItem(tagID);
+                }
             }
         }
     }
@@ -388,12 +404,22 @@ void MainWindow::checkNewKeyValidity()
 }
 
 void MainWindow::updateSelectedTag()
-{
+{    /// Write the factory encryption key to the gateaway
+    /// @todo Check if the selected line edit is empty and if it is inform the user
+    QByteArray key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
+
+    if(!m_server->writeToISF(0x0F,0,key))
+    {
+        ui->statusBar->showMessage("Failed to update selected tag", 5000);
+        return;
+    }
+
     /// Connect callbacks
     QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
     QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
 
     ui->updateButton->setEnabled(false);
+    ui->factoryKeyTagList->setEnabled(false);
     qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
     time.append(*((quint8*)(&currentTime)+3));
@@ -401,7 +427,7 @@ void MainWindow::updateSelectedTag()
     time.append(*((quint8*)(&currentTime)+1));
     time.append(*(char*)&currentTime);
 
-    QString tagID = ((QListWidgetItem*)ui->tagList->selectedItems().at(0))->text();
+    QString tagID = ((QListWidgetItem*)ui->factoryKeyTagList->selectedItems().at(0))->text();
     if(tagID.isEmpty()) return;
 
     /// Write the UTC time to the tag
@@ -433,6 +459,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             m_updateTimer.stop();
             ui->statusBar->showMessage("Time & key successfully written to tag " + tagID, 5000);
             m_updateState = 0;
+            ui->factoryKeyTagList->setEnabled(true);
             ui->updateButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
@@ -442,6 +469,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
     else
     {
         m_updateTimer.stop();
+        ui->factoryKeyTagList->setEnabled(true);
         ui->updateButton->setEnabled(true);
         if(m_updateState == 1)
         {
@@ -465,13 +493,16 @@ void MainWindow::commError(int)
     {
         m_updateTimer.stop();
         ui->updateButton->setEnabled(true);
+        ui->factoryKeyTagList->setEnabled(true);
         if(m_updateState == 1)
         {
             ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
         }
         else if(m_updateState == 2)
         {
-            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully", 5000);
+//            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully", 5000);
+            ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
+            queryButtonClicked();
         }
         m_updateState = 0;
         /// Disconnect callbacks
@@ -482,23 +513,60 @@ void MainWindow::commError(int)
 
 void MainWindow::queryTimeout()
 {
-    ui->tagList->setEnabled(true);
-    /// Disconnect callback signals
-    QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
-    QObject::disconnect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
-    /// Check if any tags were found
-    if(ui->tagList->count() <= 0)
+    if(m_queryState == 1)
     {
-        ui->statusBar->showMessage("No tags were found. Please check antenna connection and the used encryption key", 5000);
+        /// Write the new encryption key to the gateaway
+        /// @todo Check if the selected line edit is empty and if it is inform the user
+        QByteArray key;
+    //    if(ui->newKeyRadioButton->isChecked())
+    //    {
+            key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
+    //    }
+    //    else
+    //    {
+//            key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
+    //    }
+
+        if(!m_server->writeToISF(0x0F,0,key))
+        {
+            ui->statusBar->showMessage("Failed to query tags", 5000);
+            return;
+        }
+
+        if(queryForTags())
+        {
+            ui->statusBar->showMessage("New key tag query started", 5000);
+            m_queryState = 2;
+        }
+        else
+        {
+            m_queryState = 0;
+        }
     }
     else
     {
-        ui->statusBar->showMessage(QString::number(ui->tagList->count()) + " tag(s) found", 5000);
+        m_queryState = 0;
+        ui->factoryKeyTagList->setEnabled(true);
+        ui->queryButton->setEnabled(true);
+        /// Disconnect callback signals
+        QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
+        QObject::disconnect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
+        ui->statusBar->showMessage("Tag query finished", 5000);
+//        /// Check if any tags were found
+//        if(ui->factoryKeyTagList->count() <= 0)
+//        {
+//            ui->statusBar->showMessage("No tags were found. Please check antenna connection and the used encryption key", 5000);
+//        }
+//        else
+//        {
+//            ui->statusBar->showMessage(QString::number(ui->factoryKeyTagList->count()) + " tag(s) found", 5000);
+//        }
     }
 }
 
 void MainWindow::updateTimeout()
 {
+    ui->factoryKeyTagList->setEnabled(true);
     ui->updateButton->setEnabled(true);
     if(m_updateState == 1)
     {
@@ -506,10 +574,19 @@ void MainWindow::updateTimeout()
     }
     else if(m_updateState == 2)
     {
-        ui->statusBar->showMessage("ERROR. Tag key configuration timed out. Time was written successfully", 5000);
+//        ui->statusBar->showMessage("ERROR. Tag key configuration timed out. Time was written successfully", 5000);
+        ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
+        queryButtonClicked();
     }
     m_updateState = 0;
     /// Disconnect callbacks
     QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
     QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+}
+
+void MainWindow::swapKeys()
+{
+    QString factoryKey = ui->factoryKeyLineEdit->text();
+    ui->factoryKeyLineEdit->setText(ui->newKeyLineEdit->text());
+    ui->newKeyLineEdit->setText(factoryKey);
 }

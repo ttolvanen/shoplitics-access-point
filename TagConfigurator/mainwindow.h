@@ -29,7 +29,8 @@ public:
 
 private slots:
     void tagListSelectionChanged(int rowNo);
-    void queryForTags();
+    void queryButtonClicked();
+    bool queryForTags();
 //    void updateTag();
     void connectMPipe();
     void disconnectMPipe();
@@ -42,6 +43,8 @@ private slots:
 
     void queryTimeout();
     void updateTimeout();
+
+    void swapKeys();
 
     void closeEvent(QCloseEvent *event);
 private:
@@ -67,6 +70,7 @@ private:
     MPipe_System_CloseRequest *m_closeRequestMsg;
     MPipe_System_StartFlood *m_startFloodMsg;
 
+    int m_queryState;
     int m_updateState;
 };
 
