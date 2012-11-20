@@ -1,6 +1,6 @@
 #include "dash7server.h"
 
-#define TIMEOUT 1000
+#define TIMEOUT 10
 
 DASH7Server::DASH7Server(QObject *parent) :
     QObject(parent)
@@ -38,7 +38,7 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
             }
             Client::SleeperThread::msleep(1);
             /// Go to event loop so a response can be received
-            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, TIMEOUT);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, TIMEOUT);
         }
 
         /// Parse response data
@@ -98,7 +98,7 @@ bool DASH7Server::writeData(quint8 fileID, quint16 offset, QByteArray &data) con
             }
             Client::SleeperThread::msleep(1);
             /// Go to event loop so a response can be received
-            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, TIMEOUT);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, TIMEOUT);
 
         }
         /// Parse response data
@@ -138,7 +138,7 @@ bool DASH7Server::readHeader(quint8 fileID, quint8& permissions, quint16& length
         while(!m_responseMutex->tryLock(1))
         {
             /// Go to event loop so a response can be received
-            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, TIMEOUT);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, TIMEOUT);
             if(timeout++ > 5)
             {
                 return false;
@@ -1791,7 +1791,7 @@ bool DASH7Server::createISF(quint8 fileID, quint8 permissions, quint16 length, q
             }
             Client::SleeperThread::msleep(1);
             /// Go to event loop so a response can be received
-            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, TIMEOUT);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, TIMEOUT);
         }
         emit releaseMPipe(this);
 
@@ -1843,7 +1843,7 @@ bool DASH7Server::shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destina
             }
             Client::SleeperThread::msleep(1);
             /// Go to event loop so a response can be received
-            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, TIMEOUT);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, TIMEOUT);
         }
         emit releaseMPipe(this);
 

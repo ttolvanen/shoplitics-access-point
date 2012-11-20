@@ -63,8 +63,7 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
             }
             qDebug() << "DASH7Client: MPipe was already reserved to someone else, waiting for it to get released";
             /// Go to event loop
-            /// @todo Check if the timeout actually works or is the value ignored when WaitForMoreEvents flag is used?
-            QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, MPIPE_TIMEOUT);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, MPIPE_TIMEOUT);
             clock_gettime(CLOCK_MONOTONIC, &currentTime);
         }
         m_mpipeReserved = true;
