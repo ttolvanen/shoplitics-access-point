@@ -177,6 +177,13 @@
          </widget>
         </item>
         <item>
+         <widget class="QCheckBox" name="queryCheckBox">
+          <property name="text">
+           <string>Use query template</string>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="Line" name="line">
           <property name="orientation">
            <enum>Qt::Horizontal</enum>
@@ -253,7 +260,7 @@
      <x>0</x>
      <y>0</y>
      <width>925</width>
-     <height>21</height>
+     <height>25</height>
     </rect>
    </property>
   </widget>

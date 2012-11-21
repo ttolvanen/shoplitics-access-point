@@ -43,10 +43,11 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Open request
     /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
     /// @todo Check if MPipe_System_OpenRequest class supports ANYCAST & MULTICAST!
-    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+//    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
+    m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
 
     /// Command template
-    /// @todo Check if we need command extension & if MPipe_Query_PutCommand class supports it!
     m_commandMsg = new MPipe_Query_PutCommand(true);
     m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
 
@@ -59,7 +60,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// ISF Query template
     /// @note This needs to be updated for every query!
 //    QByteArray tempComp;
-//    queryMsg = new MPipe_Query_PutQuery(true);
+    m_queryMsg = new MPipe_Query_PutQuery(true);
 //    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
 
     /// ISF comparison template
@@ -76,6 +77,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Begin dialog
     m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
+    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
 
 
     m_queryTimer = new QTimer(this);
@@ -113,12 +115,11 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_comm->setDllsHeader(QByteArray(1,(char)0x01));
 
     /// Open request
-    /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
-    /// @todo Check if MPipe_System_OpenRequest class supports ANYCAST & MULTICAST!
-    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+//    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
+    m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
 
     /// Command template
-    /// @todo Check if we need command extension & if MPipe_Query_PutCommand class supports it!
     m_commandMsg = new MPipe_Query_PutCommand(true);
     m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
 
@@ -131,7 +132,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// ISF Query template
     /// @note This needs to be updated for every query!
 //    QByteArray tempComp;
-//    queryMsg = new MPipe_Query_PutQuery(true);
+    m_queryMsg = new MPipe_Query_PutQuery(true);
 //    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
 
     /// ISF comparison template
@@ -148,6 +149,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Begin dialog
     m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
+    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
 
     /// @todo Load parameters from "data"
 
@@ -298,16 +300,20 @@ void P2D_Core::queryForTags()
         return;
     }
 
-    //    /// ISF Query template
-    //    QByteArray tempComp;
-    //    MPipe_Query_PutQuery queryMsg(true);
-    //    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThanOrEqual, tempComp);
-    //    if(!m_comm->addMessageToJob(jobNo, m_queryMsg));
-    //    {
-    //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
-    //        m_comm->removeJob(jobNo);
-    //        return;
-    //    }
+    /// ISF Query template
+    qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
+    QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
+    time.append(*((quint8*)(&currentTime)+3));
+    time.append(*((quint8*)(&currentTime)+2));
+    time.append(*((quint8*)(&currentTime)+1));
+    time.append(*(quint8*)&currentTime);
+    m_queryMsg->setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time);
+    if(!m_comm->addMessageToJob(jobNo, *m_queryMsg))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
+        m_comm->removeJob(jobNo);
+        return;
+    }
 
     /// ISF comparison template
     if(!m_comm->addMessageToJob(jobNo, *m_isfCompMsg))
@@ -367,7 +373,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
         if(responseMsg->getPayloadData(fileID, offset, data))
         {
-            if(fileID == 0xD2 && offset == 0 && data.length() == 2)  /// 0xD2 == ag_voltage_file
+            if(fileID == 0xD2 && offset == 0/* && data.length() == 2*/)  /// 0xD2 == ag_voltage_file
             {
                 /// Parse dada
                 quint8 voltage = data.data()[0];

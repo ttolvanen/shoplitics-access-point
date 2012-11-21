@@ -57,12 +57,9 @@ MainWindow::MainWindow(QWidget *parent) :
 
 //    qDebug() << "Current DLLS HEADER" << (quint8)m_comm->dllsHeader().data()[0];
     /// Open request
-    /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
-    /// @todo Check if MPipe_System_OpenRequest class supports ANYCAST & MULTICAST!
     m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
 
     /// Command template
-    /// @todo Check if we need command extension & if MPipe_Query_PutCommand class supports it!
     m_commandMsg = new MPipe_Query_PutCommand(true);
     m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
 
@@ -76,7 +73,7 @@ MainWindow::MainWindow(QWidget *parent) :
     /// ISF Query template
     /// @note This needs to be updated for every query!
 //    QByteArray tempComp;
-//    queryMsg = new MPipe_Query_PutQuery(true);
+    m_queryMsg = new MPipe_Query_PutQuery(true);
 //    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
 
     /// ISF comparison template
@@ -208,8 +205,16 @@ bool MainWindow::queryForTags()
     }
 
     /// Open request
-    /// @todo Change BROADCAST to MULTICAST when the tag clock can be set
-    /// @todo Check if MPipe_System_OpenRequest class supports MULTICAST!
+    delete m_requestMsg;
+    if(ui->queryCheckBox->isChecked())
+    {
+        m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
+        m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
+    }
+    else
+    {
+        m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+    }
     if(!m_comm->addMessageToJob(jobNo, *m_requestMsg))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
@@ -237,17 +242,25 @@ bool MainWindow::queryForTags()
         return false;
     }
 
-    //    /// ISF Query template
-    //    QByteArray tempComp;
+    if(ui->queryCheckBox->isChecked())
+    {
+        /// ISF Query template
+        qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
+        QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
+        time.append(*((quint8*)(&currentTime)+3));
+        time.append(*((quint8*)(&currentTime)+2));
+        time.append(*((quint8*)(&currentTime)+1));
+        time.append(*(quint8*)&currentTime);
     //    MPipe_Query_PutQuery queryMsg(true);
-    //    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThanOrEqual, tempComp);
-    //    if(!m_comm->addMessageToJob(jobNo, m_queryMsg));
-    //    {
-    //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
-//    ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
-    //        m_comm->removeJob(jobNo);
-    //        return;
-    //    }
+        m_queryMsg->setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time);
+        if(!m_comm->addMessageToJob(jobNo, *m_queryMsg))
+        {
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
+            ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+    }
 
     /// ISF comparison template
     if(!m_comm->addMessageToJob(jobNo, *m_isfCompMsg))
