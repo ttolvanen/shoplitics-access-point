@@ -26,7 +26,9 @@
 #include "es/es_core.h"
 #elif CONTROLLER_LOGIC == CL_P2D
 #include "p2d/p2d_core.h"
-#include "nmeareader.h"
+    #if defined(Q_WS_QWS)
+    #include "nmeareader.h"
+    #endif
 #endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
