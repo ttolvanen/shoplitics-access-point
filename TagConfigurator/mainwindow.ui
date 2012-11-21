@@ -162,7 +162,7 @@
         <item>
          <widget class="QLineEdit" name="newKeyLineEdit">
           <property name="text">
-           <string>6C367235A8A4D499720563E5FA28150B</string>
+           <string>0B1528FAE563057299D4A4A83572366C</string>
           </property>
           <property name="maxLength">
            <number>32</number>
@@ -253,7 +253,7 @@
      <x>0</x>
      <y>0</y>
      <width>925</width>
-     <height>25</height>
+     <height>21</height>
     </rect>
    </property>
   </widget>

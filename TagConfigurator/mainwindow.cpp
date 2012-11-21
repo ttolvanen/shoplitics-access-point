@@ -93,6 +93,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
     /// Begin dialog
     m_startFloodMsg = new MPipe_System_StartFlood(112, false);
+    m_comm->setSynctrainLength(112);
 
     /// Connect client signals
     QObject::connect(m_server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)),    m_client, SLOT(reserveMPipe(const QObject*,int,bool&)));
@@ -157,6 +158,7 @@ void MainWindow::queryButtonClicked()
     /// Check if there is already a pending query "job" in the BasicCommunication
     if(m_comm->pendingJobCount() > 0)
     {
+        ui->queryButton->setEnabled(true);
         ui->statusBar->showMessage("Failed to query tags", 5000);
         return;
     }
@@ -175,6 +177,7 @@ void MainWindow::queryButtonClicked()
 
     if(!m_server->writeToISF(0x0F,0,key))
     {
+        ui->queryButton->setEnabled(true);
         ui->statusBar->showMessage("Failed to query tags", 5000);
         return;
     }
@@ -533,6 +536,7 @@ void MainWindow::queryTimeout()
 
         if(!m_server->writeToISF(0x0F,0,key))
         {
+            ui->queryButton->setEnabled(true);
             ui->statusBar->showMessage("Failed to query tags", 5000);
             return;
         }
