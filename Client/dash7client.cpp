@@ -18,8 +18,10 @@ DASH7Client::DASH7Client(MPipe *mpipe, QObject *parent) : QObject(parent)
 //    m_commTimer         = new QTimer(this);
 //    m_commTimer->setSingleShot(true);
     m_commTimeout       = TIMER_TIMEOUT;
+#ifdef Q_OS_UNIX
     m_reservedTime.tv_nsec = 0;
     m_reservedTime.tv_sec  = 0;
+#endif
 
     connect(m_mpipe, SIGNAL(messageReceived(MPipeMessage)), this, SLOT(messageReceived(MPipeMessage)));
 //    connect(m_commTimer, SIGNAL(timeout()), this, SLOT(communicationTimeout()));
@@ -49,11 +51,17 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
     else
     {
         int timeoutCount = 0;
+#ifdef Q_OS_UNIX
         /// Get current time
         timespec currentTime;
         clock_gettime(CLOCK_MONOTONIC, &currentTime);
-
-        while(m_mpipeReserved && m_reservedTime.tv_sec + 20 < currentTime.tv_sec)
+#endif
+        while(m_mpipeReserved
+#ifdef Q_OS_UNIX
+              && m_reservedTime.tv_sec + 20 < currentTime.tv_sec)
+#else
+            )
+#endif
         {
             if(timeoutCount++ > 5)
             {
@@ -64,11 +72,15 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
             qDebug() << "DASH7Client: MPipe was already reserved to someone else, waiting for it to get released";
             /// Go to event loop
             QCoreApplication::processEvents(QEventLoop::AllEvents, MPIPE_TIMEOUT);
+#ifdef Q_OS_UNIX
             clock_gettime(CLOCK_MONOTONIC, &currentTime);
+#endif
         }
         m_mpipeReserved = true;
+#ifdef Q_OS_UNIX
         /// Update m_reservedTime
         clock_gettime(CLOCK_MONOTONIC, &m_reservedTime);
+#endif
         /// Set active communication object
         m_activeCommObject = sender;
         /// Set response callback
@@ -91,8 +103,10 @@ void DASH7Client::releaseMPipe(const QObject* commObj)
         /// Stop the communication timer
         m_commTimer.stop();
         m_commTimeout = TIMER_TIMEOUT;
+#ifdef Q_OS_UNIX
         m_reservedTime.tv_nsec = 0;
         m_reservedTime.tv_sec  = 0;
+#endif
         /// Disconnect callbacks
         QObject::disconnect(this, SIGNAL(messageToActiveCommObject(MPipeMessage)), commObj, SLOT(messageHandler(MPipeMessage)));
         QObject::disconnect(this, SIGNAL(error(Client::ErrorCode)), commObj, SLOT(errorHandler(Client::ErrorCode)));

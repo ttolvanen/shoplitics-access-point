@@ -24,6 +24,9 @@ TEMPLATE = lib
 INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \
                ../CRC16
+win32 {
+INCLUDEPATH += ../../../qextserialport/src
+}
 
 SOURCES +=  \
             mpipe.cpp \

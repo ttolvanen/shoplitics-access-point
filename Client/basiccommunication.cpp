@@ -18,8 +18,10 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_syncTrainLength       = 1000;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
+#ifdef Q_OS_UNIX
     m_stateMachineStarted.tv_nsec = 0;
     m_stateMachineStarted.tv_sec  = 0;
+#endif
     m_inventoryTimer.setSingleShot(true);
     QObject::connect(&m_inventoryTimer, SIGNAL(timeout()), this, SLOT(inventoryTimeout()));
     QObject::connect(this, SIGNAL(startStateMachine(bool)), this, SLOT(stateMachine(bool)), Qt::QueuedConnection);
@@ -356,13 +358,19 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                 /// Check if we are trying to start the state machine or is this a received message
                 if(start)
                 {
+#ifdef Q_OS_UNIX
                     /// Get the current time
                     timespec currentTime;
                     /// @todo Check return value!
                     clock_gettime(CLOCK_MONOTONIC, &currentTime);
-
+#endif
                     /// We are trying to start the state machine, check if it's already running or if it has run for long enough
-                    if(m_stateMachineRunning && m_stateMachineStarted.tv_sec + 15 < currentTime.tv_sec)
+                    if(m_stateMachineRunning
+#ifdef Q_OS_UNIX
+                       && m_stateMachineStarted.tv_sec + 15 < currentTime.tv_sec)
+#else
+                        )
+#endif
                     {
                         /// State machine is already running, return.
                         /// The machine will automatically process the next job in the queue when the current one is done
@@ -373,9 +381,10 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                     {
                         /// Set the state machine state to running
                         m_stateMachineRunning = true;
+#ifdef Q_OS_UNIX
                         /// @todo Check return value!
                         clock_gettime(CLOCK_MONOTONIC, &m_stateMachineStarted);
-
+#endif
                         state = sendPendingMessageState;
                     }
                 }
@@ -838,8 +847,10 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                 {
                     run = false;
                     m_stateMachineRunning = false;
+#ifdef Q_OS_UNIX
                     m_stateMachineStarted.tv_nsec = 0;
                     m_stateMachineStarted.tv_sec  = 0;
+#endif
                 }
                 else
                 {
@@ -853,8 +864,10 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             /// Shouldn't happen?
                             qDebug() << "Error. Job is in a wrong state!";
                             m_stateMachineRunning = false;
+#ifdef Q_OS_UNIX
                             m_stateMachineStarted.tv_nsec = 0;
                             m_stateMachineStarted.tv_sec  = 0;
+#endif
                             delete m_pendingJobs.dequeue();
                         }
                     }
@@ -959,9 +972,11 @@ void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
         m_pendingJobs.first()->errorCallback(errorCode);
         delete m_pendingJobs.dequeue();
     }
-    m_stateMachineRunning = false;   
+    m_stateMachineRunning = false;
+#ifdef Q_OS_UNIX
     m_stateMachineStarted.tv_nsec = 0;
     m_stateMachineStarted.tv_sec  = 0;
+#endif
 
     /// If the error code was Disconnected, then don't handle the next job in queue
     if(errorCode == Client::Disconnected)
@@ -1004,8 +1019,10 @@ void BasicCommunication::inventoryTimeout()
     if(m_pendingJobs.isEmpty())
     {
         m_stateMachineRunning = false;  /// Is this ok?
+#ifdef Q_OS_UNIX
         m_stateMachineStarted.tv_nsec = 0;
         m_stateMachineStarted.tv_sec  = 0;
+#endif
     }
     /// Clear temporary inventory data
     m_tempInventoryList.clear();

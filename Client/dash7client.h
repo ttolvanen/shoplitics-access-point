@@ -100,7 +100,9 @@ private:
 #endif
     /// @todo Do we need a separate boolean for this? Isn't checking the m_activeCommObject enough?
     bool m_mpipeReserved;               /// Used to check if the mpipe is reserved for communication
+#ifdef Q_OS_UNIX
     timespec m_reservedTime;            /// Used to check when the MPipe was reseved (backup if m_commTimer fails)
+#endif
     const QObject* m_activeCommObject;  /// Used to relay response messages to the correct object
 //    QTimer *m_commTimer;                /// Used to release the MPipe if a timeout occurs
     QBasicTimer m_commTimer;            /// Used to release the MPipe if a timeout occurs

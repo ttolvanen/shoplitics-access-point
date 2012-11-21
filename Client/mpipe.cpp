@@ -344,8 +344,14 @@ bool MPipe::sendMessage(MPipeMessage& message)
     }
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 
+///Looks like the QextSerialPort::write returns zero every time on Windows platforms so we can't check the return value
+#ifdef Q_OS_WIN32
+    m_serialPort->write(message.toByteArray());
+    return true;
+#else
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
+        qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
         emit logEvent("Could not write data to serial port. " + m_serialPort->errorString());
         return false;
     }
@@ -355,6 +361,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
         m_lastSentMsg = new MPipeMessage(message.toByteArray());    /// Super optimized code...
         return true;
     }
+#endif
 }
 
 bool MPipe::startBytesOk(char *data)
