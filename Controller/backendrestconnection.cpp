@@ -1106,7 +1106,7 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
 
     QByteArray json = serializer.serialize(temp);
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort + 1) + /*m_serverPath + */"/api/rtls")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + /*m_serverPath + */"/api/rtls")))
     {
         reply = m_network->post(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
@@ -1144,12 +1144,14 @@ bool BackendRESTConnection::putGPSFix(const QString &apID, const QString &latitu
     QVariantMap temp;
     temp.insert("Latitude", latitude);
     temp.insert("Longitude", longitude);
-    temp.insert("GPSFixStatus", fix);
-    temp.insert("TimeStamp", timestamp);
+    temp.insert("GpsFixStatus", fix);
+    temp.insert("Timestamp", timestamp);
 
     QByteArray json = serializer.serialize(temp);
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort + 1) + m_serverPath + "/AP/" + apID + "/GpsFix")))
+    qDebug() << "JSON DATA " << json;
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/GpsFix")))
     {
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
