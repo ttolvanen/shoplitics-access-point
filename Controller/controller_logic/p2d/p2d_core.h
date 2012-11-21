@@ -52,6 +52,8 @@ private:
     double m_course;
     QString m_magneticVariation;
     int m_checksum;
+
+    int m_nmeaDataCounter;
 };
 
 #endif // P2D_CORE_H

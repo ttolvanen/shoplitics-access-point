@@ -12,15 +12,17 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Set correct radio channel (unused, radio channel set manually in Controller?)
     m_comm->setChannelID(0x12);
 
-    /// @test Set default values for NMEA variables
-    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
-    m_status = "A";
-    m_latitude = "5133.82,N";
-    m_longitude = "00042.24,W";
-    m_speedInKnots = 173.8;
-    m_course = 231.8;
-    m_magneticVariation = "004.2,W";
-    m_checksum = 70;
+    m_nmeaDataCounter = 0;
+
+    /// Set default values for NMEA variables
+//    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
+    m_status = "V";
+    m_latitude = "";/*"5133.82,N";*/
+    m_longitude = "";/*"00042.24,W";*/
+    m_speedInKnots = 0;/*173.8;*/
+    m_course = 0;/*231.8;*/
+    m_magneticVariation = "";/*"004.2,W";*/
+    m_checksum = 0;/*70;*/
 
     /// Set DLLS flag in Network Configuration Settings ISF 0x00
     /// @note Is this necessary? The bit should be set by the uC code.
@@ -98,15 +100,17 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Set correct radio channel
     m_comm->setChannelID(0x12);
 
-    /// @test Set default values for NMEA variables
-    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
-    m_status = "A";
-    m_latitude = "5133.82,N";
-    m_longitude = "00042.24,W";
-    m_speedInKnots = 173.8;
-    m_course = 231.8;
-    m_magneticVariation = "004.2,W";
-    m_checksum = 70;
+    m_nmeaDataCounter = 0;
+
+    /// Set default values for NMEA variables
+//    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
+    m_status = "V";
+    m_latitude = "";/*"5133.82,N";*/
+    m_longitude = "";/*"00042.24,W";*/
+    m_speedInKnots = 0;/*173.8;*/
+    m_course = 0;/*231.8;*/
+    m_magneticVariation = "";/*"004.2,W";*/
+    m_checksum = 0;/*70;*/
 
     /** Construct the MPipe messages needed for the Query "Job" **/
     /// New session
@@ -405,45 +409,50 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
     /// Check validity
     if(isValidNMEA(nmea))
     {
-        /// Check if we have a fix
-        m_status = nmea.value("Validity").toString();
+//        m_status = nmea.value("Validity").toString();
         int tempStatus = 0;
-        qDebug() << "Validity from GPS:" << m_status;
-        if(m_status == "A")
+//        qDebug() << "Validity from GPS:" << m_status;
+        if(nmea.value("Validity").toString() == "A")
         {
             tempStatus = 1;
-            qDebug() << "Raw Timetamp from GPS" << nmea.value("TimeStamp").toByteArray();
-            qDebug() << "Raw Datetamp from GPS" << nmea.value("DateStamp").toByteArray();
+//            qDebug() << "Raw Timetamp from GPS" << nmea.value("TimeStamp").toByteArray();
+//            qDebug() << "Raw Datetamp from GPS" << nmea.value("DateStamp").toByteArray();
             m_timestamp = QDateTime::fromString(nmea.value("TimeStamp").toString()
                                                 + nmea.value("DateStamp").toString(), "HHmmssddMMyy");
             m_timestamp.setTimeSpec(Qt::UTC);
-            qDebug() << "DateTimeStamp from GPS:" << m_timestamp.toString(Qt::ISODate);
+//            qDebug() << "DateTimeStamp from GPS:" << m_timestamp.toString(Qt::ISODate);
 
             m_latitude = nmea.value("Latitude").toString();
-            qDebug() << "Latitude from GPS:" << m_latitude;
+//            qDebug() << "Latitude from GPS:" << m_latitude;
             m_longitude = nmea.value("Longitude").toString();
-            qDebug() << "Longitude from GPS:" << m_longitude;
+//            qDebug() << "Longitude from GPS:" << m_longitude;
             m_speedInKnots = nmea.value("Speed").toDouble();
-            qDebug() << "Speed from GPS:" << m_speedInKnots;
+//            qDebug() << "Speed from GPS:" << m_speedInKnots;
             m_course = nmea.value("Course").toDouble();
-            qDebug() << "Course from GPS:" << m_course;
+//            qDebug() << "Course from GPS:" << m_course;
             m_magneticVariation = nmea.value("Variation").toString();
-            qDebug() << "Magnetic variation from GPS:" << m_magneticVariation;
+//            qDebug() << "Magnetic variation from GPS:" << m_magneticVariation;
             m_checksum = nmea.value("Checksum").toString().toInt(0, 16);
-            qDebug() << "Checksum from GPS:" << QString::number(m_checksum, 16);
+//            qDebug() << "Checksum from GPS:" << QString::number(m_checksum, 16);
         }
         else if(m_status == "V")
         {
             tempStatus = 2;
             /// No GPS fix
-            m_status = nmea.value("Validity").toString();
+//            m_status = nmea.value("Validity").toString();
         }
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Erroneous Status value received from NMEAReader";
         }
-        /// Send GPS Fix message to backend
-        m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+        /// Check if fix status has changed or 20 nmea messages have been received
+        if(nmea.value("Validity").toString() != m_status || ++m_nmeaDataCounter >=20)
+        {
+            m_status = nmea.value("Validity").toString();
+            /// Send GPS Fix message to backend
+            m_nmeaDataCounter = 0;
+            m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+        }
     }
 }
 
@@ -463,11 +472,17 @@ void P2D_Core::readIMEI()
 //        connect(m_socketNotifier, SIGNAL(activated(int)), this, SLOT(onReadyRead()));
 //        m_socketNotifier->setEnabled(true);
         modemPort.write("AT+CGSN\r");
-        QByteArray imei = modemPort.read(20);
+        QByteArray imei = modemPort.read(25);
 
         qDebug() << "IMEI code read from modem" << imei;
 
+        /// Because of crazy buffering reasons the command we wrote will also be in the "response"
+        /// Therefore we remove that and all whitespace before we use the save the code as the APID
+        imei.replace("AT+CGSN","");
+        imei = imei.simplified();
+
         m_apID = imei;
+        qDebug() << "Parsed IMEI code" << m_apID;
         modemPort.close();
     }
 }
