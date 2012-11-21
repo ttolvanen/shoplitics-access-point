@@ -74,9 +74,9 @@ HEADERS  += \
 
 LIBS  += -lqjson\
          -L../Client -lClient
-embedded {
+#unix:embedded {
 LIBS  += -L../NMEAReader -lNMEAReader
-}
+#}
 
 CONFIG(debug, debug|release) {
     LIBS  += -lqextserialportd
