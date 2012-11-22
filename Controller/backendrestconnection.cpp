@@ -1117,7 +1117,7 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
 
     QByteArray json = serializer.serialize(temp);
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + /*m_serverPath + */"/api/rtls")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/api/rtls")))
     {
         reply = m_network->post(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
