@@ -114,6 +114,7 @@ int main(int argc, char *argv[])
     ControllerCore *core;
     BackendRESTConnection *backend;
 #if CONTROLLER_LOGIC == CL_P2D
+    BackendRESTConnection *rtlsBackend;
     #if defined(Q_WS_QWS)
         NMEAReader *nmeaReader;
     #endif
@@ -129,7 +130,7 @@ int main(int argc, char *argv[])
             goto noSavedData;
         }
 
-        backend = new BackendRESTConnection(data.value("BackendRESTConnection").toMap());
+        backend = new BackendRESTConnection(0, data.value("BackendRESTConnection").toMap());
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
@@ -138,7 +139,10 @@ int main(int argc, char *argv[])
 #elif CONTROLLER_LOGIC == CL_ES
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
-        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
+        rtlsBackend = new BackendRESTConnection(1, "http://194.136.85.118", 81, "/APRestService.svc");
+        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, data, &a);
+        /// RTLS Backend response signal
+        QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
     #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
     #endif
@@ -156,7 +160,7 @@ noSavedData:
         apid = "88888888888888A1";
 
 
-        backend = new BackendRESTConnection("http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
+        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
 //        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
     //    backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc";
 //        backend = new BackendRESTConnection("http://194.136.85.118", 81, "/APRestService.svc");
@@ -168,7 +172,10 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_ES
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
-        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
+        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 81, "/APRestService.svc");
+        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
+        /// RTLS Backend response signal
+        QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
     #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
     #endif
@@ -186,7 +193,7 @@ noSavedData:
 
 
     /// Backend response signal
-    QObject::connect(backend, SIGNAL(response(bool,quint32,QVariant)), core, SLOT(backendResponseHandler(bool,quint32,QVariant)));
+    QObject::connect(backend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
 

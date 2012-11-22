@@ -29,8 +29,8 @@ class BackendRESTConnection : public QObject
 {
     Q_OBJECT
 public:
-    explicit BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
-    BackendRESTConnection(QVariantMap map, QObject *parent = 0);
+    explicit BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
+    BackendRESTConnection(int serverID, QVariantMap map, QObject *parent = 0);
 
     enum RESTRequestTypes
     {
@@ -64,6 +64,7 @@ public:
         GetAllContent,
 
         PostRTLS,
+        PutGPSFix,
 
         InvalidType
     };
@@ -71,6 +72,7 @@ public:
     QVariantMap toMap() const; /// Used when saving class data to disk
 
 private:
+    int m_serverID;
     quint32 m_requestIDCounter;
 
     QNetworkAccessManager *m_network;
@@ -101,7 +103,7 @@ private:
 
 signals:
 
-    void response(bool ok, quint32 requestID, QVariant responseData = 0);
+    void response(int serverID, bool ok, quint32 requestID, QVariant responseData = 0);
 
 
 public slots:

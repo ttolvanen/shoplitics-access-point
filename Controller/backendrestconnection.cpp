@@ -1,9 +1,10 @@
 #include "backendrestconnection.h"
 
 
-BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPort, QString serverPath, /*quint64 apID,*/ QObject *parent) :
+BackendRESTConnection::BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
     QObject(parent)
 {
+    m_serverID = serverID;
     m_requestIDCounter = 1;
     m_useOAuth = false;
     m_tokenRequestPending = false;
@@ -20,9 +21,18 @@ BackendRESTConnection::BackendRESTConnection(QString serverAddress, int serverPo
     m_maxRunningRequests = 5;
 }
 
-BackendRESTConnection::BackendRESTConnection(QVariantMap map, QObject *parent) :
+BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObject *parent) :
     QObject(parent)
 {
+    if(map.contains("ServerID"))
+    {
+        m_serverID = map.value("ServerID").toInt();
+    }
+    else
+    {
+        m_serverID = serverID;
+    }
+
     if(map.contains("RequestIDCounter"))
     {
         m_requestIDCounter = map.value("RequestIDCounter").toUInt();
@@ -99,6 +109,7 @@ BackendRESTConnection::BackendRESTConnection(QVariantMap map, QObject *parent) :
 QVariantMap BackendRESTConnection::toMap() const
 {
     QVariantMap map;
+    map.insert("ServerID", m_serverID);
     map.insert("ServerPath",m_serverPath);
     map.insert("ServerAddress",m_serverAddress);
     map.insert("ServerPort", m_serverPort);
@@ -295,7 +306,7 @@ void BackendRESTConnection::getRequestFinished()
 
             if(ok)
             {
-                emit response(true, reply->property("RequestID").toUInt(), responseData);
+                emit response(m_serverID, true, reply->property("RequestID").toUInt(), responseData);
             }
             else
             {
@@ -311,7 +322,7 @@ void BackendRESTConnection::getRequestFinished()
         /// Don't emit a response signal if there is no RequestID for the request
         if(reply->dynamicPropertyNames().contains("RequestID"))
         {
-            emit response(false, reply->property("RequestID").toUInt(), responseData);
+            emit response(m_serverID, false, reply->property("RequestID").toUInt(), responseData);
         }
     }
 }
@@ -331,7 +342,7 @@ void BackendRESTConnection::putRequestFinished()
     /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
     if(reply->dynamicPropertyNames().contains("RequestID"))
     {
-        emit response(replyOK, reply->property("RequestID").toUInt());
+        emit response(m_serverID, replyOK, reply->property("RequestID").toUInt());
     }
 }
 
@@ -360,7 +371,7 @@ void BackendRESTConnection::postRequestFinished()
         /// Check if the request was successful
         bool replyOK = isReplyOK(reply, QNetworkAccessManager::PostOperation);
 
-        emit response(replyOK, reply->property("RequestID").toUInt());
+        emit response(m_serverID, replyOK, reply->property("RequestID").toUInt());
     }
 }
 
@@ -377,7 +388,7 @@ void BackendRESTConnection::deleteRequestFinished()
     {
         /// Check if the request was successful
         bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
-        emit response(replyOK, reply->property("RequestID").toUInt());
+        emit response(m_serverID, replyOK, reply->property("RequestID").toUInt());
     }
 }
 
@@ -1128,7 +1139,7 @@ bool BackendRESTConnection::putGPSFix(const QString &apID, const QString &latitu
 {
     if(request != 0)
     {
-        request->requestType = BackendRESTConnection::PostRTLS;
+        request->requestType = BackendRESTConnection::PutGPSFix;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(latitude));
         request->parameters.append(QVariant(longitude));

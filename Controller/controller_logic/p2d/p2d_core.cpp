@@ -1,14 +1,14 @@
 #include "p2d_core.h"
 
 P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                    BackendRESTConnection *backend, QString apID, QObject *parent) :
+                    BackendRESTConnection *backend, BackendRESTConnection *rtlsBackend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     /// Read IMEI code from 3G modem
 #if defined(Q_WS_QWS)
     readIMEI();
 #endif
-
+    m_rtlsBackend = rtlsBackend;
     /// Set correct radio channel (unused, radio channel set manually in Controller?)
     m_comm->setChannelID(0x12);
 
@@ -89,13 +89,14 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 }
 
 P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                 BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
+                 BackendRESTConnection *backend, BackendRESTConnection *rtlsBackend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
 {
     /// Read IMEI code from 3G modem
 #if defined(Q_WS_QWS)
     readIMEI();
 #endif
+    m_rtlsBackend = rtlsBackend;
 
     /// Set correct radio channel
     m_comm->setChannelID(0x12);
@@ -162,6 +163,105 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
     m_queryTimer->setInterval(10000);
     m_queryTimer->start();
+}
+
+void P2D_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
+{
+    if(serverID == 0)
+    {
+        if(!m_backendRequests.isEmpty())
+        {
+            /// Find the corresponding RESTRequest struct from the list
+            RESTRequest *request = NULL;
+            int i;
+            for (i = 0; i < m_backendRequests.length(); i++)
+            {
+                if(m_backendRequests.at(i)->requestID == requestID)
+                {
+                    /// Request found, jump out of the for loop
+                    request = m_backendRequests.at(i);
+                    break;
+                }
+            }
+            if(request == NULL)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
+                return;
+            }
+
+            /// Check the request type and handle the response accordingly
+            /// @note Failed requests are not handled here, they are handled in the request timeout handler.
+            ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
+            switch(request->requestType)
+            {
+                case BackendRESTConnection::PutGPSFix:
+                    /// Check if the request was successful
+                    if(ok)
+                    {
+                        request->timer.stop();
+                        m_backendRequests.removeAll(request);
+                        delete request;
+                    }
+                break;
+
+                default:
+                    /// Call base class method
+                    ControllerCore::backendResponseHandler(serverID, ok, requestID, responseData);
+                break;
+            }
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
+        }
+    }
+    else if(serverID == 1)
+    {
+        if(!m_rtlsRequests.isEmpty())
+        {
+            /// Find the corresponding RESTRequest struct from the list
+            RESTRequest *request = NULL;
+            int i;
+            for (i = 0; i < m_rtlsRequests.length(); i++)
+            {
+                if(m_rtlsRequests.at(i)->requestID == requestID)
+                {
+                    /// Request found, jump out of the for loop
+                    request = m_rtlsRequests.at(i);
+                    break;
+                }
+            }
+            if(request == NULL)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a RTLS REST response";
+                return;
+            }
+
+            /// Check the request type and handle the response accordingly
+            /// @note Failed requests are not handled here, they are handled in the request timeout handler.
+            ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
+            switch(request->requestType)
+            {
+                case BackendRESTConnection::PostRTLS:
+                /// Check if the request was successful
+                if(ok)
+                {
+                    request->timer.stop();
+                    m_rtlsRequests.removeAll(request);
+                    delete request;
+                }
+                break;
+
+                default:
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_rtlsRequests list";
+                break;
+            }
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
+        }
+    }
 }
 
 void P2D_Core::newActions(const QVariant &actionsJSON)
@@ -393,7 +493,10 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 nmeaMsg.insert("MagneticVariation", m_magneticVariation);
                 nmeaMsg.insert("Checksum", QString::number(m_checksum));
 
-                m_backend->postRTLS(m_apID, tagID, voltage, nmeaMsg);
+                RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+                m_rtlsBackend->postRTLS(m_apID, tagID, voltage, nmeaMsg);
+                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                m_rtlsRequests.append(request);
             }
         }
     }
@@ -403,6 +506,7 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
 {
     ControllerCore::setParameters(parameters);
 }
+
 
 void P2D_Core::parseNMEA(const QVariantMap &nmea)
 {
@@ -515,4 +619,150 @@ bool P2D_Core::isValidNMEA(const QVariantMap &nmea)
         if(nmea.value("DateStamp").toString().isEmpty()) return false;
     }
     return true;
+}
+
+void P2D_Core::retryRequest(RESTRequest *request)
+{
+//    /// First we check if there is an ongoing REST request
+//    if(request->pending)
+//    {
+//        /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+//        /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+//        /// (plus some other reason(s)?)
+//        request->reply->setProperty("RequestID", QVariant());
+
+//        if(request->reply->isRunning())
+//        {
+//            /// The request is running, abort it
+//            request->reply->abort();
+//            /// @note Will the software crash when reply::deleteLater is called in the request finished handler because request is deleted here?
+//    //            request->reply->deleteLater();
+//    //            request
+//        }
+//    }
+
+//    RESTRequest *test = 0;
+//    /// Remove the request from the m_backendRequests list
+//    for (int i = 0; i < m_backendRequests.length(); i++)
+//    {
+//        if(m_backendRequests.at(i)->requestID == request->requestID)
+//        {
+//            /// Request found, jump out of the for loop
+//            test = m_backendRequests.takeAt(i);
+//            break;
+//        }
+//    }
+//    if(test == 0)
+//    {
+//        qDebug() << "ERROR!";
+//    }
+
+//    /// First we check if this is a REST request that we handle in this method or in the base class one
+//    if(m_backendRequests.count() < m_maxBackendRequests)
+//    {
+        /// Check the request type and then redo it
+        switch(request->requestType)
+        {
+            case BackendRESTConnection::PostRTLS:
+            {
+                /// Check if the request is still running
+                if(request->pending)
+                {
+                    /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+                    /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+                    /// (plus some other reason(s)?)
+                    request->reply->setProperty("RequestID", QVariant());
+
+                    if(request->reply->isRunning())
+                    {
+                        /// The request is running, abort it
+                        request->reply->abort();
+                        /// @note Will the software crash when reply::deleteLater is called in the request finished handler because request is deleted here?
+                //            request->reply->deleteLater();
+                //            request
+                    }
+                }
+
+                RESTRequest *test = 0;
+                /// Remove the request from the m_rtlsRequests list
+                for (int i = 0; i < m_rtlsRequests.length(); i++)
+                {
+                    if(m_rtlsRequests.at(i)->requestID == request->requestID)
+                    {
+                        /// Request found, jump out of the for loop
+                        test = m_rtlsRequests.takeAt(i);
+                        break;
+                    }
+                }
+                if(test == 0)
+                {
+                    qDebug() << "ERROR!";
+                }
+
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                m_rtlsBackend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
+                                        request->parameters.at(3).toMap(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_rtlsRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
+            }
+            break;
+
+            /// Should this be moved to ControllerCore::retryRequest?
+            case BackendRESTConnection::PutGPSFix:
+            if(m_backendRequests.count() < m_maxBackendRequests)
+            {
+                /// Check if the request is still running
+                if(request->pending)
+                {
+                    /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+                    /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+                    /// (plus some other reason(s)?)
+                    request->reply->setProperty("RequestID", QVariant());
+
+                    if(request->reply->isRunning())
+                    {
+                        /// The request is running, abort it
+                        request->reply->abort();
+                    }
+                }
+
+                RESTRequest *test = 0;
+                /// Remove the request from the m_backendRequests list
+                for (int i = 0; i < m_backendRequests.length(); i++)
+                {
+                    if(m_backendRequests.at(i)->requestID == request->requestID)
+                    {
+                        /// Request found, jump out of the for loop
+                        test = m_backendRequests.takeAt(i);
+                        break;
+                    }
+                }
+                if(test == 0)
+                {
+                    qDebug() << "ERROR!";
+                }
+
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                m_backend->putGPSFix(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toString(),
+                                     request->parameters.at(3).toInt(), request->parameters.at(4).toString(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
+            break;
+
+            default:
+            /// This request is not meant to be restarted here, call base class method
+            ControllerCore::retryRequest(request);
+            /// return here because the request object was deleted in the base class method and we don't want to do it again!
+            return;
+            break;
+        }
+//    }
+
+    /// Delete the old request object
+    delete request;
 }

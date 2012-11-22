@@ -155,7 +155,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backupTimer->start();
 }
 
-void ControllerCore::backendResponseHandler(bool ok, quint32 requestID, QVariant responseData)
+void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
 {
     if(!m_backendRequests.isEmpty())
     {
@@ -884,18 +884,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             {
                 RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_backend->postRSSIRecords(request->parameters.at(0).toString(), request->parameters.at(1).toList(), newreq);
-                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                newreq->timer.start();
-                m_backendRequests.append(newreq);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-            }
-            break;
-
-            case BackendRESTConnection::PostRTLS:
-            {
-                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-                m_backend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
-                                    request->parameters.at(3).toMap(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);

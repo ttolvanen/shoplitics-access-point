@@ -44,7 +44,7 @@ protected slots:
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
     /// Handles backend responses
-    virtual void backendResponseHandler(bool ok, quint32 responseID, QVariant responseData = 0);
+    virtual void backendResponseHandler(int serverID, bool ok, quint32 responseID, QVariant responseData = 0);
 
     /// Removes done and deleted Actions from tag's action queue
     void actionDeletedFromBackend(const QString &actionID);
@@ -80,7 +80,7 @@ protected slots:
     void updateRSSI(const QString &tagID, qint8 rssi);
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
-    void retryRequest(RESTRequest *request);
+    virtual void retryRequest(RESTRequest *request);
 
     virtual void newTags(const QVariant &actionsJSON) = 0;
 
