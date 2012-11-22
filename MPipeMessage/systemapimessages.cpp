@@ -6,14 +6,14 @@
 MPipe_System_NewSession::MPipe_System_NewSession(bool respond)  : ALPMessage(ALP::DirID_System, ALP::DirCMD_NewSession, respond) {}
 
 void MPipe_System_NewSession::setSessionData(quint8 channel, quint8 subnet, quint8 subnetMask,
-                                             quint8 flags, quint8 flagMask, quint16 timeout, const QByteArray &dllsHeader)
+                                             quint8 frameControlFlags, quint8 frameControlFlagMask, quint16 timeout, const QByteArray &dllsHeader)
 {
     this->m_payload.clear();
     this->m_payload.append(channel);
     this->m_payload.append(subnet);
     this->m_payload.append(subnetMask);
-    this->m_payload.append(flags);
-    this->m_payload.append(flagMask);
+    this->m_payload.append(frameControlFlags);
+    this->m_payload.append(frameControlFlagMask);
     this->m_payload.append(*((quint8*)(&timeout)+1));
     this->m_payload.append(*(quint8*)&timeout);
     this->m_payload.append(dllsHeader);
