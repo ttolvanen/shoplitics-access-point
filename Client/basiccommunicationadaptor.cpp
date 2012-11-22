@@ -176,11 +176,22 @@ void BasicCommunicationAdaptor::inventory(bool flood, uchar compareFileID, ushor
     QMetaObject::invokeMethod(parent(), "inventory", Q_ARG(QObject*, this), Q_ARG(const bool, flood), Q_ARG(const quint8, compareFileID), Q_ARG(const quint16, compareOffset), Q_ARG(const int, timeout));
 }
 
-void BasicCommunicationAdaptor::read(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, ushort length, bool flood)
+void BasicCommunicationAdaptor::read(const quint64 tagID, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const bool flood)
 {
-    // handle method call com.agaidi.BasicCommunication.read
-//    QMetaObject::invokeMethod(parent(), "read", Q_ARG(qulonglong, tagID), Q_ARG(uchar, fileID), Q_ARG(int, fileBlock), Q_ARG(ushort, offset), Q_ARG(ushort, length), Q_ARG(bool, flood));
-    QMetaObject::invokeMethod(parent(), "read", Q_ARG(QObject*, this), Q_ARG(quint64, tagID), Q_ARG(quint8, fileID), Q_ARG(ALP::FileBlock, (ALP::FileBlock)fileBlock), Q_ARG(quint16, offset), Q_ARG(quint16, length), Q_ARG(bool, flood));
+    return static_cast<BasicCommunication *>(parent())->read(this, tagID, readFileID, readFileBlock, readOffset, readLength, compFileID, compFileBlock, compOffset, flood);
+}
+
+//void BasicCommunicationAdaptor::read(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, ushort length, bool flood)
+//{
+//    // handle method call com.agaidi.BasicCommunication.read
+////    QMetaObject::invokeMethod(parent(), "read", Q_ARG(qulonglong, tagID), Q_ARG(uchar, fileID), Q_ARG(int, fileBlock), Q_ARG(ushort, offset), Q_ARG(ushort, length), Q_ARG(bool, flood));
+//    QMetaObject::invokeMethod(parent(), "read", Q_ARG(QObject*, this), Q_ARG(quint64, tagID), Q_ARG(quint8, fileID), Q_ARG(ALP::FileBlock, (ALP::FileBlock)fileBlock), Q_ARG(quint16, offset), Q_ARG(quint16, length), Q_ARG(bool, flood));
+
+//}
+
+void BasicCommunicationAdaptor::anycastRead(const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood)
+{
+    return static_cast<BasicCommunication *>(parent())->anycastRead(this, readFileID, readFileBlock, readOffset, readLength, compFileID, compFileBlock, compOffset, caType, noCSMA, noRadioResponse, compType, compParams, compData, flood);
 }
 
 bool BasicCommunicationAdaptor::removeJob(uint jobNumber)

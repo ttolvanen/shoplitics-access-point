@@ -40,12 +40,12 @@ void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, cons
     /// 2. Add new session & request messages to queue
     if(waitForRadioResponse)
     {
-        newRequest(job, tagID, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell);
+        newRequest(job, tagID, SystemAPI::UNICAST, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell);
     }
     else
     {
         /// "No response" bit must be set
-        newRequest(job, tagID, false, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell, QueryAPI::CAType_RAIND, true, true);
+        newRequest(job, tagID, SystemAPI::UNICAST, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_ApplicationShell, QueryAPI::CAType_RAIND, true, true);
     }
 
     /// 3. Add ALP messages unique for this job to the queue
@@ -108,26 +108,67 @@ void BasicCommunication::broadcastFastShellCommand(QObject *caller, const quint8
     emit startStateMachine(true);
 }
 
-void BasicCommunication::read(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fileBlock, const quint16 offset, const quint16 length, const bool flood)
+void BasicCommunication::read(QObject *caller, const quint64 tagID, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength,
+                              const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const bool flood)
 {
     Job *job = new Job(m_jobNumber++, Job::readJob, m_clientResponseTimeout);
     /// 1. Connect callback signal
     job->connectCallbacks(caller);
 
     /// 2. Build new session & request
-    newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_FileFileCollection);
+    newRequest(job, tagID, SystemAPI::UNICAST, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_FileFileCollection);
 
     /// 3. ALP messages unique for this job
     /// ISF comparison template
     /// Compare UID
-    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
-    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(false, 1, 0);
-    /// ISF call template
     bool series;
-    if(fileBlock == ALP::ISFSB) series = true;
-    else                 series = false;
+    if(compFileBlock == ALP::ISFSB) series = true;
+    else                            series = false;
+    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(series, compFileID, compOffset);
+    /// ISF call template
+    if(readFileBlock == ALP::ISFSB) series = true;
+    else                            series = false;
     job->m_commMessages.append(MPipe_Query_PutISFCall(true));
-    ((MPipe_Query_PutISFCall*)&job->m_commMessages.last())->setCallData(series, fileID, length, offset);
+    ((MPipe_Query_PutISFCall*)&job->m_commMessages.last())->setCallData(series, readFileID, readLength, readOffset);
+
+
+    /// 4. Close and send
+    finishRequest(job, flood);
+    job->m_state = Job::pending;
+    m_pendingJobs.enqueue(job);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::anycastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength,
+                                     const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset,
+                                     const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse,
+                                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood)
+{
+    Job *job = new Job(m_jobNumber++, Job::readJob, m_clientResponseTimeout);
+    /// 1. Connect callback signal
+    job->connectCallbacks(caller);
+
+    /// 2. Build new session & request
+    newRequest(job, 0, SystemAPI::UNICAST, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, caType, noCSMA, noRadioResponse);
+
+    /// 3. ALP messages unique for this job
+    /// Query template for Anycast
+    job->m_commMessages.append(MPipe_Query_PutQuery(true));
+    ((MPipe_Query_PutQuery*)&job->m_commMessages.last())->setQueryData(compType, compParams, compData);
+
+    /// ISF comparison template
+    /// Compare UID
+    bool series;
+    if(compFileBlock == ALP::ISFSB) series = true;
+    else                            series = false;
+    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(series, compFileID, compOffset);
+    /// ISF call template
+    if(readFileBlock == ALP::ISFSB) series = true;
+    else                            series = false;
+    job->m_commMessages.append(MPipe_Query_PutISFCall(true));
+    ((MPipe_Query_PutISFCall*)&job->m_commMessages.last())->setCallData(series, readFileID, readLength, readOffset);
 
 
     /// 4. Close and send
@@ -144,7 +185,7 @@ void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint
     job->connectCallbacks(caller);
 
     /// 2. Build new session & request
-    newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_ProposeDatastream);
+    newRequest(job, tagID, SystemAPI::UNICAST, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_ProposeDatastream);
 
     /// 3. ALP messages unique for this job
     /// Propose datastream template with ALP message
@@ -169,7 +210,7 @@ void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint
     job->connectCallbacks(caller);
 
     /// 2. Build new session & request
-    newRequest(job, tagID, false, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_ProposeDatastream, caType, noCSMA, noRadioResponse);
+    newRequest(job, tagID, SystemAPI::UNICAST, QueryAPI::CmdType_A2PInitialRequest, QueryAPI::Opcode_ProposeDatastream, caType, noCSMA, noRadioResponse);
 
     /// 3. ALP messages unique for this job
     /// Propose datastream template with ALP message
@@ -193,7 +234,7 @@ void BasicCommunication::inventory(QObject *caller, const bool flood, const quin
     job->connectCallbacks(caller);
 
     /// 2. New session
-    newRequest(job, 0, true, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_InvFromFile, QueryAPI::CAType_RAIND, false, false);
+    newRequest(job, 0, SystemAPI::BROADCAST, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_InvFromFile, QueryAPI::CAType_RAIND, false, false);
 
     /// 3. ALP messages unique for this action
     /// ISF comparison template
@@ -209,7 +250,7 @@ void BasicCommunication::inventory(QObject *caller, const bool flood, const quin
     emit startStateMachine(true);
 }
 
-void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode)
+void BasicCommunication::newRequest(Job *job, quint64 tagID, SystemAPI::Addressing adressing, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode)
 {
     /// New session
     job->m_commMessages.enqueue(MPipe_System_NewSession(true));
@@ -217,14 +258,27 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
 
 
     /// Open request
-    if(broadcast)
+    switch(adressing)
     {
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::BROADCAST, true));
-    }
-    else
-    {
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::UNICAST, true));
+        case SystemAPI::BROADCAST:
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
+        break;
+
+        case SystemAPI::UNICAST:
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
         ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setUID(tagID);
+        break;
+
+//        case SystemAPI::ANYCAST:
+//        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
+//        ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setAnycastData(0, 0, QByteArray(), QByteArray()); /// @todo Make these values editable!!
+//        break;
+
+        case SystemAPI::ANYCAST:
+        case SystemAPI::MULTICAST:
+        default:
+        qFatal("BasicCommunication: ERROR, Anycast & Multicast not yet supported!!");
+        break;
     }
 
     /// Command template
@@ -238,7 +292,7 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
     ((MPipe_Query_PutDialog*)&job->m_commMessages.last())->setDialogData(m_dialogResponseTimeout, temp);
 }
 
-void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType,
+void BasicCommunication::newRequest(Job *job, quint64 tagID, SystemAPI::Addressing adressing, QueryAPI::CommandType cmdType,
                                     QueryAPI::Opcode opcode, QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse)
 {
     /// New session
@@ -246,14 +300,26 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, bool broadcast, Que
     ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader);
 
     /// Open request
-    if(broadcast)
+    switch(adressing)
     {
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::BROADCAST, true));
-    }
-    else
-    {
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(SystemAPI::UNICAST, true));
+        case SystemAPI::BROADCAST:
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
+        break;
+
+        case SystemAPI::UNICAST:
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
         ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setUID(tagID);
+        break;
+
+        case SystemAPI::ANYCAST:
+        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
+        ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setAnycastData(0, 0, QByteArray(), QByteArray()); /// @todo Make these values editable!!
+        break;
+
+        case SystemAPI::MULTICAST:
+        default:
+        qFatal("BasicCommunication: ERROR, Multicast not yet supported!!");
+        break;
     }
 
     /// Command template

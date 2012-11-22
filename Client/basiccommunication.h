@@ -230,9 +230,11 @@ public slots:
     /// This is a special case used (atm.) only when uploading image data. It sends only one ALP message that contains data from several ALP messages decreasing MPipe overhead.
     void unicastFastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse = true);
     void broadcastFastShellCommand(QObject *caller, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);
-    void read(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const quint16 length, const bool flood);
+    void read(QObject *caller, const quint64 tagID, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const bool flood);
+    void anycastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse,
+                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood);
-        void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood);
+    void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood);
     void inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout);
 
     /// These functions allow the user (Controller) to build a job with "custom" messages
@@ -266,8 +268,8 @@ private:
         sendPendingMessageState
     };
 
-    void newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode);
-    void newRequest(Job *job, quint64 tagID, bool broadcast, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode,
+    void newRequest(Job *job, quint64 tagID, SystemAPI::Addressing adressing, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode);
+    void newRequest(Job *job, quint64 tagID, SystemAPI::Addressing adressing, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode,
                     QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse);
     void finishRequest(Job *job, bool flood);
 
