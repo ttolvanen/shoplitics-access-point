@@ -139,7 +139,7 @@ int main(int argc, char *argv[])
 #elif CONTROLLER_LOGIC == CL_ES
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
-        rtlsBackend = new BackendRESTConnection(1, "http://194.136.85.118", 81, "/APRestService.svc");
+        rtlsBackend = new BackendRESTConnection(1, data.value("RTLSBackendRESTConnection").toMap());
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, data, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
