@@ -9,8 +9,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     readIMEI();
 #endif
     m_rtlsBackend = rtlsBackend;
-    /// Set correct radio channel (unused, radio channel set manually in Controller?)
-    m_comm->setChannelID(0x12);
+
 
     m_nmeaDataCounter = 0;
 
@@ -24,8 +23,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_magneticVariation = "";/*"004.2,W";*/
     m_checksum = 0;/*70;*/
 
-    /// Set DLLS flag in Network Configuration Settings ISF 0x00
-    /// @note Is this necessary? The bit should be set by the uC code.
+//    /// Set DLLS flag in Network Configuration Settings ISF 0x00
+//    /// @note Is this necessary? The bit should be set by the uC code.
 //    quint8 frameConf = m_server->defaultFrameConfig();
 //    if(frameConf != 0xFF)   /// 0xFF == read fail
 //    {
@@ -36,55 +35,66 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //        }
 //    }
 
-    /** Construct the MPipe messages needed for the Query "Job" **/
-    /// New session
-    m_sessionMsg = new MPipe_System_NewSession(true);
-    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
-    m_comm->setDllsHeader(QByteArray(1,(char)0x01));
 
-    /// Open request
-    /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
-    /// @todo Check if MPipe_System_OpenRequest class supports ANYCAST & MULTICAST!
-//    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
-    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
-    m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
+//    /** Construct the MPipe messages needed for the Query "Job" **/
+//    /// New session
+//    m_sessionMsg = new MPipe_System_NewSession(true);
+//    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x81));
 
-    /// Command template
-    m_commandMsg = new MPipe_Query_PutCommand(true);
-    m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
 
-    /// Dialog template
-    QByteArray tempRespChanList;
-    m_dialogMsg = new MPipe_Query_PutDialog(true);
-    /// Dialog timeout should be the same or less than the session timeout!
-    m_dialogMsg->setDialogData(200, tempRespChanList);
+//    /// Open request
+//    /// @todo Change BROADCAST to ANYCAST when the tag clock can be set
+//    /// @todo Check if MPipe_System_OpenRequest class supports ANYCAST & MULTICAST!
+////    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+//    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
+//    m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
 
-    /// ISF Query template
-    /// @note This needs to be updated for every query!
+//    /// Command template
+//    m_commandMsg = new MPipe_Query_PutCommand(true);
+//    m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
+
+//    /// Dialog template
+//    QByteArray tempRespChanList;
+//    m_dialogMsg = new MPipe_Query_PutDialog(true);
+//    /// Dialog timeout should be the same or less than the session timeout!
+//    m_dialogMsg->setDialogData(200, tempRespChanList);
+
+//    /// ISF Query template
+//    /// @note This needs to be updated for every query!
 //    QByteArray tempComp;
-    m_queryMsg = new MPipe_Query_PutQuery(true);
+//    m_queryMsg = new MPipe_Query_PutQuery(true);
 //    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
 
-    /// ISF comparison template
-    /// Compare UID
-    m_isfCompMsg = new MPipe_Query_PutISFComp(true);
-    m_isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
+//    /// ISF comparison template
+//    /// Compare UID
+//    m_isfCompMsg = new MPipe_Query_PutISFComp(true);
+//    m_isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
 
-    /// ISF call template
-    m_isfCallMsg = new MPipe_Query_PutISFCall(true);
-    m_isfCallMsg->setCallData(false, 0xD2, 2, 0);   /// 0xD2 == ag_voltage_file
+//    /// ISF call template
+//    m_isfCallMsg = new MPipe_Query_PutISFCall(true);
+//    m_isfCallMsg->setCallData(false, 0xD2, 2, 0);   /// 0xD2 == ag_voltage_file
 
-    /// Close request
-    m_closeRequestMsg = new MPipe_System_CloseRequest(true);
+//    /// Close request
+//    m_closeRequestMsg = new MPipe_System_CloseRequest(true);
 
-    /// Begin dialog
-    m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
+//    /// Begin dialog
+//    m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
+//    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
+
+    m_comm->setChannelID(0x12);
+    m_comm->setSessionTimeout(220);
+    m_comm->setClientResponseTimeout(200);
+    m_comm->setSubnet(0xFF);
+    m_comm->setSubnetMask(0xFF);
+    m_comm->setFrameControlFlags(0x40);
+    m_comm->setFrameControlFlagMask(0x40);
+    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
     m_comm->setSynctrainLength(m_defaultSyncTrainLength);
-
+    m_queryInterval = 1015;
 
     m_queryTimer = new QTimer(this);
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
-    m_queryTimer->setInterval(1015);
+    m_queryTimer->setInterval(m_queryInterval);
     m_queryTimer->start();
 }
 
@@ -113,55 +123,64 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_magneticVariation = "";/*"004.2,W";*/
     m_checksum = 0;/*70;*/
 
-    /** Construct the MPipe messages needed for the Query "Job" **/
-    /// New session
-    m_sessionMsg = new MPipe_System_NewSession(true);
-    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
-    m_comm->setDllsHeader(QByteArray(1,(char)0x01));
+//    /** Construct the MPipe messages needed for the Query "Job" **/
+//    /// New session
+//    m_sessionMsg = new MPipe_System_NewSession(true);
+//    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x81));
+//    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
 
-    /// Open request
-//    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
-    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
-    m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
+//    /// Open request
+////    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
+//    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
+//    m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
 
-    /// Command template
-    m_commandMsg = new MPipe_Query_PutCommand(true);
-    m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
+//    /// Command template
+//    m_commandMsg = new MPipe_Query_PutCommand(true);
+//    m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
 
-    /// Dialog template
-    QByteArray tempRespChanList;
-    m_dialogMsg = new MPipe_Query_PutDialog(true);
-    /// Dialog timeout should be the same or less than the session timeout!
-    m_dialogMsg->setDialogData(200, tempRespChanList);
+//    /// Dialog template
+//    QByteArray tempRespChanList;
+//    m_dialogMsg = new MPipe_Query_PutDialog(true);
+//    /// Dialog timeout should be the same or less than the session timeout!
+//    m_dialogMsg->setDialogData(200, tempRespChanList);
 
-    /// ISF Query template
-    /// @note This needs to be updated for every query!
-//    QByteArray tempComp;
-    m_queryMsg = new MPipe_Query_PutQuery(true);
-//    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
+//    /// ISF Query template
+//    /// @note This needs to be updated for every query!
+////    QByteArray tempComp;
+//    m_queryMsg = new MPipe_Query_PutQuery(true);
+////    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
 
-    /// ISF comparison template
-    /// Compare UID
-    m_isfCompMsg = new MPipe_Query_PutISFComp(true);
-    m_isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
+//    /// ISF comparison template
+//    /// Compare UID
+//    m_isfCompMsg = new MPipe_Query_PutISFComp(true);
+//    m_isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
 
-    /// ISF call template
-    m_isfCallMsg = new MPipe_Query_PutISFCall(true);
-    m_isfCallMsg->setCallData(false, 0xD2, 4, 0);   /// 0xD2 == ag_voltage_file
+//    /// ISF call template
+//    m_isfCallMsg = new MPipe_Query_PutISFCall(true);
+//    m_isfCallMsg->setCallData(false, 0xD2, 4, 0);   /// 0xD2 == ag_voltage_file
 
-    /// Close request
-    m_closeRequestMsg = new MPipe_System_CloseRequest(true);
+//    /// Close request
+//    m_closeRequestMsg = new MPipe_System_CloseRequest(true);
 
-    /// Begin dialog
-    m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
-    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
+//    /// Begin dialog
+//    m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
+//    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
 
     /// @todo Load parameters from "data"
-
+    m_comm->setChannelID(0x12);
+    m_comm->setSessionTimeout(220);
+    m_comm->setClientResponseTimeout(200);
+    m_comm->setSubnet(0xFF);
+    m_comm->setSubnetMask(0xFF);
+    m_comm->setFrameControlFlags(0x40);
+    m_comm->setFrameControlFlagMask(0x40);
+    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
+    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
+    m_queryInterval = 1015;
 
     m_queryTimer = new QTimer(this);
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
-    m_queryTimer->setInterval(10000);
+    m_queryTimer->setInterval(m_queryInterval);
     m_queryTimer->start();
 }
 
@@ -366,98 +385,107 @@ void P2D_Core::queryForTags()
     /// @todo Check if there is already a pending query "job" in the BasicCommunication
     if(m_comm->pendingJobCount() > 0) return;
 
-    /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
-    uint jobNo = m_comm->addJob(0x02, false);  /// 0x02 = readJob @todo move Job::Jobtype enum to common.h?
-
-    /// New session
-    if(!m_comm->addMessageToJob(jobNo, *m_sessionMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
-
-    /// Open request
-    /// @todo Change BROADCAST to MULTICAST when the tag clock can be set
-    /// @todo Check if MPipe_System_OpenRequest class supports MULTICAST!
-    if(!m_comm->addMessageToJob(jobNo, *m_requestMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
-
-    /// Command template
-    /// @todo Check if we need command extension & if MPipe_Query_PutCommand class supports it!
-    if(!m_comm->addMessageToJob(jobNo, *m_commandMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
-
-    /// Dialog template
-    if(!m_comm->addMessageToJob(jobNo, *m_dialogMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
-
-    /// ISF Query template
     qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
     time.append(*((quint8*)(&currentTime)+3));
     time.append(*((quint8*)(&currentTime)+2));
     time.append(*((quint8*)(&currentTime)+1));
     time.append(*(quint8*)&currentTime);
-    m_queryMsg->setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time);
-    if(!m_comm->addMessageToJob(jobNo, *m_queryMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
 
-    /// ISF comparison template
-    if(!m_comm->addMessageToJob(jobNo, *m_isfCompMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
+    m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, true, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true);
 
-    /// ISF call template
-    if(!m_comm->addMessageToJob(jobNo, *m_isfCallMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
+//    /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
+//    uint jobNo = m_comm->addJob(0x02, false);  /// 0x02 = readJob @todo move Job::Jobtype enum to common.h?
 
-    /// Close request
-    if(!m_comm->addMessageToJob(jobNo, *m_closeRequestMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
+//    /// New session
+//    if(!m_comm->addMessageToJob(jobNo, *m_sessionMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
 
-    /// Begin dialog
-    if(!m_comm->addMessageToJob(jobNo, *m_startFloodMsg))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
+//    /// Open request
+//    /// @todo Change BROADCAST to MULTICAST when the tag clock can be set
+//    /// @todo Check if MPipe_System_OpenRequest class supports MULTICAST!
+//    if(!m_comm->addMessageToJob(jobNo, *m_requestMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
 
-    /// Run job
-    if(!m_comm->runJob(jobNo))
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to start the BasicCommunication Job";
-        m_comm->removeJob(jobNo);
-        return;
-    }
+//    /// Command template
+//    /// @todo Check if we need command extension & if MPipe_Query_PutCommand class supports it!
+//    if(!m_comm->addMessageToJob(jobNo, *m_commandMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
+
+//    /// Dialog template
+//    if(!m_comm->addMessageToJob(jobNo, *m_dialogMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
+
+//    /// ISF Query template
+//    qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
+//    QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
+//    time.append(*((quint8*)(&currentTime)+3));
+//    time.append(*((quint8*)(&currentTime)+2));
+//    time.append(*((quint8*)(&currentTime)+1));
+//    time.append(*(quint8*)&currentTime);
+//    m_queryMsg->setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time);
+//    if(!m_comm->addMessageToJob(jobNo, *m_queryMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
+
+//    /// ISF comparison template
+//    if(!m_comm->addMessageToJob(jobNo, *m_isfCompMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
+
+//    /// ISF call template
+//    if(!m_comm->addMessageToJob(jobNo, *m_isfCallMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
+
+//    /// Close request
+//    if(!m_comm->addMessageToJob(jobNo, *m_closeRequestMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
+
+//    /// Begin dialog
+//    if(!m_comm->addMessageToJob(jobNo, *m_startFloodMsg))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
+
+//    /// Run job
+//    if(!m_comm->runJob(jobNo))
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to start the BasicCommunication Job";
+//        m_comm->removeJob(jobNo);
+//        return;
+//    }
 }
 
 
