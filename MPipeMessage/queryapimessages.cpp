@@ -519,7 +519,7 @@ quint8 MPipe_Query_Response::status() const
 {
     if(this->m_payload.length() > 0)
     {
-        return MPipeMessage::payload().data()[0];
+        return m_payload.data()[0];
     }
     else return 0xFF;
 }

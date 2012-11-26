@@ -646,6 +646,10 @@ void ControllerCore::setParameters(const QVariantMap &parameters)
     {
         m_maxBackendRequests = parameters.value("MaxPendingQueries").toInt();
     }
+    if(parameters.contains("MaxRunningQueries"))
+    {
+        m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
+    }
     if(parameters.contains("QueryTimeout"))
     {
         m_restRequestTimeout = parameters.value("QueryTimeout").toInt() * 1000;
@@ -653,10 +657,6 @@ void ControllerCore::setParameters(const QVariantMap &parameters)
     if(parameters.contains("SyncTrainLength"))
     {
         m_defaultSyncTrainLength = parameters.value("SyncTrainLength").toInt();
-    }
-    if(parameters.contains("MaxRunningQueries"))
-    {
-        m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
     }
 }
 
