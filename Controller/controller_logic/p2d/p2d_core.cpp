@@ -88,7 +88,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_comm->setSubnetMask(0xFF);
     m_comm->setFrameControlFlags(0x40);
     m_comm->setFrameControlFlagMask(0x40);
-    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
+//    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
+    m_comm->setDllsHeader(QByteArray(1,(char)0x01));
     m_comm->setSynctrainLength(m_defaultSyncTrainLength);
     m_queryInterval = 1015;
 
@@ -107,9 +108,6 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     readIMEI();
 #endif
     m_rtlsBackend = rtlsBackend;
-
-    /// Set correct radio channel
-    m_comm->setChannelID(0x12);
 
     m_nmeaDataCounter = 0;
 
@@ -174,7 +172,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_comm->setSubnetMask(0xFF);
     m_comm->setFrameControlFlags(0x40);
     m_comm->setFrameControlFlagMask(0x40);
-    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
+//    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
+    m_comm->setDllsHeader(QByteArray(1,(char)0x01));
     m_comm->setSynctrainLength(m_defaultSyncTrainLength);
     m_queryInterval = 1015;
 
@@ -392,7 +391,7 @@ void P2D_Core::queryForTags()
     time.append(*((quint8*)(&currentTime)+1));
     time.append(*(quint8*)&currentTime);
 
-    m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, true, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true);
+    m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, true, true, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
 
 //    /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
 //    uint jobNo = m_comm->addJob(0x02, false);  /// 0x02 = readJob @todo move Job::Jobtype enum to common.h?
@@ -533,6 +532,40 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 void P2D_Core::setParameters(const QVariantMap &parameters)
 {
     ControllerCore::setParameters(parameters);
+    if(parameters.contains("RtlsParameters"))
+    {
+        QVariantMap rtlsParams = parameters.value("RtlsParameters").toMap();
+        if(rtlsParams.contains("DialogTimeout"))
+        {
+            m_comm->setDialogResponseTimeout(rtlsParams.value("DialogTimeout").toUInt());
+        }
+
+        if(rtlsParams.contains("QueryChannel"))
+        {
+            m_comm->setChannelID(rtlsParams.value("QueryChannel").toUInt());
+        }
+
+        if(rtlsParams.contains("QueryInterval"))
+        {
+            m_queryInterval = rtlsParams.value("QueryInterval").toInt();
+            m_queryTimer->setInterval(m_queryInterval);
+        }
+
+        if(rtlsParams.contains("SessionTimeout"))
+        {
+            m_comm->setSessionTimeout(rtlsParams.value("SessionTimeout").toUInt());
+        }
+
+        if(rtlsParams.contains("Subnet"))
+        {
+            m_comm->setSubnet(rtlsParams.value("Subnet").toUInt());
+        }
+
+        if(rtlsParams.contains("SubnetMask"))
+        {
+            m_comm->setSubnetMask(rtlsParams.value("SubnetMask").toUInt());
+        }
+    }
 }
 
 
@@ -590,7 +623,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
 
 void P2D_Core::readIMEI()
 {
-    QFile modemPort("/dev/ttyUSB3");
+    QFile modemPort("/dev/ttyUSB2");
     if (!modemPort.open(QIODevice::ReadWrite | QIODevice::Unbuffered))
     {
         /// @todo Inform backend of error (how, we don't know the apID?)
