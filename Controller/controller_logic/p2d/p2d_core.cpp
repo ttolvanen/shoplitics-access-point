@@ -297,8 +297,8 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
         /// Check if target is this AP
         /// @todo Find out if AP id's are the same format as tag UID's
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"!
-        if(targetID == m_apID)
-//        if(a.toMap().value("AccessPoint").toString() == m_apID)
+//        if(targetID == m_apID)
+        if(a.toMap().value("AccessPoint").toString() == m_apID)
         {
 
             foreach (Action *apAction, m_apActions)
