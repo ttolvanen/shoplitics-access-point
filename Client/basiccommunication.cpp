@@ -50,8 +50,8 @@ void BasicCommunication::shellCommand(QObject *caller, const quint64 tagID, cons
 
     /// 3. Add ALP messages unique for this job to the queue
     /// Application shell
-    job->m_commMessages.append(MPipe_Query_PutShell(true));
-    ((MPipe_Query_PutShell*)&job->m_commMessages.last())->setShellData(sourcePort, destinationPort, shellData);
+    job->m_commMessages.append(new MPipe_Query_PutShell(true));
+    ((MPipe_Query_PutShell*)job->m_commMessages.last())->setShellData(sourcePort, destinationPort, shellData);
 
     /// 4. Add close and send messages to queue
     finishRequest(job, flood);
@@ -66,17 +66,17 @@ void BasicCommunication::unicastFastShellCommand(QObject *caller, const quint64 
     Job *job = new Job(m_jobNumber++, Job::unicastShellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
     job->connectCallbacks(caller);
 
-    job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
-    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
+    job->m_commMessages.append(new MPipe_Agaidi_SendDataMessage(true));
+    ((MPipe_Agaidi_SendDataMessage*)job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
                        QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
     {
-        job->m_commMessages.append(MPipe_System_StartFlood(m_syncTrainLength, false));
+        job->m_commMessages.append(new MPipe_System_StartFlood(m_syncTrainLength, false));
     }
     else
     {
-        job->m_commMessages.append(MPipe_System_StartDialog(false));
+        job->m_commMessages.append(new MPipe_System_StartDialog(false));
     }
 
     job->m_state = Job::pending;
@@ -89,18 +89,18 @@ void BasicCommunication::broadcastFastShellCommand(QObject *caller, const quint8
     Job *job = new Job(m_jobNumber++, Job::broadcastShellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
     job->connectCallbacks(caller);
 
-    job->m_commMessages.append(MPipe_Agaidi_SendDataMessage(true));
+    job->m_commMessages.append(new MPipe_Agaidi_SendDataMessage(true));
 
-    ((MPipe_Agaidi_SendDataMessage*)&job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout,
+    ((MPipe_Agaidi_SendDataMessage*)job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout,
                                                                                    m_dialogResponseTimeout, QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
     {
-        job->m_commMessages.append(MPipe_System_StartFlood(m_syncTrainLength, false));
+        job->m_commMessages.append(new MPipe_System_StartFlood(m_syncTrainLength, false));
     }
     else
     {
-        job->m_commMessages.append(MPipe_System_StartDialog(false));
+        job->m_commMessages.append(new MPipe_System_StartDialog(false));
     }
 
     job->m_state = Job::pending;
@@ -124,13 +124,13 @@ void BasicCommunication::read(QObject *caller, const quint64 tagID, const quint8
     bool series;
     if(compFileBlock == ALP::ISFSB) series = true;
     else                            series = false;
-    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
-    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(series, compFileID, compOffset);
+    job->m_commMessages.append(new MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)job->m_commMessages.last())->setCompareData(series, compFileID, compOffset);
     /// ISF call template
     if(readFileBlock == ALP::ISFSB) series = true;
     else                            series = false;
-    job->m_commMessages.append(MPipe_Query_PutISFCall(true));
-    ((MPipe_Query_PutISFCall*)&job->m_commMessages.last())->setCallData(series, readFileID, readLength, readOffset);
+    job->m_commMessages.append(new MPipe_Query_PutISFCall(true));
+    ((MPipe_Query_PutISFCall*)job->m_commMessages.last())->setCallData(series, readFileID, readLength, readOffset);
 
 
     /// 4. Close and send
@@ -142,33 +142,34 @@ void BasicCommunication::read(QObject *caller, const quint64 tagID, const quint8
 
 void BasicCommunication::anycastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength,
                                      const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset,
-                                     const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse,
-                                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood)
+                                     const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag,
+                                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood,
+                                     const bool waitForRadioResponse)
 {
-    Job *job = new Job(m_jobNumber++, Job::readJob, m_clientResponseTimeout);
+    Job *job = new Job(m_jobNumber++, Job::readJob, m_clientResponseTimeout, waitForRadioResponse);
     /// 1. Connect callback signal
     job->connectCallbacks(caller);
 
     /// 2. Build new session & request
-    newRequest(job, 0, SystemAPI::UNICAST, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, caType, noCSMA, noRadioResponse);
+    newRequest(job, 0, SystemAPI::ANYCAST, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, caType, noCSMAFlag, noRadioResponseFlag);
 
     /// 3. ALP messages unique for this job
     /// Query template for Anycast
-    job->m_commMessages.append(MPipe_Query_PutQuery(true));
-    ((MPipe_Query_PutQuery*)&job->m_commMessages.last())->setQueryData(compType, compParams, compData);
+    job->m_commMessages.append(new MPipe_Query_PutQuery(true));
+    ((MPipe_Query_PutQuery*)job->m_commMessages.last())->setQueryData(compType, compParams, compData);
 
     /// ISF comparison template
     /// Compare UID
     bool series;
     if(compFileBlock == ALP::ISFSB) series = true;
     else                            series = false;
-    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
-    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(series, compFileID, compOffset);
+    job->m_commMessages.append(new MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)job->m_commMessages.last())->setCompareData(series, compFileID, compOffset);
     /// ISF call template
     if(readFileBlock == ALP::ISFSB) series = true;
     else                            series = false;
-    job->m_commMessages.append(MPipe_Query_PutISFCall(true));
-    ((MPipe_Query_PutISFCall*)&job->m_commMessages.last())->setCallData(series, readFileID, readLength, readOffset);
+    job->m_commMessages.append(new MPipe_Query_PutISFCall(true));
+    ((MPipe_Query_PutISFCall*)job->m_commMessages.last())->setCallData(series, readFileID, readLength, readOffset);
 
 
     /// 4. Close and send
@@ -192,8 +193,8 @@ void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint
     MPipe_FileSystem_WriteData submsg(fb, true);
     submsg.appendPayloadData(fileID, offset, data);
     /// Footer bytes are unnecessary in the embedded ALP message so they are removed (footer is always the last 4 bytes in the msg)
-    job->m_commMessages.append(MPipe_Query_PutPropDs(true));
-    ((MPipe_Query_PutPropDs*)&job->m_commMessages.last())->setPropDsData(QByteArray(), submsg.toByteArray().left(submsg.length() - 4));
+    job->m_commMessages.append(new MPipe_Query_PutPropDs(true));
+    ((MPipe_Query_PutPropDs*)job->m_commMessages.last())->setPropDsData(QByteArray(), submsg.toByteArray().left(submsg.length() - 4));
 
     /// 4. Close and send
     finishRequest(job, flood);
@@ -217,8 +218,8 @@ void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint
     MPipe_FileSystem_WriteData submsg(fb, true);
     submsg.appendPayloadData(fileID, offset, data);
     /// Footer bytes are unnecessary in the embedded ALP message so they are removed (footer is always the last 4 bytes in the msg)
-    job->m_commMessages.append(MPipe_Query_PutPropDs(true));
-    ((MPipe_Query_PutPropDs*)&job->m_commMessages.last())->setPropDsData(QByteArray(), submsg.toByteArray().left(submsg.length() - 4));
+    job->m_commMessages.append(new MPipe_Query_PutPropDs(true));
+    ((MPipe_Query_PutPropDs*)job->m_commMessages.last())->setPropDsData(QByteArray(), submsg.toByteArray().left(submsg.length() - 4));
 
     /// 4. Close and send
     finishRequest(job, flood);
@@ -238,8 +239,8 @@ void BasicCommunication::inventory(QObject *caller, const bool flood, const quin
 
     /// 3. ALP messages unique for this action
     /// ISF comparison template
-    job->m_commMessages.append(MPipe_Query_PutISFComp(true));
-    ((MPipe_Query_PutISFComp*)&job->m_commMessages.last())->setCompareData(false, compareFileID, compareOffset);
+    job->m_commMessages.append(new MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)job->m_commMessages.last())->setCompareData(false, compareFileID, compareOffset);
 
     /// 4. Close and send
     finishRequest(job, flood);
@@ -253,20 +254,20 @@ void BasicCommunication::inventory(QObject *caller, const bool flood, const quin
 void BasicCommunication::newRequest(Job *job, quint64 tagID, SystemAPI::Addressing adressing, QueryAPI::CommandType cmdType, QueryAPI::Opcode opcode)
 {
     /// New session
-    job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader);
+    job->m_commMessages.enqueue(new MPipe_System_NewSession(true));
+    ((MPipe_System_NewSession*)job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader);
 
 
     /// Open request
     switch(adressing)
     {
         case SystemAPI::BROADCAST:
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
+        job->m_commMessages.enqueue(new MPipe_System_OpenRequest(adressing, true));
         break;
 
         case SystemAPI::UNICAST:
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
-        ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setUID(tagID);
+        job->m_commMessages.enqueue(new MPipe_System_OpenRequest(adressing, true));
+        ((MPipe_System_OpenRequest*)job->m_commMessages.last())->setUID(tagID);
         break;
 
 //        case SystemAPI::ANYCAST:
@@ -282,38 +283,38 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, SystemAPI::Addressi
     }
 
     /// Command template
-    job->m_commMessages.enqueue(MPipe_Query_PutCommand(true));
-    ((MPipe_Query_PutCommand*)&job->m_commMessages.last())->setCommandData(cmdType, opcode);
+    job->m_commMessages.enqueue(new MPipe_Query_PutCommand(true));
+    ((MPipe_Query_PutCommand*)job->m_commMessages.last())->setCommandData(cmdType, opcode);
 
     /// Dialog template
     QByteArray temp;
-    job->m_commMessages.enqueue(MPipe_Query_PutDialog(true));
+    job->m_commMessages.enqueue(new MPipe_Query_PutDialog(true));
     /// Dialog timeout should be the same or less than the session timeout!
-    ((MPipe_Query_PutDialog*)&job->m_commMessages.last())->setDialogData(m_dialogResponseTimeout, temp);
+    ((MPipe_Query_PutDialog*)job->m_commMessages.last())->setDialogData(m_dialogResponseTimeout, temp);
 }
 
 void BasicCommunication::newRequest(Job *job, quint64 tagID, SystemAPI::Addressing adressing, QueryAPI::CommandType cmdType,
                                     QueryAPI::Opcode opcode, QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse)
 {
     /// New session
-    job->m_commMessages.enqueue(MPipe_System_NewSession(true));
-    ((MPipe_System_NewSession*)&job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader);
+    job->m_commMessages.enqueue(new MPipe_System_NewSession(true));
+    ((MPipe_System_NewSession*)job->m_commMessages.last())->setSessionData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader);
 
     /// Open request
     switch(adressing)
     {
         case SystemAPI::BROADCAST:
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
+        job->m_commMessages.enqueue(new MPipe_System_OpenRequest(adressing, true));
         break;
 
         case SystemAPI::UNICAST:
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
-        ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setUID(tagID);
+        job->m_commMessages.enqueue(new MPipe_System_OpenRequest(adressing, true));
+        ((MPipe_System_OpenRequest*)job->m_commMessages.last())->setUID(tagID);
         break;
 
         case SystemAPI::ANYCAST:
-        job->m_commMessages.enqueue(MPipe_System_OpenRequest(adressing, true));
-        ((MPipe_System_OpenRequest*)&job->m_commMessages.last())->setAnycastData(0, 0, QByteArray(), QByteArray()); /// @todo Make these values editable!!
+        job->m_commMessages.enqueue(new MPipe_System_OpenRequest(adressing, true));
+        ((MPipe_System_OpenRequest*)job->m_commMessages.last())->setAnycastData(0, 0, QByteArray(), QByteArray()); /// @todo Make these values editable!!
         break;
 
         case SystemAPI::MULTICAST:
@@ -323,29 +324,29 @@ void BasicCommunication::newRequest(Job *job, quint64 tagID, SystemAPI::Addressi
     }
 
     /// Command template
-    job->m_commMessages.enqueue(MPipe_Query_PutCommand(true));
-    ((MPipe_Query_PutCommand*)&job->m_commMessages.last())->setCommandData(cmdType, opcode, catype, noCSMA, noRadioResponse);
+    job->m_commMessages.enqueue(new MPipe_Query_PutCommand(true));
+    ((MPipe_Query_PutCommand*)job->m_commMessages.last())->setCommandData(cmdType, opcode, catype, noCSMA, noRadioResponse);
 
     /// Dialog template
     QByteArray temp;
-    job->m_commMessages.enqueue(MPipe_Query_PutDialog(true));
+    job->m_commMessages.enqueue(new MPipe_Query_PutDialog(true));
     /// Dialog timeout should be the same or less than the session timeout!
-    ((MPipe_Query_PutDialog*)&job->m_commMessages.last())->setDialogData(m_dialogResponseTimeout, temp);
+    ((MPipe_Query_PutDialog*)job->m_commMessages.last())->setDialogData(m_dialogResponseTimeout, temp);
 }
 
 void BasicCommunication::finishRequest(Job *job, bool flood)
 {
     /// Close request
-    job->m_commMessages.enqueue(MPipe_System_CloseRequest(true));
+    job->m_commMessages.enqueue(new MPipe_System_CloseRequest(true));
 
     /// Begin dialog
     if(flood)
     {
-        job->m_commMessages.enqueue(MPipe_System_StartFlood(m_syncTrainLength, false));
+        job->m_commMessages.enqueue(new MPipe_System_StartFlood(m_syncTrainLength, false));
     }
     else
     {
-        job->m_commMessages.enqueue(MPipe_System_StartDialog(false/*true*/));
+        job->m_commMessages.enqueue(new MPipe_System_StartDialog(false/*true*/));
     }
 }
 
@@ -370,7 +371,7 @@ bool BasicCommunication::removeJob(quint32 jobNumber)
     }
 }
 
-bool BasicCommunication::addMessageToJob(quint32 jobNumber, const MPipeMessage& message)
+bool BasicCommunication::addMessageToJob(quint32 jobNumber, MPipeMessage *message)
 {
     if(m_unfinishedJobs.contains(jobNumber))
     {
@@ -487,7 +488,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         else
                         {
                             /// Check if the received message is a response to the previously sent message
-                            if(receivedMsg->DirectiveID() == m_pendingJobs.first()->m_commMessages.first().DirectiveID())
+                            if(receivedMsg->DirectiveID() == m_pendingJobs.first()->m_commMessages.first()->DirectiveID())
                             {
                                 if(receivedMsg->DirectiveID() == ALP::DirID_FileSystem)     /// Filesystem messages
                                 {
@@ -498,7 +499,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 }
                                 else if(receivedMsg->DirectiveID() == ALP::DirID_session)    /// Session API messages
                                 {
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
                                     {
                                         /// Not used
                                         qDebug() << "BasicCommunication error. Received a Session API message. These messages are not used by BasicCommunication";
@@ -507,7 +508,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 }
                                 else if(receivedMsg->DirectiveID() == ALP::DirID_System)     /// System API messages
                                 {
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
                                     {
                                         /// Check if message was handled successfully
                                         if(((MPipe_System_Response*)receivedMsg)->retVal() != 0)   /// 0 == (should be) error
@@ -515,8 +516,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                             /// Obsolete?
                                             /// Response OK. Check if this was a response to a begin dialog/flood message.
                                             /// In which case we DON'T want to send more messages through the MPipe before a response has been received
-                                            if(m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
-                                               m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood)
+                                            if(m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartDialog ||
+                                               m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartFlood)
                                             {
 
 
@@ -534,7 +535,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                                 state = sendPendingMessageState;
                                             }
                                             /// Remove the last sent message from the queue
-                                            m_pendingJobs.first()->m_commMessages.dequeue();
+                                            delete m_pendingJobs.first()->m_commMessages.dequeue();
                                         }
                                         else
                                         {
@@ -556,13 +557,13 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 else if(receivedMsg->DirectiveID() == ALP::DirID_Query)      /// Query API messages
                                 {
                                     /// Mask the response bit (0x40) out
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
                                     {
                                         /// Check if message was handled successfully
                                         if(((MPipe_Query_Response*)receivedMsg)->status() != 0)   /// 0 == error
                                         {
                                             /// Response OK. Remove the last sent message from the queue and change state to send pending message
-                                            m_pendingJobs.first()->m_commMessages.dequeue();
+                                            delete m_pendingJobs.first()->m_commMessages.dequeue();
                                             state = sendPendingMessageState;
                                         }
                                         else
@@ -570,6 +571,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                             /// Response not OK. Resend last message
                                             qDebug() << "BasicCommunication error. Received a Query API message with not OK response value. Resending last message.";
                                             /// @todo Add some sort of timeout here. Don't resend the message indefinitely.
+                                            Client::SleeperThread::msleep(500);
                                             state = sendPendingMessageState;
                                         }
                                     }
@@ -585,11 +587,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 else if(receivedMsg->DirectiveID() == ALP::DirID_Agaidi)    /// Agaidi API messages
                                 {
                                     /// Mask the response bit (0x40) out
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first().DirectiveCMD())
+                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
                                     {
                                         /// @todo Actually check the status
                                         /// Response OK. Remove the last sent message from the queue and change state to send pending message
-                                        m_pendingJobs.first()->m_commMessages.dequeue();
+                                        delete m_pendingJobs.first()->m_commMessages.dequeue();
                                         state = sendPendingMessageState;
                                     }
                                     /// A response message to the "send data" message is not sent anymore, instead we should wait for a "TX done" msg
@@ -949,14 +951,14 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             return;    /// @todo Report error (to controller?). Also purge the message queue?
                         }
 
-                        emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());
+                        emit sendMessage(this, *(m_pendingJobs.first()->m_commMessages.first()));
 
                         /// Special case! If we just sent a begin dialog/flood message then DON'T wait for a MPipe response to it
                         /// because those response messages screw up the crc in the radio message and are therefore not used!
                         /// (This might get changed in the future but for now we do it this way. The old way was to do this in the response handler)
-                        if(m_pendingJobs.first()->m_commMessages.first().DirectiveID() == ALP::DirID_System &&
-                           (m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartDialog ||
-                            m_pendingJobs.first()->m_commMessages.first().DirectiveCMD() == ALP::DirCMD_StartFlood))
+                        if(m_pendingJobs.first()->m_commMessages.first()->DirectiveID() == ALP::DirID_System &&
+                           (m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartDialog ||
+                            m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartFlood))
                         {
 //                            Client::SleeperThread::msleep(10);
 //                            emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());
@@ -981,7 +983,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 }
 
                                 /// Remove the last sent message from the queue
-                                m_pendingJobs.first()->m_commMessages.dequeue();
+                                delete m_pendingJobs.first()->m_commMessages.dequeue();
                             }
                         }
 //                        else

@@ -161,7 +161,7 @@ uint BasicCommunicationAdaptor::addJob(int jobType, bool waitForRadioResponse)
 //    return out0;
 }
 
-bool BasicCommunicationAdaptor::addMessageToJob(uint jobNumber, const MPipeMessage& message)
+bool BasicCommunicationAdaptor::addMessageToJob(uint jobNumber, MPipeMessage *message)
 {
 //    bool retval;
 //    QMetaObject::invokeMethod(parent(), "addMessageToJob", Q_RETURN_ARG(bool, retval), Q_ARG(quint32, jobNumber), Q_ARG(const MPipeMessage&, message));
@@ -189,9 +189,9 @@ void BasicCommunicationAdaptor::read(const quint64 tagID, const quint8 readFileI
 
 //}
 
-void BasicCommunicationAdaptor::anycastRead(const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood)
+void BasicCommunicationAdaptor::anycastRead(const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag, const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood, const bool waitForRadioResponse)
 {
-    return static_cast<BasicCommunication *>(parent())->anycastRead(this, readFileID, readFileBlock, readOffset, readLength, compFileID, compFileBlock, compOffset, caType, noCSMA, noRadioResponse, compType, compParams, compData, flood);
+    return static_cast<BasicCommunication *>(parent())->anycastRead(this, readFileID, readFileBlock, readOffset, readLength, compFileID, compFileBlock, compOffset, caType, noCSMAFlag, noRadioResponseFlag, compType, compParams, compData, flood, waitForRadioResponse);
 }
 
 bool BasicCommunicationAdaptor::removeJob(uint jobNumber)

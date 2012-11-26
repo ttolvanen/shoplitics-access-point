@@ -79,10 +79,10 @@ public Q_SLOTS: // METHODS
     void inventory(bool flood, uchar compareFileID, ushort compareOffset, int timeout);
     void read(const quint64 tagID, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const bool flood);
     void anycastRead(const quint8 fileID, const ALP::FileBlock fileBlock, const quint16 offset, const quint16 length, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset,
-                     const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse,
-                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood);
+                     const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag,
+                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood, const bool waitForRadioResponse);
     bool removeJob(uint jobNumber);
-    bool addMessageToJob(uint jobNumber, const MPipeMessage& message);
+    bool addMessageToJob(uint jobNumber, MPipeMessage *message);
     bool runJob(uint jobNumber);
     int pendingJobCount() const;
     void unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);

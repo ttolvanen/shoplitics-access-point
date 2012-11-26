@@ -68,6 +68,14 @@ public:
         this->m_waitForRadioResponse = waitForRadioResponse;
     }
 
+    ~Job()
+    {
+        while(m_commMessages.count())
+        {
+            delete m_commMessages.dequeue();
+        }
+    }
+
     void connectCallbacks(QObject *caller)
     {
         /// Connect callback signals to the caller's slots or signals
@@ -142,12 +150,12 @@ public:
 //    }
 
 //private:
-    JobType              m_type;
-    JobState             m_state;
-    QQueue<MPipeMessage> m_commMessages;
-    quint32              m_jobNumber;
-    int                  m_timeout;
-    bool                 m_waitForRadioResponse;
+    JobType               m_type;
+    JobState              m_state;
+    QQueue<MPipeMessage*> m_commMessages;
+    quint32               m_jobNumber;
+    int                   m_timeout;
+    bool                  m_waitForRadioResponse;
 
 signals:
     /// These are used to send "job" results back to the caller
@@ -231,8 +239,8 @@ public slots:
     void unicastFastShellCommand(QObject *caller, const quint64 tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse = true);
     void broadcastFastShellCommand(QObject *caller, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse);
     void read(QObject *caller, const quint64 tagID, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const bool flood);
-    void anycastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse,
-                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood);
+    void anycastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag,
+                     const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood, const bool waitForRadioResponse);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood);
     void inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout);
@@ -243,7 +251,7 @@ public slots:
     /// Deletes an unfinished job @todo Should this work on running jobs as well?
     bool removeJob(quint32 jobNumber);
     /// Adds a message into a Job's message queue
-    bool addMessageToJob(quint32 jobNumber, const MPipeMessage& message);
+    bool addMessageToJob(quint32 jobNumber, MPipeMessage *message);
     /// Marks the Job as ready to be run
     bool runJob(quint32 jobNumber);
     /// Returns the number of pending jobs
