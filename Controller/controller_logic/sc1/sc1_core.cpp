@@ -611,7 +611,7 @@ void SC1_Core::setParameters(const QVariantMap &parameters)
     }
     else if(parameters.contains("ShoppingCartParameters"))  /// New way of passing the Controller specific parameters
     {
-        if(parameters.value("ShoppingCartParameters").toMap.contains("MaxPacketsPerCycle"))
+        if(parameters.value("ShoppingCartParameters").toMap().contains("MaxPacketsPerCycle"))
         {
             m_maxPacketsPerCycle = parameters.value("ShoppingCartParameters").toMap().value("MaxPacketsPerCycle").toUInt();
         }
