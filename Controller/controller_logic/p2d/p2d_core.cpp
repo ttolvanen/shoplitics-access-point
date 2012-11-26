@@ -363,6 +363,8 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             /// No tag specific actions for this Controller type!
         }
     }
+    /// Call action handler(?)
+    this->actionHandler();
 }
 
 
