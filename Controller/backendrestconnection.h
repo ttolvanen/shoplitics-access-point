@@ -141,7 +141,7 @@ public slots:
     bool getAllContent(QString apID, RESTRequest *request = 0);
     bool getContent(QString apID, quint16 latestSerialNo, RESTRequest *request = 0);
 
-    bool postRTLS(const QString &apID, const QString &tagID, quint8 voltage, const QVariantMap &RTLSData, RESTRequest *request = 0);
+    bool postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RESTRequest *request = 0);
     bool putGPSFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RESTRequest *request = 0);
 
     /// Log an event to the backend

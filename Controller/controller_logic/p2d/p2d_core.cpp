@@ -499,6 +499,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
         MPipe_Response_ISFQuery *responseMsg = (MPipe_Response_ISFQuery*)&receivedMsg;
 
         QString tagID = responseMsg->getSenderID();
+        qint8 rssi = responseMsg->getRSSI();
         quint8 fileID, offset;
         QByteArray data;
 
@@ -521,7 +522,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 nmeaMsg.insert("Checksum", QString::number(m_checksum));
 
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-                m_rtlsBackend->postRTLS(m_apID, tagID, voltage, nmeaMsg);
+                m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg);
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 m_rtlsRequests.append(request);
             }
@@ -762,7 +763,7 @@ void P2D_Core::retryRequest(RESTRequest *request)
 
                 RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
                 m_rtlsBackend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
-                                        request->parameters.at(3).toMap(), newreq);
+                                        request->parameters.at(3).toUInt(), request->parameters.at(4).toMap(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 newreq->timer.start();
                 m_rtlsRequests.append(newreq);
