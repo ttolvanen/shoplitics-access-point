@@ -104,7 +104,7 @@ int main(int argc, char *argv[])
     QObject::connect(endpoint, SIGNAL(sendFastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)), comm, SLOT(/*shellCommand*/unicastFastShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
     QObject::connect(endpoint, SIGNAL(sendShellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)), comm, SLOT(shellCommand(QObject*,quint64,quint8,quint8,QByteArray,bool,bool)));
     QObject::connect(endpoint, SIGNAL(write(QObject*,quint64,quint8,ALP::FileBlock,quint16,QByteArray,bool)), comm, SLOT(write(QObject*,quint64,quint8,ALP::FileBlock,quint16,QByteArray,bool)));
-    QObject::connect(endpoint, SIGNAL(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)),     comm, SLOT(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,bool)));
+    QObject::connect(endpoint, SIGNAL(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,quint8,ALP::FileBlock,quint16,bool)),     comm, SLOT(read(QObject*,quint64,quint8,ALP::FileBlock,quint16,quint16,quint8,ALP::FileBlock,quint16,bool)));
 
     /// Connect messageToController signals
     QObject::connect(server,   SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
@@ -157,13 +157,14 @@ noSavedData:
 //        apid = "00000000000000A1";
 //        apid = "1DAAAA1DBBBBBBA2";
 //        apid = "88888888888888A0";
-        apid = "88888888888888A1";
+//        apid = "88888888888888A1";
+        apid = "355978040006783";
 
 
-        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
+//        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
 //        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
     //    backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc";
-//        backend = new BackendRESTConnection("http://194.136.85.118", 81, "/APRestService.svc");
+        backend = new BackendRESTConnection(0, "http://194.136.85.118", 81, "/APRestService.svc");
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
@@ -172,7 +173,7 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_ES
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
-        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 81, "/APRestService.svc");
+        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 81, ""/*"/APRestService.svc"*/);
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));

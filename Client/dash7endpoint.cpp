@@ -7,7 +7,7 @@ DASH7Endpoint::DASH7Endpoint(QObject *parent) :
 
 void DASH7Endpoint::VID(const quint64 uid, const bool flood) /*const*/
 {
-    emit read(this, uid, 0, ALP::ISFB, 0, 2, flood);
+    emit read(this, uid, 0, ALP::ISFB, 0, 2, 0, ALP::ISFB, 0, flood);
 }
 
 void DASH7Endpoint::setVID(const quint64 uid, const bool flood, const quint16 newVID)
@@ -20,7 +20,7 @@ void DASH7Endpoint::setVID(const quint64 uid, const bool flood, const quint16 ne
 
 void DASH7Endpoint::UID(const quint64 uid, const bool flood)/*const*/
 {
-    emit read(this, uid, 1, ALP::ISFB, 0, 8, flood);
+    emit read(this, uid, 1, ALP::ISFB, 0, 8, 0, ALP::ISFB, 0, flood);
 }
 
 void DASH7Endpoint::setUID(const quint64 uid, const bool flood, const quint64 newUID)
