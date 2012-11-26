@@ -642,18 +642,34 @@ void ControllerCore::setParameters(const QVariantMap &parameters)
         m_backendQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
         m_backendTimer->setInterval(m_backendQueryInterval);
     }
+
     if(parameters.contains("MaxPendingQueries"))
     {
         m_maxBackendRequests = parameters.value("MaxPendingQueries").toInt();
     }
+    else if(parameters.contains("MaxPendingBackendQueries"))
+    {
+        m_maxBackendRequests = parameters.value("MaxPendingBackendQueries").toInt();
+    }
+
     if(parameters.contains("MaxRunningQueries"))
     {
         m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
     }
+    else if(parameters.contains("MaxRunningBackendQueries"))
+    {
+        m_backend->setMaxRunningRequests(parameters.value("MaxRunningBackendQueries").toInt());
+    }
+
     if(parameters.contains("QueryTimeout"))
     {
         m_restRequestTimeout = parameters.value("QueryTimeout").toInt() * 1000;
     }
+    else if(parameters.contains("BackendQueryTimeout"))
+    {
+        m_restRequestTimeout = parameters.value("BackendQueryTimeout").toInt() * 1000;
+    }
+
     if(parameters.contains("SyncTrainLength"))
     {
         m_defaultSyncTrainLength = parameters.value("SyncTrainLength").toInt();
