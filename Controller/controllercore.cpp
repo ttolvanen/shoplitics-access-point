@@ -157,6 +157,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
 void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
 {
+    Q_UNUSED(serverID);
     if(!m_backendRequests.isEmpty())
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
