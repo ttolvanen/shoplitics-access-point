@@ -10,7 +10,6 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 #endif
     m_rtlsBackend = rtlsBackend;
 
-
     m_nmeaDataCounter = 0;
 
     /// Set default values for NMEA variables
@@ -516,13 +515,15 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 nmeaMsg.insert("Alias", "ALIAS");
                 if(m_status == "V") /// We must calculate the checksum for messages with no fix
                 {
-                    QByteArray tempNMEA = "GPRMC," ;
+                    QByteArray tempNMEA = "GPRMC,";
                     QDateTime currentTimestamp = QDateTime::currentDateTimeUtc();
                     tempNMEA.append(currentTimestamp.time().toString("HHmmss"));
                     tempNMEA.append(",V,,,,,,,");
                     tempNMEA.append(currentTimestamp.date().toString("ddMMyy"));
-                    tempNMEA.append(",,*");
+                    tempNMEA.append(",,");
                     int checksum = calculateNMEAChecksum(tempNMEA);
+
+                    qDebug() << tempNMEA;
 //                    tempNMEA.append("*");
 //                    tempNMEA.append(QByteArray::number(checksum));
 
@@ -533,7 +534,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     nmeaMsg.insert("SpeedInKnots", "");
                     nmeaMsg.insert("Course", "");
                     nmeaMsg.insert("MagneticVariation", "");
-                    nmeaMsg.insert("Checksum", QString::number(checksum));
+                    nmeaMsg.insert("Checksum", QString::number(checksum, 16));
                 }
                 else
                 {
@@ -544,7 +545,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     nmeaMsg.insert("SpeedInKnots", QString::number(m_speedInKnots));
                     nmeaMsg.insert("Course", QString::number(m_course));
                     nmeaMsg.insert("MagneticVariation", m_magneticVariation);
-                    nmeaMsg.insert("Checksum", QString::number(m_checksum));
+                    nmeaMsg.insert("Checksum", QString::number(m_checksum, 16));
                 }
 
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
@@ -683,7 +684,7 @@ int P2D_Core::calculateNMEAChecksum(QByteArray &data)
 {
     char * dataPtr = data.data();
     int checksum = 0;
-    for(int i=0; i<datalength; i++)
+    for(int i=0; i<data.length(); i++)
     {
         checksum ^= dataPtr[i];
     }
