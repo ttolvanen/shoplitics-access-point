@@ -541,7 +541,14 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         {
                                             /// Response not OK. Resend last message
                                             qDebug() << "BasicCommunication error. Received a System API message with not OK response value. Resending last message.";
-                                            /// @todo Add some sort of timeout here. Don't resend the message indefinitely.
+
+                                            Client::SleeperThread::msleep(500);
+                                            if(++(m_pendingJobs.first()->m_jobTryCounter) > 5)
+                                            {
+                                                /// The job has failed too many times, delete it
+                                                qDebug() << "BasicCommunication error. A Job has failed too many times, aborting.";
+                                                this->errorHandler(Client::MessageParseError);
+                                            }
                                             state = sendPendingMessageState;
                                         }
                                     }
@@ -570,8 +577,17 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         {
                                             /// Response not OK. Resend last message
                                             qDebug() << "BasicCommunication error. Received a Query API message with not OK response value. Resending last message.";
-                                            /// @todo Add some sort of timeout here. Don't resend the message indefinitely.
                                             Client::SleeperThread::msleep(500);
+                                            if(++(m_pendingJobs.first()->m_jobTryCounter) > 5)
+                                            {
+                                                /// The job has failed too many times, delete it
+                                                qDebug() << "BasicCommunication error. A Job has failed too many times, aborting.";
+                                                this->errorHandler(Client::MessageParseError);
+                                            }
+                                            else
+                                            {
+                                                state = sendPendingMessageState;
+                                            }
                                             state = sendPendingMessageState;
                                         }
                                     }

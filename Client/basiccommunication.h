@@ -37,12 +37,14 @@ public:
 
     Job()
     {
+        this->m_jobTryCounter = 0;
         this->m_timeout = 2000;
         this->m_waitForRadioResponse = true;
     }
 
     Job(quint32 jobNumber, JobType type, JobState state, int timeout)
     {
+        this->m_jobTryCounter = 0;
         this->m_jobNumber = jobNumber;
         this->m_type = type;
         this->m_state = state;
@@ -52,6 +54,7 @@ public:
 
     Job(quint32 jobNumber, JobType type, int timeout)
     {
+        this->m_jobTryCounter = 0;
         this->m_jobNumber = jobNumber;
         this->m_type = type;
         this->m_state = building;
@@ -61,6 +64,7 @@ public:
 
     Job(quint32 jobNumber, JobType type, int timeout, bool waitForRadioResponse)
     {
+        this->m_jobTryCounter = 0;
         this->m_jobNumber = jobNumber;
         this->m_type = type;
         this->m_state = building;
@@ -156,6 +160,7 @@ public:
     quint32               m_jobNumber;
     int                   m_timeout;
     bool                  m_waitForRadioResponse;
+    int                   m_jobTryCounter;
 
 signals:
     /// These are used to send "job" results back to the caller
