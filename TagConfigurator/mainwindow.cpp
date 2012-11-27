@@ -55,7 +55,7 @@ MainWindow::MainWindow(QWidget *parent) :
     m_comm->setSessionTimeout(220);
     m_comm->setClientResponseTimeout(200);
     m_comm->setDllsHeader(QByteArray(1,(char)0x01));
-    m_comm->setSynctrainLength(112);
+    m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
 
 
 
@@ -208,6 +208,7 @@ bool MainWindow::queryForTags()
 //        return false;
 //    }
 
+    m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
     /// Open request
 //    delete m_requestMsg;
     if(ui->queryCheckBox->isChecked())
@@ -322,7 +323,7 @@ bool MainWindow::queryForTags()
     /// Disable tagList and start queryTimer that enables it again when it times out
     ui->factoryKeyTagList->setEnabled(false);
     ui->queryButton->setEnabled(false);
-    m_queryTimer.start();
+    m_queryTimer.start(1000 + ui->synctrainLengthSpinBox->value());
     /// Connect callback signals
     QObject::connect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
     QObject::connect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
@@ -435,6 +436,12 @@ void MainWindow::checkNewKeyValidity()
 void MainWindow::updateSelectedTag()
 {    /// Write the factory encryption key to the gateaway
     /// @todo Check if the selected line edit is empty and if it is inform the user
+    if(ui->factoryKeyLineEdit->text().isEmpty())
+    {
+        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+        return;
+    }
+    m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
     QByteArray key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
 
     if(!m_server->writeToISF(0x0F,0,key))
@@ -462,7 +469,7 @@ void MainWindow::updateSelectedTag()
     /// Write the UTC time to the tag
 //    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
     m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
-    m_updateTimer.start();
+    m_updateTimer.start(3000 + ui->synctrainLengthSpinBox->value());
     m_updateState = 1;
 //    /// Write new key
 //    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
@@ -477,7 +484,12 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
     {
         if(fileID == 0x03 && m_updateState == 1)  /// Time
         {
-            if(ui->newKeyLineEdit->text().isEmpty()) return;
+            if(ui->newKeyLineEdit->text().isEmpty())
+            {
+                ui->statusBar->showMessage("Error, new key textbox is empty. Aborting update.", 5000);
+                return;
+            }
+            m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
             QByteArray key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
 
 //            /// Set the timeout
