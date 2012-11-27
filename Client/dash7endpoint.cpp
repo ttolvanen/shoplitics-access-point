@@ -59,6 +59,7 @@ void DASH7Endpoint::writeResult(qulonglong /*uid*/, uchar /*rssi*/, uchar /*id*/
 
 void DASH7Endpoint::shellCommandResult(qulonglong uid, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
+    Q_UNUSED(destinationPort);
     /// @todo Check if this is a response to the message we sent last
 //    if(sourcePort == m_jobs.first().m_destinationPort)
     emit shellCommandResult(uid, rssi, sourcePort, true, data);

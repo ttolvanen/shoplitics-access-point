@@ -315,6 +315,7 @@ void DisplayDevice::deleteContent(qulonglong tagID, bool flood, Client::ContentT
 
 void DisplayDevice::shellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data)
 {
+    Q_UNUSED(rssi);
     /// Check if there are any jobs in queue
     if(!m_jobs.isEmpty())
     {
