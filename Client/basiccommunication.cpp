@@ -179,6 +179,39 @@ void BasicCommunication::anycastRead(QObject *caller, const quint8 readFileID, c
     emit startStateMachine(true);
 }
 
+void BasicCommunication::broadcastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength,
+                                       const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset,
+                                       const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag, const bool flood, const bool waitForRadioResponse)
+{
+    Job *job = new Job(m_jobNumber++, Job::readJob, m_clientResponseTimeout, waitForRadioResponse);
+    /// 1. Connect callback signal
+    job->connectCallbacks(caller);
+
+    /// 2. Build new session & request
+    newRequest(job, 0, SystemAPI::BROADCAST, QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, caType, noCSMAFlag, noRadioResponseFlag);
+
+    /// 3. ALP messages unique for this job
+    /// ISF comparison template
+    /// Compare UID
+    bool series;
+    if(compFileBlock == ALP::ISFSB) series = true;
+    else                            series = false;
+    job->m_commMessages.append(new MPipe_Query_PutISFComp(true));
+    ((MPipe_Query_PutISFComp*)job->m_commMessages.last())->setCompareData(series, compFileID, compOffset);
+    /// ISF call template
+    if(readFileBlock == ALP::ISFSB) series = true;
+    else                            series = false;
+    job->m_commMessages.append(new MPipe_Query_PutISFCall(true));
+    ((MPipe_Query_PutISFCall*)job->m_commMessages.last())->setCallData(series, readFileID, readLength, readOffset);
+
+
+    /// 4. Close and send
+    finishRequest(job, flood);
+    job->m_state = Job::pending;
+    m_pendingJobs.enqueue(job);
+    emit startStateMachine(true);
+}
+
 void BasicCommunication::write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood)
 {
     Job *job = new Job(m_jobNumber++, Job::writeJob, m_clientResponseTimeout);

@@ -246,6 +246,9 @@ public slots:
     void read(QObject *caller, const quint64 tagID, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const bool flood);
     void anycastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag,
                      const QueryAPI::ComparisonType compType, const QueryAPI::ComparisonParameters compParams, const QByteArray &compData, const bool flood, const bool waitForRadioResponse);
+    void broadcastRead(QObject *caller, const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength,
+                       const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset,
+                       const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag, const bool flood, const bool waitForRadioResponse);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const bool flood);
     void write(QObject *caller, const quint64 tagID, const quint8 fileID, const ALP::FileBlock fb, const quint16 offset, const QByteArray &data, const QueryAPI::CAType caType, const bool noCSMA, const bool noRadioResponse, const bool flood);
     void inventory(QObject *caller, const bool flood, const quint8 compareFileID, const quint16 compareOffset, const int timeout);

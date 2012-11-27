@@ -194,6 +194,11 @@ void BasicCommunicationAdaptor::anycastRead(const quint8 readFileID, const ALP::
     return static_cast<BasicCommunication *>(parent())->anycastRead(this, readFileID, readFileBlock, readOffset, readLength, compFileID, compFileBlock, compOffset, caType, noCSMAFlag, noRadioResponseFlag, compType, compParams, compData, flood, waitForRadioResponse);
 }
 
+void BasicCommunicationAdaptor::broadcastRead(const quint8 readFileID, const ALP::FileBlock readFileBlock, const quint16 readOffset, const quint16 readLength, const quint8 compFileID, const ALP::FileBlock compFileBlock, const quint16 compOffset, const QueryAPI::CAType caType, const bool noCSMAFlag, const bool noRadioResponseFlag, const bool flood, const bool waitForRadioResponse)
+{
+    return static_cast<BasicCommunication *>(parent())->broadcastRead(this, readFileID, readFileBlock, readOffset, readLength, compFileID, compFileBlock, compOffset, caType, noCSMAFlag, noRadioResponseFlag, flood, waitForRadioResponse);
+}
+
 bool BasicCommunicationAdaptor::removeJob(uint jobNumber)
 {
     // handle method call com.agaidi.BasicCommunication.removeJob

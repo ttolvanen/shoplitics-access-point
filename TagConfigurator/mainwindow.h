@@ -61,15 +61,15 @@ private:
     MPipe                     *m_mpipe;
 
 
-    MPipe_System_NewSession *m_sessionMsg;
-    MPipe_System_OpenRequest *m_requestMsg;
-    MPipe_Query_PutCommand *m_commandMsg;
-    MPipe_Query_PutDialog *m_dialogMsg;
-    MPipe_Query_PutQuery *m_queryMsg;
-    MPipe_Query_PutISFComp *m_isfCompMsg;
-    MPipe_Query_PutISFCall *m_isfCallMsg;
-    MPipe_System_CloseRequest *m_closeRequestMsg;
-    MPipe_System_StartFlood *m_startFloodMsg;
+//    MPipe_System_NewSession *m_sessionMsg;
+//    MPipe_System_OpenRequest *m_requestMsg;
+//    MPipe_Query_PutCommand *m_commandMsg;
+//    MPipe_Query_PutDialog *m_dialogMsg;
+//    MPipe_Query_PutQuery *m_queryMsg;
+//    MPipe_Query_PutISFComp *m_isfCompMsg;
+//    MPipe_Query_PutISFCall *m_isfCallMsg;
+//    MPipe_System_CloseRequest *m_closeRequestMsg;
+//    MPipe_System_StartFlood *m_startFloodMsg;
 
     int m_queryState;
     int m_updateState;
