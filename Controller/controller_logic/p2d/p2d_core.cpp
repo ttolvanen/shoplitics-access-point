@@ -534,7 +534,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     nmeaMsg.insert("SpeedInKnots", "");
                     nmeaMsg.insert("Course", "");
                     nmeaMsg.insert("MagneticVariation", "");
-                    nmeaMsg.insert("Checksum", QString::number(checksum, 16));
+                    nmeaMsg.insert("Checksum", QString::number(checksum, 16).toUpper());
                 }
                 else
                 {
@@ -545,7 +545,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     nmeaMsg.insert("SpeedInKnots", QString::number(m_speedInKnots));
                     nmeaMsg.insert("Course", QString::number(m_course));
                     nmeaMsg.insert("MagneticVariation", m_magneticVariation);
-                    nmeaMsg.insert("Checksum", QString::number(m_checksum, 16));
+                    nmeaMsg.insert("Checksum", QString::number(m_checksum, 16).toUpper());
                 }
 
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
