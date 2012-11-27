@@ -60,62 +60,62 @@ bool MPipe::open()
             if(m_useGPIO)
             {
                 int retval = 0;
-                retval = system("echo out > /sys/class/gpio/gpio10/direction");
+                retval = system("echo out > /sys/class/gpio/gpio1/direction");
                 /// Set RTS/TEST
-                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+                retval = system("echo 1   > /sys/class/gpio/gpio1/value");
                 Client::SleeperThread::usleep(20);
                 /// Clear RTS/TEST
-                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+                retval = system("echo 0   > /sys/class/gpio/gpio1/value");
 
-                retval = system("echo out > /sys/class/gpio/gpio186/direction");
+                retval = system("echo out > /sys/class/gpio/gpio0/direction");
                 Client::SleeperThread::usleep(20);
 //                /// Clear RTS/TEST
-//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                retval = system("echo 0   > /sys/class/gpio/gpio1/value");
 //                Client::SleeperThread::usleep(20);
                 /// Clear DTR/RESET
-                retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+                retval = system("echo 0   > /sys/class/gpio/gpio0/value");
                 Client::SleeperThread::usleep(2000);
 //                /// Set RTS/TEST
-//                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+//                retval = system("echo 1   > /sys/class/gpio/gpio1/value");
                 Client::SleeperThread::usleep(20);
                 /// Set DTR/RESET
-                retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+                retval = system("echo 1   > /sys/class/gpio/gpio0/value");
                 Client::SleeperThread::usleep(20);
 //                /// Clear RTS/TEST
-//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                retval = system("echo 0   > /sys/class/gpio/gpio1/value");
 //                Client::SleeperThread::usleep(5000);
 
-                retval = system("echo in > /sys/class/gpio/gpio10/direction");
-                retval = system("echo in > /sys/class/gpio/gpio186/direction");
+                retval = system("echo in > /sys/class/gpio/gpio1/direction");
+                retval = system("echo in > /sys/class/gpio/gpio0/direction");
                 Client::SleeperThread::msleep(1000);
 
-                retval = system("echo out > /sys/class/gpio/gpio10/direction");
+                retval = system("echo out > /sys/class/gpio/gpio1/direction");
                 /// Set RTS/TEST
-                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+                retval = system("echo 1   > /sys/class/gpio/gpio1/value");
                 Client::SleeperThread::usleep(20);
                 /// Clear RTS/TEST
-                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+                retval = system("echo 0   > /sys/class/gpio/gpio1/value");
 
-                retval = system("echo out > /sys/class/gpio/gpio186/direction");
+                retval = system("echo out > /sys/class/gpio/gpio0/direction");
                 Client::SleeperThread::usleep(20);
 //                /// Clear RTS/TEST
-//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                retval = system("echo 0   > /sys/class/gpio/gpio1/value");
 //                Client::SleeperThread::usleep(20);
                 /// Clear DTR/RESET
-                retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+                retval = system("echo 0   > /sys/class/gpio/gpio0/value");
                 Client::SleeperThread::usleep(2000);
 //                /// Set RTS/TEST
-//                retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+//                retval = system("echo 1   > /sys/class/gpio/gpio1/value");
                 Client::SleeperThread::usleep(20);
                 /// Set DTR/RESET
-                retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+                retval = system("echo 1   > /sys/class/gpio/gpio0/value");
                 Client::SleeperThread::usleep(20);
 //                /// Clear RTS/TEST
-//                retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+//                retval = system("echo 0   > /sys/class/gpio/gpio1/value");
 //                Client::SleeperThread::usleep(5000);
 
-                retval = system("echo in > /sys/class/gpio/gpio10/direction");
-                retval = system("echo in > /sys/class/gpio/gpio186/direction");
+                retval = system("echo in > /sys/class/gpio/gpio1/direction");
+                retval = system("echo in > /sys/class/gpio/gpio0/direction");
                 Client::SleeperThread::msleep(1000);
             }
             else
