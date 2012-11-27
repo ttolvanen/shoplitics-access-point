@@ -514,14 +514,38 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 QVariantMap nmeaMsg;
                 nmeaMsg.insert("Alias", "ALIAS");
-                nmeaMsg.insert("Timestamp", m_timestamp.toString(Qt::ISODate));
-                nmeaMsg.insert("Status", m_status);
-                nmeaMsg.insert("Latitude", m_latitude);
-                nmeaMsg.insert("Longitude", m_longitude);
-                nmeaMsg.insert("SpeedInKnots", QString::number(m_speedInKnots));
-                nmeaMsg.insert("Course", QString::number(m_course));
-                nmeaMsg.insert("MagneticVariation", m_magneticVariation);
-                nmeaMsg.insert("Checksum", QString::number(m_checksum));
+                if(m_status == "V") /// We must calculate the checksum for messages with no fix
+                {
+                    QByteArray tempNMEA = "GPRMC," ;
+                    QDateTime currentTimestamp = QDateTime::currentDateTimeUtc();
+                    tempNMEA.append(currentTimestamp.time().toString("HHmmss"));
+                    tempNMEA.append(",V,,,,,,,");
+                    tempNMEA.append(currentTimestamp.date().toString("ddMMyy"));
+                    tempNMEA.append(",,*");
+                    int checksum = calculateNMEAChecksum(tempNMEA);
+//                    tempNMEA.append("*");
+//                    tempNMEA.append(QByteArray::number(checksum));
+
+                    nmeaMsg.insert("Timestamp", currentTimestamp.toString(Qt::ISODate));
+                    nmeaMsg.insert("Status", "V");
+                    nmeaMsg.insert("Latitude", "");
+                    nmeaMsg.insert("Longitude", "");
+                    nmeaMsg.insert("SpeedInKnots", "");
+                    nmeaMsg.insert("Course", "");
+                    nmeaMsg.insert("MagneticVariation", "");
+                    nmeaMsg.insert("Checksum", QString::number(checksum));
+                }
+                else
+                {
+                    nmeaMsg.insert("Timestamp", m_timestamp.toString(Qt::ISODate));
+                    nmeaMsg.insert("Status", m_status);
+                    nmeaMsg.insert("Latitude", m_latitude);
+                    nmeaMsg.insert("Longitude", m_longitude);
+                    nmeaMsg.insert("SpeedInKnots", QString::number(m_speedInKnots));
+                    nmeaMsg.insert("Course", QString::number(m_course));
+                    nmeaMsg.insert("MagneticVariation", m_magneticVariation);
+                    nmeaMsg.insert("Checksum", QString::number(m_checksum));
+                }
 
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
                 m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg);
@@ -653,6 +677,18 @@ void P2D_Core::readIMEI()
         qDebug() << "Parsed IMEI code" << m_apID;
         modemPort.close();
     }
+}
+
+int P2D_Core::calculateNMEAChecksum(QByteArray &data)
+{
+    char * dataPtr = data.data();
+    int checksum = 0;
+    for(int i=0; i<datalength; i++)
+    {
+        checksum ^= dataPtr[i];
+    }
+
+    return checksum;
 }
 
 bool P2D_Core::isValidNMEA(const QVariantMap &nmea)

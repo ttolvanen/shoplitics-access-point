@@ -30,6 +30,8 @@ protected slots:
 
     void readIMEI();
 
+    char calculateNMEAChecksum(QByteArray &data);
+
 private:
     bool isValidNMEA(const QVariantMap &nmea);
 
