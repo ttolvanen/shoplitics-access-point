@@ -245,7 +245,7 @@ bool MainWindow::queryForTags()
     if(ui->queryCheckBox->isChecked())
     {
         /// ISF Query template
-        qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
+        qint32 currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toMSecsSinceEpoch() / 1000;
         QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
         time.append(*((quint8*)(&currentTime)+3));
         time.append(*((quint8*)(&currentTime)+2));

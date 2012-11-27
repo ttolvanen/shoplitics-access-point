@@ -386,14 +386,14 @@ void P2D_Core::queryForTags()
     /// @todo Check if there is already a pending query "job" in the BasicCommunication
     if(m_comm->pendingJobCount() > 0) return;
 
-    qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
+    qint32 currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
     time.append(*((quint8*)(&currentTime)+3));
     time.append(*((quint8*)(&currentTime)+2));
     time.append(*((quint8*)(&currentTime)+1));
     time.append(*(quint8*)&currentTime);
 
-    m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, true, true, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
+    m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
 
 //    /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
 //    uint jobNo = m_comm->addJob(0x02, false);  /// 0x02 = readJob @todo move Job::Jobtype enum to common.h?
