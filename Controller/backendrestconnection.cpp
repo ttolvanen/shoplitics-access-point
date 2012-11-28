@@ -354,7 +354,7 @@ void BackendRESTConnection::postRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    qDebug() << isReplyOK(reply, QNetworkAccessManager::PostOperation);
+//    qDebug() << isReplyOK(reply, QNetworkAccessManager::PostOperation);
 
 //    qDebug() << reply->readAll();
 
@@ -1117,6 +1117,7 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
     temp.insert("NmeaMessage", RTLSData);
 
     QByteArray json = serializer.serialize(temp);
+//    qDebug() << json;
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/api/rtls")))
     {
@@ -1161,7 +1162,7 @@ bool BackendRESTConnection::putGPSFix(const QString &apID, const QString &latitu
 
     QByteArray json = serializer.serialize(temp);
 
-    qDebug() << "JSON DATA " << json;
+//    qDebug() << "JSON DATA " << json;
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/GpsFix")))
     {
