@@ -193,6 +193,12 @@
               <verstretch>0</verstretch>
              </sizepolicy>
             </property>
+            <property name="maximumSize">
+             <size>
+              <width>100</width>
+              <height>16777215</height>
+             </size>
+            </property>
             <property name="maximum">
              <number>65535</number>
             </property>
@@ -216,7 +222,7 @@
            <widget class="QLineEdit" name="channelLineEdit">
             <property name="maximumSize">
              <size>
-              <width>51</width>
+              <width>100</width>
               <height>16777215</height>
              </size>
             </property>
@@ -327,7 +333,7 @@
      <x>0</x>
      <y>0</y>
      <width>925</width>
-     <height>20</height>
+     <height>25</height>
     </rect>
    </property>
   </widget>
