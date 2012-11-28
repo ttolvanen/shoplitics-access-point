@@ -6,7 +6,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 {
     /// Read IMEI code from 3G modem
 #if defined(Q_WS_QWS)
-    readIMEI();
+//    readIMEI();
 #endif
     m_rtlsBackend = rtlsBackend;
 
@@ -102,11 +102,11 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
 P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRESTConnection *backend, BackendRESTConnection *rtlsBackend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("P2D_Core").toMap(), parent)
 {
     /// Read IMEI code from 3G modem
 #if defined(Q_WS_QWS)
-    readIMEI();
+//    readIMEI();
 #endif
     m_rtlsBackend = rtlsBackend;
 
@@ -385,7 +385,11 @@ QVariantMap P2D_Core::toMap() const
 void P2D_Core::queryForTags()
 {
     /// @todo Check if there is already a pending query "job" in the BasicCommunication
-    if(m_comm->pendingJobCount() > 0) return;
+    if(m_comm->pendingJobCount() > 0)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Couldn't start new query, there already was a pending query";
+        return;
+    }
 
     qint32 currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
