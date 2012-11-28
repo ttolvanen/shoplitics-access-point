@@ -485,6 +485,7 @@ void MainWindow::updateSelectedTag()
 
     m_comm->setSessionTimeout(440);
     m_comm->setDialogResponseTimeout(400);
+    m_comm->setClientResponseTimeout(3000 + ui->synctrainLengthSpinBox->value());
     /// Write the UTC time to the tag
 //    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
     m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
@@ -535,6 +536,7 @@ void MainWindow::updateTime()
 
     m_comm->setSessionTimeout(440);
     m_comm->setDialogResponseTimeout(400);
+    m_comm->setClientResponseTimeout(1500 + ui->synctrainLengthSpinBox->value());
     /// Write the UTC time to the tag
     m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
     m_updateTimer.start(1500 + ui->synctrainLengthSpinBox->value());
@@ -587,7 +589,7 @@ void MainWindow::updateKey()
     ui->updateKeyButton->setEnabled(false);
 
 
-    m_updateTimer.start(1500 + ui->synctrainLengthSpinBox->value());
+    m_updateTimer.start(1000 + ui->synctrainLengthSpinBox->value());
     m_updateState = 4;
 }
 
