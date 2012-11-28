@@ -60,7 +60,7 @@ int main(int argc, char *argv[])
     bool useGPIO = false;
     QString serialport;
 #if defined(Q_WS_QWS)
-    serialport = "/dev/ttyO0";
+    serialport = "/dev/ttySP1";
 #elif defined(Q_WS_X11)
     serialport = "/dev/ttyUSB0";
 #endif

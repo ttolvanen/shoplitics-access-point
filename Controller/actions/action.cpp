@@ -630,7 +630,7 @@ void APFirmwareAction::run()
                 QString arguments = "./CC430Programmer -f CC430FW -s ";
 //                arguments << "-f" << "CC430FW" << "-s" ;
 #ifdef Q_WS_QWS
-                arguments.append("/dev/ttyO0 -e");
+                arguments.append("/dev/ttySP1 -e");
 #else
                 arguments.append("/dev/ttyUSB0 -d");
 #endif
@@ -643,8 +643,9 @@ void APFirmwareAction::run()
                     programmer->start(/*"CC430Programmer", */arguments);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware update started";
                     /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
-                    if(!programmer->waitForFinished(45000))
+                    if(!programmer->waitForFinished(100000))
                     {
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware timed out, retrying";
                         /// Programmer hanged, call terminate
                         programmer->terminate();
                         if(!programmer->waitForFinished(5000))
@@ -694,7 +695,7 @@ void APFirmwareAction::run()
                     arguments.clear();
                     arguments = "./CC430Programmer -f CC430FW_old -s ";
 #ifdef Q_WS_QWS
-                    arguments.append("/dev/ttyO0 -e");
+                    arguments.append("/dev/ttySP1 -e");
 #else
                     arguments.append("/dev/ttyUSB0 -d");
 #endif
@@ -703,8 +704,9 @@ void APFirmwareAction::run()
                     {
                         programmer->start(arguments);
                         /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
-                        if(!programmer->waitForFinished(45000))
+                        if(!programmer->waitForFinished(100000))
                         {
+                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware timed out, retrying";
                             /// Programmer hanged, call terminate
                             programmer->terminate();
                             if(!programmer->waitForFinished(5000))
