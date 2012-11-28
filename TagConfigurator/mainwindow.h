@@ -38,6 +38,8 @@ private slots:
     void checkFactoryKeyValidity();
     void checkNewKeyValidity();
     void updateSelectedTag();
+    void updateTime();
+    void updateKey();
     void writeResult(const QString &tagID, uchar rssi, uchar fileID, int errorValue);
     void commError(int);
 

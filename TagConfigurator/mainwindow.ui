@@ -295,6 +295,26 @@
          </widget>
         </item>
         <item>
+         <widget class="QPushButton" name="updateTimeButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update time</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="updateKeyButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update key</string>
+          </property>
+         </widget>
+        </item>
+        <item>
          <spacer name="horizontalSpacer_2">
           <property name="orientation">
            <enum>Qt::Horizontal</enum>
@@ -333,7 +353,7 @@
      <x>0</x>
      <y>0</y>
      <width>925</width>
-     <height>25</height>
+     <height>20</height>
     </rect>
    </property>
   </widget>
@@ -389,8 +409,8 @@
    <slot>connectMPipe()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>40</x>
-     <y>123</y>
+     <x>52</x>
+     <y>111</y>
     </hint>
     <hint type="destinationlabel">
      <x>35</x>
@@ -405,8 +425,8 @@
    <slot>disconnectMPipe()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>194</x>
-     <y>132</y>
+     <x>167</x>
+     <y>111</y>
     </hint>
     <hint type="destinationlabel">
      <x>135</x>
@@ -422,7 +442,7 @@
    <hints>
     <hint type="sourcelabel">
      <x>303</x>
-     <y>253</y>
+     <y>276</y>
     </hint>
     <hint type="destinationlabel">
      <x>265</x>
@@ -494,6 +514,38 @@
     </hint>
    </hints>
   </connection>
+  <connection>
+   <sender>updateTimeButton</sender>
+   <signal>clicked()</signal>
+   <receiver>MainWindow</receiver>
+   <slot>updateTime()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>468</x>
+     <y>463</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>294</x>
+     <y>418</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>updateKeyButton</sender>
+   <signal>clicked()</signal>
+   <receiver>MainWindow</receiver>
+   <slot>updateKey()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>534</x>
+     <y>458</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>308</x>
+     <y>399</y>
+    </hint>
+   </hints>
+  </connection>
  </connections>
  <slots>
   <slot>tagListSelectionChanged(int)</slot>
@@ -505,5 +557,7 @@
   <slot>checkNewKeyValidity()</slot>
   <slot>swapKeys()</slot>
   <slot>queryButtonClicked()</slot>
+  <slot>updateTime()</slot>
+  <slot>updateKey()</slot>
  </slots>
 </ui>

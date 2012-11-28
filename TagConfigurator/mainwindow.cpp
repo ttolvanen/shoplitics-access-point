@@ -56,7 +56,8 @@ MainWindow::MainWindow(QWidget *parent) :
     m_comm->setFrameControlFlags(0x40);
     m_comm->setFrameControlFlagMask(0x40);
     m_comm->setSessionTimeout(220);
-    m_comm->setClientResponseTimeout(200);
+    m_comm->setDialogResponseTimeout(200);
+    m_comm->setClientResponseTimeout(1000);
     m_comm->setDllsHeader(QByteArray(1,(char)0x01));
     m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
 
@@ -150,10 +151,14 @@ void MainWindow::tagListSelectionChanged(int rowNo)
     if(rowNo == -1) /// Taglist cleared
     {
         ui->updateButton->setEnabled(false);
+        ui->updateKeyButton->setEnabled(false);
+        ui->updateTimeButton->setEnabled(false);
     }
     else
     {
         ui->updateButton->setEnabled(true);
+        ui->updateKeyButton->setEnabled(true);
+        ui->updateTimeButton->setEnabled(true);
     }
 }
 
@@ -213,6 +218,8 @@ bool MainWindow::queryForTags()
     quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
     m_comm->setChannelID(channel);
     m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
+    m_comm->setSessionTimeout(220);
+    m_comm->setDialogResponseTimeout(200);
     /// Open request
 //    delete m_requestMsg;
     if(ui->queryCheckBox->isChecked())
@@ -369,6 +376,8 @@ void MainWindow::disconnectMPipe()
     ui->connectButton->setEnabled(true);
     ui->queryButton->setEnabled(false);
     ui->updateButton->setEnabled(false);
+    ui->updateKeyButton->setEnabled(false);
+    ui->updateTimeButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
     ui->statusBar->showMessage("Serial port connection closed", 5000);
 }
@@ -438,8 +447,8 @@ void MainWindow::checkNewKeyValidity()
 }
 
 void MainWindow::updateSelectedTag()
-{    /// Write the factory encryption key to the gateaway
-    /// @todo Check if the selected line edit is empty and if it is inform the user
+{   /// Write the factory encryption key to the gateaway
+    /// Check if the selected line edit is empty and if it is inform the user
     if(ui->factoryKeyLineEdit->text().isEmpty())
     {
         ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
@@ -452,7 +461,7 @@ void MainWindow::updateSelectedTag()
 
     if(!m_server->writeToISF(0x0F,0,key))
     {
-        ui->statusBar->showMessage("Failed to update selected tag", 5000);
+        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
         return;
     }
 
@@ -461,6 +470,8 @@ void MainWindow::updateSelectedTag()
     QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
 
     ui->updateButton->setEnabled(false);
+    ui->updateKeyButton->setEnabled(false);
+    ui->updateTimeButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
     qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
@@ -472,13 +483,112 @@ void MainWindow::updateSelectedTag()
     QString tagID = ((QListWidgetItem*)ui->factoryKeyTagList->selectedItems().at(0))->text();
     if(tagID.isEmpty()) return;
 
+    m_comm->setSessionTimeout(440);
+    m_comm->setDialogResponseTimeout(400);
     /// Write the UTC time to the tag
 //    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
     m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
     m_updateTimer.start(3000 + ui->synctrainLengthSpinBox->value());
     m_updateState = 1;
 //    /// Write new key
-//    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+    //    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+}
+
+void MainWindow::updateTime()
+{
+    /// Write the factory encryption key to the gateaway
+    /// Check if the selected line edit is empty and if it is inform the user
+    if(ui->factoryKeyLineEdit->text().isEmpty())
+    {
+        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+        return;
+    }
+    quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
+    m_comm->setChannelID(channel);
+    m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
+    QByteArray key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
+
+    if(!m_server->writeToISF(0x0F,0,key))
+    {
+        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+        return;
+    }
+
+    qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
+    QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
+    time.append(*((quint8*)(&currentTime)+3));
+    time.append(*((quint8*)(&currentTime)+2));
+    time.append(*((quint8*)(&currentTime)+1));
+    time.append(*(char*)&currentTime);
+
+    QString tagID = ((QListWidgetItem*)ui->factoryKeyTagList->selectedItems().at(0))->text();
+    if(tagID.isEmpty()) return;
+
+    /// Connect callbacks
+    QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+
+    ui->updateButton->setEnabled(false);
+    ui->factoryKeyTagList->setEnabled(false);
+    ui->updateTimeButton->setEnabled(false);
+    ui->updateKeyButton->setEnabled(false);
+
+    m_comm->setSessionTimeout(440);
+    m_comm->setDialogResponseTimeout(400);
+    /// Write the UTC time to the tag
+    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
+    m_updateTimer.start(1500 + ui->synctrainLengthSpinBox->value());
+    m_updateState = 3;
+}
+
+void MainWindow::updateKey()
+{
+    /// Write the factory encryption key to the gateaway
+    /// Check if the selected line edit is empty and if it is inform the user
+    if(ui->factoryKeyLineEdit->text().isEmpty())
+    {
+        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+        return;
+    }
+    quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
+    m_comm->setChannelID(channel);
+    m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
+    QByteArray key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
+
+    if(!m_server->writeToISF(0x0F,0,key))
+    {
+        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+        return;
+    }
+
+    if(ui->newKeyLineEdit->text().isEmpty())
+    {
+        ui->statusBar->showMessage("Error, new key textbox is empty. Aborting update.", 5000);
+        return;
+    }
+    key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
+
+    QString tagID = ((QListWidgetItem*)ui->factoryKeyTagList->selectedItems().at(0))->text();
+    if(tagID.isEmpty()) return;
+
+    /// Connect callbacks
+    QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+
+
+    m_comm->setSessionTimeout(440);
+    m_comm->setDialogResponseTimeout(400);
+    /// Write new key
+    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
+
+    ui->updateButton->setEnabled(false);
+    ui->factoryKeyTagList->setEnabled(false);
+    ui->updateTimeButton->setEnabled(false);
+    ui->updateKeyButton->setEnabled(false);
+
+
+    m_updateTimer.start(1500 + ui->synctrainLengthSpinBox->value());
+    m_updateState = 4;
 }
 
 void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int errorValue)
@@ -500,6 +610,8 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
             QByteArray key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
 
+            m_comm->setSessionTimeout(440);
+            m_comm->setDialogResponseTimeout(400);
 //            /// Set the timeout
 //            m_comm->setClientResponseTimeout(100);
             /// Write new key
@@ -514,6 +626,34 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             m_updateState = 0;
             ui->factoryKeyTagList->setEnabled(true);
             ui->updateButton->setEnabled(true);
+            ui->updateKeyButton->setEnabled(true);
+            ui->updateTimeButton->setEnabled(true);
+            /// Disconnect callbacks
+            QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+        }
+        else if(fileID == 0x0F && m_updateState == 3)  /// Just time
+        {
+            m_updateTimer.stop();
+            ui->statusBar->showMessage("Time successfully written to tag " + tagID, 5000);
+            m_updateState = 0;
+            ui->factoryKeyTagList->setEnabled(true);
+            ui->updateButton->setEnabled(true);
+            ui->updateTimeButton->setEnabled(true);
+            ui->updateKeyButton->setEnabled(true);
+            /// Disconnect callbacks
+            QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+        }
+        else if(fileID == 0x0F && m_updateState == 4)  /// Just key
+        {
+            m_updateTimer.stop();
+            ui->statusBar->showMessage("Key successfully written to tag " + tagID, 5000);
+            m_updateState = 0;
+            ui->factoryKeyTagList->setEnabled(true);
+            ui->updateButton->setEnabled(true);
+            ui->updateTimeButton->setEnabled(true);
+            ui->updateKeyButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
             QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
@@ -524,6 +664,8 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         m_updateTimer.stop();
         ui->factoryKeyTagList->setEnabled(true);
         ui->updateButton->setEnabled(true);
+        ui->updateKeyButton->setEnabled(true);
+        ui->updateTimeButton->setEnabled(true);
         if(m_updateState == 1)
         {
             ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
@@ -531,6 +673,14 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         else if(m_updateState == 2)
         {
             ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully. Error code:" + QString::number(errorValue), 5000);
+        }
+        else if(m_updateState == 3)
+        {
+            ui->statusBar->showMessage("ERROR. Tag time configuration failed. Error code:" + QString::number(errorValue), 5000);
+        }
+        else if(m_updateState == 4)
+        {
+            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Error code:" + QString::number(errorValue), 5000);
         }
         m_updateState = 0;
         /// Disconnect callbacks
@@ -546,6 +696,8 @@ void MainWindow::commError(int)
     {
         m_updateTimer.stop();
         ui->updateButton->setEnabled(true);
+        ui->updateKeyButton->setEnabled(true);
+        ui->updateTimeButton->setEnabled(true);
         ui->factoryKeyTagList->setEnabled(true);
         if(m_updateState == 1)
         {
@@ -556,6 +708,14 @@ void MainWindow::commError(int)
 //            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully", 5000);
             ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
             queryButtonClicked();
+        }
+        else if(m_updateState == 3)
+        {
+            ui->statusBar->showMessage("ERROR. Tag time configuration failed.", 5000);
+        }
+        else if(m_updateState == 4)
+        {
+            ui->statusBar->showMessage("ERROR. Tag key configuration failed." , 5000);
         }
         m_updateState = 0;
         /// Disconnect callbacks
@@ -622,6 +782,8 @@ void MainWindow::updateTimeout()
 {
     ui->factoryKeyTagList->setEnabled(true);
     ui->updateButton->setEnabled(true);
+    ui->updateKeyButton->setEnabled(true);
+    ui->updateTimeButton->setEnabled(true);
     if(m_updateState == 1)
     {
         ui->statusBar->showMessage("ERROR. Tag time & key configuration timed out", 5000);
@@ -631,6 +793,14 @@ void MainWindow::updateTimeout()
 //        ui->statusBar->showMessage("ERROR. Tag key configuration timed out. Time was written successfully", 5000);
         ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
         queryButtonClicked();
+    }
+    else if(m_updateState == 3)
+    {
+        ui->statusBar->showMessage("ERROR. Tag time configuration timed out", 5000);
+    }
+    else if(m_updateState == 4)
+    {
+        ui->statusBar->showMessage("ERROR. Tag key configuration timed out", 5000);
     }
     m_updateState = 0;
     /// Disconnect callbacks
