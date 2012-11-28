@@ -50,7 +50,9 @@ private:
 //    MPipe_System_StartFlood *m_startFloodMsg;
 
     /// NMEA data
-    QDateTime m_timestamp;
+//    QDateTime m_timestampToBackend;
+    QString m_timestamp;
+    QString m_datestamp;
     QString m_status;
     QString m_latitude;
     QString m_longitude;

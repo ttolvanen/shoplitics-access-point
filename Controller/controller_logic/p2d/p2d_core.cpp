@@ -14,11 +14,13 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Set default values for NMEA variables
 //    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
+    m_timestamp = "";
     m_status = "V";
     m_latitude = "";/*"5133.82,N";*/
     m_longitude = "";/*"00042.24,W";*/
     m_speedInKnots = 0;/*173.8;*/
     m_course = 0;/*231.8;*/
+    m_datestamp = "";
     m_magneticVariation = "";/*"004.2,W";*/
     m_checksum = 0;/*70;*/
 
@@ -513,8 +515,9 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 QVariantMap nmeaMsg;
                 nmeaMsg.insert("Alias", "ALIAS");
-                if(m_status == "V") /// We must calculate the checksum for messages with no fix
+                if(m_status == "V")
                 {
+                    /// Calculate checksum
                     QByteArray tempNMEA = "GPRMC,";
                     QDateTime currentTimestamp = QDateTime::currentDateTimeUtc();
                     tempNMEA.append(currentTimestamp.time().toString("HHmmss"));
@@ -523,7 +526,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     tempNMEA.append(",,");
                     int checksum = calculateNMEAChecksum(tempNMEA);
 
-                    qDebug() << tempNMEA;
+//                    qDebug() << tempNMEA;
 //                    tempNMEA.append("*");
 //                    tempNMEA.append(QByteArray::number(checksum));
 
@@ -538,14 +541,29 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 }
                 else
                 {
-                    nmeaMsg.insert("Timestamp", m_timestamp.toString(Qt::ISODate));
+                    /// Calculate checksum
+                    QByteArray tempNMEA = "GPRMC,";
+                    tempNMEA.append(m_timestamp + ",");
+                    tempNMEA.append("A,");
+                    tempNMEA.append(m_latitude + ",");
+                    tempNMEA.append(m_longitude + ",");
+                    tempNMEA.append(QString::number(m_speedInKnots) + ",");
+                    tempNMEA.append(QString::number(m_course) + ",");
+                    tempNMEA.append(m_datestamp + ",");
+                    tempNMEA.append(m_magneticVariation);
+                    int checksum = calculateNMEAChecksum(tempNMEA);
+
+                    QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
+                    timestampToBackend.setTimeSpec(Qt::UTC);
+                    nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
                     nmeaMsg.insert("Status", m_status);
                     nmeaMsg.insert("Latitude", m_latitude);
                     nmeaMsg.insert("Longitude", m_longitude);
                     nmeaMsg.insert("SpeedInKnots", QString::number(m_speedInKnots));
                     nmeaMsg.insert("Course", QString::number(m_course));
                     nmeaMsg.insert("MagneticVariation", m_magneticVariation);
-                    nmeaMsg.insert("Checksum", QString::number(m_checksum, 16).toUpper());
+                    nmeaMsg.insert("Checksum", QString::number(checksum, 16).toUpper());
+//                    nmeaMsg.insert("Checksum", QString::number(m_checksum, 16).toUpper());
                 }
 
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
@@ -610,9 +628,10 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             tempStatus = 1;
 //            qDebug() << "Raw Timetamp from GPS" << nmea.value("TimeStamp").toByteArray();
 //            qDebug() << "Raw Datetamp from GPS" << nmea.value("DateStamp").toByteArray();
-            m_timestamp = QDateTime::fromString(nmea.value("TimeStamp").toString()
-                                                + nmea.value("DateStamp").toString(), "HHmmssddMMyy");
-            m_timestamp.setTimeSpec(Qt::UTC);
+            m_timestamp = nmea.value("TimeStamp").toString();
+//            m_timestampToBackend = QDateTime::fromString(nmea.value("TimeStamp").toString()
+//                                                + nmea.value("DateStamp").toString(), "HHmmssddMMyy");
+//            m_timestampToBackend.setTimeSpec(Qt::UTC);
 //            qDebug() << "DateTimeStamp from GPS:" << m_timestamp.toString(Qt::ISODate);
 
             m_latitude = nmea.value("Latitude").toString();
@@ -623,6 +642,8 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
 //            qDebug() << "Speed from GPS:" << m_speedInKnots;
             m_course = nmea.value("Course").toDouble();
 //            qDebug() << "Course from GPS:" << m_course;
+            m_datestamp = nmea.value("DateStamp").toString();
+
             m_magneticVariation = nmea.value("Variation").toString();
 //            qDebug() << "Magnetic variation from GPS:" << m_magneticVariation;
             m_checksum = nmea.value("Checksum").toString().toInt(0, 16);
@@ -702,6 +723,7 @@ bool P2D_Core::isValidNMEA(const QVariantMap &nmea)
     else if(nmea.value("Validity").toString() == "V") validity = false;
     else return false;
 
+    /// @note The checksum is most likely false here because we don't parse the "mode" field at the moment and the timestamp might be missing the millisecond-part
     if(!nmea.contains("Checksum")) return false;
     if(!nmea.contains("TimeStamp")) return false;
     if(!nmea.contains("Latitude")) return false;

@@ -158,7 +158,8 @@ noSavedData:
 //        apid = "1DAAAA1DBBBBBBA2";
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A1";
-        apid = "355978040006783";
+//        apid = "355978040006783";
+        apid = "359628040161262";
 
 
 //        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
@@ -173,7 +174,7 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_ES
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
-        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 81, ""/*"/APRestService.svc"*/);
+        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 82, ""/*"/APRestService.svc"*/);
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
