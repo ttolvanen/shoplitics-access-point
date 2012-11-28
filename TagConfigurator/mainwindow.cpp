@@ -14,6 +14,7 @@ MainWindow::MainWindow(QWidget *parent) :
     hexValid->setRegExp(re);
     ui->factoryKeyLineEdit->setValidator(hexValid);
     ui->newKeyLineEdit->setValidator(hexValid);
+    ui->channelLineEdit->setValidator(hexValid);
 
     /// Load settings from file
     QString serPort, factoryKey;
@@ -47,7 +48,9 @@ MainWindow::MainWindow(QWidget *parent) :
     /// New session
 //    m_sessionMsg = new MPipe_System_NewSession(true);
 //    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
-    m_comm->setChannelID(0x12);
+    quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
+    m_comm->setChannelID(channel);
+//    m_comm->setChannelID(0x12);
     m_comm->setSubnet(0xFF);
     m_comm->setSubnetMask(0xFF);
     m_comm->setFrameControlFlags(0x40);
@@ -207,7 +210,8 @@ bool MainWindow::queryForTags()
 //        m_comm->removeJob(jobNo);
 //        return false;
 //    }
-
+    quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
+    m_comm->setChannelID(channel);
     m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
     /// Open request
 //    delete m_requestMsg;
@@ -441,6 +445,8 @@ void MainWindow::updateSelectedTag()
         ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
         return;
     }
+    quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
+    m_comm->setChannelID(channel);
     m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
     QByteArray key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
 
@@ -489,6 +495,8 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
                 ui->statusBar->showMessage("Error, new key textbox is empty. Aborting update.", 5000);
                 return;
             }
+            quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
+            m_comm->setChannelID(channel);
             m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
             QByteArray key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
 
