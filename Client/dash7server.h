@@ -133,7 +133,7 @@ public:
 
     /// Device parameters
     quint64 UID() const;
-    void setUID(const quint64 uid);
+    bool setUID(const quint64 uid);
     /// Supported settings
     quint16 supportedSettings() const;
     quint8 supportedScheduler() const;

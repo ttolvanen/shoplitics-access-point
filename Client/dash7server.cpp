@@ -739,7 +739,7 @@ quint64 DASH7Server::UID() const
     return temp;
 }
 
-void DASH7Server::setUID(const quint64 uid)
+bool DASH7Server::setUID(const quint64 uid)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&uid)+7));
@@ -751,15 +751,17 @@ void DASH7Server::setUID(const quint64 uid)
     temp.append(*((quint8*)(&uid)+1));
     temp.append(*(quint8*)&uid);
 
-    if(writeData(1, 0, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(1, 0, temp);
+//    if()
+//    {
+//        /// Ok
+//    }
+//    else
+//    {
+//        /// Error
+//    }
     emit releaseMPipe(this);
+    return retval;
 }
 
 bool DASH7Server::deviceParameters(quint64& uid, quint8& supportedScheduler,  quint8& supportedDeviceClasses,
