@@ -88,7 +88,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     m_comm->setChannelID(0x12);
     m_comm->setSessionTimeout(220);
-    m_comm->setClientResponseTimeout(200);
+    m_comm->setDialogResponseTimeout(200);
+    m_comm->setClientResponseTimeout(220 + m_defaultSyncTrainLength + 10);
     m_comm->setSubnet(0xFF);
     m_comm->setSubnetMask(0xFF);
     m_comm->setFrameControlFlags(0x40);
@@ -135,61 +136,70 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_magneticVariation = "";/*"004.2,W";*/
     m_checksum = 0;/*70;*/
 
-//    /** Construct the MPipe messages needed for the Query "Job" **/
-//    /// New session
-//    m_sessionMsg = new MPipe_System_NewSession(true);
-//    m_sessionMsg->setSessionData(0x12, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x81));
-//    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
+    /// Load parameters from "data"
 
-//    /// Open request
-////    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::BROADCAST, true);
-//    m_requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
-//    m_requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
+    if(p2dSettings.contains("SessionTimeout"))
+    {
+        m_comm->setSessionTimeout(p2dSettings.value("SessionTimeout").toUInt());
+    }
+    else
+    {
+        m_comm->setSessionTimeout(220);
+    }
 
-//    /// Command template
-//    m_commandMsg = new MPipe_Query_PutCommand(true);
-//    m_commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_FileFileCollection, QueryAPI::CAType_RAIND, false, false);
+    if(p2dSettings.contains("DialogTimeout"))
+    {
+        m_comm->setDialogResponseTimeout(p2dSettings.value("DialogTimeout").toUInt());
+    }
+    else
+    {
+        m_comm->setDialogResponseTimeout(200);
+    }
 
-//    /// Dialog template
-//    QByteArray tempRespChanList;
-//    m_dialogMsg = new MPipe_Query_PutDialog(true);
-//    /// Dialog timeout should be the same or less than the session timeout!
-//    m_dialogMsg->setDialogData(200, tempRespChanList);
+    if(p2dSettings.contains("Subnet"))
+    {
+        m_comm->setSubnet(p2dSettings.value("Subnet").toUInt());
+    }
+    else
+    {
+        m_comm->setSubnet(0xFF);
+    }
 
-//    /// ISF Query template
-//    /// @note This needs to be updated for every query!
-////    QByteArray tempComp;
-//    m_queryMsg = new MPipe_Query_PutQuery(true);
-////    queryMsg.setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, tempComp);
+    if(p2dSettings.contains("SubnetMask"))
+    {
+        m_comm->setSubnetMask(p2dSettings.value("SubnetMask").toUInt());
+    }
+    else
+    {
+        m_comm->setSubnetMask(0xFF);
+    }
 
-//    /// ISF comparison template
-//    /// Compare UID
-//    m_isfCompMsg = new MPipe_Query_PutISFComp(true);
-//    m_isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
+    if(p2dSettings.contains("QueryChannel"))
+    {
+        m_comm->setChannelID(p2dSettings.value("QueryChannel").toUInt());
+    }
+    else
+    {
+        m_comm->setChannelID(0x12);
+    }
 
-//    /// ISF call template
-//    m_isfCallMsg = new MPipe_Query_PutISFCall(true);
-//    m_isfCallMsg->setCallData(false, 0xD2, 4, 0);   /// 0xD2 == ag_voltage_file
+    if(p2dSettings.contains("QueryInterval"))
+    {
+        m_queryInterval = p2dSettings.value("QueryInterval").toUInt();
+    }
+    else
+    {
+         m_queryInterval = 1015;
+    }
 
-//    /// Close request
-//    m_closeRequestMsg = new MPipe_System_CloseRequest(true);
+    m_comm->setClientResponseTimeout(m_comm->sessionTimeout() + m_defaultSyncTrainLength + 10);
 
-//    /// Begin dialog
-//    m_startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
-//    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
-
-    /// @todo Load parameters from "data"
-    m_comm->setChannelID(0x12);
-    m_comm->setSessionTimeout(220);
-    m_comm->setClientResponseTimeout(200);
-    m_comm->setSubnet(0xFF);
-    m_comm->setSubnetMask(0xFF);
     m_comm->setFrameControlFlags(0x40);
     m_comm->setFrameControlFlagMask(0x40);
 //    m_comm->setDllsHeader(QByteArray(1,(char)0x81));
     m_comm->setDllsHeader(QByteArray(1,(char)0x01));
     m_comm->setSynctrainLength(m_defaultSyncTrainLength);
-    m_queryInterval = 1015;
+
 
     m_queryTimer = new QTimer(this);
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
@@ -384,12 +394,37 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
 
 void P2D_Core::saveControllerData() const
 {
+    QVariantMap data;
+    data.insert("BackendRESTConnection", m_backend->toMap());
+    data.insert("P2D_Core", this->toMap());
+    data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
+    QJson::Serializer ser;
 
+    QFile file("controllerconf");
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
+        return;
+    }
+
+    file.write(ser.serialize(data));
+    file.close();
 }
 
 QVariantMap P2D_Core::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
+
+    /// @todo (Some of) these Client values should probably be saved in the ControllerCore::toMap-method rather than here!
+    map.insert("DialogTimeout", m_comm->dialogResponseTimeout());
+    map.insert("SessionTimeout", m_comm->sessionTimeout());
+    map.insert("Subnet", m_comm->subnet());
+    map.insert("SubnetMask", m_comm->subnetMask());
+
+    map.insert("QueryChannel", m_comm->channelID());
+
+    map.insert("QueryInterval", m_queryInterval);
+
     return map;
 }
 
