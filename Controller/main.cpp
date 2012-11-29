@@ -139,6 +139,30 @@ int main(int argc, char *argv[])
 #elif CONTROLLER_LOGIC == CL_ES
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
+        /// Read IMEI file
+        if(QFile::exists("/root/imei"))
+        {
+            QFile imeiFile("/root/imei");
+            if(imeiFile.open(QIODevice::ReadOnly | QIODevice::Text))
+            {
+                QString apid = imeiFile.readAll().trimmed();
+                if(!apid.isEmpty())
+                {
+                    while(apid.length() < 16)
+                    {
+                        apid.prepend("0");
+                    }
+
+                    /// Check if the APID in the save file is the same as the IMEI if not set the IMEI as the APID
+                    if(data.value("P2D_Core").toMap().value("APID").toString() != apid)
+                    {
+                        data.value("P2D_Core").toMap().insert("APID", apid);
+                    }
+                }
+                imeiFile.close();
+            }
+        }
+
         rtlsBackend = new BackendRESTConnection(1, data.value("RTLSBackendRESTConnection").toMap());
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, data, &a);
         /// RTLS Backend response signal
@@ -174,6 +198,24 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_ES
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
+        /// Read IMEI file
+        if(QFile::exists("/root/imei"))
+        {
+            QFile imeiFile("/root/imei");
+            if(imeiFile.open(QIODevice::ReadOnly | QIODevice::Text))
+            {
+                apid = imeiFile.readAll().trimmed();
+                if(!apid.isEmpty())
+                {
+                    while(apid.length() < 16)
+                    {
+                        apid.prepend("0");
+                    }
+                }
+                imeiFile.close();
+            }
+        }
+
         rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 82, ""/*"/APRestService.svc"*/);
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
