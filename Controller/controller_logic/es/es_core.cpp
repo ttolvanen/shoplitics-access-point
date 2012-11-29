@@ -49,7 +49,7 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
 
 ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data, parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("ES_Core").toMap(), parent)
 {
     m_IDOfCurrentTarget = "";
     m_tagTimeoutValue = 200000;
