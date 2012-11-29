@@ -397,7 +397,6 @@ void P2D_Core::saveControllerData() const
     QVariantMap data;
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("P2D_Core", this->toMap());
-    data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
     QJson::Serializer ser;
 
     QFile file("controllerconf");
