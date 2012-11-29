@@ -137,11 +137,11 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
     /// Query the backend for parameters
     /// @test Commmented for testing purposes
-//    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-//    m_backend->getAPParameters(m_apID, request);
-//    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//    request->timer.start();
-//    m_backendRequests.append(request);
+    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+    m_backend->getAPParameters(m_apID, request);
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+    request->timer.start();
+    m_backendRequests.append(request);
 
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
