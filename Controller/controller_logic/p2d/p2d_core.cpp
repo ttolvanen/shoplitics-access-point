@@ -606,6 +606,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                     QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
                     timestampToBackend.setTimeSpec(Qt::UTC);
+                    if(timestampToBackend.date().year() < 2000) timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
                     nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
                     nmeaMsg.insert("Status", m_status);
                     nmeaMsg.insert("Latitude", m_latitude);
