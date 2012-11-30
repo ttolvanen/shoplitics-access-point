@@ -28,7 +28,7 @@
 #define CMD_NOADDR         100   // [ms]
 
 /* CC430 memory configuration */
-#define BLOCK_SIZE         256
+#define BLOCK_SIZE         64
 
 /* Header bytes of cmd types */
 enum FP_len
@@ -67,6 +67,7 @@ public:
 
     int initBSL(const bool useRTSDTR);
     int resetController(const bool useRTSDTR);
+    int exitBSL(const bool useRTSDTR);
 private:
     /* Used for calculating the CRC value to packet wrapper */
     static quint16 flash_crc(quint16 oldcrc, quint8 data)

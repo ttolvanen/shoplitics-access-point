@@ -127,38 +127,44 @@ int CC430Programmer::initBSL(const bool useRTSDTR)
     else
     {
         int retval;
-        retval = system("echo out > /sys/class/gpio/gpio10/direction");
+
+        retval = system("echo out > /sys/class/gpio/gpio1/direction");
         if(retval < 0) return retval;
-        retval = system("echo out > /sys/class/gpio/gpio186/direction");
+        retval = system("echo out > /sys/class/gpio/gpio0/direction");
         if(retval < 0) return retval;
 
+        /// Clear RTS/TEST
+        retval = system("echo 0   > /sys/class/gpio/gpio1/value");
+        if(retval < 0) return retval;
+        usleep(1000);
+
         /// Clear DTR/RESET
-        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        retval = system("echo 0   > /sys/class/gpio/gpio0/value");
         if(retval < 0) return retval;
         usleep(RST_DELAY);
         /// Set RTS/TEST
-        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+        retval = system("echo 1   > /sys/class/gpio/gpio1/value");
         if(retval < 0) return retval;
         usleep(TST_PULSE_1);
         /// Clear RTS/TEST
-        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        retval = system("echo 0   > /sys/class/gpio/gpio1/value");
         if(retval < 0) return retval;
         usleep(TST_LOW);
 
         /// Set RTS/TEST
-        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+        retval = system("echo 1   > /sys/class/gpio/gpio1/value");
         if(retval < 0) return retval;
         usleep(TST_PULSE_2 / 2);
-//        retval = system("echo in  > /sys/class/gpio/gpio186/direction");
+//        retval = system("echo in  > /sys/class/gpio/gpio0/direction");
 //        if(retval < 0) return retval;
         /// Set DTR/RESET
-        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+        retval = system("echo 1   > /sys/class/gpio/gpio0/value");
         if(retval < 0) return retval;
         usleep(TST_PULSE_2 / 2);
         /// Clear RTS/TEST
-        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        retval = system("echo 0   > /sys/class/gpio/gpio1/value");
         if(retval < 0) return retval;
-//        retval = system("echo in  > /sys/class/gpio/gpio10/direction");
+//        retval = system("echo in  > /sys/class/gpio/gpio1/direction");
 //        if(retval < 0) return retval;
     }
     usleep(BSL_SETTLING * 1000);
@@ -182,18 +188,99 @@ int CC430Programmer::resetController(const bool useRTSDTR)
     else
     {
         int retval = 0;
-        /// Clear DTR/RESET
-        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        retval = system("echo out   > /sys/class/gpio/gpio0/direction");
         if(retval < 0) return retval;
         usleep(RST_DELAY);
-        /// Set RTS/TEST
-        retval = system("echo 1   > /sys/class/gpio/gpio10/value");
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio0/value");
         if(retval < 0) return retval;
         /// Set DTR/RESET
-        retval = system("echo 1   > /sys/class/gpio/gpio186/value");
+        retval = system("echo 1   > /sys/class/gpio/gpio0/value");
         if(retval < 0) return retval;
+
+        retval = system("echo in   > /sys/class/gpio/gpio0/direction");
+        if(retval < 0) return retval;
+    }
+    return 0;
+}
+
+int CC430Programmer::exitBSL(const bool useRTSDTR)
+{
+    if(useRTSDTR)
+    {
+        /// Set DTR/RESET
+        setDtr(false);
+        usleep(TST_PULSE_1);
+
         /// Clear RTS/TEST
-        retval = system("echo 0   > /sys/class/gpio/gpio10/value");
+        setRts(true);
+        usleep(TST_PULSE_1);
+
+        /// Set RTS/TEST
+        setRts(false);
+        usleep(TST_PULSE_1);
+        /// Clear RTS/TEST
+        setRts(true);
+        usleep(TST_PULSE_1);
+        /// Set RTS/TEST
+        setRts(false);
+        usleep(TST_PULSE_1);
+        /// Clear RTS/TEST
+        setRts(true);
+        usleep(TST_PULSE_1);
+
+        /// Clear DTR/RESET
+        setDtr(true);
+        usleep(TST_PULSE_1);
+        /// Set DTR/RESET
+        setDtr(false);
+    }
+    else
+    {
+        int retval = 0;
+        retval = system("echo out   > /sys/class/gpio/gpio0/direction");
+        if(retval < 0) return retval;
+        retval = system("echo out   > /sys/class/gpio/gpio1/direction");
+        if(retval < 0) return retval;
+        /// Set DTR/RESET
+        retval = system("echo 1   > /sys/class/gpio/gpio0/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+
+        /// Clear RTS/TEST
+        retval = system("echo 0   > /sys/class/gpio/gpio1/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+
+        /// Set RTS/TEST
+        retval = system("echo 1   > /sys/class/gpio/gpio1/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+        /// Clear RTS/TEST
+        retval = system("echo 0   > /sys/class/gpio/gpio1/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+        /// Set RTS/TEST
+        retval = system("echo 1   > /sys/class/gpio/gpio1/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+        /// Clear RTS/TEST
+        retval = system("echo 0   > /sys/class/gpio/gpio1/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio0/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+        /// Set DTR/RESET
+        retval = system("echo 1   > /sys/class/gpio/gpio0/value");
+        if(retval < 0) return retval;
+        usleep(TST_PULSE_1);
+
+        retval = system("echo in   > /sys/class/gpio/gpio0/direction");
+        if(retval < 0) return retval;
+        retval = system("echo in   > /sys/class/gpio/gpio1/direction");
         if(retval < 0) return retval;
     }
     return 0;
@@ -227,6 +314,7 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
     }
 
     /// Erase program memory
+    qDebug() << "MASS_ERASE";
     retval = sub_send_cmd_noPayNoAddr(MASS_ERASE);
     if(retval != 0)
     {
@@ -242,8 +330,91 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
         return -1;
     }
 
+//    qDebug() << "TX_BSL_VERSION";
+//    retval = sub_send_cmd_noPayNoAddr(TX_BSL_VERSION);
+//    if(retval != 0)
+//    {
+//        /// RESET
+//        if(useRTSDTR)
+//        {
+//            resetController(true);
+//        }
+//        else if(useGPIO)
+//        {
+//            resetController(false);
+//        }
+//        return -1;
+//    }
+//    return 0;
+
     /// Send password
+    qDebug() << "RX_PASSWORD";
     retval = sub_send_cmd_noAddr(RX_PASSWORD, passwd, 32);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
+
+    /// Erase info segments
+    qDebug() << "ERASE INFO D";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1800);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
+    /// Erase info segments
+    qDebug() << "ERASE INFO C";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1880);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
+    /// Erase info segments
+    qDebug() << "ERASE INFO B";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1900);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
+    /// Erase info segments
+    qDebug() << "ERASE INFO A";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1980);
     if(retval != 0)
     {
         /// RESET
@@ -392,6 +563,12 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     message[4] = (quint8)crc;          /// crc lsb
     message[5] = (quint8)(crc >> 8);   /// crc msb
 
+    qDebug() << "Data to write";
+//    for(i = 0; i < (HDR_L + CMD_L); i++)
+//    {
+//        qDebug() << QString::number(message[i], 16);
+//    }
+    i=0;
     /// Send message
     do
     {
@@ -401,6 +578,7 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     /// Check if all data was written
     if(i>=100)
     {
+        qDebug() << "WRITE FAIL";
         return -1;
     }
 
@@ -409,21 +587,29 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     /// Read response
     do
     {
-        bytes = read(fd, &ret_val, 1);
-    } while(bytes <= 0 && ++i < 10);
-//    bytes=read(fd, message, 100);
+ //       bytes = read(fd, &ret_val, 1);
+        bytes = read(fd, (char*)message, 8);
+    } while(bytes == 0 && ++i < 10);
+ //   bytes=read(fd, message, 7);
 
     /// Check if we managed to read the response
     if(i>=10)
     {
+        qDebug() << "RESPONSE READ FAIL";
         return -1;
+    }
+
+    qDebug() << "Read" << bytes << "bytes";
+    for(i = 0; i < bytes; i++)
+    {
+        qDebug() << QString::number(message[i], 16);
     }
 
     /// Wait
     usleep(1000 * CMD_NOPAYNOADDR);
     /// Flush input buffer
     tcflush(fd, TCIFLUSH);
-    return ret_val;
+    return message[0];
 }
 
 quint8 CC430Programmer::sub_send_cmd_noAddr(BSL_CoreCMD cmd, quint8 *data, quint16 length)
@@ -454,6 +640,12 @@ quint8 CC430Programmer::sub_send_cmd_noAddr(BSL_CoreCMD cmd, quint8 *data, quint
    message[i+4] = (quint8)crc;          /// crc lsb
    message[i+5] = (quint8)(crc >> 8);   /// crc msb
 
+   qDebug() << "Data to write";
+//   for(i = 0; i < (m_len + HDR_L); i++)
+//   {
+//       qDebug() << QString::number(message[i], 16);
+//   }
+
    i = 0;
    /// Send message
    do
@@ -464,6 +656,7 @@ quint8 CC430Programmer::sub_send_cmd_noAddr(BSL_CoreCMD cmd, quint8 *data, quint
    /// Check if all data was written
    if(i>=100)
    {
+       qDebug() << "WRITE FAIL";
        return -1;
    }
 
@@ -472,24 +665,29 @@ quint8 CC430Programmer::sub_send_cmd_noAddr(BSL_CoreCMD cmd, quint8 *data, quint
    /// Read response
    do
    {
-       bytes = read(fd, &ret_val, 1);
-   } while(bytes <= 0 && ++i < 10);
+//       bytes = read(fd, &ret_val, 1);
+       bytes = read(fd, (char*)message, 8);
+   } while(bytes == 0 && ++i < 10);
 //   bytes=read(fd, message, 7);
 
    /// Check if we managed to read the response
    if(i>=10)
    {
+       qDebug() << "RESPONSE READ FAIL";
        return -1;
    }
 
-//   /// Read response byte
-//   ret_val = message[4];
+   qDebug() << "Read" << bytes << "bytes";
+   for(i = 0; i < bytes; i++)
+   {
+       qDebug() << QString::number(message[i], 16);
+   }
 
    /// Wait
    usleep(1000 * CMD_NOADDR);
    /// Flush input buffer
    tcflush(fd, TCIFLUSH);
-   return ret_val;
+   return message[0];
 }
 
 quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
@@ -517,6 +715,12 @@ quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
    message[7] = (quint8)crc;             // crc lsb
    message[8] = (quint8)(crc >> 8);      // crc msb
 
+   qDebug() << "Data to write";
+   for(i = 0; i < 9; i++)
+   {
+       qDebug() << QString::number(message[i], 16);
+   }
+
    i = 0;
    /// Send message
    do
@@ -527,6 +731,7 @@ quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
    /// Check if all data was written
    if(i>=100)
    {
+       qDebug() << "WRITE FAIL";
        return -1;
    }
 
@@ -535,29 +740,35 @@ quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
    /// Read response
    do
    {
-       bytes = read(fd, &ret_val, 1);
-   } while(bytes <= 0 && ++i < 10);
+//       bytes = read(fd, &ret_val, 1);
+       bytes = read(fd, (char*)message, 9);
+   } while(bytes == 0 && ++i < 10);
 //   bytes=read(fd, message, 7);
 
    /// Check if we managed to read the response
    if(i>=10)
    {
+       qDebug() << "RESPONSE READ FAIL";
        return -1;
    }
 
-//   /// Read response byte
-//   ret_val = message[4];
+   qDebug() << "Read" << bytes << "bytes";
+   for(i = 0; i < bytes; i++)
+   {
+       qDebug() << QString::number(message[i], 16);
+   }
 
    /// Wait
-   usleep(1000 * CMD_NOPAY);
+//   usleep(1000 * CMD_NOPAY);
+   usleep(1000 * 100);
    /// Flush input buffer
    tcflush(fd, TCIFLUSH);
-   return ret_val;
+   return message[0];
 }
 
 quint8 CC430Programmer::sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 addr, quint16 length)
 {
-   quint8 message[512 + HDR_L + CMD_L + ADDR_L], ret_val = 0;
+   quint8 message[length + HDR_L + CMD_L + ADDR_L], ret_val = 0;
    quint16 m_len, crc, bytes = 0, i, j;
 
    /* Length is payload length + frame bytes */
@@ -585,6 +796,13 @@ quint8 CC430Programmer::sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 
 
    message[i+7] = (quint8)crc;          /// crc lsb
    message[i+8] = (quint8)(crc >> 8);   /// crc msb
+
+   qDebug() << "Data to write";
+   //   for(i = 0; i < (m_len + HDR_L); i++)
+   //   {
+   //       qDebug() << QString::number(message[i], 16);
+   //   }
+
    i = 0;
    /// Send message
    do
@@ -595,6 +813,7 @@ quint8 CC430Programmer::sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 
    /// Check if all data was written
    if(i>=100)
    {
+       qDebug() << "WRITE FAIL";
        return -1;
    }
 
@@ -603,16 +822,23 @@ quint8 CC430Programmer::sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 
    /// Read response
    do
    {
-       bytes = read(fd, &ret_val, 1);
+//       bytes = read(fd, &ret_val, 1);
+       bytes = read(fd, (char*)message, 50);
    } while(bytes == 0 && ++i < 10);
 //   bytes=read(fd, message, 7);
 
    /// Check if we managed to read the response
    if(i>=10)
    {
+       qDebug() << "RESPONSE READ FAIL";
        return -1;
    }
 
+   qDebug() << "Read" << bytes << "bytes";
+   for(i = 0; i < bytes; i++)
+   {
+       qDebug() << QString::number(message[i], 16);
+   }
 //   /// Read response byte
 //   ret_val = message[4];
 
@@ -620,7 +846,7 @@ quint8 CC430Programmer::sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 
    usleep(1000 * CMD_FULL);
    /// Flush input buffer
    tcflush(fd, TCIFLUSH);
-   return ret_val;
+   return message[0];
 }
 
 /*!

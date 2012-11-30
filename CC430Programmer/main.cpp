@@ -65,13 +65,13 @@ int main(int argc, char *argv[])
         if(sportName.isEmpty())
         {
             /// Use default
-            sportName = "/dev/ttyUSB0";
+            sportName = "/dev/ttySP1";
         }
     }
     else
     {
         /// Use default
-        sportName = "/dev/ttyUSB0";
+        sportName = "/dev/ttySP1";
     }
 
     CC430Programmer prog(sportName);
@@ -126,12 +126,20 @@ int main(int argc, char *argv[])
         return -1;
     }
     fileData = file.readAll();
-    prog.parseTxtData(fileData);
+//    prog.parseTxtData(fileData);
+//    QString temp;
+//    for (int i = 0; i < fileData.count(); ++i)
+//    {
+//        temp.append("0x" + QString::number(fileData.data()[i], 16).toUpper() + " ");
+//    }
+//    qDebug() << temp;
     int retval = prog.CC430_fwUpdate(fileData, useRTSDTR, useGPIO);
+
+    prog.exitBSL(useRTSDTR);
 //    if(useGPIO)
 //    {
-//        system("echo in > /sys/class/gpio/gpio10/direction");
-//        system("echo in > /sys/class/gpio/gpio186/direction");
+//        system("echo in > /sys/class/gpio/gpio1/direction");
+//        system("echo in > /sys/class/gpio/gpio0/direction");
 //    }
     return retval;
 //    {
