@@ -148,15 +148,25 @@ int main(int argc, char *argv[])
                 QString apid = imeiFile.readAll().trimmed();
                 if(!apid.isEmpty())
                 {
+                    qDebug() << "IMEI" << apid;
+
                     while(apid.length() < 16)
                     {
                         apid.prepend("0");
                     }
 
+                    qDebug() << "IMEI" << apid;
+
+                    qDebug() << "Saved APID value" << data.value("P2D_Core").toMap().value("APID").toString();
+
                     /// Check if the APID in the save file is the same as the IMEI if not set the IMEI as the APID
                     if(data.value("P2D_Core").toMap().value("APID").toString() != apid)
                     {
-                        data.value("P2D_Core").toMap().insert("APID", apid);
+                        QVariantMap tempMap = data.value("P2D_Core").toMap();
+                        tempMap.insert("APID", apid);
+                        data.insert("P2D_Core", tempMap);
+
+                        qDebug() << "Saved APID value" << data.value("P2D_Core").toMap().value("APID").toString();
                     }
                 }
                 imeiFile.close();
