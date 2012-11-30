@@ -11,6 +11,10 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Write APID/IMEI as the UID
     m_server->setUID(apID.toULongLong(0, 16));
+    /// Check if read was ok
+    quint64 uid;
+    uid = m_server->UID();
+    qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
 
     m_rtlsBackend = rtlsBackend;
 
@@ -118,9 +122,13 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     if(p2dSettings.contains("APID"))
     {
         m_apID = p2dSettings.value("APID").toString();
-
-        m_server->setUID(m_apID.toULongLong(0, 16));
     }
+
+    m_server->setUID(m_apID.toULongLong(0, 16));
+    /// Check if write was ok
+    quint64 uid;
+    uid = m_server->UID();
+    qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
 
     m_rtlsBackend = rtlsBackend;
 
