@@ -6,7 +6,7 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QString serverAddress
 {
     m_serverID = serverID;
     m_requestIDCounter = 1;
-    m_useOAuth = false;
+    m_useOAuth = true;
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
 
@@ -142,25 +142,30 @@ void BackendRESTConnection::requestToken(bool force)
         }
     }
 
-//    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/WRAPv0.9/"));
-//    QNetworkRequest request(QUrl("https://tagcloud.accesscontrol.windows.net/v2/OAuth2-13"));
-    QNetworkRequest request(QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"));
+//    QNetworkRequest request(QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"));
+    QNetworkRequest request(QUrl("http://194.136.85.118:81/WrapAuthenticate.ashx"));
     request.setHeader(QNetworkRequest::ContentTypeHeader,"application/x-www-form-urlencoded");
 //    QSslConfiguration config;
 //    config.setProtocol(QSsl::SslV3);
     QByteArray data;
     QUrl values;
 
-//    values.addQueryItem("wrap_name","APClient");
-//    values.addQueryItem("wrap_password","APPassword");
-//    values.addQueryItem("wrap_scope","http://localhost:81/APRestService.svc/AP");
 
-    values.addQueryItem("grant_type","client_credentials");
-    values.addQueryItem("client_id","APClient");
-    values.addQueryItem("client_secret","APPassword");
-    values.addQueryItem("scope", m_serverAddress + m_serverPath /// Don't use the port number here
-                        /* + "AP"*/
-                        /*"http://localhost:81/APRestService.svc/AP"*/);
+//    values.addQueryItem("grant_type","client_credentials");
+//    values.addQueryItem("client_id","APClient");
+//    values.addQueryItem("client_secret","APPassword");
+//    values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
+
+
+    values.addQueryItem("client_id","ap");
+    values.addQueryItem("client_secret","073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+    values.addQueryItem("scope", m_serverAddress + m_serverPath+"/"); /// Don't use the port number here
+
+//    values.addQueryItem("SelfSignedSWTModule.WrapUsername", "ap");
+//    values.addQueryItem("SelfSignedSWTModule.WrapPassword", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+//    values.addQueryItem("SelfSignedSWTModule.ServiceNamespace", "");
+//    values.addQueryItem("SelfSignedSWTModule.ACSHostName", m_serverAddress.remove("http://", Qt::CaseInsensitive));
+//    values.addQueryItem("SelfSignedSWTModule.TrustedAudience", m_serverAddress + m_serverPath);
 
     data = values.encodedQuery();
     m_tokenRequestPending = true;
@@ -192,12 +197,8 @@ void BackendRESTConnection::receivedToken()
         /// @todo try again?
         return;
     }
-
-//    /// read and decode the reply
-//    QString str(QUrl::fromPercentEncoding(reply->readAll()));
     QString str(reply->readAll());
 
-//    if(str.contains("wrap_access_token=", Qt::CaseSensitive))
     if(str.contains("access_token\":", Qt::CaseSensitive))
     {
         m_token = str;
@@ -209,16 +210,6 @@ void BackendRESTConnection::receivedToken()
 
         foreach(QString s, list)
         {
-//            if(s.contains("wrap_access_token=", Qt::CaseSensitive))
-//            {
-//                /// Header sent with GET/POST/... for Authorization with WCF service
-//                /// Modify string in order to comply with SWTModule implementation
-//                m_header = m_token.remove(m_token.lastIndexOf("wrap_access_token_expires_in") - 1, m_token.length());
-//                m_header.replace("wrap_access_token=","WRAP access_token=\"");
-//                m_header.append('"');
-
-
-//            }
             if(s.contains("ExpiresOn=",Qt::CaseSensitive))
             {
                 /// get epoch time of when Token expires
@@ -227,7 +218,6 @@ void BackendRESTConnection::receivedToken()
 //                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
         }/// end foreach
-//        emit tokenReady(); /// Send token to whoever requested it
     }
     else
     {
