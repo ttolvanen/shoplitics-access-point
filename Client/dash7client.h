@@ -68,7 +68,13 @@ public slots:
         return m_mpipe->open();
     }
     /// Closes the mpipe serial connection
-    inline void closeSerialport() { m_mpipe->close(); }
+    inline void closeSerialport()
+    {
+//        /// Release MPipe
+//        releaseMPipe(m_activeCommObject);
+        emit error(Client::Disconnected);
+        m_mpipe->close();
+    }
 
 //    /// Shuts the Client software down by emitting the shutdownCalled signal that is connected to the QCoreApplication object's quit slot
 //    void shutdown();
