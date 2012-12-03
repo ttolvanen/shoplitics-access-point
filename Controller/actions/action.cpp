@@ -752,11 +752,15 @@ void APFirmwareAction::run()
     //                m_client->closeSerialport();
     //                m_client->openSerialport();
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
+                    /// Wait for a while so the uC boots up
+                    /// @todo Wait for the "START" logger message
+                    Client::SleeperThread::msleep(2000);
                 }
             }
             else if(m_firmwareType == "AccessPoint")
             {
                 /// Write the data to file
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, writing new AP firmware to disk";
                 QFile file("Controller_new");
                 if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
                 {
@@ -785,22 +789,26 @@ void APFirmwareAction::run()
                     return;
                 }
 
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, wrote new AP firmware to disk. Deleting old backup";
                 /// Delete old backup
                 if(QFile::exists("Controller_old"))
                 {
                     if(!QFile::remove("Controller_old"))
                     {
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old backup file!";
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old backup file.";
                         return;
                     }
                 }
 
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, deleted old backup. Backing up current version.";
                 /// Rename current program file
                 if(!QFile::rename("Controller","Controller_old"))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename current program file!";
                     return;
                 }
+
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, current version backed up. Renaming new version as \"Controller\".";
                 /// Rename new program file
                 if(!QFile::rename("Controller_new","Controller"))
                 {
@@ -809,6 +817,7 @@ void APFirmwareAction::run()
                     return;
                 }
 
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, AP FW updated, restarting software.";
 //                this->stateDone();
                 /// Decrement state and emit saveAndReboot
                 m_state--;
