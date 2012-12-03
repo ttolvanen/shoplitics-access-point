@@ -167,6 +167,8 @@ int main(int argc, char *argv[])
                         data.insert("P2D_Core", tempMap);
 
                         qDebug() << "Saved APID value" << data.value("P2D_Core").toMap().value("APID").toString();
+
+//                        qDebug() << data.value("P2D_Core").toMap().value("APID").toString();
                     }
                 }
                 imeiFile.close();
@@ -193,7 +195,7 @@ noSavedData:
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A1";
 //        apid = "355978040006783";
-        apid = "359628040161262";
+        apid = "0359628040161262";
 
 
 //        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
