@@ -159,7 +159,7 @@ void BackendRESTConnection::requestToken(bool force)
 
     values.addQueryItem("client_id","ap");
     values.addQueryItem("client_secret","073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
-    values.addQueryItem("scope", m_serverAddress + m_serverPath+"/"); /// Don't use the port number here
+    values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
 
 //    values.addQueryItem("SelfSignedSWTModule.WrapUsername", "ap");
 //    values.addQueryItem("SelfSignedSWTModule.WrapPassword", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
