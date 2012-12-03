@@ -360,6 +360,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareActionType GetAction handler";
                 Action *action = new APFirmwareAction(a.toMap());
                 /// Set interface objects, (only DASH7Client & DASH7Server needed)
                 action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
@@ -719,8 +720,8 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Erroneous Status value received from NMEAReader";
         }
-        /// Check if fix status has changed or 20 nmea messages have been received
-        if(nmea.value("Validity").toString() != m_status || ++m_nmeaDataCounter >=20)
+        /// Check if fix status has changed or 300 nmea messages have been received
+        if(nmea.value("Validity").toString() != m_status || ++m_nmeaDataCounter >=300)
         {
             m_status = nmea.value("Validity").toString();
             /// Send GPS Fix message to backend
