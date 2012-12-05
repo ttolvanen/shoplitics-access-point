@@ -265,6 +265,10 @@ public slots:
     /// Returns the number of pending jobs
     int pendingJobCount() const;
 
+    /// Clears the Job queue
+    /// @warning This might screw up your program!
+    void flushJobQueue();
+
 private slots:
     /// This slot is called when a response message is received and it in turn calls the stateMachine slot that parses the message
     void messageHandler(const MPipeMessage& msg);

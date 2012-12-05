@@ -1145,3 +1145,13 @@ void BasicCommunication::inventoryTimeout()
     /// Clear temporary inventory data
     m_tempInventoryList.clear();
 }
+
+void BasicCommunication::flushJobQueue()
+{
+    emit releaseMPipe(this);    /// Justin case (lol)
+    while(!m_pendingJobs.isEmpty())
+    {
+        delete m_pendingJobs.dequeue();
+    }
+    m_stateMachineRunning = false;
+}

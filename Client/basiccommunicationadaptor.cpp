@@ -273,3 +273,8 @@ void BasicCommunicationAdaptor::error(Client::ErrorCode errorCode)
 {
     emit this->error((int)errorCode);
 }
+
+void BasicCommunicationAdaptor::flushJobQueue()
+{
+    static_cast<BasicCommunication *>(parent())->flushJobQueue();
+}
