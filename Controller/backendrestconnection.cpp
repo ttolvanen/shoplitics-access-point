@@ -147,6 +147,7 @@ QVariantMap BackendRESTConnection::toMap() const
     map.insert("UseOAuth", m_useOAuth);
     map.insert("RequestIDCounter", m_requestIDCounter);
     map.insert("MaxRunningQueries", m_maxRunningRequests);
+    map.insert("AuthServerUrl", m_authServerUrl.toString());
 //    QJson::Serializer ser;
 //    qDebug() << ser.serialize(json);
     return map;
@@ -174,7 +175,8 @@ void BackendRESTConnection::requestToken(bool force)
     }
 
 //    QNetworkRequest request(QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"));
-    QNetworkRequest request(QUrl("http://194.136.85.118:81/WrapAuthenticate.ashx"));
+//    QNetworkRequest request(QUrl("http://194.136.85.118:81/WrapAuthenticate.ashx"));
+    QNetworkRequest request(m_authServerUrl);
     request.setHeader(QNetworkRequest::ContentTypeHeader,"application/x-www-form-urlencoded");
 //    QSslConfiguration config;
 //    config.setProtocol(QSsl::SslV3);
@@ -188,8 +190,11 @@ void BackendRESTConnection::requestToken(bool force)
 //    values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
 
 
-    values.addQueryItem("client_id","ap");
-    values.addQueryItem("client_secret","073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+//    values.addQueryItem("client_id","ap");
+//    values.addQueryItem("client_secret","073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+//    values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
+    values.addQueryItem("client_id", m_authClientID);
+    values.addQueryItem("client_secret", m_authClientSecret);
     values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
 
 //    values.addQueryItem("SelfSignedSWTModule.WrapUsername", "ap");
