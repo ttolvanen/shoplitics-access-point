@@ -1051,6 +1051,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 
 void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
 {
+    qDebug() << "BasicCommunication::errorHandler. ErrorCode:" << errorCode;
     /// Release the mpipe just in case, DASH7Client object should release the mpipe in all error situations though(?)
     /// @note DASH7Client does NOT release the MPipe in error situations anymore!!
     emit releaseMPipe(this);
