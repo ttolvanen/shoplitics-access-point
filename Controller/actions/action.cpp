@@ -525,12 +525,13 @@ QVariantMap APFirmwareAction::toMap() const
     QVariantMap map = Action::toMap();
     map.insert("FirmwareType", m_firmwareType);
     map.insert("FirmwareVersion", m_firmwareVersion);
-    QVariantList firmwareData;
-    for(int i = 0; i < m_firmwareData.count(); i++)
-    {
-        firmwareData.append((uint)(m_firmwareData.data()[i]));
-    }
-    map.insert("FirmwareData", firmwareData);
+//    QVariantList firmwareData;
+//    for(int i = 0; i < m_firmwareData.count(); i++)
+//    {
+//        firmwareData.append((uint)(m_firmwareData.data()[i]));
+//    }
+//    map.insert("FirmwareData", firmwareData);
+    map.insert("FirmwareData", m_firmwareData.toBase64());
     return map;
 }
 
@@ -554,6 +555,8 @@ void APFirmwareAction::run()
 //                {
 //                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, erroneous gateway firmware received. Update aborted!";
 //                }
+                /// Purge the BasicCommunication Job Queue
+//                m_comm->flushJobQueue();
                 /// Close MPipe connection for the duration of the update
                 m_client->closeSerialport();
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe closed for CC430 firmware update";
@@ -761,7 +764,7 @@ void APFirmwareAction::run()
             else if(m_firmwareType == "AccessPoint")
             {
                 /// Write the data to file
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, writing new AP firmware to disk";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, writing new AP firmware to disk";
                 QFile file("Controller_new");
                 if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
                 {
@@ -790,18 +793,18 @@ void APFirmwareAction::run()
                     return;
                 }
 
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, wrote new AP firmware to disk. Deleting old backup";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, wrote new AP firmware to disk. Deleting old backup";
                 /// Delete old backup
                 if(QFile::exists("Controller_old"))
                 {
                     if(!QFile::remove("Controller_old"))
                     {
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old backup file.";
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, failed to delete old backup file.";
                         return;
                     }
                 }
 
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, deleted old backup. Backing up current version.";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, deleted old backup. Backing up current version.";
                 /// Rename current program file
                 if(!QFile::rename("Controller","Controller_old"))
                 {
@@ -809,7 +812,7 @@ void APFirmwareAction::run()
                     return;
                 }
 
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, current version backed up. Renaming new version as \"Controller\".";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, current version backed up. Renaming new version as \"Controller\".";
                 /// Rename new program file
                 if(!QFile::rename("Controller_new","Controller"))
                 {
@@ -818,7 +821,7 @@ void APFirmwareAction::run()
                     return;
                 }
 
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, AP FW updated, restarting software.";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, AP FW updated, restarting software.";
 //                this->stateDone();
                 /// Decrement state and emit saveAndReboot
                 m_state--;
@@ -867,6 +870,7 @@ void APFirmwareAction::run()
                 }
 //                else
 //                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Controller update successful!";
                     /// Update successful
                     this->stateDone();
 //                }
