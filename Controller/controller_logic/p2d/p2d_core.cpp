@@ -210,6 +210,9 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_comm->setDllsHeader(QByteArray(1,(char)0x01));
     m_comm->setSynctrainLength(m_defaultSyncTrainLength);
 
+    /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
+    /// and since this class isn't constructed yet it can't call this class' newActions
+    this->newActions(coreData.value("APActions"));
 
     m_queryTimer = new QTimer(this);
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
