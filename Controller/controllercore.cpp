@@ -96,14 +96,31 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
         m_backendRequests.append(request);
     }
 
-    if(data.contains("MaxPendingQueries"))
+    if(data.contains("MaxPendingRequests"))
+    {
+        m_maxBackendRequests = data.value("MaxPendingRequests").toInt();
+    }
+    else if(data.contains("MaxPendingQueries"))
     {
         m_maxBackendRequests = data.value("MaxPendingQueries").toInt();
+    }
+    else if(data.contains("MaxPendingBackendQueries"))
+    {
+        m_maxBackendRequests = data.value("MaxPendingBackendQueries").toInt();
     }
     else
     {
         m_maxBackendRequests = 20;
-    }    
+    }
+
+//    if(data.contains("MaxRunningQueries"))
+//    {
+//        m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
+//    }
+//    else if(data.contains("MaxRunningBackendQueries"))
+//    {
+//        m_backend->setMaxRunningRequests(parameters.value("MaxRunningBackendQueries").toInt());
+//    }
 
     if(data.contains("BackendQueryInterval"))
     {
@@ -117,6 +134,10 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     if(data.contains("QueryTimeout"))
     {
         m_restRequestTimeout = data.value("QueryTimeout").toInt() * 1000;
+    }
+    else if(data.contains("BackendQueryTimeout"))
+    {
+        m_restRequestTimeout = data.value("BackendQueryTimeout").toInt() * 1000;
     }
     else
     {

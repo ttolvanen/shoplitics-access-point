@@ -92,6 +92,10 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObj
     {
         m_maxRunningRequests = map.value("MaxRunningQueries").toInt();
     }
+    else if(map.contains("MaxRunningBackendQueries"))
+    {
+        m_maxRunningRequests = map.value("MaxRunningBackendQueries").toInt();
+    }
     else
     {
         m_maxRunningRequests = 5;
