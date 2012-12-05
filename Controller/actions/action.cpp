@@ -503,13 +503,14 @@ APFirmwareAction::APFirmwareAction(const QMap<QString, QVariant> &action) : Acti
 {
     m_firmwareType      = action.value("FirmwareType").toString();
     m_firmwareVersion   = action.value("FirmwareVersion").toString();
-    /// Data is not in byte array format but in QVariantList format
-//    m_firmwareData      = action.value("FirmwareData").toByteArray();
-    foreach(QVariant var, action.value("FirmwareData").toList())
-    {
-        /// @todo Check if the conversion succeeds
-        m_firmwareData.append(var.toUInt());
-    }
+
+    m_firmwareData      = QByteArray::fromBase64(action.value("FirmwareData").toByteArray());
+
+//    foreach(QVariant var, action.value("FirmwareData").toList())
+//    {
+//        /// @todo Check if the conversion succeeds
+//        m_firmwareData.append(var.toUInt());
+//    }
 
     /// If the map doesn't have a "State" value, set m_state to default
     /// If it has "State" value, then it was already set in the base class constructor and we don't set it here

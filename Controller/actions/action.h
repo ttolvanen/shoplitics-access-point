@@ -228,6 +228,7 @@ class ISFBAction : public Action
 {
     Q_OBJECT
     /// Write a whole ISF file
+    /// @todo remove the support for several writes/reads in one Action
 public:
     ISFBAction();
     ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
