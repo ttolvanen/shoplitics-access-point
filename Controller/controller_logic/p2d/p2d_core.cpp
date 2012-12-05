@@ -215,6 +215,9 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
     m_queryTimer->setInterval(m_queryInterval);
     m_queryTimer->start();
+
+    /// Call the actionHandler to run Actions that were (possibly) loaded
+    this->actionHandler();
 }
 
 void P2D_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
