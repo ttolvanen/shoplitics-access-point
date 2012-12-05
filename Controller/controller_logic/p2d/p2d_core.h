@@ -68,6 +68,8 @@ private:
     int m_nmeaDataCounter;
 
     int m_queryInterval;
+
+    int m_queryCounter;     /// Used to count how many times we have failed to send the query
 };
 
 #endif // P2D_CORE_H

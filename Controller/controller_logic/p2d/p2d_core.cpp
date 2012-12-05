@@ -19,6 +19,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_rtlsBackend = rtlsBackend;
 
     m_nmeaDataCounter = 0;
+    m_queryCounter = 0;
 
     /// Set default values for NMEA variables
 //    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
@@ -133,6 +134,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_rtlsBackend = rtlsBackend;
 
     m_nmeaDataCounter = 0;
+    m_queryCounter = 0;
 
     /// Set default values for NMEA variables
 //    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
@@ -443,9 +445,15 @@ void P2D_Core::queryForTags()
     /// @todo Check if there is already a pending query "job" in the BasicCommunication
     if(m_comm->pendingJobCount() > 0)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Couldn't start new query, there already was a pending query";
+        if(++m_queryCounter >= 2)
+        {
+            /// Purge the BasicCommunication Job Queue
+            m_comm->flushJobQueue();
+        }
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Couldn't start new query, there already was a pending queries";
         return;
     }
+    m_queryCounter = 0;
 
     qint32 currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
