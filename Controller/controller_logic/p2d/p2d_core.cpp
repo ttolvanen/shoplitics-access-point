@@ -362,7 +362,6 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareActionType GetAction handler";
                 Action *action = new APFirmwareAction(a.toMap());
                 /// Set interface objects, (only DASH7Client & DASH7Server needed)
                 action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
