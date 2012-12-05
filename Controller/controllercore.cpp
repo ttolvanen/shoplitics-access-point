@@ -545,14 +545,17 @@ void ControllerCore::logAPEvent(Client::EventType eventType, const QString &mess
 
 void ControllerCore::actionHandler()
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Entered actionHandler";
     /// Check if there is already a running Action
     if(m_pendingAction == NULL)
     {
         foreach (Action *a, m_apActions)
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Found an Action in the action queue";
             /// Get the next undone action
             if(!a->isDone())
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Found Action was undone! Running it.";
                 m_pendingAction = a;
 //                /// Run the action
 //                /// GetContentActions don't have their own handlers, we have to run the "manually"
@@ -572,6 +575,10 @@ void ControllerCore::actionHandler()
 //                }
             }
         }
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
     }
 }
 
@@ -971,10 +978,14 @@ QVariantMap ControllerCore::toMap() const
 
 void ControllerCore::shutDown()
 {
+    qDebug() << "Entered shutDown";
     /// Stop timers
     m_backendTimer->stop();
     m_backupTimer->stop();
+    /// Close MPipe
+    m_client->closeSerialport();
     /// Save data
+    qDebug() << "Saving Controller data";
     this->saveControllerData();
     /// Exit event loop
     /// @todo wait until pending backend requests are done
