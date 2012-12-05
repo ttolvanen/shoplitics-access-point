@@ -31,7 +31,7 @@ protected slots:
 
     void readIMEI();
 
-    int calculateNMEAChecksum(QByteArray &data);
+    int calculateNMEAChecksum(const QByteArray &data);
 
 private:
     bool isValidNMEA(const QVariantMap &nmea);
@@ -57,10 +57,13 @@ private:
     QString m_status;
     QString m_latitude;
     QString m_longitude;
-    double m_speedInKnots;
-    double m_course;
+//    double m_speedInKnots;
+//    double m_course;
+    QString m_speedInKnots;
+    QString m_course;
     QString m_magneticVariation;
-    int m_checksum;
+//    int m_checksum;
+    QString m_checksum;
 
     int m_nmeaDataCounter;
 

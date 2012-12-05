@@ -24,13 +24,13 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //    m_timestamp = QDateTime::fromString("1994-06-13T22:05:16", Qt::ISODate);
     m_timestamp = "";
     m_status = "V";
-    m_latitude = "";/*"5133.82,N";*/
-    m_longitude = "";/*"00042.24,W";*/
-    m_speedInKnots = 0;/*173.8;*/
-    m_course = 0;/*231.8;*/
+    m_latitude = ",";/*"5133.82,N";*/
+    m_longitude = ",";/*"00042.24,W";*/
+    m_speedInKnots = "";/*173.8;*/
+    m_course = "";/*231.8;*/
     m_datestamp = "";
-    m_magneticVariation = "";/*"004.2,W";*/
-    m_checksum = 0;/*70;*/
+    m_magneticVariation = ",";/*"004.2,W";*/
+    m_checksum = "";/*70;*/
 
 //    /// Set DLLS flag in Network Configuration Settings ISF 0x00
 //    /// @note Is this necessary? The bit should be set by the uC code.
@@ -139,10 +139,10 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_status = "V";
     m_latitude = "";/*"5133.82,N";*/
     m_longitude = "";/*"00042.24,W";*/
-    m_speedInKnots = 0;/*173.8;*/
-    m_course = 0;/*231.8;*/
+    m_speedInKnots = "";/*173.8;*/
+    m_course = "";/*231.8;*/
     m_magneticVariation = "";/*"004.2,W";*/
-    m_checksum = 0;/*70;*/
+    m_checksum = "";/*70;*/
 
     /// Load parameters from "data"
 
@@ -584,12 +584,13 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     tempNMEA.append(",V,,,,,,,");
                     tempNMEA.append(currentTimestamp.date().toString("ddMMyy"));
                     tempNMEA.append(",,");
-                    int checksum = calculateNMEAChecksum(tempNMEA);
+                    QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
+                    while(checksum.length() < 2) checksum.prepend("0");
 
 //                    qDebug() << tempNMEA;
 //                    tempNMEA.append("*");
 //                    tempNMEA.append(QByteArray::number(checksum));
-
+                    qDebug() << "Current timestamp:" << currentTimestamp.toString(Qt::ISODate);
                     nmeaMsg.insert("Timestamp", currentTimestamp.toString(Qt::ISODate));
                     nmeaMsg.insert("Status", "V");
                     nmeaMsg.insert("Latitude", "");
@@ -597,7 +598,10 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     nmeaMsg.insert("SpeedInKnots", "");
                     nmeaMsg.insert("Course", "");
                     nmeaMsg.insert("MagneticVariation", "");
-                    nmeaMsg.insert("Checksum", QString::number(checksum, 16).toUpper());
+                    nmeaMsg.insert("Checksum", checksum);
+
+//                    /// @test
+//                    nmeaMsg.insert("RawMessage", tempNMEA);
                 }
                 else
                 {
@@ -605,26 +609,43 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     QByteArray tempNMEA = "GPRMC,";
                     tempNMEA.append(m_timestamp + ",");
                     tempNMEA.append("A,");
+                    if(m_latitude.isEmpty())
+                    {
+                        m_latitude = ",";
+                    }
                     tempNMEA.append(m_latitude + ",");
+                    if(m_longitude.isEmpty())
+                    {
+                        m_longitude = ",";
+                    }
                     tempNMEA.append(m_longitude + ",");
-                    tempNMEA.append(QString::number(m_speedInKnots) + ",");
-                    tempNMEA.append(QString::number(m_course) + ",");
+                    tempNMEA.append(m_speedInKnots + ",");
+                    tempNMEA.append(m_course + ",");
                     tempNMEA.append(m_datestamp + ",");
+                    if(m_magneticVariation.isEmpty())
+                    {
+                        m_magneticVariation = ",";
+                    }
                     tempNMEA.append(m_magneticVariation);
-                    int checksum = calculateNMEAChecksum(tempNMEA);
+                    QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
+                    while(checksum.length() < 2) checksum.prepend("0");
 
                     QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
                     timestampToBackend.setTimeSpec(Qt::UTC);
-                    if(timestampToBackend.date().year() < 2000) timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
+                    if(timestampToBackend.date().year() < 2000) timestampToBackend = timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
+                    qDebug() << "Current timestamp:" << timestampToBackend.toString(Qt::ISODate);
                     nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
                     nmeaMsg.insert("Status", m_status);
                     nmeaMsg.insert("Latitude", m_latitude);
                     nmeaMsg.insert("Longitude", m_longitude);
-                    nmeaMsg.insert("SpeedInKnots", QString::number(m_speedInKnots));
-                    nmeaMsg.insert("Course", QString::number(m_course));
+                    nmeaMsg.insert("SpeedInKnots", m_speedInKnots);
+                    nmeaMsg.insert("Course", m_course);
                     nmeaMsg.insert("MagneticVariation", m_magneticVariation);
-                    nmeaMsg.insert("Checksum", QString::number(checksum, 16).toUpper());
+                    nmeaMsg.insert("Checksum", checksum);
 //                    nmeaMsg.insert("Checksum", QString::number(m_checksum, 16).toUpper());
+
+//                    /// @test
+//                    nmeaMsg.insert("RawMessage", tempNMEA);
                 }
 
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
@@ -699,15 +720,19 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
 //            qDebug() << "Latitude from GPS:" << m_latitude;
             m_longitude = nmea.value("Longitude").toString();
 //            qDebug() << "Longitude from GPS:" << m_longitude;
-            m_speedInKnots = nmea.value("Speed").toDouble();
-//            qDebug() << "Speed from GPS:" << m_speedInKnots;
-            m_course = nmea.value("Course").toDouble();
-//            qDebug() << "Course from GPS:" << m_course;
+//            m_speedInKnots = nmea.value("Speed").toDouble();
+            m_speedInKnots = nmea.value("Speed").toString();
+            qDebug() << "Speed from GPS:" << m_speedInKnots;
+//            m_course = nmea.value("Course").toDouble();
+            m_course = nmea.value("Course").toString();
+            qDebug() << "Course from GPS:" << m_course;
             m_datestamp = nmea.value("DateStamp").toString();
 
             m_magneticVariation = nmea.value("Variation").toString();
 //            qDebug() << "Magnetic variation from GPS:" << m_magneticVariation;
-            m_checksum = nmea.value("Checksum").toString().toInt(0, 16);
+//            m_checksum = nmea.value("Checksum").toString().toInt(0, 16);
+            m_checksum = nmea.value("Checksum").toString();
+            qDebug() << "Checksum from GPS" << m_checksum;
 //            qDebug() << "Checksum from GPS:" << QString::number(m_checksum, 16);
         }
         else if(m_status == "V")
@@ -726,7 +751,11 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             m_status = nmea.value("Validity").toString();
             /// Send GPS Fix message to backend
             m_nmeaDataCounter = 0;
+
+            RESTRequest *request = new RESTRequest(m_restRequestTimeout);
             m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            m_rtlsRequests.append(request);
         }
     }
 }
@@ -763,15 +792,16 @@ void P2D_Core::readIMEI()
     }
 }
 
-int P2D_Core::calculateNMEAChecksum(QByteArray &data)
+int P2D_Core::calculateNMEAChecksum(const QByteArray &data)
 {
-    char * dataPtr = data.data();
+    const char * dataPtr = data.data();
     int checksum = 0;
     for(int i=0; i<data.length(); i++)
     {
         checksum ^= dataPtr[i];
     }
 
+    qDebug() << "NMEAMessage:" << data << "*" << QByteArray::number(checksum, 16);
     return checksum;
 }
 
