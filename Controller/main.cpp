@@ -266,7 +266,11 @@ noSavedData:
     int retval = a.exec();
 
     delete backend;
-    delete core;
+#if CONTROLLER_LOGIC == CL_P2D
+    delete rtlsBackend;
+#endif
+//    delete core;
+    qDebug() << "Software exiting";
 
     return retval;
 }
