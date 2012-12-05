@@ -106,23 +106,29 @@ int CC430Programmer::initBSL(const bool useRTSDTR)
 {
     if(useRTSDTR)
     {
+        /// Clear RTS/TEST
+        clearRts(true);
+        usleep(TST_LOW);
+
         /// Clear DTR/RESET
-        setDtr(true);
+        clearDtr(true);
         usleep(RST_DELAY);
         /// Set RTS/TEST
-        setRts(false);
+        clearRts(false);
         usleep(TST_PULSE_1);
         /// Clear RTS/TEST
-        setRts(true);
+        clearRts(true);
         usleep(TST_LOW);
+
         /// Set RTS/TEST
-        setRts(false);
+        clearRts(false);
         usleep(TST_PULSE_2 / 2);
         /// Set DTR/RESET
-        setDtr(false);
+        clearDtr(false);
         usleep(TST_PULSE_2 / 2);
         /// Clear RTS/TEST
-        setRts(true);
+        clearRts(true);
+        usleep(TST_LOW);
     }
     else
     {
@@ -176,12 +182,12 @@ int CC430Programmer::resetController(const bool useRTSDTR)
     if(useRTSDTR)
     {
         /// Clear DTR/RESET
-        setDtr(true);
+        clearDtr(true);
         usleep(RST_DELAY);
         /// Set RTS/TEST
     //    setRts(false);
         /// Set DTR/RESET
-        setDtr(false);
+        clearDtr(false);
         /// Clear RTS/TEST
     //    setRts(true);
     }
@@ -209,31 +215,31 @@ int CC430Programmer::exitBSL(const bool useRTSDTR)
     if(useRTSDTR)
     {
         /// Set DTR/RESET
-        setDtr(false);
+        clearDtr(false);
         usleep(TST_PULSE_1);
 
         /// Clear RTS/TEST
-        setRts(true);
+        clearRts(true);
         usleep(TST_PULSE_1);
 
         /// Set RTS/TEST
-        setRts(false);
+        clearRts(false);
         usleep(TST_PULSE_1);
         /// Clear RTS/TEST
-        setRts(true);
+        clearRts(true);
         usleep(TST_PULSE_1);
         /// Set RTS/TEST
-        setRts(false);
+        clearRts(false);
         usleep(TST_PULSE_1);
         /// Clear RTS/TEST
-        setRts(true);
+        clearRts(true);
         usleep(TST_PULSE_1);
 
         /// Clear DTR/RESET
-        setDtr(true);
+        clearDtr(true);
         usleep(TST_PULSE_1);
         /// Set DTR/RESET
-        setDtr(false);
+        clearDtr(false);
     }
     else
     {
@@ -853,7 +859,7 @@ quint8 CC430Programmer::sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 
 Sets DTR line to the requested state (high by default).  This function will have no effect if
 the port associated with the class is not currently open.
 */
-void CC430Programmer::setDtr(bool set)
+void CC430Programmer::clearDtr(bool set)
 {
     int status;
     ioctl(fd, TIOCMGET, &status);
@@ -870,7 +876,7 @@ void CC430Programmer::setDtr(bool set)
 Sets RTS line to the requested state (high by default).  This function will have no effect if
 the port associated with the class is not currently open.
 */
-void CC430Programmer::setRts(bool set)
+void CC430Programmer::clearRts(bool set)
 {
     int status;
     ioctl(fd, TIOCMGET, &status);

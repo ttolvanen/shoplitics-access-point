@@ -85,8 +85,8 @@ private:
 
     int  set_interface_attribs(int fd, int speed, int parity);
     void set_blocking(int fd, int should_block);
-    void setRts(bool set);
-    void setDtr(bool set);
+    void clearRts(bool set);
+    void clearDtr(bool set);
 
 //    QextSerialPort m_serialPort;
     int             fd;

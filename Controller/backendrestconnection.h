@@ -90,6 +90,9 @@ private:
     int m_runningRequests;
     int m_maxRunningRequests;
 
+    QUrl m_authServerUrl;
+    QString m_authClientID;
+    QString m_authClientSecret;
 
     /// Prepares a QNetworkRequest object for a request
     bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck = false);

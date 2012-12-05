@@ -101,6 +101,33 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObj
         m_maxRunningRequests = 5;
     }
 
+    if(map.contains("AuthServerUrl"))
+    {
+        m_authServerUrl = map.value("AuthServerUrl").toString();
+    }
+    else
+    {
+        m_authServerUrl = "http://194.136.85.118:81/WrapAuthenticate.ashx";
+    }
+
+//    if(map.contains("AuthClientID"))
+//    {
+//        m_authClientID = map.value("AuthClientID").toString();
+//    }
+//    else
+//    {
+        m_authClientID = "ap";
+//    }
+
+//    if(map.contains("AuthClientSecret"))
+//    {
+//        m_authClientSecret = map.value("AuthClientSecret").toString();
+//    }
+//    else
+//    {
+        m_authClientSecret = "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51";
+//    }
+
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
