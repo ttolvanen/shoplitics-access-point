@@ -709,6 +709,10 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
         {
             m_comm->setSubnetMask(rtlsParams.value("SubnetMask").toUInt());
         }
+
+        /// @test Commented for testing purposes. Uncomment in final version!
+//        m_backupTimer->start(); /// Restart timer
+//        this->saveControllerData();
     }
 }
 

@@ -703,6 +703,10 @@ void SC1_Core::setParameters(const QVariantMap &parameters)
         if(parameters.value("ShoppingCartParameters").toMap().contains("MaxPacketsPerCycle"))
         {
             m_maxPacketsPerCycle = parameters.value("ShoppingCartParameters").toMap().value("MaxPacketsPerCycle").toUInt();
+
+            /// @test Commented for testing purposes. Uncomment in final version!
+//            m_backupTimer->start(); /// Restart timer
+    //        this->saveControllerData();
         }
     }
 }
