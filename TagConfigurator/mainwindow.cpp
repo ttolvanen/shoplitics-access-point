@@ -835,7 +835,7 @@ void MainWindow::updateTimeout()
     else if(m_updateState == 4)
     {
 //        ui->statusBar->showMessage("ERROR. Tag key configuration timed out", 5000);
-        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag key configuration timed out");
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Write command sent, please query tags confirm write success");
     }
     m_updateState = 0;
     /// Disconnect callbacks
