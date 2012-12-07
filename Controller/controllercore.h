@@ -40,7 +40,7 @@ signals:
 protected slots:
     void shutDown();
     virtual void newActions(const QVariant &actionsJSON) = 0;
-    virtual bool newContent(const QVariant &content)     = 0;
+//    virtual bool newContent(const QVariant &content)     = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
     /// Handles backend responses
