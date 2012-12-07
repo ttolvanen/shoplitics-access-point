@@ -135,7 +135,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     QFile settings("tc_settings");
     if(!settings.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
         return;
     }
 
@@ -168,7 +168,8 @@ void MainWindow::queryButtonClicked()
     if(m_comm->pendingJobCount() > 0)
     {
         ui->queryButton->setEnabled(true);
-        ui->statusBar->showMessage("Failed to query tags", 5000);
+//        ui->statusBar->showMessage("Failed to query tags", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Failed to query tags");
         return;
     }
 
@@ -187,13 +188,16 @@ void MainWindow::queryButtonClicked()
     if(!m_server->writeToISF(0x0F,0,key))
     {
         ui->queryButton->setEnabled(true);
-        ui->statusBar->showMessage("Failed to query tags", 5000);
+//        ui->statusBar->showMessage("Failed to query tags", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Failed to query tags");
+
         return;
     }
 
     if(queryForTags())
     {
-        ui->statusBar->showMessage("Factory key tag query started", 5000);
+//        ui->statusBar->showMessage("Factory key tag query started", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Factory key tag query started");
         m_queryState = 1;
         ui->factoryKeyTagList->clear();
         ui->newKeyTagList->clear();
@@ -210,7 +214,7 @@ bool MainWindow::queryForTags()
 //    /// New session
 //    if(!m_comm->addMessageToJob(jobNo, *m_sessionMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -242,7 +246,7 @@ bool MainWindow::queryForTags()
 
 //    if(!m_comm->addMessageToJob(jobNo, *m_requestMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -252,7 +256,7 @@ bool MainWindow::queryForTags()
 //    /// @todo Check if we need command extension & if MPipe_Query_PutCommand class supports it!
 //    if(!m_comm->addMessageToJob(jobNo, *m_commandMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -261,7 +265,7 @@ bool MainWindow::queryForTags()
 //    /// Dialog template
 //    if(!m_comm->addMessageToJob(jobNo, *m_dialogMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -280,7 +284,7 @@ bool MainWindow::queryForTags()
 //        m_queryMsg->setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time);
 //        if(!m_comm->addMessageToJob(jobNo, *m_queryMsg))
 //        {
-////            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
+////            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
 //            ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //            m_comm->removeJob(jobNo);
 //            return false;
@@ -290,7 +294,7 @@ bool MainWindow::queryForTags()
 //    /// ISF comparison template
 //    if(!m_comm->addMessageToJob(jobNo, *m_isfCompMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -299,7 +303,7 @@ bool MainWindow::queryForTags()
 //    /// ISF call template
 //    if(!m_comm->addMessageToJob(jobNo, *m_isfCallMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -308,7 +312,7 @@ bool MainWindow::queryForTags()
 //    /// Close request
 //    if(!m_comm->addMessageToJob(jobNo, *m_closeRequestMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -317,7 +321,7 @@ bool MainWindow::queryForTags()
 //    /// Begin dialog
 //    if(!m_comm->addMessageToJob(jobNo, *m_startFloodMsg))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -326,7 +330,7 @@ bool MainWindow::queryForTags()
 //    /// Run job
 //    if(!m_comm->runJob(jobNo))
 //    {
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to start the BasicCommunication Job";
+////        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to start the BasicCommunication Job";
 //        ui->statusBar->showMessage("ERROR. Failed to start tag query. Please try again.", 5000);
 //        m_comm->removeJob(jobNo);
 //        return false;
@@ -356,11 +360,13 @@ void MainWindow::connectMPipe()
             ui->factoryKeyTagList->clear();
             ui->newKeyTagList->clear();
             m_updateState = 0;
-            ui->statusBar->showMessage("Serial port connection opened", 5000);
+//            ui->statusBar->showMessage("Serial port connection opened", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Serial port connection opened");
         }
         else
         {
-            ui->statusBar->showMessage("ERROR. Failed to open serial port connection. Please check settings", 5000);
+//            ui->statusBar->showMessage("ERROR. Failed to open serial port connection. Please check settings", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Failed to open serial port connection. Please check settings");
         }
     }
 }
@@ -379,7 +385,8 @@ void MainWindow::disconnectMPipe()
     ui->updateKeyButton->setEnabled(false);
     ui->updateTimeButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
-    ui->statusBar->showMessage("Serial port connection closed", 5000);
+//    ui->statusBar->showMessage("Serial port connection closed", 5000);
+    ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Serial port connection closed");
 }
 
 
@@ -451,7 +458,8 @@ void MainWindow::updateSelectedTag()
     /// Check if the selected line edit is empty and if it is inform the user
     if(ui->factoryKeyLineEdit->text().isEmpty())
     {
-        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+//        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Error, factory key textbox is empty. Aborting update");
         return;
     }
     quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
@@ -461,7 +469,8 @@ void MainWindow::updateSelectedTag()
 
     if(!m_server->writeToISF(0x0F,0,key))
     {
-        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+//        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Failed to update selected tag, gateway key writing failed");
         return;
     }
 
@@ -501,7 +510,8 @@ void MainWindow::updateTime()
     /// Check if the selected line edit is empty and if it is inform the user
     if(ui->factoryKeyLineEdit->text().isEmpty())
     {
-        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+//        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Error, factory key textbox is empty. Aborting update");
         return;
     }
     quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
@@ -511,7 +521,8 @@ void MainWindow::updateTime()
 
     if(!m_server->writeToISF(0x0F,0,key))
     {
-        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+//        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Failed to update selected tag, gateway key writing failed");
         return;
     }
 
@@ -549,7 +560,8 @@ void MainWindow::updateKey()
     /// Check if the selected line edit is empty and if it is inform the user
     if(ui->factoryKeyLineEdit->text().isEmpty())
     {
-        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+//        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Error, factory key textbox is empty. Aborting update");
         return;
     }
     quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
@@ -559,13 +571,15 @@ void MainWindow::updateKey()
 
     if(!m_server->writeToISF(0x0F,0,key))
     {
-        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+//        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Failed to update selected tag, gateway key writing failed");
         return;
     }
 
     if(ui->newKeyLineEdit->text().isEmpty())
     {
-        ui->statusBar->showMessage("Error, new key textbox is empty. Aborting update.", 5000);
+//        ui->statusBar->showMessage("Error, new key textbox is empty. Aborting update.", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Error, new key textbox is empty. Aborting update");
         return;
     }
     key = QByteArray::fromHex(ui->newKeyLineEdit->text().toAscii());
@@ -602,9 +616,11 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
     {
         if(fileID == 0x03 && m_updateState == 1)  /// Time
         {
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Time successfully written to tag " + tagID + " OK!");
             if(ui->newKeyLineEdit->text().isEmpty())
             {
-                ui->statusBar->showMessage("Error, new key textbox is empty. Aborting update.", 5000);
+//                ui->statusBar->showMessage("Error, new key textbox is empty. Aborting update.", 5000);
+                ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Error, new key textbox is empty. Aborting update");
                 return;
             }
             quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
@@ -624,7 +640,9 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         else if(fileID == 0x0F && m_updateState == 2)  /// Key
         {
             m_updateTimer.stop();
-            ui->statusBar->showMessage("Time & key successfully written to tag " + tagID, 5000);
+//            ui->statusBar->showMessage("Time & key successfully written to tag " + tagID, 5000);
+//            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Time & key successfully written to tag " + tagID);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": New key successfully written to tag " + tagID + " OK!");
             m_updateState = 0;
             ui->factoryKeyTagList->setEnabled(true);
             ui->updateButton->setEnabled(true);
@@ -634,10 +652,11 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
             QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
         }
-        else if(fileID == 0x0F && m_updateState == 3)  /// Just time
+        else if(fileID == 0x03 && m_updateState == 3)  /// Just time
         {
             m_updateTimer.stop();
-            ui->statusBar->showMessage("Time successfully written to tag " + tagID, 5000);
+//            ui->statusBar->showMessage("Time successfully written to tag " + tagID, 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Time successfully written to tag " + tagID + " OK!");
             m_updateState = 0;
             ui->factoryKeyTagList->setEnabled(true);
             ui->updateButton->setEnabled(true);
@@ -650,7 +669,8 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         else if(fileID == 0x0F && m_updateState == 4)  /// Just key
         {
             m_updateTimer.stop();
-            ui->statusBar->showMessage("Key successfully written to tag " + tagID, 5000);
+//            ui->statusBar->showMessage("Key successfully written to tag " + tagID, 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": New key successfully written to tag " + tagID + " OK!");
             m_updateState = 0;
             ui->factoryKeyTagList->setEnabled(true);
             ui->updateButton->setEnabled(true);
@@ -670,19 +690,23 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         ui->updateTimeButton->setEnabled(true);
         if(m_updateState == 1)
         {
-            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
+//            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag time & key configuration failed");
         }
         else if(m_updateState == 2)
         {
-            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully. Error code:" + QString::number(errorValue), 5000);
+//            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully. Error code:" + QString::number(errorValue), 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag key configuration failed. Time was written successfully. Error code:" + QString::number(errorValue));
         }
         else if(m_updateState == 3)
         {
-            ui->statusBar->showMessage("ERROR. Tag time configuration failed. Error code:" + QString::number(errorValue), 5000);
+//            ui->statusBar->showMessage("ERROR. Tag time configuration failed. Error code:" + QString::number(errorValue), 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag time configuration failed. Error code:" + QString::number(errorValue));
         }
         else if(m_updateState == 4)
         {
-            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Error code:" + QString::number(errorValue), 5000);
+//            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Error code:" + QString::number(errorValue), 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag key configuration failed. Error code:" + QString::number(errorValue));
         }
         m_updateState = 0;
         /// Disconnect callbacks
@@ -703,21 +727,24 @@ void MainWindow::commError(int)
         ui->factoryKeyTagList->setEnabled(true);
         if(m_updateState == 1)
         {
-            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
+//            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag time & key configuration failed");
         }
         else if(m_updateState == 2)
         {
-//            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Time was written successfully", 5000);
-            ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
+//            ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Tag configuration done, querying tags");
             queryButtonClicked();
         }
         else if(m_updateState == 3)
         {
-            ui->statusBar->showMessage("ERROR. Tag time configuration failed.", 5000);
+//            ui->statusBar->showMessage("ERROR. Tag time configuration failed.", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag time configuration failed");
         }
         else if(m_updateState == 4)
         {
-            ui->statusBar->showMessage("ERROR. Tag key configuration failed." , 5000);
+//            ui->statusBar->showMessage("ERROR. Tag key configuration failed." , 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag key configuration failed");
         }
         m_updateState = 0;
         /// Disconnect callbacks
@@ -745,13 +772,15 @@ void MainWindow::queryTimeout()
         if(!m_server->writeToISF(0x0F,0,key))
         {
             ui->queryButton->setEnabled(true);
-            ui->statusBar->showMessage("Failed to query tags", 5000);
+//            ui->statusBar->showMessage("Failed to query tags", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Failed to query tags");
             return;
         }
 
         if(queryForTags())
         {
-            ui->statusBar->showMessage("New key tag query started", 5000);
+//            ui->statusBar->showMessage("New key tag query started", 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": New key tag query started");
             m_queryState = 2;
         }
         else
@@ -767,7 +796,8 @@ void MainWindow::queryTimeout()
         /// Disconnect callback signals
         QObject::disconnect(m_client, SIGNAL(announcementOfFile(MPipeMessage)),  this, SLOT(messageHandler(MPipeMessage)));
         QObject::disconnect(m_client, SIGNAL(messageToController(MPipeMessage)), this, SLOT(messageHandler(MPipeMessage)));
-        ui->statusBar->showMessage("Tag query finished", 5000);
+//        ui->statusBar->showMessage("Tag query finished", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Tag query finished");
 //        /// Check if any tags were found
 //        if(ui->factoryKeyTagList->count() <= 0)
 //        {
@@ -788,21 +818,24 @@ void MainWindow::updateTimeout()
     ui->updateTimeButton->setEnabled(true);
     if(m_updateState == 1)
     {
-        ui->statusBar->showMessage("ERROR. Tag time & key configuration timed out", 5000);
+//        ui->statusBar->showMessage("ERROR. Tag time & key configuration timed out", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag time & key configuration timed out");
     }
     else if(m_updateState == 2)
     {
-//        ui->statusBar->showMessage("ERROR. Tag key configuration timed out. Time was written successfully", 5000);
-        ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
+//        ui->statusBar->showMessage("Tag configuration done, querying tags", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Tag configuration done, querying tags");
         queryButtonClicked();
     }
     else if(m_updateState == 3)
     {
-        ui->statusBar->showMessage("ERROR. Tag time configuration timed out", 5000);
+//        ui->statusBar->showMessage("ERROR. Tag time configuration timed out", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag time configuration timed out");
     }
     else if(m_updateState == 4)
     {
-        ui->statusBar->showMessage("ERROR. Tag key configuration timed out", 5000);
+//        ui->statusBar->showMessage("ERROR. Tag key configuration timed out", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Tag key configuration timed out");
     }
     m_updateState = 0;
     /// Disconnect callbacks

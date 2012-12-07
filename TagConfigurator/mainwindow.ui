@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>925</width>
-    <height>497</height>
+    <width>852</width>
+    <height>552</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -17,6 +17,93 @@
    <layout class="QGridLayout" name="gridLayout">
     <item row="0" column="5">
      <layout class="QGridLayout" name="gridLayout_2">
+      <item row="3" column="4">
+       <widget class="QPushButton" name="clearOutputButton">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Maximum" vsizetype="Minimum">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Clear output</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3" colspan="2">
+       <widget class="QListWidget" name="newKeyTagList">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Maximum" vsizetype="Expanding">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="selectionMode">
+         <enum>QAbstractItemView::NoSelection</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="3" colspan="2">
+       <widget class="QLabel" name="newKeyLabel">
+        <property name="text">
+         <string>New key tags</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="2" colspan="3">
+       <layout class="QHBoxLayout" name="horizontalLayout_2">
+        <item>
+         <widget class="QPushButton" name="updateButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update selected tag</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="updateTimeButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update time</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="updateKeyButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update key</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="horizontalSpacer_2">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>35</width>
+            <height>20</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+        <item>
+         <widget class="QPushButton" name="clearButton">
+          <property name="text">
+           <string>Clear tag lists</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
       <item row="0" column="2">
        <widget class="QLabel" name="factoryKeyLabel">
         <property name="text">
@@ -35,6 +122,12 @@
        <widget class="QListWidget" name="factoryKeyTagList">
         <property name="enabled">
          <bool>false</bool>
+        </property>
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Maximum" vsizetype="Expanding">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
         </property>
        </widget>
       </item>
@@ -179,7 +272,7 @@
         <item>
          <widget class="QCheckBox" name="queryCheckBox">
           <property name="text">
-           <string>Use query template</string>
+           <string>Use time filter</string>
           </property>
          </widget>
         </item>
@@ -275,71 +368,10 @@
         </item>
        </layout>
       </item>
-      <item row="1" column="3">
-       <widget class="QListWidget" name="newKeyTagList">
-        <property name="selectionMode">
-         <enum>QAbstractItemView::NoSelection</enum>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="2" colspan="2">
-       <layout class="QHBoxLayout" name="horizontalLayout_2">
-        <item>
-         <widget class="QPushButton" name="updateButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="text">
-           <string>Update selected tag</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="updateTimeButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="text">
-           <string>Update time</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="updateKeyButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="text">
-           <string>Update key</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <spacer name="horizontalSpacer_2">
-          <property name="orientation">
-           <enum>Qt::Horizontal</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>40</width>
-            <height>20</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-        <item>
-         <widget class="QPushButton" name="clearButton">
-          <property name="text">
-           <string>Clear list</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </item>
-      <item row="0" column="3">
-       <widget class="QLabel" name="newKeyLabel">
-        <property name="text">
-         <string>New key tags</string>
+      <item row="3" column="0" colspan="4">
+       <widget class="QTextEdit" name="outputTextbox">
+        <property name="readOnly">
+         <bool>true</bool>
         </property>
        </widget>
       </item>
@@ -352,8 +384,8 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>925</width>
-     <height>20</height>
+     <width>852</width>
+     <height>25</height>
     </rect>
    </property>
   </widget>
@@ -377,12 +409,12 @@
    <slot>clear()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>906</x>
-     <y>451</y>
+     <x>840</x>
+     <y>433</y>
     </hint>
     <hint type="destinationlabel">
-     <x>498</x>
-     <y>403</y>
+     <x>579</x>
+     <y>399</y>
     </hint>
    </hints>
   </connection>
@@ -441,8 +473,8 @@
    <slot>checkFactoryKeyValidity()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>303</x>
-     <y>276</y>
+     <x>307</x>
+     <y>204</y>
     </hint>
     <hint type="destinationlabel">
      <x>265</x>
@@ -457,8 +489,8 @@
    <slot>checkNewKeyValidity()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>29</x>
-     <y>309</y>
+     <x>40</x>
+     <y>260</y>
     </hint>
     <hint type="destinationlabel">
      <x>43</x>
@@ -473,8 +505,8 @@
    <slot>updateSelectedTag()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>360</x>
-     <y>451</y>
+     <x>478</x>
+     <y>433</y>
     </hint>
     <hint type="destinationlabel">
      <x>220</x>
@@ -489,8 +521,8 @@
    <slot>swapKeys()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>298</x>
-     <y>337</y>
+     <x>307</x>
+     <y>293</y>
     </hint>
     <hint type="destinationlabel">
      <x>256</x>
@@ -505,8 +537,8 @@
    <slot>queryButtonClicked()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>196</x>
-     <y>452</y>
+     <x>207</x>
+     <y>433</y>
     </hint>
     <hint type="destinationlabel">
      <x>326</x>
@@ -521,8 +553,8 @@
    <slot>updateTime()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>468</x>
-     <y>463</y>
+     <x>586</x>
+     <y>433</y>
     </hint>
     <hint type="destinationlabel">
      <x>294</x>
@@ -537,12 +569,28 @@
    <slot>updateKey()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>534</x>
-     <y>458</y>
+     <x>688</x>
+     <y>433</y>
     </hint>
     <hint type="destinationlabel">
      <x>308</x>
      <y>399</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>clearOutputButton</sender>
+   <signal>clicked()</signal>
+   <receiver>outputTextbox</receiver>
+   <slot>clear()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>784</x>
+     <y>495</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>670</x>
+     <y>494</y>
     </hint>
    </hints>
   </connection>
