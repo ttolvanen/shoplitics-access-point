@@ -24,7 +24,7 @@ BasicCommunication::BasicCommunication(QObject *parent) :
 #endif
     m_inventoryTimer.setSingleShot(true);
     QObject::connect(&m_inventoryTimer, SIGNAL(timeout()), this, SLOT(inventoryTimeout()));
-    QObject::connect(this, SIGNAL(startStateMachine(bool)), this, SLOT(stateMachine(bool)), Qt::QueuedConnection);
+    QObject::connect(this, SIGNAL(startStateMachine(bool)), this, SLOT(stateMachine(bool))/*, Qt::QueuedConnection*/);
 }
 
 BasicCommunication::~BasicCommunication()
