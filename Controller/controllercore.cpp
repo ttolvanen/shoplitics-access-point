@@ -266,7 +266,7 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             break;
 
             case BackendRESTConnection::PutTag:
-            case BackendRESTConnection::PutSCTag:
+//            case BackendRESTConnection::PutSCTag:
             case BackendRESTConnection::PutNewTag:
                 if(ok)
                 {
@@ -276,6 +276,7 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                 }
             break;
 
+                /// @todo This should be in ES_Core::backendResponseHandler(?)
             case BackendRESTConnection::GetAPTags:
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
@@ -286,30 +287,30 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                 }
             break;
 
-            case BackendRESTConnection::GetContent:
-            if(ok)
-            {
-                /// @todo Don't stop the timer until you check that the response data is OK!
-                request->timer.stop();
-                m_backendRequests.removeAll(request);
-//                if(m_backendRequests.count() < m_maxBackendRequests)
+//            case BackendRESTConnection::GetContent:
+//            if(ok)
+//            {
+//                /// @todo Don't stop the timer until you check that the response data is OK!
+//                request->timer.stop();
+//                m_backendRequests.removeAll(request);
+////                if(m_backendRequests.count() < m_maxBackendRequests)
+////                {
+//                if(request->parameters.count() >= 3)
 //                {
-                if(request->parameters.count() >= 3)
-                {
-                    /// Delete GetContentAction from the backend
-                    RESTRequest *newreq = new RESTRequest();
-                    /// The Action's ID is stored in the request parameters
-                    m_backend->deleteAction(m_apID, request->parameters.at(2).toString(), newreq);
-                    QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    newreq->timer.start();
-                    m_backendRequests.append(newreq);
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-                }
+//                    /// Delete GetContentAction from the backend
+//                    RESTRequest *newreq = new RESTRequest();
+//                    /// The Action's ID is stored in the request parameters
+//                    m_backend->deleteAction(m_apID, request->parameters.at(2).toString(), newreq);
+//                    QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//                    newreq->timer.start();
+//                    m_backendRequests.append(newreq);
+//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
 //                }
-                this->newContent(responseData);
-                delete request;
-            }
-            break;
+////                }
+//                this->newContent(responseData);
+//                delete request;
+//            }
+//            break;
 
             case BackendRESTConnection::GetAPParameters:
             if(ok)
@@ -336,10 +337,10 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             }
             break;
 
-            case BackendRESTConnection::PostRTLS:
+//            case BackendRESTConnection::PostRTLS:
             case BackendRESTConnection::PostAPEvent:
             case BackendRESTConnection::PostTagEvent:
-            case BackendRESTConnection::PostRSSIRecords:
+//            case BackendRESTConnection::PostRSSIRecords:
             if(ok)
             {
                 request->timer.stop();

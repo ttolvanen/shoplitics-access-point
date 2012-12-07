@@ -84,6 +84,95 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 }
 
 
+void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
+{
+    if(serverID == 0)
+    {
+        if(!m_backendRequests.isEmpty())
+        {
+            /// Find the corresponding RESTRequest struct from the list
+            RESTRequest *request = NULL;
+            int i;
+            for (i = 0; i < m_backendRequests.length(); i++)
+            {
+                if(m_backendRequests.at(i)->requestID == requestID)
+                {
+                    /// Request found, jump out of the for loop
+                    request = m_backendRequests.at(i);
+                    break;
+                }
+            }
+            if(request == NULL)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
+                return;
+            }
+
+            /// Check the request type and handle the response accordingly
+            /// @note Failed requests are not handled here, they are handled in the request timeout handler.
+            ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
+            switch(request->requestType)
+            {
+
+                case BackendRESTConnection::PutSCTag:
+                if(ok)
+                {
+                    request->timer.stop();
+                    m_backendRequests.removeAll(request);
+                    delete request;
+                }
+                break;
+
+                case BackendRESTConnection::GetContent:
+                if(ok)
+                {
+                    /// @todo Don't stop the timer until you check that the response data is OK!
+                    request->timer.stop();
+                    m_backendRequests.removeAll(request);
+    //                if(m_backendRequests.count() < m_maxBackendRequests)
+    //                {
+                    if(request->parameters.count() >= 3)
+                    {
+                        /// Delete GetContentAction from the backend
+                        RESTRequest *newreq = new RESTRequest();
+                        /// The Action's ID is stored in the request parameters
+                        m_backend->deleteAction(m_apID, request->parameters.at(2).toString(), newreq);
+                        QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                        newreq->timer.start();
+                        m_backendRequests.append(newreq);
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                    }
+    //                }
+                    this->newContent(responseData);
+                    delete request;
+                }
+                break;
+
+                case BackendRESTConnection::PostRSSIRecords:
+                if(ok)
+                {
+                    request->timer.stop();
+                    m_backendRequests.removeAll(request);
+                    delete request;
+                }
+                break;
+
+                default:
+                    /// Call base class method
+                    ControllerCore::backendResponseHandler(serverID, ok, requestID, responseData);
+                break;
+            }
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
+        }
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported backend ID in backend response";
+    }
+}
 
 
 void SC1_Core::newActions(const QVariant &actionsJSON)
@@ -737,7 +826,7 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
     /// First sent revision number
     attData.append(*((quint8*)(&revnum)+1));
     attData.append(*(quint8*)&revnum);
-    /// Get the number of data "rows" and OR it to the packetCount variable
+    /// Get the number of data "rows" and "OR" it to the packetCount variable
     if(data)
     {
         quint8 temp = data->count();

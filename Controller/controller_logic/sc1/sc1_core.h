@@ -48,6 +48,8 @@ protected slots:
 
     virtual void setParameters(const QVariantMap &parameters);
 
+    void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);
+
 //protected slots:
 
     /// Used to save program data to disk
