@@ -212,7 +212,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
     /// and since this class isn't constructed yet it can't call this class' newActions
-    this->newActions(coreData.value("APActions"));
+    this->newActions(p2dSettings.value("APActions"));
 
     m_queryTimer = new QTimer(this);
     QObject::connect(m_queryTimer, SIGNAL(timeout()), this, SLOT(queryForTags()));
@@ -665,7 +665,9 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
                 m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg);
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                request->timer.start();
                 m_rtlsRequests.append(request);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
             }
         }
     }
@@ -769,7 +771,8 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             RESTRequest *request = new RESTRequest(m_restRequestTimeout);
             m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            m_rtlsRequests.append(request);
+            request->timer.start();
+            m_backendRequests.append(request);
         }
     }
 }
