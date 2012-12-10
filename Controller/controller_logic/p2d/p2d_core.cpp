@@ -663,7 +663,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 }
 
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-                m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg);
+                m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg, request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 request->timer.start();
                 m_rtlsRequests.append(request);
@@ -773,7 +773,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             m_nmeaDataCounter = 0;
 
             RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-            m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+            m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             request->timer.start();
             m_backendRequests.append(request);
