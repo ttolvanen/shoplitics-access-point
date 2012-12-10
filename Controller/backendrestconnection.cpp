@@ -1149,8 +1149,16 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/api/rtls")))
     {
+//        QList<QSslError> expectedSslErrors;
+//        expectedSslErrors.append(QSslError::HostNameMismatch);
+//        expectedSslErrors.append(QSslError::UnableToGetLocalIssuerCertificate);
+//        expectedSslErrors.append(QSslError::UnableToVerifyFirstCertificate);
         reply = m_network->post(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
+        /// Ignore the self signed certificate error
+        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
+//        reply->ignoreSslErrors(expectedSslErrors);
 
         /// Set Request ID property type for response
         if(request != 0)
@@ -1469,6 +1477,13 @@ bool BackendRESTConnection::unCompressResponse(QByteArray &data)
 void BackendRESTConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<QSslError> &/*errlist*/)
 {
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
+
+//    foreach(QSslError error, errlist)
+//    {
+//        int i = error.error();
+//        qDebug() << i << ":" << error.errorString();
+//    }
+
     reply->ignoreSslErrors();
 }
 
