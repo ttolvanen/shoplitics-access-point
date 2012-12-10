@@ -304,7 +304,7 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
 
 void BackendRESTConnection::getRequestFinished()
 {
-    /// Decrement m_pendingRequests variable
+    /// Decrement m_runningRequests variable
     if(m_runningRequests > 0) m_runningRequests--;
 
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Get request response received";
@@ -355,7 +355,7 @@ void BackendRESTConnection::getRequestFinished()
 
 void BackendRESTConnection::putRequestFinished()
 {
-    /// Decrement m_pendingRequests variable
+    /// Decrement m_runningRequests variable
     if(m_runningRequests > 0) m_runningRequests--;
 
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
@@ -374,7 +374,7 @@ void BackendRESTConnection::putRequestFinished()
 
 void BackendRESTConnection::postRequestFinished()
 {
-    /// Decrement m_pendingRequests variable
+    /// Decrement m_runningRequests variable
     if(m_runningRequests > 0) m_runningRequests--;
 
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
@@ -403,7 +403,7 @@ void BackendRESTConnection::postRequestFinished()
 
 void BackendRESTConnection::deleteRequestFinished()
 {
-    /// Decrement m_pendingRequests variable
+    /// Decrement m_runningRequests variable
     if(m_runningRequests > 0) m_runningRequests--;
 
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
@@ -1127,6 +1127,8 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
         request->requestType = BackendRESTConnection::PostRTLS;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(rssi));
+        request->parameters.append(QVariant(voltage));
         request->parameters.append(QVariant(RTLSData));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
