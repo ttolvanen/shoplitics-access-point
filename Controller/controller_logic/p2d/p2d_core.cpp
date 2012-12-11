@@ -662,12 +662,15 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                    nmeaMsg.insert("RawMessage", tempNMEA);
                 }
 
-                RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-                m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg, request);
-                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                request->timer.start();
-                m_rtlsRequests.append(request);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
+                if(m_rtlsRequests.count() < m_maxBackendRequests)
+                {
+                    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+                    m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg, request);
+                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    request->timer.start();
+                    m_rtlsRequests.append(request);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
+                }
             }
         }
     }
@@ -772,11 +775,14 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             /// Send GPS Fix message to backend
             m_nmeaDataCounter = 0;
 
-            RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-            m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
-            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            request->timer.start();
-            m_backendRequests.append(request);
+            if(m_backendRequests.count() < m_maxBackendRequests)
+            {
+                RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+                m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                request->timer.start();
+                m_backendRequests.append(request);
+            }
         }
     }
 }
@@ -898,19 +904,21 @@ void P2D_Core::retryRequest(RESTRequest *request)
                 qDebug() << "ERROR!";
             }
 
-            RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-            m_rtlsBackend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
-                                    request->parameters.at(3).toUInt(), request->parameters.at(4).toMap(), newreq);
-            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            newreq->timer.start();
-            m_rtlsRequests.append(newreq);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
+            if(m_rtlsRequests.count() < m_maxBackendRequests)
+            {
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                m_rtlsBackend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
+                                        request->parameters.at(3).toUInt(), request->parameters.at(4).toMap(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_rtlsRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
+            }
         }
         break;
 
         /// Should this be moved to ControllerCore::retryRequest?
         case BackendRESTConnection::PutGPSFix:
-        if(m_backendRequests.count() < m_maxBackendRequests)
         {
             /// Check if the request is still running
             if(request->pending)
@@ -943,13 +951,16 @@ void P2D_Core::retryRequest(RESTRequest *request)
                 qDebug() << "ERROR!";
             }
 
-            RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-            m_backend->putGPSFix(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toString(),
-                                 request->parameters.at(3).toInt(), request->parameters.at(4).toString(), newreq);
-            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            newreq->timer.start();
-            m_backendRequests.append(newreq);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            if(m_backendRequests.count() < m_maxBackendRequests)
+            {
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                m_backend->putGPSFix(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toString(),
+                                     request->parameters.at(3).toInt(), request->parameters.at(4).toString(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
         }
         break;
 
