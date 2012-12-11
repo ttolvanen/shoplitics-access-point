@@ -7,7 +7,7 @@
 
 struct arg_end  *end1, *end2, *end3, *end4, *end5;
 struct arg_file *filename, *serialport;
-struct arg_lit  *embedded, *desktop, *init, *rst;
+struct arg_lit  *embedded, *desktop, *init, *rst, *txt;
 
 int main(int argc, char *argv[])
 {
@@ -23,17 +23,18 @@ int main(int argc, char *argv[])
     desktop  = arg_lit1("dD", "desktop",  "Use DTR/RTS pins for RESET/TEST");
     init     = arg_lit0("iI", "init", "Just run the BSL init cycle");
     rst      = arg_lit0("rR", "reset", "Just run the reset cycle");
+    txt      = arg_lit0("tT", "text", "Input file is in TI text format");
     end1 = arg_end(20);
     end2 = arg_end(20);
     end3 = arg_end(20);
     end4 = arg_end(20);
     end5 = arg_end(20);
 
-    void *argtable1[] = {filename, serialport, embedded, init, end1};
-    void *argtable2[] = {filename, serialport, embedded, rst, end2};
-    void *argtable3[] = {filename, serialport, desktop, init, end3};
-    void *argtable4[] = {filename, serialport, desktop, rst, end4};
-    void *argtable5[] = {filename, serialport, end5};
+    void *argtable1[] = {filename, txt, serialport, embedded, init, end1};
+    void *argtable2[] = {filename, txt, serialport, embedded, rst, end2};
+    void *argtable3[] = {filename, txt, serialport, desktop, init, end3};
+    void *argtable4[] = {filename, txt, serialport, desktop, rst, end4};
+    void *argtable5[] = {filename, txt, serialport, end5};
 
     /// Parse arguments
     int nerrors1 = arg_parse(argc,argv,argtable1);
@@ -126,7 +127,12 @@ int main(int argc, char *argv[])
         return -1;
     }
     fileData = file.readAll();
-//    prog.parseTxtData(fileData);
+
+    /// Check if the input file is in TI text format or not
+    if(txt->count > 0)
+    {
+        prog.parseTxtData(fileData);
+    }
 //    QString temp;
 //    for (int i = 0; i < fileData.count(); ++i)
 //    {
