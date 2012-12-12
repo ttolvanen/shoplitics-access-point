@@ -44,7 +44,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
     m_backupTimer->setInterval(m_backupTimerInterval);
-    m_backupTimer->start();
+//    m_backupTimer->start();
 }
 
 
