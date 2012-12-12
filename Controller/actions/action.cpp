@@ -708,6 +708,7 @@ void APFirmwareAction::run()
                     {
                         programmer->start(arguments);
                         /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
+                        /// @todo Make the timeout modifiable(?)
                         if(!programmer->waitForFinished(100000))
                         {
                             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware timed out, retrying";
