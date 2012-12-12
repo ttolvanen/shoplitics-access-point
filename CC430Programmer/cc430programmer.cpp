@@ -495,6 +495,7 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
 
 bool CC430Programmer::parseTxtData(QByteArray &txtData) const
 {
+    qDebug() << "Parsing TI text input file";
     QByteArray parsedData, temp;
 //    quint32 dataLength = 0xFFFFFFFF;
     int i = 0;
