@@ -144,7 +144,7 @@ void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
 
     foreach(quint16 rev, currentRevisions)
     {
-        /// Check if the revision number is in the list of active revisions. If not delete the content from m_contentData
+        /// Check if the revision number is in the list of active revisions. If not delete the content from m_contentPackets
         if(!activeRevisions.contains(rev))
         {
             delete m_contentPackets.take(rev);
@@ -171,6 +171,16 @@ quint16 ContentList::nextPacketRevision(quint16 revnum) const
     {
         return ite.key();
     }
+}
+
+void ContentList::clear()
+{
+    m_latestRevNum = 0;
+    foreach(ContentPacket *packet, m_contentPackets)
+    {
+        delete packet;
+    }
+    m_contentPackets.clear();
 }
 
 QVariantMap ContentList::toMap() const

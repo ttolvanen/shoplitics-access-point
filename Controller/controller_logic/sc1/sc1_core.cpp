@@ -81,6 +81,14 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     m_appStateMachine->start();
     m_commStateMachine->start();
+
+    /// Query the backend for new content
+//    /// @test Commmented for testing purposes
+    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+    m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+    request->timer.start();
+    m_backendRequests.append(request);
 }
 
 
@@ -922,6 +930,15 @@ QVariantMap SC1_Core::toMap() const
     map.insert("TempContentList", tempContent);
 
     return map;
+}
+
+void SC1_Core::resetContent()
+{
+    m_outDatedDevicesList.clear();
+    m_tempContentList.clear();
+    m_contentList.clear();
+    m_appStateMachine->reset();
+    m_commStateMachine->reset();
 }
 
 void SC1_Core::saveControllerData() const

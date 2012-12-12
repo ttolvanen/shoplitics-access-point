@@ -58,6 +58,8 @@ protected slots:
 //    void newContentSyncSent();
 //    void forceScreenSyncSent(){}
 
+    void resetContent();
+
 signals:
     void syncWritten();
     void syncSent();

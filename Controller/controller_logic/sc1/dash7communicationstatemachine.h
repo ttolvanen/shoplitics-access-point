@@ -34,6 +34,8 @@ public slots:
 
     void start() { m_commStateMachine->start(); }
 
+    void reset();
+
 private slots:
     void enteredIdleState();
     void exitedIdleState();
@@ -55,7 +57,7 @@ private:
 
     int m_requestedRevision;
     int m_revisionToSend;
-    int sentCounter;
+//    int sentCounter;
 
     /// @todo Read these from the Gateway on start
     bool m_tagListenBitState;       /// The state of the tag listen bit in the Sync ISF

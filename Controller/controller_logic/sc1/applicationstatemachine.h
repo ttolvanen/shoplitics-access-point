@@ -35,6 +35,7 @@ public:
 
 signals:
 //    void newContent();
+    void resetState();
     
 public slots:
     void enteredNormalOperationState();
@@ -46,6 +47,8 @@ public slots:
     void exitedWaitSyncState();
 
     void start() { m_appStateMachine->start(); }
+
+    void reset();
 
 //    void exitedSendNewContentState();
 private:

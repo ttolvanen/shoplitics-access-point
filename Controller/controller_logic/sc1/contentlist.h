@@ -31,6 +31,8 @@ public slots:
 
     quint16 nextPacketRevision(quint16 revnum) const;
 
+    void clear();
+
 signals:
     void newContentAdded();
 

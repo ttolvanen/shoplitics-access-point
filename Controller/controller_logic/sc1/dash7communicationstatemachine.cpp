@@ -264,7 +264,17 @@ void DASH7CommunicationStateMachine::exitedAofState()
         /// No data to send
         ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
     }
-
 }
 
+
+void DASH7CommunicationStateMachine::reset()
+{
+    m_requestedRevision = -1;
+    m_revisionToSend = 0;
+
+    m_tagListenOnRequested     = false;
+    m_tagListenOffRequested    = true;
+    m_beaconListenOnRequested  = false;
+    m_beaconListenOffRequested = true;
+}
 

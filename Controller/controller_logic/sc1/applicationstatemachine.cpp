@@ -32,14 +32,17 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     QObject::connect(m_writeSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
     QObject::connect(m_writeSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
     m_writeSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_waitSyncState);
+    m_writeSyncState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
 
     QObject::connect(m_waitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
     QObject::connect(m_waitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
     m_waitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_sendNewContentState);
+    m_waitSyncState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
 
     m_allNewContentSentTransition->setTargetState(m_normalOperationState);
     m_sendNewContentState->addTransition(m_newContentSentTransition);
     m_sendNewContentState->addTransition(m_allNewContentSentTransition);
+    m_sendNewContentState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
 
     m_appStateMachine->setInitialState(m_normalOperationState);
 }
@@ -181,4 +184,12 @@ void ApplicationStateMachine::exitedWaitSyncState()
 {
     m_contentTransmissionCount = 0;
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered send new content state";
+}
+
+void ApplicationStateMachine::reset()
+{
+    m_contentTransmissionCount = 0;
+    m_uploadedRevision = 0;
+    m_highestSentRevision = 0;
+    emit resetState();
 }
