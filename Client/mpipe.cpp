@@ -182,7 +182,7 @@ void MPipe::onReadyRead()
                 }
                 return;
             }
-            errorData.append("0x" + QString::number(m_serialPort->read(1).data()[0], 16) + " ");  /// Remove a byte from the buffer
+            errorData.append("0x" + QString::number((quint8)m_serialPort->read(1).data()[0], 16) + " ");  /// Remove a byte from the buffer
         }
 
         /// Parse the payload length from the header & read the rest of the message
