@@ -1,7 +1,8 @@
 #include "backendrestconnection.h"
 
 
-BackendRESTConnection::BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
+BackendRESTConnection::BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath,
+                                             QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent) :
     QObject(parent)
 {
     m_serverID = serverID;
@@ -19,6 +20,10 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QString serverAddress
 
     m_runningRequests = 0;
     m_maxRunningRequests = 5;
+
+    m_authServerUrl     = authServerUrl;
+    m_authClientID      = authClientID;
+    m_authClientSecret  = authClientSecret;
 }
 
 BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObject *parent) :
@@ -184,7 +189,7 @@ void BackendRESTConnection::requestToken(bool force)
     QUrl values;
 
 
-//    values.addQueryItem("grant_type","client_credentials");
+    values.addQueryItem("grant_type","client_credentials");
 //    values.addQueryItem("client_id","APClient");
 //    values.addQueryItem("client_secret","APPassword");
 //    values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here

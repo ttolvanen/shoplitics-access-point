@@ -29,7 +29,7 @@ class BackendRESTConnection : public QObject
 {
     Q_OBJECT
 public:
-    explicit BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
+    explicit BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
     BackendRESTConnection(int serverID, QVariantMap map, QObject *parent = 0);
 
     enum RESTRequestTypes
