@@ -190,18 +190,18 @@ noSavedData:
         /// Default APID
         QString apid;
 //        apid = "1122334455667788";
-//        apid = "00000000000000A1";
-//        apid = "1DAAAA1DBBBBBBA2";
+//        apid = "1DAAAA1DBBBBBBB6";
+        apid = "1DAAAA1DBBBBBBA2";
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A1";
 //        apid = "355978040006783";
-        apid = "0359628040161262";
+//        apid = "0359628040161262";
 
 
-//        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc");
-//        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc");
-    //    backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc";
-        backend = new BackendRESTConnection(0, "http://194.136.85.118", 81, "/APRestService.svc");
+//        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+//        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        backend = new BackendRESTConnection(0, "http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+//        backend = new BackendRESTConnection(0, "http://194.136.85.118", 81, "/APRestService.svc", QUrl("http://194.136.85.118:81/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
