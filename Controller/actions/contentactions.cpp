@@ -430,6 +430,7 @@ void UploadContentAction::run()
 //                if(m_syncTrain && m_currentPktNum == 0)
                 {
                     m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
+                    m_comm->setSynctrainLength(m_syncTrainLength);
                     m_comm->unicastFastShellCommand(m_targetID.toULongLong(NULL, 16), (uchar)Client::UploadDataPort, (uchar)Client::UploadDataPort, tempData, true, true);
                 }
                 else
@@ -452,6 +453,7 @@ void UploadContentAction::run()
         if(m_syncTrain && !m_running)
         {
             m_comm->setClientResponseTimeout(m_syncTrainLength + 500);
+            m_comm->setSynctrainLength(m_syncTrainLength);
             m_display->showScreen(m_targetID.toULongLong(NULL, 16), true, 0);  /// Always show screen 0 in this Action (?)
         }
         else
