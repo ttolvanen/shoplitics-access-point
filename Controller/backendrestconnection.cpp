@@ -26,6 +26,25 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QString serverAddress
     m_authClientSecret  = authClientSecret;
 }
 
+BackendRESTConnection::BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
+    QObject(parent)
+{
+    m_serverID = serverID;
+    m_requestIDCounter = 1;
+    m_useOAuth = false;
+    m_tokenRequestPending = false;
+    m_network = new QNetworkAccessManager(this);
+
+    m_serverAddress = serverAddress;
+    m_serverPath = serverPath;
+    m_serverPort = serverPort;
+    QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
+                     SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
+
+    m_runningRequests = 0;
+    m_maxRunningRequests = 5;
+}
+
 BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObject *parent) :
     QObject(parent)
 {
@@ -121,7 +140,8 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObj
 //    }
 //    else
 //    {
-        m_authClientID = "ap";
+//        m_authClientID = "ap";
+        m_authClientID = "APClient";
 //    }
 
 //    if(map.contains("AuthClientSecret"))
@@ -130,7 +150,8 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObj
 //    }
 //    else
 //    {
-        m_authClientSecret = "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51";
+//        m_authClientSecret = "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51";
+        m_authClientSecret = "APPassword";
 //    }
 
     m_tokenRequestPending = false;
