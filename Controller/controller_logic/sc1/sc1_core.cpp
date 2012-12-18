@@ -201,12 +201,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 //        if(targetID.toULongLong(NULL, 16) == m_apID)
         if(a.toMap().value("AccessPoint").toString() == m_apID)
         {
-            /// Update m_latestActionID
-            /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
-            {
-                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-            }
 
             foreach (Action *apAction, m_apActions)
             {
@@ -223,6 +217,13 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 if(m_backendRequests.count() < m_maxBackendRequests)
                 {
+                    /// Update m_latestActionID
+                    /// @todo HANDLE INT OVERFLOW!
+                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                    {
+                        m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                    }
+
                     /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
                     /// The Action is deleted from the backend in the response handler!
                     RESTRequest *request = new RESTRequest();
@@ -252,6 +253,13 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 if(m_backendRequests.count() < m_maxBackendRequests)
                 {
+                    /// Update m_latestActionID
+                    /// @todo HANDLE INT OVERFLOW!
+                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                    {
+                        m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                    }
+
                     /// The GetAPParametersAction is handled similarly to the GetContentAction
                     RESTRequest *request = new RESTRequest();
                     m_backend->getAPParameters(m_apID, request);
@@ -264,6 +272,13 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
+                /// Update m_latestActionID
+                /// @todo HANDLE INT OVERFLOW!
+                if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                {
+                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                }
+
                 Action *action = new APFirmwareAction(a.toMap());
                 /// Set interface objects, (only DASH7Client needed)
                 action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
@@ -275,11 +290,31 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
             {
+                /// Update m_latestActionID
+                /// @todo HANDLE INT OVERFLOW!
+                if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                {
+                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                }
+
                 Action *action = new ISFBAction(a.toMap());
                 action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
+            {
+                /// Update m_latestActionID
+                /// @todo HANDLE INT OVERFLOW!
+                if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                {
+                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                }
+
+                /// Reset the content here and delete the Action immediately
+                this->resetContent();
+                this->actionDone(a.toMap().value("ActionSerialNumber").toString());
             }
             else
             {

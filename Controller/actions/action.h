@@ -32,6 +32,7 @@ public:
         ContentActionType         = 2,
         OpenVPNActionType         = 3,
         APFirmwareActionType      = 4,
+        ResetAPContentActionType  = 5,
 
         InvalidType
     };
