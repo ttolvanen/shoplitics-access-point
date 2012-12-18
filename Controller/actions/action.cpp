@@ -1,5 +1,5 @@
 #include "action.h"
-
+#include "controller_conf.h"
 
 Action::Action()
 {
@@ -634,7 +634,13 @@ void APFirmwareAction::run()
                 QString arguments = "./CC430Programmer -f CC430FW -s ";
 //                arguments << "-f" << "CC430FW" << "-s" ;
 #ifdef Q_WS_QWS
+
+#if CONTROLLER_LOGIC == CL_P2D
                 arguments.append("/dev/ttySP1 -e");
+#else
+                arguments.append("/dev/ttyO0 -e");
+#endif
+
 #else
                 arguments.append("/dev/ttyUSB0 -d");
 #endif
@@ -699,7 +705,8 @@ void APFirmwareAction::run()
                     arguments.clear();
                     arguments = "./CC430Programmer -f CC430FW_old -s ";
 #ifdef Q_WS_QWS
-                    arguments.append("/dev/ttySP1 -e");
+//                    arguments.append("/dev/ttySP1 -e");
+                    arguments.append("/dev/ttyO0 -e");
 #else
                     arguments.append("/dev/ttyUSB0 -d");
 #endif

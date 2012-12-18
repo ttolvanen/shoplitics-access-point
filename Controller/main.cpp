@@ -60,7 +60,11 @@ int main(int argc, char *argv[])
     bool useGPIO = false;
     QString serialport;
 #if defined(Q_WS_QWS)
+#if CONTROLLER_LOGIC == CL_P2D
     serialport = "/dev/ttySP1";
+#else
+    serialport = "/dev/ttyO0";
+#endif
 #elif defined(Q_WS_X11)
     serialport = "/dev/ttyUSB0";
 #endif
@@ -195,21 +199,24 @@ noSavedData:
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A1";
 //        apid = "355978040006783";
-//        apid = "0359628040161262";
 
 
 //        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-//        backend = new BackendRESTConnection("http://dev.office.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-        backend = new BackendRESTConnection(0, "http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-//        backend = new BackendRESTConnection(0, "http://194.136.85.118", 81, "/APRestService.svc", QUrl("http://194.136.85.118:81/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+//        backend = new BackendRESTConnection(0, "http://dev.office.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+
+
 
 #if CONTROLLER_LOGIC == CL_SC1
+        backend = new BackendRESTConnection(0, "http://agaidi-cloud-backend.cloudapp.net", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
         core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_ES
+        backend = new BackendRESTConnection(0, "http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
+        apid = "0359628040161262";
+        backend = new BackendRESTConnection(0, "http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
         /// Read IMEI file
         if(QFile::exists("/root/imei"))
         {
@@ -228,7 +235,7 @@ noSavedData:
             }
         }
 
-        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 82, ""/*"/APRestService.svc"*/);
+        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 442, "");
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
