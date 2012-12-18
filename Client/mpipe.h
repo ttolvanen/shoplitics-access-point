@@ -65,6 +65,7 @@ public slots:
     void close();
     bool isOpen();
 
+    bool reset();
 };
 
 #endif // MPIPE_H
