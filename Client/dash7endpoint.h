@@ -84,7 +84,6 @@ public:
 class DASH7Endpoint : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "com.agaidi.DASH7Endpoint")
 public:
     explicit DASH7Endpoint(QObject *parent = 0);
 

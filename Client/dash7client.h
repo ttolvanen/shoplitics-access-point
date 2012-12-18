@@ -23,7 +23,6 @@ class DASH7Client : public QObject
 {
     Q_OBJECT
 
-    Q_CLASSINFO("D-Bus Interface", "com.agaidi.DASH7Client")
     Q_PROPERTY(QString serialportName READ serialportName WRITE setSerialportName)
     Q_PROPERTY(qint64 uptime READ uptime)
 public:

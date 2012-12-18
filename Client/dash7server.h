@@ -13,7 +13,6 @@ class DASH7Server : public QObject
 {
     Q_OBJECT
 
-    Q_CLASSINFO("D-Bus Interface", "com.agaidi.DASH7Server")
     /// Network settings
     Q_PROPERTY(quint16 VID                  READ VID                    WRITE setVID)
     Q_PROPERTY(quint8 deviceSubnet          READ deviceSubnet           WRITE setDeviceSubnet)
