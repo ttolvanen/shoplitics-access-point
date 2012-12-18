@@ -151,7 +151,7 @@ QVariantMap BackendRESTConnection::toMap() const
     map.insert("ServerPort", m_serverPort);
     map.insert("UseOAuth", m_useOAuth);
     map.insert("RequestIDCounter", m_requestIDCounter);
-    map.insert("MaxRunningQueries", m_maxRunningRequests);
+    map.insert("MaxRunningBackendQueries", m_maxRunningRequests);
     map.insert("AuthServerUrl", m_authServerUrl.toString());
 //    QJson::Serializer ser;
 //    qDebug() << ser.serialize(json);

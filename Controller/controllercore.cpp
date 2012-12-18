@@ -969,9 +969,9 @@ QVariantMap ControllerCore::toMap() const
         tempList.append(temp);
     }
     map.insert("APActions", tempList);
-    map.insert("MaxPendingQueries", m_maxBackendRequests);
+    map.insert("MaxPendingBackendQueries", m_maxBackendRequests);
     map.insert("BackendQueryInterval", m_backendQueryInterval/1000);
-    map.insert("QueryTimeout", m_restRequestTimeout/1000);
+    map.insert("BackendQueryTimeout", m_restRequestTimeout/1000);
     map.insert("SyncTrainLength", m_defaultSyncTrainLength);
 
     return map;
