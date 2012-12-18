@@ -23,6 +23,7 @@ DASH7Client::DASH7Client(MPipe *mpipe, QObject *parent) : QObject(parent)
     m_reservedTime.tv_sec  = 0;
 #endif
 
+    m_responseTimeoutCount = 0;
     connect(m_mpipe, SIGNAL(messageReceived(MPipeMessage)), this, SLOT(messageReceived(MPipeMessage)));
 //    connect(m_commTimer, SIGNAL(timeout()), this, SLOT(communicationTimeout()));
 }
@@ -161,8 +162,18 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
     return false;
 }
 
+bool DASH7Client::reset()
+{
+    m_responseTimeoutCount = 0;
+    bool retval = m_mpipe->reset();
+    Client::SleeperThread::msleep(2000);
+    return retval;
+}
+
 void DASH7Client::messageReceived(const MPipeMessage& msg)
 {
+    /// Reset timeout counter
+    m_responseTimeoutCount = 0;
 //    qDebug() << "Received message DirID: " << QString::number(data.DirectiveID(), 16) << " DirCMD: " << QString::number(data.DirectiveCMD(), 16);
 //    /// @test Check if this is an ACK message
 //    if(msg.DirectiveID() == ALP::DirID_null && (msg.DirectiveCMD() == ALP::DirCMD_ACK || msg.DirectiveCMD() == ALP::DirCMD_NACK))
@@ -207,6 +218,11 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
 void DASH7Client::communicationTimeout()
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Error. Timeout while waiting for response";
+    if(++m_responseTimeoutCount > MAXRESPONSETIMEOUTS)
+    {
+        /// Send reset sequence to the uC
+        reset();
+    }
     emit error(Client::Timeout);
 //    releaseMPipe(m_activeCommObject);
 }

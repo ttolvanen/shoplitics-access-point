@@ -17,6 +17,8 @@
 #include "systemapimessages.h"
 #include "mpipe.h"
 
+#define MAXRESPONSETIMEOUTS 10
+
 class DASH7Client : public QObject
 {
     Q_OBJECT
@@ -91,6 +93,8 @@ public slots:
     /// Sends a message to the MPipe
     bool sendMessage(const QObject* sender, MPipeMessage& message);
 
+    bool reset();
+
 private slots:
     /// MPipe's messageReceived signal is connected to this slot
     void messageReceived(const MPipeMessage& data);
@@ -113,6 +117,8 @@ private:
 //    QTimer *m_commTimer;                /// Used to release the MPipe if a timeout occurs
     QBasicTimer m_commTimer;            /// Used to release the MPipe if a timeout occurs
     int m_commTimeout;                  /// Used to store the timeout value given when reserveMPipe is called. This is used when the timer is restarted when a message is sent.
+
+    int m_responseTimeoutCount;         /// Used to count the amount of times we have not received a response from the MPipe in a row. After X timeouts the reset method is called.
 };
 
 #endif // CLIENT_H
