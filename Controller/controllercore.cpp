@@ -27,7 +27,6 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_defaultSyncTrainLength = 112;
 
     /// Query the backend for parameters
-//    /// @test Commmented for testing purposes
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
     m_backend->getAPParameters(m_apID, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
@@ -181,7 +180,6 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
     Q_UNUSED(serverID);
     if(!m_backendRequests.isEmpty())
     {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: ";
         /// Find the corresponding RESTRequest struct from the list
         RESTRequest *request = NULL;
         int i;
@@ -199,11 +197,6 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
             return;
         }
-
-//        /// Don't stop the timer unless the request has been successful. In failure situations the request will be retried when the timer times out
-//        /// Stop request timer
-//        /// @todo connect request->reply::finished() signal to the timer's stop() slot
-//        request->timer.stop();
 
         /// Check the request type and handle the response accordingly
         /// @note Failed requests are not handled here, they are handled in the request timeout handler.
@@ -287,31 +280,6 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                 }
             break;
 
-//            case BackendRESTConnection::GetContent:
-//            if(ok)
-//            {
-//                /// @todo Don't stop the timer until you check that the response data is OK!
-//                request->timer.stop();
-//                m_backendRequests.removeAll(request);
-////                if(m_backendRequests.count() < m_maxBackendRequests)
-////                {
-//                if(request->parameters.count() >= 3)
-//                {
-//                    /// Delete GetContentAction from the backend
-//                    RESTRequest *newreq = new RESTRequest();
-//                    /// The Action's ID is stored in the request parameters
-//                    m_backend->deleteAction(m_apID, request->parameters.at(2).toString(), newreq);
-//                    QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//                    newreq->timer.start();
-//                    m_backendRequests.append(newreq);
-//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-//                }
-////                }
-//                this->newContent(responseData);
-//                delete request;
-//            }
-//            break;
-
             case BackendRESTConnection::GetAPParameters:
             if(ok)
             {
@@ -354,14 +322,6 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                 /// @todo Do we delete this request or not?
             break;
         }
-
-//        request->deleteLater();
-//        delete request;
-//        /// If the the request was ok, delete it
-//        if(ok)
-//        {
-//            if(request != NULL) delete request;
-//        }
     }
     else
     {
@@ -963,7 +923,7 @@ QVariantMap ControllerCore::toMap() const
     tempList.clear();
     foreach(Action *a, m_apActions)
     {
-        /// Because the Action JSON data that we receive from the backend is a bit weird we have to create this unnecessarily complicated list to preserve compatibility with the Action parsing in the newActions-method
+        /// Because the Action JSON data that we receive from the backend is a bit weird we have to create this unnecessarily complicated list to preserve compatibility with the Action parsing in the newActions-method(s)
         QVariantMap temp;
         temp.insert("", a->toMap());
         tempList.append(temp);

@@ -24,6 +24,13 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_appStateMachine->start();
     m_commStateMachine->start();
     //    m_newContentReceived = false;
+
+    /// Query the backend for new content
+    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+    m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+    request->timer.start();
+    m_backendRequests.append(request);
 }
 
 SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
@@ -83,7 +90,6 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_commStateMachine->start();
 
     /// Query the backend for new content
-//    /// @test Commmented for testing purposes
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
     m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
@@ -333,62 +339,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
     this->actionHandler();
 }
 
-
-//void SC1_Core::newActions(const QVariant &actionsJSON)
-//{
-
-////    QVariantList isfbWriteActions   = actionsJSON.toMap()["ISFBWriteAction"].toList();
-////    QVariantList imageChangeActions = actionsJSON.toMap()["ImageChangeAction"].toList();
-
-//    QVariantList actions = actionsJSON.toMap().value("ISFBWriteAction").toList();
-//    actions.append(actionsJSON.toMap().value("ImageChangeAction").toList());
-//    actions.append(actionsJSON.toMap().value("APAction").toList());
-//    actions.append(actionsJSON.toMap().value("ContentAction").toList());
-
-
-//    foreach(QVariant a, actions)
-//    {
-//        Action *action;
-//        QString targetID = a.toMap().value("TargetID").toString();
-
-//        /// Check if target is this AP
-//        /// @todo Find out if AP id's are the same format as tag UID's
-//        if(targetID.toULongLong(NULL, 16) == m_apID)
-//        {
-//            foreach (Action *apAction, m_apActions)
-//            {
-//                /// Check if we already have this action in the list
-//                if(a.toMap().value("ActionID").toString() == apAction->actionID())
-//                {
-//                    /// Action was already in the list, start next loop iteration
-//                    continue;
-//                }
-//            }
-
-//            /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
-//            if(a.toMap().value("ActionType").toInt() == 4 && a.toMap().value("ContentType") == 3)  /// GetContentAction
-//            {
-//                action = new GetContentAction(a.toMap());
-//                /// Set interface objects
-//                ((GetContentAction*)action)->setInterfaceObjects(m_backend);
-//                /// Connect signals
-//                QObject::connect(action, SIGNAL(newContent(QVariant)), this, SLOT(newContent(QVariant)));
-//                QObject::connect(action, SIGNAL(newRules(QVariant)), this, SLOT(newRules(QVariant)));
-//                m_apActions.append(action);
-//            }
-//            else
-//            {
-//                /// ERROR
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend. Ignoring";
-//            }
-//        }
-//        else
-//        {
-//            /// No tag specific actions for this Controller type!
-//            /// @todo inform backend of erroneous Action
-//        }
-//    }
-//}
 
 void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 {
@@ -645,38 +595,6 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
 }
 
-//void SC1_Core::actionHandler()
-//{
-//    /// Check if there is already a running Action
-//    if(m_pendingAction == NULL)
-//    {
-//        foreach (Action *a, m_apActions)
-//        {
-//            /// Get the next undone action
-//            if(!a->isDone())
-//            {
-//                m_pendingAction = a;
-//                /// Run the action
-//                /// GetContentActions don't have their own handlers, we have to run the "manually"
-//                if(a->type() == Action::ContentActionType && ((ContentAction*)(a))->contentActionType() == ContentAction::GetContentActionType)
-//                {
-//                    RESTRequest *request = new RESTRequest();
-//                    m_backend->getContent(m_apID, m_contentList.currentSerialNumber(), request);
-//                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//                    request->timer.start();
-//                    m_backendRequests.append(request);
-//                    return;
-//                }
-//                else
-//                {
-//                    a->run();
-//                    return;
-//                }
-//            }
-//        }
-//    }
-//}
-
 bool SC1_Core::newContent(const QVariant &content)
 {
     QVariantList contents  = content.toMap().value("Packages").toList();
@@ -755,18 +673,6 @@ void SC1_Core::setParameters(const QVariantMap &parameters)
     }
 }
 
-//void SC1_Core::apActionDone(const QString &actionID, bool local)
-//{
-//    /// Check if this was an AP Firmware Action in which case we need to reboot
-//    foreach(Action *a, m_apActions)
-//    {
-//        if(a->actionID() == actionID)
-//        {
-
-//        }
-//    }
-//}
-
 bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
 {
     QByteArray temp;
@@ -809,62 +715,6 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write sync data!";
         return false;
     }
-
-//    /// Check state
-//    switch(m_appState)
-//    {
-//        case WriteNewContentSync:
-//        {
-//            QByteArray temp;
-//            temp.append((char)0x40);  /// flags, "tag listen"-bit on
-//            quint16 tempRevNum = m_contentList.latestRevisionNumber();
-//            temp.append(*((quint8*)(&tempRevNum)+1));
-//            temp.append(*(quint8*)&tempRevNum);
-//            if(m_server->writeToISF(0xA0, 3, temp))
-//            {
-//                /// Write was successful, change content state
-//                m_appState = WaitingForNCSyncConfirmation;
-//                /// Connect syncSent signal
-//                QObject::connect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
-//            }
-//            else
-//            {
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write New content sync data!";
-//            }
-//        }
-//        break;
-
-//        case WriteShowScreenSync:
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning. Force show screen is unimplemented atm!";
-//        break;
-
-//        case SendNewContent:
-//        {
-//            /// We come here only when we want to return to UpToDate state (?)
-//            QByteArray temp;
-//            temp.append((char)0x00);  /// flags, all bits off
-
-//            /// Revision number SHOULD be up to date, so we won't write that here (and even if it weren't we would write it only in the WriteNewContentSync-state)
-////            quint16 tempRevNum = m_contentList.latestRevisionNumber();
-////            temp.append(*((quint8*)(&tempRevNum)+1));
-////            temp.append(*(quint8*)&tempRevNum);
-
-//            if(m_server->writeToISF(0xA0, 3, temp))
-//            {
-//                /// Write was successful, change content state
-//                m_appState = NormalOperation;
-//            }
-//            else
-//            {
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to reset Sync ISF";
-//            }
-//        }
-//        break;
-
-//        default:
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write Sync file. Wrong state.";
-//        break;
-    //    }
 }
 
 bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data)
