@@ -140,6 +140,7 @@ UploadContentAction *ContentList::getAction(quint16 minSerialNo, int count, bool
 
 void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
 {
+    if(m_contentPackets.isEmpty()) return;
     QList<quint16> currentRevisions = m_contentPackets.keys();
 
     foreach(quint16 rev, currentRevisions)
