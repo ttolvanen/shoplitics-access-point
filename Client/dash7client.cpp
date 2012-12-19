@@ -164,8 +164,10 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
 
 bool DASH7Client::reset()
 {
+    qDebug() << "DASH7Client: Trying to reset the uC";
     m_responseTimeoutCount = 0;
     bool retval = m_mpipe->reset();
+    if(!retval) qDebug() << "DASH7Client: Reset failed";
     Client::SleeperThread::msleep(2000);
     return retval;
 }
