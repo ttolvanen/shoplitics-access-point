@@ -305,6 +305,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
                 if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
@@ -969,6 +970,7 @@ QVariantMap SC1_Core::toMap() const
 
 void SC1_Core::resetContent()
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Resetting the AP contents!";
     m_outDatedDevicesList.clear();
     m_tempContentList.clear();
     m_contentList.clear();
