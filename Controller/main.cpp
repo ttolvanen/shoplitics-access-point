@@ -57,15 +57,17 @@ int main(int argc, char *argv[])
 //    QString apid;
     QJson::Parser par;
     bool ok = true;
-    bool useGPIO = false;
+    bool useGPIO;
     QString serialport;
 #if defined(Q_WS_QWS)
+    useGPIO = true;
 #if CONTROLLER_LOGIC == CL_P2D
     serialport = "/dev/ttySP1";
 #else
     serialport = "/dev/ttyO0";
 #endif
 #elif defined(Q_WS_X11)
+    useGPIO = false;
     serialport = "/dev/ttyUSB0";
 #endif
 
