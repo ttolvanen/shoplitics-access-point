@@ -58,7 +58,7 @@ bool MPipe::open()
             /// If connection is successful then connect signals
             connect(m_serialPort, SIGNAL(readyRead()), this, SLOT(onReadyRead()));
 
-            reset();
+//            reset();
 
             emit logEvent("MPipe: Serial port opened");
             return true;
