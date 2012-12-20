@@ -506,7 +506,6 @@ void ControllerCore::logAPEvent(Client::EventType eventType, const QString &mess
 
 void ControllerCore::actionHandler()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Entered actionHandler";
     /// Check if there is already a running Action
     if(m_pendingAction == NULL)
     {

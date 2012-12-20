@@ -242,7 +242,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
             }
         }
 
-        /// Write the actual data packets in the Gateway's SRAM
+        /// Write the actual data packets in the Gateway's SRAM for sending
         ((SC1_Core*)parent())->writeContentToSend(dataToSend);
         /// Set the m_revisionToSend accoring to the app state machine state
         QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();

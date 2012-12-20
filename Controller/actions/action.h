@@ -25,8 +25,6 @@ class Action : public QObject
 public:
     enum ActionType
     {
-//        ImageChangeActionType   = 0,
-//        APActionType            = 0,
         GetAPParametersActionType = 0,
         ISFBActionType            = 1,
         ContentActionType         = 2,
