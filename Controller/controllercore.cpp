@@ -84,6 +84,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     }
     else
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"LatestActionID\" parameter not found in the parameter file, using default value";
         m_latestActionID = 0 - 1;
     }
 
@@ -95,7 +96,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
         m_backendRequests.append(request);
     }
 
-    if(data.contains("MaxPendingRequests"))
+/*    if(data.contains("MaxPendingRequests"))
     {
         m_maxBackendRequests = data.value("MaxPendingRequests").toInt();
     }
@@ -103,23 +104,16 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     {
         m_maxBackendRequests = data.value("MaxPendingQueries").toInt();
     }
-    else if(data.contains("MaxPendingBackendQueries"))
+    else */if(data.contains("MaxPendingBackendQueries"))
     {
         m_maxBackendRequests = data.value("MaxPendingBackendQueries").toInt();
     }
     else
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxPendingBackendQueries\" parameter not found in the parameter file, using default value";
         m_maxBackendRequests = 20;
     }
 
-//    if(data.contains("MaxRunningQueries"))
-//    {
-//        m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
-//    }
-//    else if(data.contains("MaxRunningBackendQueries"))
-//    {
-//        m_backend->setMaxRunningRequests(parameters.value("MaxRunningBackendQueries").toInt());
-//    }
 
     if(data.contains("BackendQueryInterval"))
     {
@@ -127,19 +121,21 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     }
     else
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"BackendQueryInterval\" parameter not found in the parameter file, using default value";
         m_backendQueryInterval = 5000;
     }
 
-    if(data.contains("QueryTimeout"))
+    /*if(data.contains("QueryTimeout"))
     {
         m_restRequestTimeout = data.value("QueryTimeout").toInt() * 1000;
     }
-    else if(data.contains("BackendQueryTimeout"))
+    else */if(data.contains("BackendQueryTimeout"))
     {
         m_restRequestTimeout = data.value("BackendQueryTimeout").toInt() * 1000;
     }
     else
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"BackendQueryTimeout\" parameter not found in the parameter file, using default value";
         m_restRequestTimeout = 20000;
     }
 
@@ -149,6 +145,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     }
     else
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value";
         m_defaultSyncTrainLength = 112;
     }
 
@@ -211,22 +208,10 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                     request->timer.stop();
                     m_backendRequests.removeAll(request);
                     delete request;
-                /// Parse json
-                /// @note Should this parsing be done in the newActionIDs method?
-//                    QMap<QString, QString> actionIDList;
-
-//                    QVariantList actions = responseData.toMap().value("Actions").toList();
-
-//                    foreach(QVariant action, actions)
-//                    {
-//                        actionIDList.insertMulti(action.toMap().value("TargetDeviceID").toString(), action.toMap().value("ActionID").toString());
-//                    }
-//                    this->newActionIDs(actionIDList);
                 }
             break;
 
             case BackendRESTConnection::GetAction:
-//                    this->newAction(responseData);
                 /// @obsolete We might not need to query single actions(?)
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
@@ -259,7 +244,6 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             break;
 
             case BackendRESTConnection::PutTag:
-//            case BackendRESTConnection::PutSCTag:
             case BackendRESTConnection::PutNewTag:
                 if(ok)
                 {
@@ -286,8 +270,6 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                 /// @todo Don't stop the timer until you check that the response data is OK!
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
-//                if(m_backendRequests.count() < m_maxBackendRequests)
-//                {
                 if(request->parameters.count() >= 2)
                 {
                     /// Delete GetAPParametersAction from the backend
@@ -299,16 +281,13 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                     m_backendRequests.append(newreq);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
                 }
-//                }
                 this->setParameters(responseData.toMap());
                 delete request;
             }
             break;
 
-//            case BackendRESTConnection::PostRTLS:
             case BackendRESTConnection::PostAPEvent:
             case BackendRESTConnection::PostTagEvent:
-//            case BackendRESTConnection::PostRSSIRecords:
             if(ok)
             {
                 request->timer.stop();
@@ -395,46 +374,9 @@ void ControllerCore::actionDone(const QString &actionID)
 
 void ControllerCore::apActionDone(const QString &actionID, bool local)
 {
-
-
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
     if(m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
-
-//    /// Check if this was an AP Firmware Action in which case we need to save data and reboot
-//    foreach(Action *a, m_apActions)
-//    {
-//        if(a->actionID() == actionID)
-//        {
-//            if(a->type() == Action::APFirmwareActionType)
-//            {
-//                if(((APFirmwareAction*)a)->firmwareType() = "AccessPoint")
-//                {
-//                    /// Stop timers
-//                    this->m_backendTimer->stop();
-//                    this->m_backupTimer->stop();
-//                    /// Delete local action immediately
-//                    /// @note This should never happen, AP Firmware Actions are never local(?)
-//                    if(local)
-//                    {
-//                        this->removeDoneAPAction(actionID);
-//                    }
-//                    else
-//                    {
-//                        /// Create a RESTRequest for deleting this action but don't run it, it will be ran after restart
-//                        RESTRequest req = new RESTRequest();
-//                        m_backend->deleteAction()
-//                    }
-//                    this->saveControllerData();
-//                }
-//            }
-//            else
-//            {
-//                /// Not an AP Firmware Action, break out from foreach-loop
-//                break;
-//            }
-//        }
-//    }
 
     /// Local Actions should be deleted immediately
     if(local)
@@ -444,18 +386,7 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
     else
     {
         this->actionDone(actionID);
-//        /// Send a delete request to the backend
-//        BackendRESTConnection::RESTRequest *request;
-//        if(m_backend->deleteAction(m_apID, actionID, request))
-//        {
-//            m_backendRequests.append(request);
-//        }
-//        else
-//        {
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send delete Action request";
-//        }
     }
-    //    this->actionHandler();
 }
 
 void ControllerCore::apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
@@ -511,28 +442,12 @@ void ControllerCore::actionHandler()
     {
         foreach (Action *a, m_apActions)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Found an Action in the action queue";
             /// Get the next undone action
             if(!a->isDone())
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Found Action was undone! Running it.";
                 m_pendingAction = a;
-//                /// Run the action
-//                /// GetContentActions don't have their own handlers, we have to run the "manually"
-//                if(a->type() == Action::ContentActionType && ((ContentAction*)(a))->contentActionType() == ContentAction::GetContentActionType)
-//                {
-//                    RESTRequest *request = new RESTRequest();
-//                    m_backend->getContent(m_apID, m_latestContentSerialNum, request);
-//                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//                    request->timer.start();
-//                    m_backendRequests.append(request);
-//                    return;
-//                }
-//                else
-//                {
-                    a->run();
-                    return;
-//                }
+                a->run();
+                return;
             }
         }
     }
@@ -589,10 +504,6 @@ void ControllerCore::queryBackend()
     {
         RESTRequest *request = new RESTRequest();
         if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1/*, 16*/), request))
-        /// Testing
-//        if(m_backend->getAction(m_apID, "1", request))      /// .../AP/APID/ActionQueue/1
-    //    if(m_backend->getActions(m_apID, "0", request))     /// .../AP/APID/ActionQueue?min=0
-//        if(m_backend->getActions(m_apID, request))          /// .../AP/APID/ActionQueue
         {
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             request->timer.start();
@@ -605,23 +516,6 @@ void ControllerCore::queryBackend()
             delete request;
         }
     }
-
-    /// @todo Perhaps use a separate timer & callback for querying tags since we might not want to query them as often (or as rarely) as the actions!
-//    if(!gettags)
-//    {
-//        RESTRequest *request = new RESTRequest();
-//        if(m_backend->getAPTags(m_apID, request))
-//        {
-//            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//            request->timer.start();
-//            m_backendRequests.append(request);
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-//        }
-//        else
-//        {
-//            delete request;
-//        }
-    //    }
 }
 
 void ControllerCore::setParameters(const QVariantMap &parameters)
@@ -665,6 +559,7 @@ void ControllerCore::setParameters(const QVariantMap &parameters)
     }
 }
 
+/// @obsolete Do we use this method at all?
 void ControllerCore::updateRSSI(const QString &tagID, qint8 rssi)
 {
     if(m_backendRequests.count() < m_maxBackendRequests)
@@ -681,15 +576,6 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
     if(m_backendRequests.count() < m_maxBackendRequests)
     {
         RESTRequest *request = new RESTRequest();
-    //    if(m_backend->putTag(tagID, rssi, voltage, request))
-    //    {
-    //        m_backendRequests.append(request);
-    //    }
-    //    else
-    //    {
-    //        /// @todo Retry request later?
-    //        delete request;
-    //    }
         m_backend->putTag(tagID, rssi, voltage, request);
         QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
         request->timer.start();
@@ -701,7 +587,6 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
 void ControllerCore::retryRequest(RESTRequest *request)
 {
     /// First we check if there is an ongoing REST request
-//    if(request->reply != NULL)
     if(request->pending)
     {
         /// remove requestID dynamic property by setting an invalid QVariant
@@ -713,9 +598,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
         {
             /// The request is running, abort it
             request->reply->abort();
-            /// @note Will the software crash when reply::deleteLater is called in the request finished handler because request is deleted here?
-//            request->reply->deleteLater();
-//            request
         }
     }
 
@@ -740,16 +622,10 @@ void ControllerCore::retryRequest(RESTRequest *request)
         /// Check the request type and then redo it
         switch(request->requestType)
         {
-    //        case BackendRESTConnection::PutAP:
-    //        case BackendRESTConnection::PutAPSettings:
-    //        case BackendRESTConnection::GetAPSettings:
-
-    //        case BackendRESTConnection::GetAPActionIDList:
-    //        case BackendRESTConnection::GetAction:
             case BackendRESTConnection::GetActions:
             /// We can just delete this request, it will be automatically retried when m_backendTimer times out
             break;
-    //        case BackendRESTConnection::DeleteAPActionQueue:
+
             case BackendRESTConnection::DeleteAPAction:
             {
                 RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
@@ -760,10 +636,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
             }
             break;
-
-    //        case BackendRESTConnection::GetDefaultTagParameters:
-    //        case BackendRESTConnection::PostAPAlert:
-    //        case BackendRESTConnection::GetAPMeta:
 
             case BackendRESTConnection::PutNewTag:
             {
@@ -826,8 +698,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
             /// We can just delete this request, it will be automatically retried when m_backendTimer times out
             break;
 
-    //        case BackendRESTConnection::GetTagLocation:
-    //        case BackendRESTConnection::GetRules:
             case BackendRESTConnection::GetContent:
             {
                 /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
@@ -903,8 +773,6 @@ void ControllerCore::retryRequest(RESTRequest *request)
     }
 
     /// Delete the old request object
-//    request->reply->deleteLater();
-//    request->deleteLater();
     delete request;
 }
 
