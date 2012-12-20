@@ -3,9 +3,8 @@
 
 
 #include <QThread>
-//#include <QDBusArgument>
 
-
+/// @todo move this to a separate header file?
 #define VERSION "0.7"
 
 
@@ -59,6 +58,9 @@ namespace Client
         {
             QThread::usleep(usecs);
         }
+
+    private:
+        SleeperThread();
     };
 
 
