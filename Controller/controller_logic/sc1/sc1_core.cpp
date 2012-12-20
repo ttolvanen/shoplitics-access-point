@@ -52,6 +52,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     }
     else
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxPacketsPerCycle\" parameter not found in the parameter file, using default value";
         m_maxPacketsPerCycle = 5;
     }
 
