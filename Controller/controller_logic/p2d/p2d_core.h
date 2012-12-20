@@ -29,8 +29,6 @@ protected slots:
 
     void parseNMEA(const QVariantMap &nmea);
 
-    void readIMEI();
-
     int calculateNMEAChecksum(const QByteArray &data);
 
 private:
