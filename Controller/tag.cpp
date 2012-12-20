@@ -18,46 +18,11 @@ Tag::Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor 
 bool Tag::addNewAction(Action *action)
 {
     /// Check if the target ID matches
-    if(action->targetID()/*.toULongLong(NULL, 16)*/ != m_uid)
+    if(action->targetID() != m_uid)
     {
         /// Action is not for this tag!
         return false;
     }
-
-    /// If this is an image upload/change action check the image size
-//    if(action->type() == Action::ImageChangeActionType)
-//    {
-//        if(((ImageChangeAction*)action)->imageHeight() != m_displayHeight ||
-//                ((ImageChangeAction*)action)->imageWidth() != m_displayWidth)
-//        {
-//            /// Image size is wrong
-//            /// @todo inform backend!
-//            return false;
-//        }
-//    }
-
-//    /// Check if this is a part of a series of UploadContentActions
-//    /// In which case we store it in a temporary list
-//    if(action->type() == Action::ContentActionType)
-//    {
-//        if(((ContentAction*)action)->contentActionType() == ContentAction::UploadContentActionType)
-//        {
-//            if(((UploadContentAction*)action)->totalPacketNumber() > 1)
-//            {
-//                if(m_tempActionQueue.isEmpty())
-//                {
-//                    /// Temp list is empty. Create a new QQueue object and insert the action in it.
-//                    QMap<quint16, Action*> temp;
-//                    temp.insert(((UploadContentAction*)action)->packetNumber(), action);
-//                    m_tempActionQueue.insert(temp);
-//                }
-//                else
-//                {
-
-//                }
-//            }
-//        }
-//    }
 
     if(!this->hasAction(action->actionID()))
     {
@@ -71,22 +36,16 @@ bool Tag::addNewAction(Action *action)
         QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(actionFailed(QString,bool,QString,QString)));
 
         /// All ok, add new Action to list
-//        m_actionQueue.append(action);
         m_actionQueue.insert(action->actionID(), action);
         return true;
     }
     else return false;
 }
 
-//void Tag::addNewActions(const QQueue<Action *> &/*actions*/)
-//{
-    //    m_actionQueue.append(actions);
-//}
-
 bool Tag::addNewPriorityAction(Action *action)
 {
     /// Check if the target ID matches
-    if(action->targetID()/*.toULongLong(NULL, 16)*/ != m_uid)
+    if(action->targetID() != m_uid)
     {
         /// Action is not for this tag!
         return false;
@@ -148,18 +107,11 @@ void Tag::actionDone(const QString &actionID, bool local)
         emit releaseCore(m_uid);
         emit deleteActionFromBackend(actionID);
     }
-//    /// Action done, send endpacket!
-//    m_comm->setFlags(0x00);
-//    m_comm->setFlagMask(0x00);
-//    m_endpoint->endPacket(m_uid, false);
-//    /// @todo Should this be called after the response to the endpacket is received? (is the response even implemented?)
-//    this->actionHandler();
 }
 
 void Tag::actionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An action has failed!";
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING! Fail handling not implemented fully yet!";
     m_currentAction = NULL;
     emit releaseCore(m_uid);
 
@@ -212,8 +164,6 @@ void Tag::actionHandler()
             /// Get the next undone action
             if(!a->isDone())
             {
-    //            m_comm->setFlags(0x80);
-    //            m_comm->setFlagMask(0x80);
                 /// Set the m_currentAction pointer
                 m_currentAction = a;
                 /// Run the action
@@ -229,8 +179,6 @@ void Tag::actionHandler()
             /// Get the next undone action
             if(!a->isDone())
             {
-    //            m_comm->setFlags(0x80);
-    //            m_comm->setFlagMask(0x80);
                 /// Set the m_currentAction pointer
                 m_currentAction = a;
                 /// Run the action
@@ -239,46 +187,31 @@ void Tag::actionHandler()
             }
         }
     }
-//    /// All actions done, send endpacket!
-//    /// @todo Connect callback(?)
-//    m_comm->setFlags(0x00);
-//    m_comm->setFlagMask(0x00);
-//    m_endpoint->endPacket(m_uid, false);
 }
 
 bool Tag::removeDoneAction(const QString &actionID)
 {
     bool retval = false;
-//    if(!m_actionQueue.isEmpty()) return true; /// or false?
-//    else
-//    {
-        /// Find the right Action object in the queue
-//        for(int i = 0; i < m_actionQueue.count(); i++)
-        foreach(Action *a, m_actionQueue)
+    /// Find the right Action object in the queue
+    foreach(Action *a, m_actionQueue)
+    {
+        if(a->actionID() == actionID)
         {
-//            if(m_actionQueue.at(i)->actionID() == actionID)
-            if(a->actionID() == actionID)
+            /// Action found, check if it is actually done (should always be?), then remove & delete it
+            if(a->isDone())
             {
-                /// Action found, check if it is actually done (should always be?), then remove & delete it
-//                if(m_actionQueue.at(i)->isDone())
-                if(a->isDone())
-                {
-                    /// Can't remove stuff from the QMap inside the foreach-loop
-//                    delete m_actionQueue.takeAt(i);
-//                    return true;
-                    retval = true;
-                    break;
-                }
-                else
-                {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
-//                    return false;
-                    retval = false;
-                    break;
-                }
+                /// Can't remove stuff from the QMap inside the foreach-loop
+                retval = true;
+                break;
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                retval = false;
+                break;
             }
         }
-//    }
+    }
 
     /// Check if the action was found and it was done
     if(retval)
@@ -289,34 +222,25 @@ bool Tag::removeDoneAction(const QString &actionID)
     }
     int i = 0;
     /// Action was not in the normal actionqueue, check priorityqueue
-//    if(!m_priorityActionQueue.isEmpty())
-//    {
-//        foreach(Action *a, m_priorityActionQueue)
-        for(; i<m_priorityActionQueue.length(); i++)
+    for(; i<m_priorityActionQueue.length(); i++)
+    {
+        if(m_priorityActionQueue.at(i)->actionID() == actionID)
         {
-//            if(m_actionQueue.at(i)->actionID() == actionID)
-            if(m_priorityActionQueue.at(i)->actionID() == actionID)
+            /// Action found, check if it is actually done (should always be?), then remove & delete it
+            if(m_priorityActionQueue.at(i)->isDone())
             {
-                /// Action found, check if it is actually done (should always be?), then remove & delete it
-//                if(m_actionQueue.at(i)->isDone())
-                if(m_priorityActionQueue.at(i)->isDone())
-                {
-                    /// Can't remove stuff from the QList inside the foreach-loop
-//                    delete m_actionQueue.takeAt(i);
-//                    return true;
-                    retval = true;
-                    break;
-                }
-                else
-                {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
-//                    return false;
-                    retval = false;
-                    break;
-                }
+                /// Can't remove stuff from the QList inside the foreach-loop
+                retval = true;
+                break;
+            }
+            else
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                retval = false;
+                break;
             }
         }
-//    }
+    }
 
     /// Check if the action was found and it was done
     if(retval)
@@ -325,8 +249,6 @@ bool Tag::removeDoneAction(const QString &actionID)
     }
 
     return retval;
-//    /// Action not found
-    //    return false;
 }
 
 void Tag::newRawTagStatus(qint8 rssi, qint16 rawVoltage)
@@ -341,88 +263,3 @@ void Tag::newRawTagStatus(qint8 rssi, qint16 rawVoltage)
         emit updateTagStatus(m_uid, rssi, m_voltageBase * rawVoltage);
     }
 }
-
-//void TT_Tag::actionHandler()
-//{
-////    if(!this->hasUndoneActions())
-////    {
-////        /// @todo Check m_tempActionQueue for comple
-////    }
-
-//    foreach (Action *a, m_actionQueue)
-//    {
-//        /// @todo Should the undone actions be stored in another queue?
-//        /// Get the next undone action
-//        if(!a->isDone())
-//        {
-////            m_comm->setFlags(0x80);
-////            m_comm->setFlagMask(0x80);
-//            /// Run the action
-//            a->run();
-//            idle = false;
-//            return;
-//        }
-//    }
-//    /// All actions done, check idle-variable to see if we need to send an endpacket
-//    /// @todo Connect callback(?)
-//    m_comm->setFlags(0x00);
-//    m_comm->setFlagMask(0x00);
-//    m_endpoint->endPacket(m_uid, false);
-//}
-
-//void ES_Tag::announcementOfFile(MPipe_AnnouncementOfFile *aof)
-//{
-//    /// Get AoF data
-//    /// @note Could we just pass these values instead of doing this twice (once in the Core messageHandler and again here?)
-//    QByteArray aofData;
-//    quint8     fileID;
-//    quint8     offset;
-//    if(!aof->getPayloadData(fileID, offset, aofData))
-//    {
-//        /// Failed to extract AoF data from message (erroneous message?). Ignore message
-////        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << QString::number(aof->getID(), 16).toUpper() << "Ignoring";
-//        return;
-//    }
-
-//    /// Check file ID
-//    if(fileID == 0x20)
-//    {
-//        /// Check current Action type
-//        if(m_currentAction->type() == Action::ContentActionType)
-//        {
-//            if(((ContentAction*)m_currentAction)->contentActionType() == ContentAction::UploadAndShowContentActionType)
-//            {
-//                /// Check flags
-//                if((aofData.data()[0] & 0x33) == 0x03)
-//                {
-//                    /// Action is done
-//                    m_currentAction->endPacketResult(true);
-//                }
-//                else
-//                {
-//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "UploadAndShowContentAction failed!";
-//                    m_currentAction->endPacketResult(false);
-//                }
-//            }
-//        }
-//    }
-//}
-
-//void ES_Tag::statusTimeout()
-//{
-//    /// Create new ISFBAction action
-//    QMap<quint8, QByteArray> temp;
-//    temp.insert(0x20, QByteArray());
-//    ISFBAction *action = new ISFBAction(m_uid, temp, 0);
-//    /// Connect actionDone signal
-//    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
-//    /// Connect uploadRSSI signal
-//    QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
-//    /// Connect uploadRawStatus signal
-//    QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
-//    action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-//    action->setRemote(true);
-//    action->setSyncTrain(true);
-//    m_actionQueue.insertMulti(0, action);
-//    this->actionHandler();
-//}

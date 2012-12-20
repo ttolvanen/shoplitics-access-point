@@ -107,7 +107,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
-                Tag* tag = new ES_Tag(targetID, m_endpoint, m_comm, m_client, m_server, m_display);
+                Tag* tag = new Tag(targetID, m_endpoint, m_comm, m_client, m_server, m_display);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
@@ -164,7 +164,7 @@ void ES_Core::newTags(const QVariant &tagsJSON)
         if(!m_tags.contains(tagID))
         {
             /// New tag, add it to the tag list
-            Tag* tag = new ES_Tag(tagID, m_endpoint, m_comm, m_client, m_server, m_display);
+            Tag* tag = new Tag(tagID, m_endpoint, m_comm, m_client, m_server, m_display);
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
             /// Connect releaseCore signal

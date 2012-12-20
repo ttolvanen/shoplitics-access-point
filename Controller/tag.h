@@ -6,7 +6,6 @@
 #include "actions/action.h"
 #include "actions/contentactions.h"
 #include "dash7endpoint.h"
-//#include "basiccommunicationinterface.h"
 #include "basiccommunicationadaptor.h"
 
 class Tag : public QObject
@@ -43,15 +42,6 @@ public:
             return false;
         }
     }
-//    quint8 currentScreenNo() const
-//    {
-//        return m_currentScreenNo;
-//    }
-
-//    void setCurrentScreenNo(const quint8 screenNo)
-//    {
-//        m_currentScreenNo = screenNo;
-    //    }
 
 public slots:
 
@@ -60,15 +50,10 @@ public slots:
     /// @return Returns true if action is added successfully, if there already is an Action with the same action ID returns false
     bool addNewAction(Action *action);
 
-//    /// Appends the given queue to the tag's actionqueue
-//    /// @warning Does not check for duplicate Action ID's at the moment!
-//    void addNewActions(const QQueue<Action*>& actions);
-
     bool addNewPriorityAction(Action *action);
 
     bool hasUndoneActions() const;
 
-//    Action* pendingAction();
     bool hasAction(const QString &actionID);
 
     virtual void actionHandler();
@@ -97,13 +82,11 @@ signals:
     void updateTagRSSI(const QString &tagID, qint8 rssi);
 
 protected:
-//    quint64 m_uid;
     QString m_uid;
     /// Used to store tag's actions (both done & undone)
     /// @todo Undone actions should get deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     /// We use a QMap instead of QQueue because then we can insert the Actions in an arbitary order and they are guaranteed to be in order when iterated
-//    QQueue<Action*> m_actionQueue;
     QMap<QString, Action*> m_actionQueue;
     QQueue<Action *> m_priorityActionQueue; /// Used to store important Actions that are meant to be run before the "normal" Actions
 
@@ -115,8 +98,6 @@ protected:
     /// Display size
     quint16 m_displayHeight;
     quint16 m_displayWidth;
-//    /// Currently shown screen
-//    quint8 m_currentScreenNo;
     /// @todo Add other tag parameters like display pixel depth, max image count etc...?
 
 
@@ -126,57 +107,6 @@ protected:
     DASH7Endpoint      *m_endpoint;
     DASH7Server        *m_server;
     DisplayDevice      *m_display;
-};
-
-//class SC_Tag : public Tag
-//{
-//    Q_OBJECT
-//public:
-//    SC_Tag(quint64 uid, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::BasicCommunication *comm) : Tag(uid, endpoint, comm)
-//    {
-//        m_contentSerialNo = 0;
-//    }
-
-//    void setContentSerialNo(const quint16 serialNo) { m_contentSerialNo = serialNo; }
-//    quint16 contentSerialNo() const { return m_contentSerialNo; }
-
-//protected:
-//    quint16 m_contentSerialNo;
-//};
-
-class ES_Tag : public Tag
-{
-    Q_OBJECT
-public:
-    ES_Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client,
-           DASH7Server *server, DisplayDevice *display) : Tag(uid, endpoint, comm, client, server, display)
-    {
-//        /// @todo Make this timeout interval be modifiable from backend
-////        m_statusTimer.setInterval(86400000);  /// 1 Day
-//        m_statusTimer.setSingleShot(true);
-//        m_statusTimer.setInterval(30000);
-//        QObject::connect(&m_statusTimer, SIGNAL(timeout()), this, SLOT(statusTimeout()));
-//        m_statusTimer.start();
-    }
-
-public slots:
-//    void actionHandler();
-//    void announcementOfFile(MPipe_AnnouncementOfFile*);
-private slots:
-//    void newRawTagStatus(qint8 rssi, qint16 rawVoltage = -1)
-//    {
-//        /// Reset m_statusTimer
-//        m_statusTimer.start();
-//        /// Call the actual callback
-//        Tag::newRawTagStatus(rssi, rawVoltage);
-//    }
-
-//    void statusTimeout();
-
-private:
-    /// @note Timers moved to ES_Core
-//    /// If there is no new Actions for this Tag for a set amount of time (1 day?) we must query the voltage value from the Tag
-//    QTimer m_statusTimer;
 };
 
 #endif // TAG_H
