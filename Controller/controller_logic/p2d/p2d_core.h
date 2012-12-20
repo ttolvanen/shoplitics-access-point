@@ -15,8 +15,8 @@ public:
 
 protected slots:
     void newActions(const QVariant &actionsJSON);
-    bool newContent(const QVariant&) {return false;}
-    void newTags(const QVariant&) {}
+//    bool newContent(const QVariant&) {return false;}
+//    void newTags(const QVariant&) {}
     void saveControllerData() const;
     QVariantMap toMap() const;
     void messageHandler(const MPipeMessage &receivedMsg);

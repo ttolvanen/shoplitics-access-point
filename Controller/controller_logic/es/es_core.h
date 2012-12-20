@@ -16,6 +16,7 @@ public:
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
 protected slots:
+    void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);
     /// Handles messages sent from Client
     void messageHandler(const MPipeMessage &receivedMsg);
 

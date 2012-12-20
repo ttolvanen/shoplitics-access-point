@@ -73,7 +73,7 @@ protected slots:
 
     virtual void retryRequest(RESTRequest *request);
 
-    virtual void newTags(const QVariant &actionsJSON) = 0;
+//    virtual void newTags(const QVariant &actionsJSON) = 0;
 
     virtual void saveControllerData() const = 0;
     virtual QVariantMap toMap() const;

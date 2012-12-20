@@ -38,7 +38,7 @@ protected slots:
 
     virtual bool newContent(const QVariant &content);
 
-    virtual void newTags(const QVariant&){}
+//    virtual void newTags(const QVariant&){}
 
     virtual void setParameters(const QVariantMap &parameters);
 

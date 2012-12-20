@@ -18,6 +18,55 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
     /// @todo Parse data
 }
 
+void ES_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
+{
+    Q_UNUSED(serverID)
+    if(!m_backendRequests.isEmpty())
+    {
+        /// Find the corresponding RESTRequest struct from the list
+        RESTRequest *request = NULL;
+        int i;
+        for (i = 0; i < m_backendRequests.length(); i++)
+        {
+            if(m_backendRequests.at(i)->requestID == requestID)
+            {
+                /// Request found, jump out of the for loop
+                request = m_backendRequests.at(i);
+                break;
+            }
+        }
+        if(request == NULL)
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
+            return;
+        }
+
+        /// Check the request type and handle the response accordingly
+        /// @note Failed requests are not handled here, they are handled in the request timeout handler.
+        ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
+        switch(request->requestType)
+        {
+            case BackendRESTConnection::GetAPTags:
+                request->timer.stop();
+                m_backendRequests.removeAll(request);
+                delete request;
+                if(ok)
+                {
+                    this->newTags(responseData);
+                }
+            break;
+
+            default:
+                /// Call base class method
+                ControllerCore::backendResponseHandler(serverID, ok, requestID, responseData);
+            break;
+        }
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
+    }
+}
 
 void ES_Core::newActions(const QVariant &actionsJSON)
 {

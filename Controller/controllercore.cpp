@@ -253,17 +253,6 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                 }
             break;
 
-                /// @todo This should be in ES_Core::backendResponseHandler(?)
-            case BackendRESTConnection::GetAPTags:
-                request->timer.stop();
-                m_backendRequests.removeAll(request);
-                delete request;
-                if(ok)
-                {
-                    this->newTags(responseData);
-                }
-            break;
-
             case BackendRESTConnection::GetAPParameters:
             if(ok)
             {
