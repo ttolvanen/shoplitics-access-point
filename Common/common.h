@@ -86,48 +86,4 @@ namespace Client
     };
 }
 
-
-
-
-///// Marshall the QImage data into a D-Bus argument
-//QDBusArgument &operator<<(QDBusArgument &argument, const QImage &image)
-//{
-//    argument.beginStructure();
-//    argument << image.byteCount();
-//    for(int i = 0; i < image.byteCount(); i++)
-//    {
-//        argument << image.bits()[i];
-//    }
-//    argument << image.width();
-//    argument << image.height();
-//    argument << image.bytesPerLine();
-//    argument << (int)image.format();
-//    argument.endStructure();
-//    return argument;
-//}
-
-///// Retrieve the QImage data from the D-Bus argument
-///// @warning The image buffer must be manually deleted after use!!!
-//const QDBusArgument &operator>>(const QDBusArgument &argument, QImage &image)
-//{
-//    int byteCount, width, height, bytesPerLine, format;
-
-//    argument.beginStructure();
-
-//    argument >> byteCount;
-//    uchar *buffer = new uchar[byteCount];
-//    for(int i = 0; i < byteCount; i++)
-//    {
-//        argument >> buffer[i];
-//    }
-//    argument >> width;
-//    argument >> height;
-//    argument >> bytesPerLine;
-//    argument >> format;
-
-//    argument.endStructure();
-//    image = QImage(buffer, width, height, bytesPerLine, (QImage::Format)format);
-//    return argument;
-//}
-
 #endif // COMMON_H
