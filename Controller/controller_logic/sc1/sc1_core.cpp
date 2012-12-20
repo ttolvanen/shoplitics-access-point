@@ -11,11 +11,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //    }
 
     m_tagVoltageBase = 74.0 / 935.0;
-//    m_lowestTagRevNum.first = "";
-//    m_lowestTagRevNum.second = 0xFFFFFFFF;
-//    m_appState = NormalOperation;
-//    m_commState = Idle;
-//    m_cycleUnsentPacketCount = 0;
+
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
     this->writeATT(0, 0, 0xFF);
@@ -29,7 +25,6 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     m_appStateMachine->start();
     m_commStateMachine->start();
-    //    m_newContentReceived = false;
 
     /// Query the backend for new content
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
@@ -246,20 +241,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     request->timer.start();
                     m_backendRequests.append(request);
                 }
-
-//                Action *action = new GetContentAction(a.toMap());
-//                /// Set interface objects
-//                ((GetContentAction*)action)->setInterfaceObjects(m_backend);
-//                /// Set current serial number
-//                ((GetContentAction*)action)->setCurrentSerialNum(m_contentList.currentSerialNumber());
-//                /// Connect signals
-//                QObject::connect(action, SIGNAL(newContent(QVariant)), this, SLOT(newContent(QVariant)));
-////                QObject::connect(action, SIGNAL(newRules(QVariant)), this, SLOT(newRules(QVariant)));
-//                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-//                m_apActions.append(action);
-
-//                /// Run action handler
-//                this->actionHandler();
             }
             else if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
@@ -628,7 +609,6 @@ bool SC1_Core::newContent(const QVariant &content)
     }
 
     /// Check if we can add the new content to the ContentList or not
-//    if(m_appState == NormalOperation/* || m_appState == NotUpToDate*/)
     QSet<QAbstractState*> currentAppState = m_appStateMachine->m_appStateMachine->configuration();
     if(m_tempContentList.isEmpty() && currentAppState.contains(m_appStateMachine->m_normalOperationState))
     {
