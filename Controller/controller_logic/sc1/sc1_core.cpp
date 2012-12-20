@@ -4,6 +4,12 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
                    BackendRESTConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
+    /// @test Write the APID to the AP ISFB
+//    while(!m_server->setUID(apID.toULongLong(0, 16)))
+//    {
+//        Client::SleeperThread::msleep(10);
+//    }
+
     m_tagVoltageBase = 74.0 / 935.0;
 //    m_lowestTagRevNum.first = "";
 //    m_lowestTagRevNum.second = 0xFFFFFFFF;
@@ -626,20 +632,19 @@ bool SC1_Core::newContent(const QVariant &content)
     QSet<QAbstractState*> currentAppState = m_appStateMachine->m_appStateMachine->configuration();
     if(m_tempContentList.isEmpty() && currentAppState.contains(m_appStateMachine->m_normalOperationState))
     {
-        /// delete obsolete content
-        if(!activeRevisions.isEmpty() && !tempList.isEmpty())
-        {
+        /// No need to check here if activeRevisions or tempList are empty. These checks are done in the deleteObsoleteContent & addContent methods
+//        /// delete obsolete content
+//        if(!activeRevisions.isEmpty() && !tempList.isEmpty())
+//        {
             m_contentList.deleteObsoleteContent(activeRevisions);
             m_contentList.addContent(tempList);
-//            m_commStateMachine->m_revisionToSend = m_contentList.highestRevision(); /// @test
-//            this->writeSync(false, false, m_contentList.highestRevision());         /// @test
-            return true;
-        }
-        else
-        {
-            /// Can this happen?
-            return false;
-        }
+//            return true;
+//        }
+//        else
+//        {
+//            /// Can this happen?
+//            return false;
+//        }
     }
     else
     {
