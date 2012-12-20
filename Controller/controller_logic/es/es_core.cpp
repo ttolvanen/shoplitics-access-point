@@ -6,45 +6,6 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
 {
     m_IDOfCurrentTarget = "";
     m_tagTimeoutValue = 200000;
-
-//    /// @test Testing the m_statusTimer
-//    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB6", m_endpoint, m_comm, m_client, m_server, m_display);
-//    /// Connect deleteActionFromBackend signal
-//    QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
-//    /// Connect releaseCore signal
-//    QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
-//    /// Connect Tag status signal(s)
-//    QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
-//    /// Connect RSSI upload signal
-//    QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
-
-//    QTimer *tagTimer = new QTimer();
-//    tagTimer->setSingleShot(true);
-//    tagTimer->setInterval(m_tagTimeoutValue);
-//    QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
-//    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB6");
-//    m_tags.insert("1DAAAA1DBBBBBBB6", tag);
-//    tagTimer->start();
-
-
-//    /// @test Testing the m_statusTimer
-//    Tag *tag = new ES_Tag("1DAAAA1DBBBBBBB9", m_endpoint, m_comm, m_client, m_server, m_display);
-//    /// Connect deleteActionFromBackend signal
-//    QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
-//    /// Connect releaseCore signal
-//    QObject::connect(tag, SIGNAL(releaseCore(QString)), this, SLOT(clearCurrentTarget(QString)));
-//    /// Connect Tag status signal(s)
-//    QObject::connect(tag, SIGNAL(updateTagStatus(QString,qint8,float)), this, SLOT(updateTagStatus(QString,qint8,float)));
-//    /// Connect RSSI upload signal
-//    QObject::connect(tag, SIGNAL(updateTagRSSI(QString,qint8)), this, SLOT(updateRSSI(QString,qint8)));
-
-//    QTimer *tagTimer = new QTimer();
-//    tagTimer->setSingleShot(true);
-//    tagTimer->setInterval(m_tagTimeoutValue);
-//    QObject::connect(tagTimer, SIGNAL(timeout()), this, SLOT(tagCommunicationTimeout()));
-//    m_timerTable.insert(tagTimer, "1DAAAA1DBBBBBBB9");
-//    m_tags.insert("1DAAAA1DBBBBBBB9", tag);
-    //    tagTimer->start();
 }
 
 ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
@@ -66,7 +27,6 @@ void ES_Core::newActions(const QVariant &actionsJSON)
           * There is an "extra level" in the array that we receive so we have to jump through hoops a bit here to get the actual QVariant that we want
           * Figure out with Shahin how to fix this in the backend if possible */
         a = a.toMap().begin().value();
-//        qDebug() << a;
 
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
 
@@ -94,10 +54,6 @@ void ES_Core::newActions(const QVariant &actionsJSON)
 
             /// Update m_latestActionID
             /// @todo HANDLE INT OVERFLOW!
-//            if(action->actionID().toULongLong() >= m_latestActionID + 1)
-//            {
-//                m_latestActionID = (quint64)action->actionID().toULongLong();
-//            }
             if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
             {
                 m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
@@ -107,20 +63,12 @@ void ES_Core::newActions(const QVariant &actionsJSON)
         {
             Action *action;
             /// Check if this is a proper accepted action for this type of Tags and if it is then construct it
-//            if(a.toMap().value("ActionType").toInt() == 0)  /// ImageChangeAction
-//            {
-//                action = new ImageChangeAction(a.toMap());
-//                ((ImageChangeAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display);
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New image change action";
-//            }
-//            else if(a.toMap().value("ActionType").toInt() == 2)  /// IFSBAction (Read/Write)
-            /*else*/ if(a.toMap().value("ActionType").toInt() == 1)  /// IFSBAction (Read/Write)
+            if(a.toMap().value("ActionType").toInt() == 1)  /// IFSBAction (Read/Write)
             {
                 /// @todo ISFBAction class is not finished. Finish it!
                 action = new ISFBAction(a.toMap());
                 ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
             }
-//            else if(a.toMap().value("ActionType").toInt() == 3)  /// ContentAction
             else if(a.toMap().value("ActionType").toInt() == 2)  /// ContentAction
             {
                 /// Check ContentActionType
@@ -140,10 +88,6 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                     action = new UploadContentAction(a.toMap());
                     ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                 }
-//                else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::GetContentActionType)
-//                {
-//                    /// @note GetContentAction is an AP action not a Tag action, something is wrong if you got in here!
-//                }
                 else
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported ContentAction received";
@@ -198,19 +142,8 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 {
                     m_latestActionID = (quint64)action->actionID().toULongLong();
                 }
-//                else
-//                {
-//                    qDebug() << "TEST";
-//                }
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
-                /// Set interface objects
-//                newActions.at(i)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_server, m_disp);
-                // /// Move Action object to this thread
-                // /// @todo Should the Action objects be constructed here and not in the BackendRESTCommunication class when they are received from the backend. Then we wouldn't have to do this thread switching thing here.
-    //            newActions.at(i)->moveToThread(QThread::currentThread());
-                /// Action is removed from the new Actions list because all of its contents (i.e. duplicate Actions) are deleted at the end of this method
-//                newActions.takeAt(i);
             }
             else
             {
@@ -297,16 +230,8 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                     }
                 }
 
-                /// Send tag status data to backend
-    //            emit sendTagRSSIToBackend(uid, aof->getRSSI());
                 /// Calculate voltage from received relative value
                 float voltage = m_tags.value(uid)->getVoltageBase() * (quint8)aofData.data()[1];
-
-    //            float voltage = tag->getVoltageBase() * (float)aof->getVoltage();
-    //            emit sendTagVoltageToBackend(uid, voltage);
-//                emit sendTagStatusToBackend(uid, rssi, voltage);
-                /// @todo Store request
-//                m_backend->putTag(uid, rssi, voltage);
 
                 if(m_backendRequests.count() < m_maxBackendRequests)
                 {
@@ -318,60 +243,16 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
                 }
             }
-//            /// forward message to the (ES_)Tag object
-//            ((ES_Tag*)m_tags.value(uid))->announcementOfFile(aof);
         }
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << uid << "Ignoring";
         }
-//        else if(fileID == 0xB3) /// Tag location message
-//        {
-//            /// Send RSSI data to backend
-//            emit sendTagRSSIToBackend(uid, rssi);
-//            /// Check if ATT Timer is running
-//            /// @todo If it's not do we just ignore the message?
-//            if(m_attTimer->isActive())
-//            {
-//                /// Check if there is enough data in the message to parse from
-//                if(aofData.length() < 3) return;
-//                /// Get the tag's current content serial number from the message data and update the Tag object's value
-//                quint16 contentSerialNo = qFromBigEndian<quint16>((uchar*)aofData.data());
-//                ((SC_Tag*)m_commHandler->m_tags.value(uid))->setContentSerialNo(contentSerialNo);
-
-//                /// Get the tag's currently shown screen number from the message data
-//                quint8 currentScreen = aofData.data()[2];
-
-//                /// Extract the (possible) beacon data from the message
-//    //            int beaconCount = (aofData.length() - 3) / 3;
-//                for(int i = 3; i+2 < aofData.length(); i+=3)
-//                {
-//                    quint16 vid = qFromBigEndian<quint16>((uchar*)(aofData.data() + i));
-//                    quint8 rssi = aofData.data()[i+2];
-//                }
-//            }
-//        }
     }
     /// Check if this was a TX Done message
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
     {
-//        /// @todo Decide the TXDone sent message value with Antti
-////        if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->sentMessage == 0xA0)     /// Sync message
-//        {
-//            /// Check if ATT timer is already running (shouldn't be)
-//            if(!m_attTimer->isActive())
-//            {
-//                m_attTimer->start();
-//            }
-//            else
-//            {
-//                /// @todo Timer already running, what should we do?
-//            }
-//        }
-////        else if() /// Show content
-//        {
 
-//        }
     }
     else
     {
@@ -379,11 +260,6 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                  << " DirCMD:" << QString::number(receivedMsg.DirectiveCMD(), 16);
     }
 }
-
-//void ES_Core::actionHandler(/*Action *action*/)
-//{
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "AP Action handler not implemented yet!";
-//}
 
 void ES_Core::startHandler()
 {
@@ -410,24 +286,6 @@ void ES_Core::startHandler()
                     break;
                 }
             }
-
-
-//            /// @todo Should most likely devise a fancier algorithm to determine which actionHandler should be started.
-//            /// Current way gives precedence to the tags that are first in the table
-//            /// (Though the items in a QHash are arbitarily ordered they (probably?!) don't change order between each check unless the hash table is modified. (SHOULD TEST THIS!))
-//            foreach(Tag *t, m_tags)
-//            {
-//                if(t->hasUndoneActions())
-//                {
-//                    /// Set m_IDOfCurrentTarget variable
-//                    m_IDOfCurrentTarget = t->ID();
-//                    /// Start action handler
-//                    /// @todo Can we start the handler here or do we have to do it later?
-//                    t->actionHandler();
-//                    /// Get out of the foreach-loop
-//                    break;
-//                }
-//            }
         }
         else
         {
@@ -476,9 +334,6 @@ void ES_Core::clearCurrentTarget(const QString &targetID)
 
 void ES_Core::tagCommunicationTimeout()
 {
-//    /// @test disabled
-//    return;
-
     /// Get the QTimer pointer that sent the timeout signal
     QTimer *timer = qobject_cast<QTimer *>(sender());
     /// Get the corresponding Tag ID

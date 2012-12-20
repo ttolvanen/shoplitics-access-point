@@ -19,15 +19,11 @@ protected slots:
     /// Handles messages sent from Client
     void messageHandler(const MPipeMessage &receivedMsg);
 
-//    void newActionIDs(QMap<QString,QString>);
     void newActions(const QVariant &actionsJSON);
-//    void newAction(const QVariant &actionJSON);
     /// A list of tags associated with this AP
     void newTags(const QVariant &tagsJSON);
 
     bool newContent(const QVariant &/*content*/) {return false;}
-    /// AP Action handler
-//    void actionHandler();
 
     /// Checks if there is an action handler running (Tag or AP) and if there isn't starts one
     void startHandler();
@@ -54,17 +50,6 @@ private:
     /// When a timer times out we do an ISFB Query to read the voltage value of the Tag
     QHash<QTimer*, QString> m_timerTable;
     int m_tagTimeoutValue;
-
-
-//    bool tempActionTableContainsAction(const QString &actionID, const QString &targetID);
-
-//    /// Used to temporarily store actions that are related (e.g. All UploadContentActions for a single image) until they have all been downloaded from the backend
-//    /// @note Feels kind of strange to have two different tag keyed hash tables here in the Core, should each (TT_)Tag have its own tempActionList which the Core can operate instead?
-//    QHash<QString,           /// TagID
-////        QQueue<
-//            QQueue<Action*>  /// ActionQueue
-////        >
-//    > m_tempTagActionTable;
 };
 
 #endif // ES_CORE_H

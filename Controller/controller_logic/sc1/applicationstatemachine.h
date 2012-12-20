@@ -34,7 +34,6 @@ public:
     QVariantMap toMap() const;
 
 signals:
-//    void newContent();
     void resetState();
     
 public slots:
@@ -50,7 +49,6 @@ public slots:
 
     void reset();
 
-//    void exitedSendNewContentState();
 private:
     DASH7CommunicationStateMachine *m_commStateMachine;
     ContentList *m_contentList;

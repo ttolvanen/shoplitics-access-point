@@ -36,55 +36,31 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     QList<quint16> currentKeys = m_contentPackets.keys();
     QList<quint16> newKeys     = newContentPackets.keys();
 
-//    /// Check if there is content with bigger revision number than the current
-//    /// @todo This _should_ be ok. If a content packet is supposed to be replaced it will be replaced with a different revnum.
-//    /// @todo Also the revnum overflow is a special case that should be handled differently
-//    if(m_latestRevNum < newKeys.last())
-//    {
-        /// If the m_contentPackets is empty there is no need to go through these foreach-loops
-        if(!currentKeys.isEmpty())
+    /// If the m_contentPackets is empty there is no need to go through these foreach-loops
+    if(!currentKeys.isEmpty())
+    {
+        foreach (quint16 revNum, newKeys)
         {
-            foreach (quint16 revNum, newKeys)
+            if(currentKeys.contains(revNum))
             {
-                if(currentKeys.contains(revNum))
-                {
-                    delete m_contentPackets.take(revNum);
-                }
+                delete m_contentPackets.take(revNum);
             }
-
-            /// Remove old content from m_contentData that is replaced by the new stuff
-            /// @note This is commented because the backend now tells us which revision numbers are active and we delete obsolete content according to that in ContentList::deleteObsoleteContent method
-//            foreach (ContentChunk* newChunk, contentData)
-//            {
-//                foreach (ContentChunk* oldChunk, m_contentData)
-//                {
-//                    if(newChunk->contentType()   == oldChunk->contentType() &&
-//                       newChunk->contentNumber() == oldChunk->contentNumber())
-//                    {
-//                        delete m_contentData.take(oldChunk->packetSerialNumber());
-//                    }
-//                }
-//            }
         }
-        /// Insert the new content(s) into m_contentList
-        m_contentPackets.unite(newContentPackets);
+    }
+    /// Insert the new content(s) into m_contentList
+    m_contentPackets.unite(newContentPackets);
 
-        /// Change the lastest revnum if needed
-        if(m_latestRevNum != newKeys.last())
-        {
-            m_latestRevNum = newKeys.last();
+    /// Change the lastest revnum if needed
+    if(m_latestRevNum != newKeys.last())
+    {
+        m_latestRevNum = newKeys.last();
 
-            emit newContentAdded();
-        }
-        else
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted and m_latestRevNum not changed";
-        }
-//    }
-//    else
-//    {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. ContentList::addContent called with old content, ContentList was not modified";
-//    }
+        emit newContentAdded();
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted and m_latestRevNum not changed";
+    }
 }
 
 void ContentList::addContent(QVariant contentData)
