@@ -57,7 +57,6 @@ private:
 
     int m_requestedRevision;
     int m_revisionToSend;
-//    int sentCounter;
 
     /// @todo Read these from the Gateway on start
     bool m_tagListenBitState;       /// The state of the tag listen bit in the Sync ISF

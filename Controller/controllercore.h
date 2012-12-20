@@ -15,10 +15,6 @@
 #include "agaidiapimessages.h"
 #include "parser.h"
 
-//class ControllerLogic;
-
-//#define BACKEND_QUERY_TIMEOUT   5000
-
 
 class ControllerCore : public QObject
 {
@@ -31,16 +27,12 @@ public:
     explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap map, QObject *parent = 0);
 
-//    void setCommClassPointers(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-//                              DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend);
-
 signals:
     void exitEventLoop();    /// Used to quit the program when updating
 
 protected slots:
     void shutDown();
     virtual void newActions(const QVariant &actionsJSON) = 0;
-//    virtual bool newContent(const QVariant &content)     = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
     /// Handles backend responses
@@ -49,7 +41,6 @@ protected slots:
     /// Removes done and deleted Actions from tag's action queue
     void actionDeletedFromBackend(const QString &actionID);
 
-//    /// Connected to BackendRESTConnection's defaultTagParameters signal
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
     /// Used to parse the Get AP Parameters response
     virtual void setParameters(const QVariantMap &parameters);
@@ -84,12 +75,10 @@ protected slots:
 
     virtual void newTags(const QVariant &actionsJSON) = 0;
 
-//protected slots:
     virtual void saveControllerData() const = 0;
     virtual QVariantMap toMap() const;
 
 protected:
-//    quint64 m_apID;
     QString m_apID;
     /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
     QHash<QString, Tag*> m_tags;

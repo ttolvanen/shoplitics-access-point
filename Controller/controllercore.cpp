@@ -392,8 +392,6 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
 void ControllerCore::apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An AP Action has failed!";
-    /// @todo Check if the failed action was m_pendingAction (should be!)
-//    m_pendingAction = NULL;
 
     if(local)
     {
