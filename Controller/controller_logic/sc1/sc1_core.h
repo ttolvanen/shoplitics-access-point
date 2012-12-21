@@ -33,12 +33,9 @@ protected slots:
     /// Handles messages sent from Client (mostly AoF & TX Done messages)
     void messageHandler(const MPipeMessage &receivedMsg);
 
-
     virtual void newActions(const QVariant &actionsJSON);
 
     virtual bool newContent(const QVariant &content);
-
-//    virtual void newTags(const QVariant&){}
 
     virtual void setParameters(const QVariantMap &parameters);
 
