@@ -754,35 +754,35 @@ void P2D_Core::retryRequest(RESTRequest *request)
     delete request;
 }
 
-void P2D_Core::apActionDone(const QString &actionID, bool local)
-{
-    /// If this was a CC430 FW update, then we need to rewrite the UID
-    foreach (Action *a, m_apActions)
-    {
-        if(a->actionID() == actionID)
-        {
-            if(a->type() == Action::APFirmwareActionType)
-            {
-                if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
-                {
-                    int i = 0;
-                    bool result = false;
-                    do
-                    {
-                        result = m_server->setUID(m_apID.toULongLong(0, 16));
-                        Client::SleeperThread::msleep(10);
-                    } while(!result && (++i < 5));
+//void P2D_Core::apActionDone(const QString &actionID, bool local)
+//{
+//    /// If this was a CC430 FW update, then we need to rewrite the UID
+//    foreach (Action *a, m_apActions)
+//    {
+//        if(a->actionID() == actionID)
+//        {
+//            if(a->type() == Action::APFirmwareActionType)
+//            {
+//                if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+//                {
+//                    int i = 0;
+//                    bool result = false;
+//                    do
+//                    {
+//                        result = m_server->setUID(m_apID.toULongLong(0, 16));
+//                        Client::SleeperThread::msleep(10);
+//                    } while(!result && (++i < 5));
 
-                    /// UID change failed, report to backend
-                    if(!result)
-                    {
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to write UID after CC430 FW update!";
-                        this->logAPEvent(Client::ErrorEvent, "Failed to write UID after CC430 FW update", "");
-                    }
-                }
-            }
-        }
-    }
-    /// Call the base class method
-    ControllerCore::apActionDone(actionID, local);
-}
+//                    /// UID change failed, report to backend
+//                    if(!result)
+//                    {
+//                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to write UID after CC430 FW update!";
+//                        this->logAPEvent(Client::ErrorEvent, "Failed to write UID after CC430 FW update", "");
+//                    }
+//                }
+//            }
+//        }
+//    }
+//    /// Call the base class method
+//    ControllerCore::apActionDone(actionID, local);
+//}

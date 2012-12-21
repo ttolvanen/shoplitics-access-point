@@ -23,7 +23,7 @@ protected slots:
     void setParameters(const QVariantMap &parameters);
     void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData = 0);
     void retryRequest(RESTRequest *request);
-    void apActionDone(const QString &actionID, bool local);
+//    void apActionDone(const QString &actionID, bool local);
 
     void queryForTags();
 

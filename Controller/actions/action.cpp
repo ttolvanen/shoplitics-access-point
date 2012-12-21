@@ -705,8 +705,13 @@ void APFirmwareAction::run()
                     arguments.clear();
                     arguments = "./CC430Programmer -f CC430FW_old -s ";
 #ifdef Q_WS_QWS
-//                    arguments.append("/dev/ttySP1 -e");
+
+#if CONTROLLER_LOGIC == CL_P2D
+                    arguments.append("/dev/ttySP1 -e");
+#else
                     arguments.append("/dev/ttyO0 -e");
+#endif
+
 #else
                     arguments.append("/dev/ttyUSB0 -d");
 #endif
@@ -715,6 +720,7 @@ void APFirmwareAction::run()
                     {
                         programmer->start(arguments);
                         /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
+                        /// Does the above benefit us at all? We can't do anything while the updating is in progress, anyway?
                         /// @todo Make the timeout modifiable(?)
                         if(!programmer->waitForFinished(100000))
                         {
@@ -847,6 +853,9 @@ void APFirmwareAction::run()
             /// @todo Check if the update was successful and redo it if necessary
             if(m_firmwareType == "Cc430")
             {
+                /// Write APID (?)
+                m_server->setUID(m_apID.toULongLong(0, 16));
+
                 /// @todo Read the firware version from ISFB file 0x01
                 QString version = m_server->firmwareAndVersion();
 
@@ -855,6 +864,10 @@ void APFirmwareAction::run()
                     /// Version mismatch
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! CC430 firmware update failed, version number mismatch!";
                     emit actionFailed(m_actionID, m_local, "CC430 firmware update error, version number mismatch!", m_actionDetails);
+                    /// @test Don't do anything while testing, in the final version we should inform the backend and retry the update (a few times)
+//                    /// Go to previous state so we can try again
+//                    /// @todo Add some sort of counter here so we don't retry infinitely!
+//                    m_state++;
                 }
 //                else
 //                {
