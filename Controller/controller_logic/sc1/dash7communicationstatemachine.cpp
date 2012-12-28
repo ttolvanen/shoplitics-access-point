@@ -10,8 +10,11 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
     m_commStateMachine       = new QStateMachine(this);
     m_idleState              = new QState(m_commStateMachine);
+    m_idleState->setObjectName("IdleState");
     m_waitingForBeaconsState = new QState(m_commStateMachine);
+    m_idleState->setObjectName("WaitingForBeaconsState");
     m_aofReceiveState        = new QState(m_commStateMachine);
+    m_aofReceiveState->setObjectName("AOFReceiveState");
 
     m_requestedRevision      = -1;
     m_revisionToSend         = 0;

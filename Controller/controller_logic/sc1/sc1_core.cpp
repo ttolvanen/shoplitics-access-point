@@ -532,6 +532,16 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             else
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Received Tag location AOF in wrong state.";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current app state machine state(s)";
+                foreach(QAbstractState* state, currentAppState)
+                {
+                    qDebug() << state->objectName();
+                }
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current comm state machine state(s)";
+                foreach(QAbstractState* state, currentCommState)
+                {
+                    qDebug() << state->objectName();
+                }
             }
         }
         else if(fileID == 0x91) /// Beacon AoF
