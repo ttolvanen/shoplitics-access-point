@@ -50,7 +50,8 @@ SOURCES  += main.cpp \
     controller_logic/sc1/applicationstatemachine.cpp \
     controller_logic/sc1/outdateddevices.cpp \
     controller_logic/sc1/newcontenttransitions.cpp \
-    controller_logic/p2d/p2d_core.cpp
+    controller_logic/p2d/p2d_core.cpp \
+    controller_logic/sc1/temporarycontentlist.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -70,7 +71,8 @@ HEADERS  += \
     controller_logic/sc1/applicationstatemachine.h \
     controller_logic/sc1/outdateddevices.h \
     controller_logic/sc1/newcontenttransitions.h \
-    controller_logic/p2d/p2d_core.h
+    controller_logic/p2d/p2d_core.h \
+    controller_logic/sc1/temporarycontentlist.h
 
 LIBS  += -lqjson\
          -L../Client -lClient
