@@ -632,7 +632,6 @@ void APFirmwareAction::run()
 
                 /// Update firmware
                 QString arguments = "./CC430Programmer -f CC430FW -s ";
-//                arguments << "-f" << "CC430FW" << "-s" ;
 #ifdef Q_WS_QWS
 
 #if CONTROLLER_LOGIC == CL_P2D
