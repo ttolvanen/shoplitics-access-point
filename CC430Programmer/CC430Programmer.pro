@@ -7,6 +7,7 @@
 QT       += core
 
 QT       -= gui
+QT       -= network
 
 TARGET = CC430Programmer
 CONFIG   += console

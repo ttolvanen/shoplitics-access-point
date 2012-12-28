@@ -66,13 +66,15 @@ int main(int argc, char *argv[])
         if(sportName.isEmpty())
         {
             /// Use default
-            sportName = "/dev/ttySP1";
+//            sportName = "/dev/ttySP1";
+            sportName = "/dev/ttyO0";
         }
     }
     else
     {
         /// Use default
-        sportName = "/dev/ttySP1";
+//        sportName = "/dev/ttySP1";
+        sportName = "/dev/ttyO0";
     }
 
     CC430Programmer prog(sportName);
@@ -128,7 +130,7 @@ int main(int argc, char *argv[])
     }
     fileData = file.readAll();
 
-    /// Check if the input file is in TI text format or not
+    /// Check if the input file is supposed to be in TI text format or not
     if(txt->count > 0)
     {
         prog.parseTxtData(fileData);

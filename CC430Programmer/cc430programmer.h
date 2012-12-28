@@ -30,6 +30,8 @@
 /* CC430 memory configuration */
 #define BLOCK_SIZE         64
 
+#define NEW_AP
+
 /* Header bytes of cmd types */
 enum FP_len
 {

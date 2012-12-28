@@ -98,20 +98,35 @@ bool MPipe::reset()
     if(m_useGPIO)
     {
         int retval = 0;
-//        retval = system("echo out   > /sys/class/gpio/gpio0/direction");
+#ifdef NEW_AP
+        retval = system("echo out   > /sys/class/gpio/gpio0/direction");
+        if(retval < 0) return false;
+        Client::SleeperThread::usleep(1000);
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio0/value");
+        if(retval < 0) return false;
+        Client::SleeperThread::usleep(1000);
+        /// Set DTR/RESET
+        retval = system("echo 1   > /sys/class/gpio/gpio0/value");
+        if(retval < 0) return false;
+//        Client::SleeperThread::usleep(1000);
+        retval = system("echo in   > /sys/class/gpio/gpio0/direction");
+        if(retval < 0) return false;
+#else
         retval = system("echo out   > /sys/class/gpio/gpio186/direction");
         if(retval < 0) return false;
-        Client::SleeperThread::usleep(2000);
+        Client::SleeperThread::usleep(1000);
         /// Clear DTR/RESET
-//        retval = system("echo 0   > /sys/class/gpio/gpio0/value");
         retval = system("echo 0   > /sys/class/gpio/gpio186/value");
         if(retval < 0) return false;
+        Client::SleeperThread::usleep(1000);
         /// Set DTR/RESET
-//        retval = system("echo 1   > /sys/class/gpio/gpio0/value");
         retval = system("echo 1   > /sys/class/gpio/gpio186/value");
         if(retval < 0) return false;
+//        Client::SleeperThread::usleep(1000);
         retval = system("echo in   > /sys/class/gpio/gpio186/direction");
         if(retval < 0) return false;
+#endif
         return true;
     }
     else
