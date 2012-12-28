@@ -619,7 +619,7 @@ bool SC1_Core::newContent(const QVariant &content)
 //        {
             m_contentList.deleteObsoleteContent(activeRevisions);
             m_contentList.addContent(tempList);
-//            return true;
+            return true;
 //        }
 //        else
 //        {
@@ -836,4 +836,116 @@ void SC1_Core::saveControllerData() const
 
 
 
+void SC1_Core::retryRequest(RESTRequest *request)
+{
+    /// Check the request type and then redo it
+    switch(request->requestType)
+    {
+        case BackendRESTConnection::PutSCTag:
+        {
+            /// Check if the request is still running
+            if(request->pending)
+            {
+                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+                /// (plus some other reason(s)?)
+                request->reply->setProperty("RequestID", QVariant());
 
+                if(request->reply->isRunning())
+                {
+                    /// The request is running, abort it
+                    request->reply->abort();
+                }
+            }
+
+            RESTRequest *test = 0;
+            /// Remove the request from the m_backendRequests list
+            for (int i = 0; i < m_backendRequests.length(); i++)
+            {
+                if(m_backendRequests.at(i)->requestID == request->requestID)
+                {
+                    /// Request found, jump out of the for loop
+                    test = m_backendRequests.takeAt(i);
+                    break;
+                }
+            }
+            if(test == 0)
+            {
+                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
+            }
+
+//            if(m_backendRequests.count() < m_maxBackendRequests)
+//            {
+                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
+                                    request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
+                                    request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                newreq->timer.start();
+                m_backendRequests.append(newreq);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//            }
+        }
+        break;
+
+
+
+        case BackendRESTConnection::GetContent:
+        {
+            /// Check if the request is still running
+            if(request->pending)
+            {
+                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+                /// (plus some other reason(s)?)
+                request->reply->setProperty("RequestID", QVariant());
+
+                if(request->reply->isRunning())
+                {
+                    /// The request is running, abort it
+                    request->reply->abort();
+                }
+            }
+
+            RESTRequest *test = 0;
+            /// Remove the request from the m_backendRequests list
+            for (int i = 0; i < m_backendRequests.length(); i++)
+            {
+                if(m_backendRequests.at(i)->requestID == request->requestID)
+                {
+                    /// Request found, jump out of the for loop
+                    test = m_backendRequests.takeAt(i);
+                    break;
+                }
+            }
+            if(test == 0)
+            {
+                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
+            }
+
+            /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
+            RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+            m_backend->getContent(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
+            /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
+            if(request->parameters.count() >= 3)
+            {
+                newreq->parameters.append(request->parameters.at(2).toString());
+            }
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+        }
+        break;
+
+        default:
+        /// This request is not meant to be restarted here, call base class method
+        ControllerCore::retryRequest(request);
+        /// return here because the request object was deleted in the base class method and we don't want to do it again!
+        return;
+        break;
+    }
+
+    /// Delete the old request object
+    delete request;
+}

@@ -21,7 +21,7 @@ public:
 
     explicit SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap &data, QObject *parent = 0);
-    
+
 public slots:
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
     bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
@@ -47,6 +47,8 @@ protected slots:
     QVariantMap toMap() const;
 
     void resetContent();
+
+    void retryRequest(RESTRequest *request);
 
 signals:
     void syncWritten();

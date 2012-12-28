@@ -573,7 +573,7 @@ void ControllerCore::updateTagStatus(const QString &tagID, qint8 rssi, float vol
 
 void ControllerCore::retryRequest(RESTRequest *request)
 {
-    /// First we check if there is an ongoing REST request
+    /// First we check if the REST request is pending
     if(request->pending)
     {
         /// remove requestID dynamic property by setting an invalid QVariant
@@ -601,7 +601,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
     }
     if(test == 0)
     {
-        qDebug() << "ERROR!";
+        qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
     }
 
     if(m_backendRequests.count() < m_maxBackendRequests)
@@ -646,18 +646,18 @@ void ControllerCore::retryRequest(RESTRequest *request)
             }
             break;
 
-            case BackendRESTConnection::PutSCTag:
-            {
-                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-                m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
-                                    request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
-                                    request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
-                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                newreq->timer.start();
-                m_backendRequests.append(newreq);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-            }
-            break;
+//            case BackendRESTConnection::PutSCTag:
+//            {
+//                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+//                m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
+//                                    request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
+//                                    request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
+//                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//                newreq->timer.start();
+//                m_backendRequests.append(newreq);
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//            }
+//            break;
 
             case BackendRESTConnection::PutTagVoltage:
             {
@@ -685,22 +685,22 @@ void ControllerCore::retryRequest(RESTRequest *request)
             /// We can just delete this request, it will be automatically retried when m_backendTimer times out
             break;
 
-            case BackendRESTConnection::GetContent:
-            {
-                /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
-                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-                m_backend->getContent(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
-                /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
-                if(request->parameters.count() >= 3)
-                {
-                    newreq->parameters.append(request->parameters.at(2).toString());
-                }
-                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                newreq->timer.start();
-                m_backendRequests.append(newreq);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-            }
-            break;
+//            case BackendRESTConnection::GetContent:
+//            {
+//                /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
+//                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+//                m_backend->getContent(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
+//                /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
+//                if(request->parameters.count() >= 3)
+//                {
+//                    newreq->parameters.append(request->parameters.at(2).toString());
+//                }
+//                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//                newreq->timer.start();
+//                m_backendRequests.append(newreq);
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//            }
+//            break;
 
             case BackendRESTConnection::GetAPParameters:
             {
