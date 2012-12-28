@@ -679,7 +679,7 @@ void P2D_Core::retryRequest(RESTRequest *request)
             }
             if(test == 0)
             {
-                qDebug() << "ERROR!";
+                qDebug() << "ERROR. Could not find the RTLS REST request that timed out in the m_rtlsRequests list!";
             }
 
             if(m_rtlsRequests.count() < m_maxBackendRequests)
@@ -726,7 +726,7 @@ void P2D_Core::retryRequest(RESTRequest *request)
             }
             if(test == 0)
             {
-                qDebug() << "ERROR!";
+                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
             }
 
             if(m_backendRequests.count() < m_maxBackendRequests)
