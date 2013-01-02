@@ -1852,8 +1852,8 @@ bool DASH7Server::shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destina
         /// Parse response data
         if(m_responseMsg->DirectiveID() == ALP::DirID_Agaidi && m_responseMsg->DirectiveCMD() == (ALP::DirCMD_ShellDataToSRAM | 0x40))
         {
-            /// @todo check if successful
-            return true;
+            /// check if successful
+            if(m_responseMsg->payload().data()[0] == 1) return true;    /// 1 == OK, 0 == fail
         }
         else
         {

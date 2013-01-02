@@ -762,16 +762,15 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
 
 bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo Add support for other shell command ports than data send! (Separate methods for those, most likely)
 {
-    /// @todo check shellDataToSRAM return values and do something with them
     for(int i = 0; i < data.count(); i++)
     {
         if(m_server->shellDataToSRAM(i, Client::UploadDataPort, Client::UploadDataPort, data.at(i).toByteArray()))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM, packet revision number" << data.at(i).packetRevisionNumber();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM slot" << i << ", packet revision number" << data.at(i).packetRevisionNumber();
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM, packet revision number" << data.at(i).packetRevisionNumber();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Failed to write shell data to SRAM slot" << i << ", packet revision number" << data.at(i).packetRevisionNumber();
         }
     }
     return true;
