@@ -227,7 +227,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 {
                     /// Update m_latestActionID
                     /// @todo HANDLE INT OVERFLOW!
-                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
                     {
                         m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
                     }
@@ -249,7 +249,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 {
                     /// Update m_latestActionID
                     /// @todo HANDLE INT OVERFLOW!
-                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
                     {
                         m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
                     }
@@ -268,7 +268,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
                 {
                     m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
                 }
@@ -286,7 +286,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
                 {
                     m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
                 }
@@ -302,7 +302,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
                 {
                     m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
                 }

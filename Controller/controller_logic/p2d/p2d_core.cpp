@@ -330,7 +330,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
 
             /// Update m_latestActionID
             /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
             {
                 m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
             }
@@ -399,7 +399,7 @@ void P2D_Core::queryForTags()
     m_queryCounter = 0;
 
     qint32 currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toMSecsSinceEpoch() / 1000;
-    QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
+    QByteArray time;
     time.append(*((quint8*)(&currentTime)+3));
     time.append(*((quint8*)(&currentTime)+2));
     time.append(*((quint8*)(&currentTime)+1));
@@ -615,7 +615,7 @@ int P2D_Core::calculateNMEAChecksum(const QByteArray &data)
 
 bool P2D_Core::isValidNMEA(const QVariantMap &nmea)
 {
-    /// Checksum is checked in NMEAReader so do we need to check it here? Do we even need to to this validity check here at all?
+    /// Checksum is checked in NMEAReader already so do we need to check it here? Do we even need to to this validity check here at all?
     if(!nmea.contains("Validity")) return false;
     if(nmea.value("Validity").toString().isEmpty()) return false;
     bool validity;

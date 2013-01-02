@@ -1,7 +1,7 @@
 #include "controllercore.h"
 
 ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, /*quint64*/QString apID, QObject *parent) :
+                                                       DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent) :
     QObject(parent)
 {
     m_comm              = comm;
@@ -490,7 +490,7 @@ void ControllerCore::queryBackend()
     if(!getactions)
     {
         RESTRequest *request = new RESTRequest();
-        if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1/*, 16*/), request))
+        if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1), request))
         {
             QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             request->timer.start();
