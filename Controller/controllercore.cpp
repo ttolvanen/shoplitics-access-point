@@ -382,6 +382,10 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An AP Action has failed!";
 
+    /// Reset m_pendingAction
+    /// @todo What if the ActionID's don't match?! :O
+    if(m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+
     if(local)
     {
         /// @note Can we just delete locally created AP Actions like this when they fail?
