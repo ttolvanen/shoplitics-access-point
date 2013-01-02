@@ -34,7 +34,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backendRequests.append(request);
 
     m_backendQueryInterval = 5000;
-    m_backendTimer      = new QTimer(this);
+    m_backendTimer         = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
     m_backendTimer->setInterval(m_backendQueryInterval);
     m_backendTimer->start();
@@ -191,7 +191,7 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
         }
         if(request == NULL)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for the received REST response";
             return;
         }
 

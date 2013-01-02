@@ -180,7 +180,7 @@ void P2D_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
             }
             if(request == NULL)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for the received REST response";
                 return;
             }
 
