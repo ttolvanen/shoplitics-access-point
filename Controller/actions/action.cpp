@@ -744,7 +744,7 @@ void APFirmwareAction::run()
                     /// Check if the update was successful
                     if(retval == 0 && status == QProcess::NormalExit)
                     {
-                        /// Update successful, rename bavkup file
+                        /// Update successful, rename backup file
                         if(!QFile::rename("CC430FW_old","CC430FW"))
                         {
 //                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
@@ -770,7 +770,7 @@ void APFirmwareAction::run()
     //                m_client->openSerialport();
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
                     /// Wait for a while so the uC boots up
-                    /// @todo Wait for the "START" logger message
+                    /// @todo Wait for the "START" logger message that the uC sends after it has booted up
                     Client::SleeperThread::msleep(2000);
                 }
             }

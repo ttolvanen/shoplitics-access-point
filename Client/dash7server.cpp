@@ -1832,11 +1832,6 @@ bool DASH7Server::shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destina
 
         emit sendMessage(this, msg);
 
-//        /// *** Response disabled for testing purposes *** ///
-//        emit releaseMPipe(this);
-//        return true;
-//        /// *** Response disabled for testing purposes *** ///
-
         while(!m_responseMutex->tryLock(0))
         {
             if(timeout++ > 100)

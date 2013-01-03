@@ -46,8 +46,6 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
     {
         reserved = true;
         m_mpipeReserved = true;
-//        /// Update m_reservedTime
-//        clock_gettime(CLOCK_MONOTONIC, &m_reservedTime);
     }
     else
     {
