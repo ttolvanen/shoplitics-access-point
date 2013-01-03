@@ -204,8 +204,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
 
         /// Check if target is this AP
-        /// @todo Find out if AP id's are the same format as tag UID's
-        /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"!
+        /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"! (Or should they?)
 //        if(targetID.toULongLong(NULL, 16) == m_apID)
         if(a.toMap().value("AccessPoint").toString() == m_apID)
         {
@@ -300,6 +299,20 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
+                /// Update m_latestActionID
+                /// @todo HANDLE INT OVERFLOW!
+                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+                {
+                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                }
+
+                /// Reset the content here and delete the Action immediately
+                this->resetContent();
+                this->actionDone(a.toMap().value("ActionSerialNumber").toString());
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetBeaconAction received from backend";
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
                 if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)

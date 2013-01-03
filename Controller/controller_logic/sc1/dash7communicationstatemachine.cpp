@@ -27,16 +27,13 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
     m_beaconListenOnRequested  = false;
     m_beaconListenOffRequested = false;
 
-//    m_uploadContent     = new QState(m_commStateMachine);
-
-//    QObject::connect(m_idle, SIGNAL(entered()), this, SIGNAL(commCycleDone()));
-//    QObject::connect(m_idle, SIGNAL(entered()), core, SLOT(writeSync()));   /// @todo This might need to be changed, we might need to send a parameter with the signal
     QObject::connect(m_idleState, SIGNAL(entered()), this, SLOT(enteredIdleState()));
     QObject::connect(m_idleState, SIGNAL(exited()), this, SLOT(exitedIdleState()));
 //    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_waitingForBeaconsState);
-    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_aofReceiveState);
+    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_aofReceiveState);    /// @test m_waitingForBeaconsState is disabled atm. Uncomment above line and comment this when enabling.
 
     QObject::connect(m_waitingForBeaconsState, SIGNAL(entered()), this, SLOT(enteredWaitingForBeaconsState()));
+    QObject::connect(m_waitingForBeaconsState, SIGNAL(exited()), this, SLOT(exitedWaitingForBeaconsState()));
     m_waitingForBeaconsState->addTransition(parent(), SIGNAL(beaconDataReceived()), m_aofReceiveState);
 
     QObject::connect(m_aofReceiveState, SIGNAL(entered()), this, SLOT(enteredAofState()));
@@ -149,6 +146,31 @@ void DASH7CommunicationStateMachine::exitedIdleState()
 void DASH7CommunicationStateMachine::enteredWaitingForBeaconsState()
 {
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered waiting for beacons state";
+}
+
+void DASH7CommunicationStateMachine::exitedWaitingForBeaconsState()
+{
+    /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
+    if(m_beaconListenBitState)
+    {
+        /// Check if there are any undone Actions
+        foreach (Action *a, m_beaconActionList)
+        {
+            /// @todo Should the undone actions be stored in another queue?
+            /// Get the next undone action
+            if(!a->isDone())
+            {
+                undoneActions = false;
+                QString id = a->actionID();
+                a->run();
+                emit beaconActionDone(id);
+                return;
+            }
+        }
+
+        /// If we got here there were no undone Beacon Actions. Clear the beacon listen bit.
+        this->requestBeaconListenOff();
+    }
 }
 
 void DASH7CommunicationStateMachine::enteredAofState()
@@ -279,5 +301,10 @@ void DASH7CommunicationStateMachine::reset()
     m_tagListenOffRequested    = true;
     m_beaconListenOnRequested  = false;
     m_beaconListenOffRequested = true;
+}
+
+void DASH7CommunicationStateMachine::addBeaconAction(Action *bAction)
+{
+    m_beaconActionList.append(bAction);
 }
 
