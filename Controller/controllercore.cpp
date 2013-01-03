@@ -365,7 +365,7 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
 {
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
 
     /// Local Actions should be deleted immediately
     if(local)
@@ -384,7 +384,7 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
 
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
 
     if(local)
     {
