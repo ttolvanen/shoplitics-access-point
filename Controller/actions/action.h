@@ -31,6 +31,7 @@ public:
         OpenVPNActionType         = 3,
         APFirmwareActionType      = 4,
         ResetAPContentActionType  = 5,
+        ResetBeaconActionType     = 6,
 
         InvalidType
     };
