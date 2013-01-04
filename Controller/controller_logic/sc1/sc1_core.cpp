@@ -875,6 +875,19 @@ void SC1_Core::resetContent()
     m_contentList.clear();
     m_appStateMachine->reset();
     m_commStateMachine->reset();
+    /// We reset the Action ID & delete all Actions here also. We might need to make a separate Action for this in the future though
+    m_pendingAction = NULL;
+    while(!m_apActions.isEmpty())
+    {
+        delete m_apActions.takeFirst();
+    }
+
+    while(!m_beaconActionList.isEmpty())
+    {
+        delete m_beaconActionList.takeFirst();
+    }
+
+    m_latestActionID = 0-1;
 }
 
 void SC1_Core::saveControllerData() const
