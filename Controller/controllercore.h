@@ -116,7 +116,7 @@ protected:
     int m_backupTimerInterval;
 
     int m_restRequestTimeout;
-    int m_defaultSyncTrainLength;   /// Only used in C-3PO-case?
+    int m_defaultSyncTrainLength;   /// Only used in P2D-case?
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

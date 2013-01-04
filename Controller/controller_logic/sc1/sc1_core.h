@@ -4,6 +4,7 @@
 #include <QObject>
 #include "controllercore.h"
 #include "actions/contentactions.h"
+#include "actions/beaconactions.h"
 #include "sc1/contentlist.h"
 #include "sc1/dash7communicationstatemachine.h"
 #include "sc1/applicationstatemachine.h"
@@ -41,6 +42,9 @@ protected slots:
 
     void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);
 
+    void beaconActionDone(const QString &actionID, bool local);
+    bool removeDoneBeaconAction(const QString &actionID);
+    void beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
 
     /// Used to save program data to disk
     void saveControllerData() const;
@@ -76,6 +80,8 @@ private:
     > m_tempContentList;
 
     float m_tagVoltageBase;
+
+    QList<Action*> m_beaconActionList;
 };
 
 

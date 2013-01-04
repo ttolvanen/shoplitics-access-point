@@ -1,4 +1,4 @@
-#include "sc1_core.h"
+﻿#include "sc1_core.h"
 
 SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRESTConnection *backend, QString apID, QObject *parent) :
@@ -190,6 +190,19 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
     }
 }
 
+void SC1_Core::beaconActionDone(const QString &actionID, bool local)
+{
+    /// Local Actions should be deleted immediately
+    if(local)
+    {
+        this->removeDoneBeaconAction(actionID);
+    }
+    else
+    {
+        this->actionDone(actionID);
+    }
+}
+
 
 void SC1_Core::newActions(const QVariant &actionsJSON)
 {
@@ -273,7 +286,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 }
 
                 Action *action = new APFirmwareAction(a.toMap());
-                /// Set interface objects, (only DASH7Client needed)
+                /// Set interface objects
                 action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
@@ -312,7 +325,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetBeaconAction received from backend";
                 /// Update m_latestActionID
                 /// @todo HANDLE INT OVERFLOW!
                 if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
@@ -320,9 +332,14 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
                 }
 
-                /// Reset the content here and delete the Action immediately
-                this->resetContent();
-                this->actionDone(a.toMap().value("ActionSerialNumber").toString());
+                Action *action = new ResetBeaconAction(a.toMap());
+                /// Set interface objects
+                action->setInterfaceObjects(m_comm, NULL, NULL, NULL, NULL);
+                /// Connect signals
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(beaconActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                m_beaconActionList.append(action);
+                m_commStateMachine->requestBeaconListenOn();
             }
             else
             {
@@ -597,6 +614,30 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
             /// @todo Do something with the beacon data
             emit beaconDataReceived();
+
+            /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
+            if(m_commStateMachine->beaconListenBitState())
+            {
+                bool undoneActions = true;
+                /// Check if there are any undone Actions
+                foreach (Action *a, m_beaconActionList)
+                {
+                    /// Get the next undone action
+                    if(!a->isDone())
+                    {
+                        undoneActions = false;
+//                        QString id = a->actionID();
+                        a->run();
+//                        emit beaconActionDone(id);
+                    }
+                }
+
+                if(undoneActions)
+                {
+                    /// There were no undone Beacon Actions. Clear the beacon listen bit.
+                    m_commStateMachine->requestBeaconListenOff();
+                }
+            }
         }
     }
     else
@@ -759,7 +800,7 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
             attData.append(QByteArray::fromHex(data->at(i).first.toAscii()));
 
             quint16 tempData = data->at(i).second;
-            attData.append(*((quint8*)(&tempData)+1));  /// Actual data
+            attData.append(*((quint8*)(&tempData)+1));  /// Add the actual data
             attData.append(*(quint8*)&tempData);
         }
     }
@@ -970,4 +1011,54 @@ void SC1_Core::retryRequest(RESTRequest *request)
 
     /// Delete the old request object
     delete request;
+}
+
+
+bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
+{
+    if(m_beaconActionList.isEmpty()) return true; /// or false?
+    else
+    {
+        /// Find the right Action object in the queue
+        for(int i = 0; i < m_beaconActionList.count(); i++)
+        {
+            if(m_beaconActionList.at(i)->actionID() == actionID)
+            {
+                /// Action found, check if it is actually done (should always be?), then remove & delete it
+                if(m_beaconActionList.at(i)->isDone())
+                {
+                    delete m_beaconActionList.takeAt(i);
+                    return true;
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Beacon Action that was not done!";
+                    return false;
+                }
+            }
+        }
+    }
+    /// Action not found
+    return false;
+}
+
+
+void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
+{
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An Beacon Action has failed!";
+
+//    /// Reset m_pendingAction
+//    /// @todo What if the ActionID's don't match?! :O
+//    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+
+    if(local)
+    {
+        /// @note Can we just delete locally created Beacon Actions like this when they fail?
+        this->beaconActionDone(actionID, local);
+        this->logAPEvent(Client::ErrorEvent, "A locally created AP Action has failed:" + failMessage, actionDetails);
+    }
+    else
+    {
+        this->logAPEvent(Client::ErrorEvent, "An AP Action ID" + actionID + "has failed:" + failMessage, actionDetails);
+    }
 }
