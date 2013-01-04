@@ -20,16 +20,32 @@ public:
     explicit DASH7CommunicationStateMachine(SC1_Core *core);
     void setup(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList);
 
+    bool beaconListenBitState() const { return m_beaconListenBitState; }
+    bool tagListenBitState() const    { return m_tagListenBitState; }
+
 signals:
     void contentTransmissionDone(quint16 highestSentRevision);
     void commCycleDone();
     void beaconActionDone(const QString &actionID);
 
 public slots:
-    void requestTagListenOn()       { m_tagListenOnRequested     = true; }
-    void requestTagListenOff()      { m_tagListenOffRequested    = true; }
-    void requestBeaconListenOn()    { m_beaconListenOnRequested  = true; }
-    void requestBeaconListenOff()   { m_beaconListenOffRequested = true; }
+    void requestTagListenOn()
+    {
+        if(!m_tagListenBitState) m_tagListenOnRequested = true;
+    }
+    void requestTagListenOff()
+    {
+        if(m_tagListenBitState) m_tagListenOffRequested = true;
+    }
+    void requestBeaconListenOn()
+    {
+        if(!m_beaconListenBitState) m_beaconListenOnRequested = true;
+    }
+    void requestBeaconListenOff()
+    {
+        if(m_beaconListenBitState) m_beaconListenOffRequested = true;
+    }
+
 
     void setRevisionToSend(quint16 revnum) { m_requestedRevision = revnum; }
 
@@ -37,8 +53,8 @@ public slots:
 
     void reset();
 
-    void addBeaconAction(Action *bAction);
-    void removeDoneBeaconAction(const QString &actionID);
+//    void addBeaconAction(Action *bAction);
+//    void removeDoneBeaconAction(const QString &actionID);
 
 private slots:
     void enteredIdleState();
@@ -73,8 +89,9 @@ private:
     bool m_beaconListenOnRequested;
     bool m_beaconListenOffRequested;
 
-    /// @note The Beacon Actions don't have any callbacks to inform if they have succeeded or not, so atm. we just delete them right after we have run them. "Fire & forget!"
-    QList<Action*> m_beaconActionList;
+//    /// @note The Beacon Actions don't have any callbacks to inform if they have succeeded or not, so atm. we just delete them right after we have run them. "Fire & forget!"
+//    /// @note Should this be moved to the SC1_Core?
+//    QList<Action*> m_beaconActionList;
 };
 
 #endif // DASH7COMMUNICATIONSTATEMACHINE_H
