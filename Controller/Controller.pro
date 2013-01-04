@@ -51,7 +51,8 @@ SOURCES  += main.cpp \
     controller_logic/sc1/outdateddevices.cpp \
     controller_logic/sc1/newcontenttransitions.cpp \
     controller_logic/p2d/p2d_core.cpp \
-    controller_logic/sc1/temporarycontentlist.cpp
+    controller_logic/sc1/temporarycontentlist.cpp \
+    actions/beaconactions.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -72,7 +73,8 @@ HEADERS  += \
     controller_logic/sc1/outdateddevices.h \
     controller_logic/sc1/newcontenttransitions.h \
     controller_logic/p2d/p2d_core.h \
-    controller_logic/sc1/temporarycontentlist.h
+    controller_logic/sc1/temporarycontentlist.h \
+    actions/beaconactions.h
 
 LIBS  += -lqjson\
          -L../Client -lClient
