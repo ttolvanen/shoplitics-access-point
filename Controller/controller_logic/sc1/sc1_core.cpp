@@ -1,4 +1,4 @@
-﻿#include "sc1_core.h"
+#include "sc1_core.h"
 
 SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRESTConnection *backend, QString apID, QObject *parent) :
