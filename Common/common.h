@@ -36,6 +36,8 @@ namespace Client
         EndPacketPort           = 0x16,
         ShowScreenPort          = 0x17,
 
+        ResetBeaconPort         = 0x1B,
+
         NetworkSyncMessagePort  = 0x40,
         UploadDataResponsePort  = 0x41,
 
