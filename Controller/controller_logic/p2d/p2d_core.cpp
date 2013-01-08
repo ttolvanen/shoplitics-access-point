@@ -513,6 +513,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 void P2D_Core::setParameters(const QVariantMap &parameters)
 {
     ControllerCore::setParameters(parameters);
+
     if(parameters.contains("RtlsParameters"))
     {
         QVariantMap rtlsParams = parameters.value("RtlsParameters").toMap();
@@ -551,6 +552,9 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
 //        m_backupTimer->start(); /// Restart timer
 //        this->saveControllerData();
     }
+
+    m_comm->setSynctrainLength(m_defaultSyncTrainLength);
+    m_comm->setClientResponseTimeout(m_comm->sessionTimeout() + m_defaultSyncTrainLength + 10);
 }
 
 
