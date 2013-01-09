@@ -160,9 +160,9 @@ public slots:
         m_maxRunningRequests = maxRequests;
     }
 
-private slots:
     /// Token fetching functions
     void requestToken(bool force = false);
+private slots:
     void receivedToken();
 
     /// Used for embedded SSL error workaround

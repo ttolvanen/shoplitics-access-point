@@ -140,8 +140,8 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObj
 //    }
 //    else
 //    {
-//        m_authClientID = "ap";
-        m_authClientID = "APClient";
+        m_authClientID = "ap";
+//        m_authClientID = "APClient";
 //    }
 
 //    if(map.contains("AuthClientSecret"))
@@ -150,8 +150,8 @@ BackendRESTConnection::BackendRESTConnection(int serverID, QVariantMap map, QObj
 //    }
 //    else
 //    {
-//        m_authClientSecret = "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51";
-        m_authClientSecret = "APPassword";
+        m_authClientSecret = "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51";
+//        m_authClientSecret = "APPassword";
 //    }
 
     m_tokenRequestPending = false;
@@ -182,6 +182,7 @@ QVariantMap BackendRESTConnection::toMap() const
 
 void BackendRESTConnection::requestToken(bool force)
 {
+    if(!m_useOAuth) return;
     /// Check if there is already a pending token request
     if(m_tokenRequestPending)
     {
@@ -236,13 +237,6 @@ void BackendRESTConnection::requestToken(bool force)
 
     /// Used for embedded SSL error workaround
     connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-    //tokenReady emitted from receivedToken() slot
-//    if(caller == "GET") {
-//        connect(this,SIGNAL(tokenReady()),this,SLOT(httpGetButtonSlot()));
-//    } else if (caller == "POST") {
-//        connect(this,SIGNAL(tokenReady()),this,SLOT(httpPostButtonSlot()));
-//    }
 }
 
 void BackendRESTConnection::receivedToken()
@@ -279,7 +273,7 @@ void BackendRESTConnection::receivedToken()
                 m_tokenTimeStamp.setTime_t((s.remove("ExpiresOn=")).toInt());
 //                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
-        }/// end foreach
+        }
     }
     else
     {
@@ -308,7 +302,8 @@ bool BackendRESTConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     /// If this was a delete operation and the status code was 404 (or 410?) we return true because there is nothing to delete
     /// @todo Should we check if reply->error() == QNetworkReply::ContentNotFoundError ?
     /// @note What happens if the backend is down or something else? This seems a bit dangerous.
-    if(operation == QNetworkAccessManager::DeleteOperation && (status == 404 || status == 410))
+    /// @note We check status code 400 here at the moment as well, because the current REST interface cannot give proper status codes. This check should be removed when the cloud people have refactored the REST.
+    if(operation == QNetworkAccessManager::DeleteOperation && (status == 400 || status == 404 || status == 410))
     {
         return true;
     }
@@ -348,7 +343,6 @@ void BackendRESTConnection::getRequestFinished()
     QJson::Parser jsonParser;
     QVariant responseData;
     QByteArray temp = reply->readAll();
-//    qDebug() << temp;
     /// Check if the request was successfully
 
     if(isReplyOK(reply, QNetworkAccessManager::GetOperation))
@@ -693,11 +687,8 @@ bool BackendRESTConnection::getActions(QString apID, RESTRequest *request)
 {
     if(request != 0)
     {
-//        request = new RESTRequest;
         request->requestType = BackendRESTConnection::GetActions;
         request->parameters.append(QVariant(apID));
-//        request->parameters.append(QVariant(minActionID));
-//        request->timestamp = QDateTime::currentDateTime();
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
@@ -724,15 +715,13 @@ bool BackendRESTConnection::getActions(QString apID, RESTRequest *request)
 }
 
 
-bool BackendRESTConnection::deleteAction(/*quint64*/QString apID, const QString &actionID, RESTRequest *request)
+bool BackendRESTConnection::deleteAction(QString apID, const QString &actionID, RESTRequest *request)
 {
     if(request != 0)
     {
-//        request = new RESTRequest;
         request->requestType = BackendRESTConnection::DeleteAPAction;
         request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(actionID));
-//        request->timestamp = QDateTime::currentDateTime();
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
@@ -1181,7 +1170,7 @@ bool BackendRESTConnection::postRTLS(const QString &apID, const QString &tagID, 
     QByteArray json = serializer.serialize(temp);
 //    qDebug() << json;
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/api/rtls")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + /*m_serverPath +*/ "/api/rtls")))
     {
 //        QList<QSslError> expectedSslErrors;
 //        expectedSslErrors.append(QSslError::HostNameMismatch);
