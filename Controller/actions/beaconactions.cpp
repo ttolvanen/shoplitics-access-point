@@ -9,13 +9,28 @@ ResetBeaconAction::ResetBeaconAction(const QMap<QString, QVariant> &action) : Ac
 
 void ResetBeaconAction::run()
 {
+    if(m_waitingForResponse) return;
     switch(m_state)
     {
         case 1:
-        m_comm->unicastFastShellCommand(m_targetID.toULongLong(0, 16), Client::ResetBeaconPort, Client::ResetBeaconPort, QByteArray(), m_syncTrain, false);
-        /// Don't wait for a response, decrement the state immediately
-        m_state--;
-        this->run();
+        {
+            QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+            QObject::connect(m_comm, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
+
+            m_comm->setDialogResponseTimeout(200);
+            m_comm->setSessionTimeout(220);
+            m_comm->setClientResponseTimeout(250);
+            m_comm->setFrameControlFlags(32);
+            m_comm->setFrameControlFlagMask(32);
+
+            QString vid = m_targetID.left(2) + m_targetID.right(2);
+            m_comm->unicastFastShellCommand(vid/*m_targetID.toULongLong(0, 16)*/, Client::ResetBeaconPort, Client::ResetBeaconPort, QByteArray(), m_syncTrain, true);
+    //        /// Don't wait for a response, decrement the state immediately
+    //        m_state--;
+    //        this->run();
+            m_waitingForResponse = true;
+            m_actionTimer.start(1000);
+        }
         break;
 
         case 0:
@@ -26,5 +41,63 @@ void ResetBeaconAction::run()
         default:
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ResetBeaconAction in an unknown state!";
         break;
+    }
+}
+
+void ResetBeaconAction::basicCommunicationShellCommandResult(const QString &tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
+{
+    /// Check tagID
+    if(tagID != (m_targetID.left(2) + m_targetID.right(2)))   /// VID
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Shell command response received from different tag than expected. ID:" << m_targetID.toULongLong(0, 16);
+        /// Can we just ignore this?
+        return;
+    }
+
+    m_actionTimer.stop();
+//    m_comm->disconnectCallbacks(this);
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(QString,uchar,uchar,uchar,QByteArray)));
+    m_waitingForResponse = false;
+    resetRadioFailCounter();
+    /// Send rssi data to backend
+//    emit uploadRSSI(QString::number(tagID, 16).toUpper(), (qint8)rssi);
+
+    /// Check source-/destination ports
+    if(sourcePort == destinationPort)
+    {
+        this->stateDone();
+    }
+    else
+    {
+        if(incrementFailCounter())
+        {
+//            this->run();
+        }
+    }
+}
+
+void ResetBeaconAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+{
+    m_actionTimer.stop();
+
+    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(QString,uchar,uchar,uchar,QByteArray)));
+    m_waitingForResponse = false;
+
+
+    /// check errorCode
+    if((Client::ErrorCode)errorCode == Client::Timeout)
+    {
+        /// We need to send the synctrain again if there was an error
+        /// @obsolete this is now done in the incrementFailCounter method when needed
+//        if(m_syncTrain) m_running = false;
+//        m_currentPktNum = 0;
+    }
+
+    qDebug() << "basicCommunicationError Error code:" << errorCode;
+    if(incrementRadioFailCounter())
+    {
+//        this->run();
     }
 }
