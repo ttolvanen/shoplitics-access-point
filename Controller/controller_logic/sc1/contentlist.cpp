@@ -86,7 +86,7 @@ QList<ContentPacket> ContentList::getPackets(quint16 minRevNo, int count, bool *
         int nextSerialNo = ite.key();
         /// Check if the next content's revision number is "consecutive"
         if(minRevNo + 1 != nextSerialNo) *skip = true;
-        else                                *skip = false;
+        else                             *skip = false;
 
         for(int i = 0; i < count; i++)
         {

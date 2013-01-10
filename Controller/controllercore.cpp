@@ -19,7 +19,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 //    {
         m_apID          = apID;
 //    }
-    m_latestActionID    = 0 - 1;
+    m_latestActionID    = Q_UINT64_C(0 - 1);
 
     m_maxBackendRequests = 20;
 
@@ -85,7 +85,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     else
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"LatestActionID\" parameter not found in the parameter file, using default value";
-        m_latestActionID = 0 - 1;
+        m_latestActionID = Q_UINT64_C(0 - 1);;
     }
 
     foreach(QVariant var, data.value("BackendRequests").toList())

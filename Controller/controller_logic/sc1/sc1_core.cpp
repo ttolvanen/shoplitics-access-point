@@ -10,6 +10,12 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //        Client::SleeperThread::msleep(10);
 //    }
 
+//    m_server->setDefaultFrameConfig(0);
+//    qDebug() << m_server->defaultFrameConfig();
+
+    /// Set the default communication channel in the Client layer
+    m_comm->setChannelID(0x1A);
+
     m_tagVoltageBase = 74.0 / 935.0;
 
     /// Reset Sync & ATT
@@ -41,6 +47,10 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 {
     QVariantMap coreData = data.value("SC1_Core").toMap();
     m_tagVoltageBase = 74.0 / 935.0;
+
+
+    /// Set the default communication channel in the Client layer
+    m_comm->setChannelID(0x1A);
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
@@ -640,6 +650,18 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
         }
     }
+//    else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellCommandResponse)
+//    {
+//        quint8 sPort = 0, dPort = 0;
+//        QByteArray data;
+//        ((MPipe_Response_ShellCommand*)&receivedMsg)->getShellResponseData(sPort, dPort, data);
+//        if(sPort == 0x1B || dPort == 0x1B)
+//        {
+//            qDebug() << "reset response received";
+//        }
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A shell command response received. Source port:" << sPort << " Destination port:" << dPort
+//                 << " Raw data:" << data.toHex();
+//    }
     else
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.DirectiveID(), 16)
