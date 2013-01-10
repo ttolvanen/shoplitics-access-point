@@ -77,7 +77,7 @@ bool MPipe_Response_ShellCommand::getShellResponseData(quint8& sourcePort, quint
     if(this->m_payload.data()[0] & 0x01) dataStart = 4;
     else dataStart = 10;
 
-    if(this->m_payload.length() >= 10)
+    if(this->m_payload.length() >= 6)
     {
         sourcePort      = (quint8)this->m_payload.data()[dataStart];
         destinationPort = (quint8)this->m_payload.data()[dataStart+1];
