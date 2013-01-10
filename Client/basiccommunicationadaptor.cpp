@@ -228,6 +228,13 @@ void BasicCommunicationAdaptor::shellCommand(qulonglong tagID, uchar sourcePort,
     static_cast<BasicCommunication *>(parent())->shellCommand(this, tagID, sourcePort, destPort, shellData, flood, waitForRadioResponse);
 }
 
+void BasicCommunicationAdaptor::unicastFastShellCommand(const QString &tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
+{
+    // handle method call com.agaidi.BasicCommunication.unicastFastShellCommand
+//    QMetaObject::invokeMethod(parent(), "unicastFastShellCommand", Q_ARG(qulonglong, tagID), Q_ARG(uchar, sourcePort), Q_ARG(uchar, destPort), Q_ARG(QByteArray, shellData), Q_ARG(bool, flood));
+    static_cast<BasicCommunication *>(parent())->unicastFastShellCommand(this, tagID, sourcePort, destPort, shellData, flood, waitForRadioResponse);
+}
+
 void BasicCommunicationAdaptor::unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse)
 {
     // handle method call com.agaidi.BasicCommunication.unicastFastShellCommand

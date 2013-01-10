@@ -6,16 +6,16 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     QObject(parent)
 {
     m_channelID             = 0x1E;
-    m_sessionTimeout        = 2000;
-    m_dialogResponseTimeout = 900;
-    m_clientResponseTimeout = 2000;
+    m_sessionTimeout        = 220;
+    m_dialogResponseTimeout = 200;
     m_subnet                = 0xFF;
     m_subnetMask            = 0xFF;
     m_frameControlFlags     = 0x00;
     m_frameControlFlagMask  = 0x00;
     m_dllsHeader.append((char)0);
 //    m_dlls                  = 0x00;
-    m_syncTrainLength       = 1000;
+    m_syncTrainLength       = 100;
+    m_clientResponseTimeout = m_sessionTimeout + m_syncTrainLength + 10;
     m_jobNumber             = 0;
     m_stateMachineRunning   = false;
 #ifdef Q_OS_UNIX
@@ -67,8 +67,32 @@ void BasicCommunication::unicastFastShellCommand(QObject *caller, const quint64 
     job->connectCallbacks(caller);
 
     job->m_commMessages.append(new MPipe_Agaidi_SendDataMessage(true));
-    ((MPipe_Agaidi_SendDataMessage*)job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, tagID, m_dialogResponseTimeout,
+    ((MPipe_Agaidi_SendDataMessage*)job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader, tagID, m_dialogResponseTimeout,
                        QByteArray(), sourcePort, destinationPort, shellData);
+
+    if(flood)
+    {
+        job->m_commMessages.append(new MPipe_System_StartFlood(m_syncTrainLength, false));
+    }
+    else
+    {
+        job->m_commMessages.append(new MPipe_System_StartDialog(false));
+    }
+
+    job->m_state = Job::pending;
+    m_pendingJobs.append(job);
+    emit startStateMachine(true);
+}
+
+void BasicCommunication::unicastFastShellCommand(QObject *caller, const QString &tagID, const quint8 sourcePort, const quint8 destinationPort, const QByteArray &shellData, const bool flood, const bool waitForRadioResponse)
+{
+    Job *job = new Job(m_jobNumber++, Job::unicastShellcommandJob, m_clientResponseTimeout, waitForRadioResponse);
+    job->connectCallbacks(caller);
+
+    QByteArray respChanList;
+    job->m_commMessages.append(new MPipe_Agaidi_SendDataMessage(true));
+    ((MPipe_Agaidi_SendDataMessage*)job->m_commMessages.last())->setUnicastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader, tagID, m_dialogResponseTimeout,
+                       respChanList, sourcePort, destinationPort, shellData);
 
     if(flood)
     {
@@ -91,7 +115,7 @@ void BasicCommunication::broadcastFastShellCommand(QObject *caller, const quint8
 
     job->m_commMessages.append(new MPipe_Agaidi_SendDataMessage(true));
 
-    ((MPipe_Agaidi_SendDataMessage*)job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout,
+    ((MPipe_Agaidi_SendDataMessage*)job->m_commMessages.last())->setBroadcastData(m_channelID, m_subnet, m_subnetMask, m_frameControlFlags, m_frameControlFlagMask, m_sessionTimeout, m_dllsHeader,
                                                                                    m_dialogResponseTimeout, QByteArray(), sourcePort, destinationPort, shellData);
 
     if(flood)
@@ -445,8 +469,6 @@ void BasicCommunication::messageHandler(const MPipeMessage& msg)
 
 void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMsg)
 {
-    /// @todo Add a timeout to the state machine!
-
     State state = checkCallReasonState;
     bool run = true;
 
@@ -925,10 +947,16 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 }
                                 else
                                 {
-                                    qDebug() << "BasicCommunication error. Gateway reported an incorrect message type in TXDone message.";
+                                    qDebug() << "BasicCommunication error. Gateway reported an unexpected message type in TXDone message.";
                                     emit messageToController(*receivedMsg);
                                     run = false;
                                 }
+                            }
+                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_TXDone)
+                            {
+                                /// Relay rest of the TX Done messages to Controller
+                                emit messageToController(*receivedMsg);
+                                run = false;
                             }
                             else
                             {
@@ -1045,8 +1073,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                     }
                 }
                 break;
-        }
-    }
+        }   /// End of switch(state)
+    }   /// End of while(run)
 }
 
 void BasicCommunication::errorHandler(Client::ErrorCode errorCode)

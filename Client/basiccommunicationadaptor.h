@@ -89,7 +89,8 @@ public Q_SLOTS: // METHODS
     bool runJob(uint jobNumber);
     int pendingJobCount() const;
     void flushJobQueue();
-    void unicastFastShellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
+    void unicastFastShellCommand(const QString &tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
+    void unicastFastShellCommand(const quint64 tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void broadcastFastShellCommand(uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void shellCommand(qulonglong tagID, uchar sourcePort, uchar destPort, const QByteArray &shellData, bool flood, bool waitForRadioResponse);
     void write(qulonglong tagID, uchar fileID, int fileBlock, ushort offset, const QByteArray &data, bool flood);
