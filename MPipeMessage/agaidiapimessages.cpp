@@ -6,7 +6,7 @@ MPipe_Agaidi_SendDataMessage::MPipe_Agaidi_SendDataMessage(bool respond) : ALPMe
 
 /// UNICAST, VID,
 void MPipe_Agaidi_SendDataMessage::setUnicastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
-             quint16 id,
+             QByteArray dllsHeader, quint16 id,
              quint16 respTimeout, QByteArray respChanList,
              quint8 sourcePort, quint8 destPort, QByteArray shellData)
 {
@@ -18,6 +18,7 @@ void MPipe_Agaidi_SendDataMessage::setUnicastData(quint8 channel, quint8 subnet,
     this->m_payload.append(flagMask);
     this->m_payload.append(*((quint8*)(&timeout)+1));
     this->m_payload.append(*(quint8*)&timeout);
+    this->m_payload.append(dllsHeader);
     this->m_payload.append((char)SystemAPI::UNICAST);
     this->m_payload.append(2);   /// ID Length
     this->m_payload.append(*((quint8*)(&id)+1));
@@ -38,7 +39,7 @@ void MPipe_Agaidi_SendDataMessage::setUnicastData(quint8 channel, quint8 subnet,
 
 /// UNICAST, UID,
 void MPipe_Agaidi_SendDataMessage::setUnicastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
-             quint64 id,
+             QByteArray dllsHeader, quint64 id,
              quint16 respTimeout, QByteArray respChanList,
              quint8 sourcePort, quint8 destPort, QByteArray shellData)
 {
@@ -50,6 +51,7 @@ void MPipe_Agaidi_SendDataMessage::setUnicastData(quint8 channel, quint8 subnet,
     this->m_payload.append(flagMask);
     this->m_payload.append(*((quint8*)(&timeout)+1));
     this->m_payload.append(*(quint8*)&timeout);
+    this->m_payload.append(dllsHeader);
     this->m_payload.append((char)SystemAPI::UNICAST);
     this->m_payload.append(8);   /// ID Length
     this->m_payload.append(*((quint8*)(&id)+7));
@@ -74,8 +76,9 @@ void MPipe_Agaidi_SendDataMessage::setUnicastData(quint8 channel, quint8 subnet,
     this->m_payload.append(shellData);
 }
 
-/// BROADCAST
-void MPipe_Agaidi_SendDataMessage::setBroadcastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
+/// UNICAST, VID/UID,
+void MPipe_Agaidi_SendDataMessage::setUnicastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
+             QByteArray dllsHeader, QString id,
              quint16 respTimeout, QByteArray respChanList,
              quint8 sourcePort, quint8 destPort, QByteArray shellData)
 {
@@ -87,6 +90,45 @@ void MPipe_Agaidi_SendDataMessage::setBroadcastData(quint8 channel, quint8 subne
     this->m_payload.append(flagMask);
     this->m_payload.append(*((quint8*)(&timeout)+1));
     this->m_payload.append(*(quint8*)&timeout);
+    this->m_payload.append(dllsHeader);
+    this->m_payload.append((char)SystemAPI::UNICAST);
+    if(id.length() % 2) id.prepend(0);
+    this->m_payload.append((quint8)id.length() / 2);   /// ID Length
+//    this->m_payload.append(*((quint8*)(&id)+1));
+//    this->m_payload.append(*(quint8*)&id);
+    for(int i = 0; i < id.length(); i+=2)
+    {
+        this->m_payload.append(id.mid(i,2).toUShort(0,16));
+    }
+
+    this->m_payload.append(*((quint8*)(&respTimeout)+1));
+    this->m_payload.append(*(quint8*)&respTimeout);
+    if(respChanList.length() > 8)
+    {
+        respChanList.truncate(7);
+    }
+    this->m_payload.append((quint8)respChanList.length());
+    this->m_payload.append(respChanList);
+    this->m_payload.append(sourcePort);
+    this->m_payload.append(destPort);
+    this->m_payload.append((char)shellData.length());
+    this->m_payload.append(shellData);
+}
+
+/// BROADCAST
+void MPipe_Agaidi_SendDataMessage::setBroadcastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
+             QByteArray dllsHeader, quint16 respTimeout, QByteArray respChanList,
+             quint8 sourcePort, quint8 destPort, QByteArray shellData)
+{
+    this->m_payload.clear();
+    this->m_payload.append(channel);
+    this->m_payload.append(subnet);
+    this->m_payload.append(subnetMask);
+    this->m_payload.append(flags);
+    this->m_payload.append(flagMask);
+    this->m_payload.append(*((quint8*)(&timeout)+1));
+    this->m_payload.append(*(quint8*)&timeout);
+    this->m_payload.append(dllsHeader);
     this->m_payload.append((char)SystemAPI::BROADCAST);
     this->m_payload.append(*((quint8*)(&respTimeout)+1));
     this->m_payload.append(*(quint8*)&respTimeout);

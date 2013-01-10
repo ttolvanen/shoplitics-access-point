@@ -31,20 +31,24 @@ public:
 */
     /// UNICAST, VID,
     void setUnicastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
-                 quint16 id,
-                 quint16 respTimeout, QByteArray respChanList,
-                 quint8 sourcePort, quint8 destPort, QByteArray shellData);
+                        QByteArray dllsHeader, quint16 id,
+                        quint16 respTimeout, QByteArray respChanList,
+                        quint8 sourcePort, quint8 destPort, QByteArray shellData);
 
     /// UNICAST, UID,
     void setUnicastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
-                 quint64 id,
-                 quint16 respTimeout, QByteArray respChanList,
-                 quint8 sourcePort, quint8 destPort, QByteArray shellData);
+                        QByteArray dllsHeader, quint64 id,
+                        quint16 respTimeout, QByteArray respChanList,
+                        quint8 sourcePort, quint8 destPort, QByteArray shellData);
+
+    void setUnicastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout, QByteArray dllsHeader, QString id,
+                        quint16 respTimeout, QByteArray respChanList,
+                        quint8 sourcePort, quint8 destPort, QByteArray shellData);
 
     /// BROADCAST
-    void setBroadcastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout,
-                 quint16 respTimeout, QByteArray respChanList,
-                 quint8 sourcePort, quint8 destPort, QByteArray shellData);
+    void setBroadcastData(quint8 channel, quint8 subnet, quint8 subnetMask, quint8 flags, quint8 flagMask, quint16 timeout, QByteArray dllsHeader,
+                          quint16 respTimeout, QByteArray respChanList,
+                          quint8 sourcePort, quint8 destPort, QByteArray shellData);
 
 //    bool getShellData(quint8& sourcePort, quint8& destPort, QByteArray& shellData);
 /*
