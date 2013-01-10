@@ -12,6 +12,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
 
     m_rtlsBackend = rtlsBackend;
+    m_rtlsBackend->requestToken();
 
     m_nmeaDataCounter = 0;
     m_queryCounter = 0;
@@ -64,6 +65,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
 
     m_rtlsBackend = rtlsBackend;
+    m_rtlsBackend->requestToken();
 
     m_nmeaDataCounter = 0;
     m_queryCounter = 0;
