@@ -150,27 +150,7 @@ void DASH7CommunicationStateMachine::enteredWaitingForBeaconsState()
 
 void DASH7CommunicationStateMachine::exitedWaitingForBeaconsState()
 {
-//    /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
-//    if(m_beaconListenBitState)
-//    {
-//        /// Check if there are any undone Actions
-//        foreach (Action *a, m_beaconActionList)
-//        {
-//            /// @todo Should the undone actions be stored in another queue?
-//            /// Get the next undone action
-//            if(!a->isDone())
-//            {
-//                undoneActions = false;
-//                QString id = a->actionID();
-//                a->run();
-//                emit beaconActionDone(id);
-//                return;
-//            }
-//        }
-
-//        /// If we got here there were no undone Beacon Actions. Clear the beacon listen bit.
-//        this->requestBeaconListenOff();
-//    }
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine exited waiting for beacons state";
 }
 
 void DASH7CommunicationStateMachine::enteredAofState()
@@ -193,13 +173,11 @@ void DASH7CommunicationStateMachine::exitedAofState()
             /// No data to send
             if(((SC1_Core*)parent())->writeATT(0, 0, 0xFF))
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count() << "Skip off";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send even though m_revisionToSend < highestRevision";
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count() << "Skip off";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send even though m_revisionToSend < highestRevision";
             }
             return;
         }
@@ -209,7 +187,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         {
             /// Check to which revision number we need to skip
             quint16 skipto = m_contentList->nextPacketRevision(m_revisionToSend);
-            /// Because Antti is an illogical dummy we have to send a revision number that is actually one lower than the revision we are skipping to...
+            /// We have to send a revision number that is actually one lower than the revision we are skipping to.
             skipto--;
             /// Get VIDs of all tags that have a lower revision number
             QList<QString> m_tags = m_outdatedDevices->getVIDsOfTagsWithLowerRevision(skipto);
@@ -287,7 +265,14 @@ void DASH7CommunicationStateMachine::exitedAofState()
     else
     {
         /// No data to send
-        ((SC1_Core*)parent())->writeATT(0, 0, 0xFF);
+        if(((SC1_Core*)parent())->writeATT(0, 0, 0xFF))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send";
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send";
+        }
     }
 }
 
@@ -302,37 +287,4 @@ void DASH7CommunicationStateMachine::reset()
     m_beaconListenOnRequested  = false;
     m_beaconListenOffRequested = true;
 }
-
-//void DASH7CommunicationStateMachine::addBeaconAction(Action *bAction)
-//{
-//    m_beaconActionList.append(bAction);
-//}
-
-//void DASH7CommunicationStateMachine::removeDoneBeaconAction(const QString &actionID)
-//{
-//    if(m_beaconActionList.isEmpty()) return true; /// or false?
-//    else
-//    {
-//        /// Find the right Action object in the queue
-//        for(int i = 0; i < m_beaconActionList.count(); i++)
-//        {
-//            if(m_beaconActionList.at(i)->actionID() == actionID)
-//            {
-//                /// Action found, check if it is actually done (should always be?), then remove & delete it
-//                if(m_beaconActionList.at(i)->isDone())
-//                {
-//                    delete m_beaconActionList.takeAt(i);
-//                    return true;
-//                }
-//                else
-//                {
-//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Beacon Action that was not done!";
-//                    return false;
-//                }
-//            }
-//        }
-//    }
-//    /// Action not found
-//    return false;
-//}
 

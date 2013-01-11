@@ -53,9 +53,6 @@ public slots:
 
     void reset();
 
-//    void addBeaconAction(Action *bAction);
-//    void removeDoneBeaconAction(const QString &actionID);
-
 private slots:
     void enteredIdleState();
     void exitedIdleState();
@@ -88,10 +85,6 @@ private:
     bool m_tagListenOffRequested;
     bool m_beaconListenOnRequested;
     bool m_beaconListenOffRequested;
-
-//    /// @note The Beacon Actions don't have any callbacks to inform if they have succeeded or not, so atm. we just delete them right after we have run them. "Fire & forget!"
-//    /// @note Should this be moved to the SC1_Core?
-//    QList<Action*> m_beaconActionList;
 };
 
 #endif // DASH7COMMUNICATIONSTATEMACHINE_H
