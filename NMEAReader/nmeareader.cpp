@@ -8,6 +8,7 @@ NMEAReader::NMEAReader(const QString &portname, QObject *parent) : QObject(paren
     m_dataBuffer->reserve(100);
     m_nmeaPort = new QFile(portname, this);
     m_socketNotifier = NULL;
+    system("echo out > /sys/class/gpio/gpio20/direction");
 }
 
 
@@ -150,6 +151,16 @@ void NMEAReader::parseBuffer()
                 else nmeaMsg.insert("Mode", "");
                 nmeaMsg.insert("Checksum", gprmcRow.at(1));
                 emit receivedNMEA(nmeaMsg);
+
+                /// Check if the GPS fix state and set the status LED accordingly
+                if(gprmcData.at(2) == "A")
+                {
+                    system("echo 1 > /sys/class/gpio/gpio20/value");
+                }
+                else
+                {
+                    system("echo 0 > /sys/class/gpio/gpio20/value");
+                }
             }
         }
 //    }
