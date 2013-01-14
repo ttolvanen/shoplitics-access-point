@@ -18,7 +18,7 @@ public slots:
     void startBeep(int interval = -1);
 
 private:
-    int m_gpioPin;
+    int m_beeperGPIOPin;
     QTimer *m_beeperTimer;
 };
 
