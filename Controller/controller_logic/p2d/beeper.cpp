@@ -4,7 +4,7 @@ Beeper::Beeper(int gpioPin, int interval, QObject *parent) :
     QObject(parent)
 {
     m_beeperGPIOPin = gpioPin;
-    system(QString("echo in > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/direction").toAscii().data());
+    system(QString("echo out > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/direction").toAscii().data());
     m_beeperTimer = new QTimer(this);
     QObject::connect(m_beeperTimer, SIGNAL(timeout()), this, SLOT(stopBeep()));
     m_beeperTimer->setInterval(interval);
