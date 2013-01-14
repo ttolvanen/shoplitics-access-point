@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QFile>
 #include "controllercore.h"
+#include "beeper.h"
 
 class P2D_Core : public ControllerCore
 {
@@ -54,6 +55,8 @@ private:
     int m_queryInterval;
 
     int m_queryCounter;     /// Used to count how many times we have failed to send the query
+
+    Beeper *m_beeper;
 };
 
 #endif // P2D_CORE_H

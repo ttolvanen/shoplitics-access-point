@@ -52,7 +52,8 @@ SOURCES  += main.cpp \
     controller_logic/sc1/newcontenttransitions.cpp \
     controller_logic/p2d/p2d_core.cpp \
     controller_logic/sc1/temporarycontentlist.cpp \
-    actions/beaconactions.cpp
+    actions/beaconactions.cpp \
+    controller_logic/p2d/beeper.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -74,7 +75,8 @@ HEADERS  += \
     controller_logic/sc1/newcontenttransitions.h \
     controller_logic/p2d/p2d_core.h \
     controller_logic/sc1/temporarycontentlist.h \
-    actions/beaconactions.h
+    actions/beaconactions.h \
+    controller_logic/p2d/beeper.h
 
 LIBS  += -lqjson\
          -L../Client -lClient
