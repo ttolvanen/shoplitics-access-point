@@ -60,6 +60,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
         m_apID = p2dSettings.value("APID").toString();
     }
 
+    m_beeper = new Beeper(7, 500, this);
+
     m_server->setUID(m_apID.toULongLong(0, 16));
     /// Check if write was ok
     quint64 uid;
