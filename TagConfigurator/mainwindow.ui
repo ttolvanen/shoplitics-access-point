@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>852</width>
-    <height>552</height>
+    <width>989</width>
+    <height>558</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -33,10 +33,16 @@
       <item row="1" column="3" colspan="2">
        <widget class="QListWidget" name="newKeyTagList">
         <property name="sizePolicy">
-         <sizepolicy hsizetype="Maximum" vsizetype="Expanding">
+         <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
           <horstretch>0</horstretch>
           <verstretch>0</verstretch>
          </sizepolicy>
+        </property>
+        <property name="minimumSize">
+         <size>
+          <width>322</width>
+          <height>0</height>
+         </size>
         </property>
         <property name="selectionMode">
          <enum>QAbstractItemView::NoSelection</enum>
@@ -45,6 +51,12 @@
       </item>
       <item row="0" column="3" colspan="2">
        <widget class="QLabel" name="newKeyLabel">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
         <property name="text">
          <string>New key tags</string>
         </property>
@@ -83,6 +95,24 @@
          </widget>
         </item>
         <item>
+         <widget class="QPushButton" name="motionSensorButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Set motion
+sensor state</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QCheckBox" name="motionSensorCheckBox">
+          <property name="text">
+           <string/>
+          </property>
+         </widget>
+        </item>
+        <item>
          <spacer name="horizontalSpacer_2">
           <property name="orientation">
            <enum>Qt::Horizontal</enum>
@@ -106,6 +136,12 @@
       </item>
       <item row="0" column="2">
        <widget class="QLabel" name="factoryKeyLabel">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
         <property name="text">
          <string>Factory key tags</string>
         </property>
@@ -124,10 +160,16 @@
          <bool>false</bool>
         </property>
         <property name="sizePolicy">
-         <sizepolicy hsizetype="Maximum" vsizetype="Expanding">
+         <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
           <horstretch>0</horstretch>
           <verstretch>0</verstretch>
          </sizepolicy>
+        </property>
+        <property name="minimumSize">
+         <size>
+          <width>325</width>
+          <height>0</height>
+         </size>
         </property>
        </widget>
       </item>
@@ -167,7 +209,7 @@
           <item>
            <widget class="QPushButton" name="connectButton">
             <property name="sizePolicy">
-             <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+             <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
               <horstretch>0</horstretch>
               <verstretch>0</verstretch>
              </sizepolicy>
@@ -183,7 +225,7 @@
              <bool>false</bool>
             </property>
             <property name="sizePolicy">
-             <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+             <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
               <horstretch>0</horstretch>
               <verstretch>0</verstretch>
              </sizepolicy>
@@ -197,6 +239,9 @@
            <spacer name="horizontalSpacer">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeType">
+             <enum>QSizePolicy::Maximum</enum>
             </property>
             <property name="sizeHint" stdset="0">
              <size>
@@ -237,6 +282,12 @@
         </item>
         <item>
          <widget class="QLineEdit" name="factoryKeyLineEdit">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
           <property name="text">
            <string>0B1528FAE563057299D4A4A83572366C</string>
           </property>
@@ -254,6 +305,12 @@
         </item>
         <item>
          <widget class="QLineEdit" name="newKeyLineEdit">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+            <horstretch>0</horstretch>
+            <verstretch>0</verstretch>
+           </sizepolicy>
+          </property>
           <property name="text">
            <string>0B1528FAE563057299D4A4A83572366C</string>
           </property>
@@ -281,7 +338,7 @@
           <item>
            <widget class="QSpinBox" name="synctrainLengthSpinBox">
             <property name="sizePolicy">
-             <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
+             <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
               <horstretch>0</horstretch>
               <verstretch>0</verstretch>
              </sizepolicy>
@@ -313,6 +370,12 @@
          <layout class="QHBoxLayout" name="horizontalLayout_4">
           <item>
            <widget class="QLineEdit" name="channelLineEdit">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
             <property name="maximumSize">
              <size>
               <width>100</width>
@@ -329,6 +392,12 @@
           </item>
           <item>
            <widget class="QLabel" name="label_5">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
             <property name="text">
              <string>Channel (hex)</string>
             </property>
@@ -338,6 +407,9 @@
            <spacer name="horizontalSpacer_3">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeType">
+             <enum>QSizePolicy::MinimumExpanding</enum>
             </property>
             <property name="sizeHint" stdset="0">
              <size>
@@ -384,7 +456,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>852</width>
+     <width>989</width>
      <height>25</height>
     </rect>
    </property>
@@ -409,12 +481,12 @@
    <slot>clear()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>840</x>
-     <y>433</y>
+     <x>977</x>
+     <y>424</y>
     </hint>
     <hint type="destinationlabel">
-     <x>579</x>
-     <y>399</y>
+     <x>648</x>
+     <y>382</y>
     </hint>
    </hints>
   </connection>
@@ -506,7 +578,7 @@
    <hints>
     <hint type="sourcelabel">
      <x>478</x>
-     <y>433</y>
+     <y>424</y>
     </hint>
     <hint type="destinationlabel">
      <x>220</x>
@@ -554,7 +626,7 @@
    <hints>
     <hint type="sourcelabel">
      <x>586</x>
-     <y>433</y>
+     <y>424</y>
     </hint>
     <hint type="destinationlabel">
      <x>294</x>
@@ -570,7 +642,7 @@
    <hints>
     <hint type="sourcelabel">
      <x>688</x>
-     <y>433</y>
+     <y>424</y>
     </hint>
     <hint type="destinationlabel">
      <x>308</x>
@@ -585,12 +657,28 @@
    <slot>clear()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>784</x>
-     <y>495</y>
+     <x>978</x>
+     <y>525</y>
     </hint>
     <hint type="destinationlabel">
      <x>670</x>
      <y>494</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>motionSensorButton</sender>
+   <signal>clicked()</signal>
+   <receiver>MainWindow</receiver>
+   <slot>motionSensorButtonClicked()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>749</x>
+     <y>413</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>838</x>
+     <y>390</y>
     </hint>
    </hints>
   </connection>
@@ -607,5 +695,6 @@
   <slot>queryButtonClicked()</slot>
   <slot>updateTime()</slot>
   <slot>updateKey()</slot>
+  <slot>motionSensorButtonClicked()</slot>
  </slots>
 </ui>

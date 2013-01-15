@@ -153,12 +153,14 @@ void MainWindow::tagListSelectionChanged(int rowNo)
         ui->updateButton->setEnabled(false);
         ui->updateKeyButton->setEnabled(false);
         ui->updateTimeButton->setEnabled(false);
+        ui->motionSensorButton->setEnabled(false);
     }
     else
     {
         ui->updateButton->setEnabled(true);
         ui->updateKeyButton->setEnabled(true);
         ui->updateTimeButton->setEnabled(true);
+        ui->motionSensorButton->setEnabled(true);
     }
 }
 
@@ -203,6 +205,8 @@ void MainWindow::queryButtonClicked()
         ui->newKeyTagList->clear();
     }
 }
+
+
 
 
 bool MainWindow::queryForTags()
@@ -385,6 +389,7 @@ void MainWindow::disconnectMPipe()
     ui->updateKeyButton->setEnabled(false);
     ui->updateTimeButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
+    ui->motionSensorButton->setEnabled(false);
 //    ui->statusBar->showMessage("Serial port connection closed", 5000);
     ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Serial port connection closed");
 }
@@ -482,6 +487,7 @@ void MainWindow::updateSelectedTag()
     ui->updateKeyButton->setEnabled(false);
     ui->updateTimeButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
+    ui->motionSensorButton->setEnabled(false);
     qint32 currentTime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
     QByteArray time; /*= QByteArray::fromRawData((char*)&currentTime, 4);*/ /*QByteArray::number((qint32)(QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000), 16);*/
     time.append(*((quint8*)(&currentTime)+3));
@@ -544,6 +550,7 @@ void MainWindow::updateTime()
     ui->factoryKeyTagList->setEnabled(false);
     ui->updateTimeButton->setEnabled(false);
     ui->updateKeyButton->setEnabled(false);
+    ui->motionSensorButton->setEnabled(false);
 
     m_comm->setSessionTimeout(440);
     m_comm->setDialogResponseTimeout(400);
@@ -601,7 +608,63 @@ void MainWindow::updateKey()
     ui->factoryKeyTagList->setEnabled(false);
     ui->updateTimeButton->setEnabled(false);
     ui->updateKeyButton->setEnabled(false);
+    ui->motionSensorButton->setEnabled(false);
 
+
+    m_updateTimer.start(1000 + ui->synctrainLengthSpinBox->value());
+    m_updateState = 4;
+}
+
+void MainWindow::motionSensorButtonClicked()
+{
+    /// @note this functionality is disabled until the motion sensor state ISF file is specified
+    /// @todo Modify the ISF ID in the callback also!!
+    ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": This functionality is disabled until the motion sensor state ISF file is specified!");
+    return;
+
+    /// Write the factory encryption key to the gateaway
+    /// Check if the selected line edit is empty and if it is inform the user
+    if(ui->factoryKeyLineEdit->text().isEmpty())
+    {
+//        ui->statusBar->showMessage("Error, factory key textbox is empty. Aborting update.", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Error, factory key textbox is empty. Aborting update");
+        return;
+    }
+    quint8 channel = ui->channelLineEdit->text().toUShort(0, 16);
+    m_comm->setChannelID(channel);
+    m_comm->setSynctrainLength(ui->synctrainLengthSpinBox->value());
+    QByteArray key = QByteArray::fromHex(ui->factoryKeyLineEdit->text().toAscii());
+
+    QString tagID = ((QListWidgetItem*)ui->factoryKeyTagList->selectedItems().at(0))->text();
+    if(tagID.isEmpty()) return;
+
+    if(!m_server->writeToISF(0x0F,0,key))
+    {
+//        ui->statusBar->showMessage("Failed to update selected tag, gateway key writing failed", 5000);
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Failed to update selected tag, gateway key writing failed");
+        return;
+    }
+
+    bool state = ui->motionSensorCheckBox->isChecked();
+    QByteArray byte;
+    if(state) byte.append((char)1);
+    else      byte.append((char)0);
+
+    /// Connect callbacks
+    QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+
+
+    m_comm->setSessionTimeout(440);
+    m_comm->setDialogResponseTimeout(400);
+    /// Write new sensor state
+    m_comm->write(tagID.toULongLong(0,16), 0xFF, ALP::ISFB, 0, byte, QueryAPI::CAType_RAIND, false, true, true);
+
+    ui->updateButton->setEnabled(false);
+    ui->factoryKeyTagList->setEnabled(false);
+    ui->updateTimeButton->setEnabled(false);
+    ui->updateKeyButton->setEnabled(false);
+    ui->motionSensorButton->setEnabled(false);
 
     m_updateTimer.start(1000 + ui->synctrainLengthSpinBox->value());
     m_updateState = 4;
@@ -648,6 +711,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->updateButton->setEnabled(true);
             ui->updateKeyButton->setEnabled(true);
             ui->updateTimeButton->setEnabled(true);
+            ui->motionSensorButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
             QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
@@ -662,6 +726,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->updateButton->setEnabled(true);
             ui->updateTimeButton->setEnabled(true);
             ui->updateKeyButton->setEnabled(true);
+            ui->motionSensorButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
             QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
@@ -676,6 +741,22 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->updateButton->setEnabled(true);
             ui->updateTimeButton->setEnabled(true);
             ui->updateKeyButton->setEnabled(true);
+            ui->motionSensorButton->setEnabled(true);
+            /// Disconnect callbacks
+            QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
+            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+        }
+        else if(fileID == 0xFF && m_updateState == 5)  /// Motion sensor state
+        {
+            m_updateTimer.stop();
+//            ui->statusBar->showMessage("Key successfully written to tag " + tagID, 5000);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Motion sensor state successfully written to tag " + tagID + " OK!");
+            m_updateState = 0;
+            ui->factoryKeyTagList->setEnabled(true);
+            ui->updateButton->setEnabled(true);
+            ui->updateTimeButton->setEnabled(true);
+            ui->updateKeyButton->setEnabled(true);
+            ui->motionSensorButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
             QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
@@ -688,6 +769,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         ui->updateButton->setEnabled(true);
         ui->updateKeyButton->setEnabled(true);
         ui->updateTimeButton->setEnabled(true);
+        ui->motionSensorButton->setEnabled(true);
         if(m_updateState == 1)
         {
 //            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
@@ -725,6 +807,7 @@ void MainWindow::commError(int)
         ui->updateKeyButton->setEnabled(true);
         ui->updateTimeButton->setEnabled(true);
         ui->factoryKeyTagList->setEnabled(true);
+        ui->motionSensorButton->setEnabled(true);
         if(m_updateState == 1)
         {
 //            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
@@ -816,6 +899,7 @@ void MainWindow::updateTimeout()
     ui->updateButton->setEnabled(true);
     ui->updateKeyButton->setEnabled(true);
     ui->updateTimeButton->setEnabled(true);
+    ui->motionSensorButton->setEnabled(true);
     if(m_updateState == 1)
     {
 //        ui->statusBar->showMessage("ERROR. Tag time & key configuration timed out", 5000);
