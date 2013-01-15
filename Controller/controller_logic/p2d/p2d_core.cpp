@@ -574,7 +574,7 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
 //    if(m_backendRequests.count() < m_maxBackendRequests)
 //    {
         RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-        m_backend->putGPSFix(m_apID, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+        m_backend->putGPSFix(m_apID, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
         QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
         request->timer.start();
         m_backendRequests.append(request);
@@ -618,7 +618,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
                 RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-                m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+                m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
