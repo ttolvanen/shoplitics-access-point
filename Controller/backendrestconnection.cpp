@@ -463,7 +463,7 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
             requestToken();
             return false;
         }
-        request.setRawHeader("Authorization",m_token.toAscii());
+        request.setRawHeader("Authorization", m_token.toAscii());
     }
 
     /// Check if there are already enough requests running

@@ -565,6 +565,20 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
 
     m_comm->setSynctrainLength(m_defaultSyncTrainLength);
     m_comm->setClientResponseTimeout(m_comm->sessionTimeout() + m_defaultSyncTrainLength + 10);
+
+    /// Send GPS Fix message to backend
+    int status = 0;
+    if     (m_status == "A") status = 1;
+    else if(m_status == "V") status = 2;
+
+//    if(m_backendRequests.count() < m_maxBackendRequests)
+//    {
+        RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+        m_backend->putGPSFix(m_apID, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+        QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+        request->timer.start();
+        m_backendRequests.append(request);
+//    }
 }
 
 
@@ -594,7 +608,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Erroneous Status value received from NMEAReader";
         }
-        /// Check if fix status has changed or 300 nmea messages have been received
+        /// Check if fix status has changed or 300 nmea messages with the same status have been received
         if(nmea.value("Validity").toString() != m_status || ++m_nmeaDataCounter >=300)
         {
             m_status = nmea.value("Validity").toString();
