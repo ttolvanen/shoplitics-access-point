@@ -256,7 +256,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         }
         else
         {
-            /// Reset the revision to send variable to the highest revision number (is this ok?)
+            /// Reset the "revision to send" variable to the highest revision number (is this ok?)
             m_revisionToSend = m_contentList->highestRevision();
         }
         /// Emit signal with the revision number of the last packet we just sent
@@ -273,6 +273,12 @@ void DASH7CommunicationStateMachine::exitedAofState()
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send";
         }
+
+        /// Reset the "revision to send" variable to the highest revision number (is this ok?)
+        m_revisionToSend = m_contentList->highestRevision();
+        /// Is it ok to emit the contentTransmissionDone signal here as well?
+        /// @todo Should the signal name be changed to attWritten or something?
+        emit contentTransmissionDone(m_revisionToSend);
     }
 }
 
