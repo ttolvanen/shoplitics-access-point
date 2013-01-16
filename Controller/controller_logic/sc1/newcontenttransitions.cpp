@@ -13,7 +13,7 @@ bool NewContentSentTransition::eventTest(QEvent *e)
         return false;
     QStateMachine::SignalEvent *se = static_cast<QStateMachine::SignalEvent*>(e);
     /// Check if all the new data has been sent but not yet 3 times
-    return ((se->arguments().at(0).toUInt() == m_appStateMachine->m_contentList->highestRevision()) &&
+    return ((se->arguments().at(0).toUInt() >= m_appStateMachine->m_contentList->highestRevision()) &&
             (m_appStateMachine->m_contentTransmissionCount < 2));
 }
 
@@ -41,7 +41,7 @@ bool AllNewContentSentTransition::eventTest(QEvent *e)
         return false;
     QStateMachine::SignalEvent *se = static_cast<QStateMachine::SignalEvent*>(e);
     /// Check if all the new data has been sent 3 times
-    return ((se->arguments().at(0).toUInt() == m_appStateMachine->m_contentList->highestRevision()) &&
+    return ((se->arguments().at(0).toUInt() >= m_appStateMachine->m_contentList->highestRevision()) &&
             (m_appStateMachine->m_contentTransmissionCount == 2));
 }
 
