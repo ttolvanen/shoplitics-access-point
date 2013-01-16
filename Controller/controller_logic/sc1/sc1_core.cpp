@@ -484,7 +484,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     int lowestRev = m_outDatedDevicesList.getLowestRevision();
                     if(lowestRev == -1 || contentRevNo <= lowestRev)
                     {
-                        m_commStateMachine->m_revisionToSend = contentRevNo;
+                        m_commStateMachine->m_revisionToSend = contentRevNo + 1;
                     }
                 }
 

@@ -17,7 +17,7 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
     m_aofReceiveState->setObjectName("AOFReceiveState");
 
     m_requestedRevision      = -1;
-    m_revisionToSend         = 0;
+    m_revisionToSend         = -1;
 
     m_tagListenBitState     = false;
     m_beaconListenBitState  = false;
@@ -161,11 +161,11 @@ void DASH7CommunicationStateMachine::enteredAofState()
 void DASH7CommunicationStateMachine::exitedAofState()
 {
     /// Write ATT, check if we need to send data
-    if(m_revisionToSend < m_contentList->highestRevision())
+    if(m_revisionToSend >= 0 && m_revisionToSend <= m_contentList->highestRevision())
     {
         QList<ContentPacket> dataToSend;
         bool skip = false;
-        dataToSend = m_contentList->getPackets(m_revisionToSend, ((SC1_Core*)parent())->maxPacketCount(), &skip);
+        dataToSend = m_contentList->getPackets(m_revisionToSend - 1, ((SC1_Core*)parent())->maxPacketCount(), &skip);
 
         /// Check if there were any content packets with the given requirements (should always be at this point?)
         if(Q_UNLIKELY(dataToSend.isEmpty()))
@@ -186,18 +186,18 @@ void DASH7CommunicationStateMachine::exitedAofState()
         if(skip)
         {
             /// Check to which revision number we need to skip
-            quint16 skipto = m_contentList->nextPacketRevision(m_revisionToSend);
+            quint16 skipto = m_contentList->nextPacketRevision(m_revisionToSend - 1);
             /// We have to send a revision number that is actually one lower than the revision we are skipping to.
             skipto--;
             /// Get VIDs of all tags that have a lower revision number
-            QList<QString> m_tags = m_outdatedDevices->getVIDsOfTagsWithLowerRevision(skipto);
+            QList<QString> tags = m_outdatedDevices->getVIDsOfTagsWithLowerRevision(skipto);
 
             /// Create the ATT data list
             /// @note ATT data can only have a maximum of 10 data "rows"
             QList<QPair<QString, quint16> > attData;
-            for(int i = 0; i < m_tags.count() && i < 10; i++)
+            for(int i = 0; i < tags.count() && i < 10; i++)
             {
-                attData.append(QPair<QString,quint16>(m_tags.at(i),skipto));
+                attData.append(QPair<QString,quint16>(tags.at(i),skipto));
             }
 
             /// Check if the attData is empty
@@ -252,15 +252,18 @@ void DASH7CommunicationStateMachine::exitedAofState()
         if(currentAppState.contains(m_appStateMachine->m_sendNewContentState))
         {
             /// update revision to send
-            m_revisionToSend = dataToSend.last().packetRevisionNumber();
+            m_revisionToSend = dataToSend.last().packetRevisionNumber() + 1;
+            /// @todo The m_revisionToSend should probably be set to -1 here, and it should be reset by the AppStateMachine through the m_requestedRevision?
         }
         else
         {
-            /// Reset the "revision to send" variable to the highest revision number (is this ok?)
-            m_revisionToSend = m_contentList->highestRevision();
+            /// Reset the "revision to send" variable
+            m_revisionToSend = -1;
+//            /// Reset the "revision to send" variable to the highest revision number (is this ok?)
+//            m_revisionToSend = m_contentList->highestRevision();
         }
         /// Emit signal with the revision number of the last packet we just sent
-        emit contentTransmissionDone(m_revisionToSend);
+        emit contentTransmissionDone(dataToSend.last().packetRevisionNumber());
     }
     else
     {
@@ -274,11 +277,11 @@ void DASH7CommunicationStateMachine::exitedAofState()
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send";
         }
 
-        /// Reset the "revision to send" variable to the highest revision number (is this ok?)
-        m_revisionToSend = m_contentList->highestRevision();
-        /// Is it ok to emit the contentTransmissionDone signal here as well?
-        /// @todo Should the signal name be changed to attWritten or something?
-        emit contentTransmissionDone(m_revisionToSend);
+//        /// Reset the "revision to send" variable to the highest revision number (is this ok?)
+//        m_revisionToSend = m_contentList->highestRevision();
+//        /// Is it ok to emit the contentTransmissionDone signal here as well?
+//        /// @todo Should the signal name be changed to attWritten or something?
+//        emit contentTransmissionDone(m_revisionToSend);
     }
 }
 
@@ -286,7 +289,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
 void DASH7CommunicationStateMachine::reset()
 {
     m_requestedRevision = -1;
-    m_revisionToSend = 0;
+    m_revisionToSend = -1;
 
     m_tagListenOnRequested     = false;
     m_tagListenOffRequested    = true;
