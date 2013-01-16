@@ -687,12 +687,18 @@ bool SC1_Core::newContent(const QVariant &content)
     QMap<quint16, ContentPacket*> tempList;
     foreach(QVariant content, contents)
     {
-        ContentPacket *packet = new ContentPacket(content.toMap());
+//        ContentPacket *packet = new ContentPacket(content.toMap());
+
         /// Check if this packet is in the activeRevisions list
         /// @note This should probably be removed in the final product cause the received packets should always be in the active revisions list?
         /// @note If the backend does give us inactive packets on purpose, then we need to change the ContentList or the ContentPacket classes to somehow separate active/inactive packets
-        if(!activeRevisions.contains(packet->packetRevisionNumber())) delete packet;
-        else tempList.insert(packet->packetRevisionNumber(), packet);
+//        if(!activeRevisions.contains(packet->packetRevisionNumber())) delete packet;
+//        else tempList.insert(packet->packetRevisionNumber(), packet);
+        if(activeRevisions.contains(content.toMap().value("PacketRevisionNumber").toUInt()))
+        {
+            ContentPacket *packet = new ContentPacket(content.toMap());
+            tempList.insert(packet->packetRevisionNumber(), packet);
+        }
     }
 
     /// Check if we can add the new content to the ContentList or not
