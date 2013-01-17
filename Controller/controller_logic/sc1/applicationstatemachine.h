@@ -63,7 +63,7 @@ private:
     AllNewContentSentTransition *m_allNewContentSentTransition;
     
     int m_uploadedRevision;
-    int m_highestSentRevision;      /// Represents the last sent revision number that we have sent in one new content sending "cycle"
+    int m_highestSentRevision;      /// Represents the last sent revision number that we have sent in one new content sending "cycle" (Unused?)
     int m_contentTransmissionCount;
 };
 
