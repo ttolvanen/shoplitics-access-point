@@ -24,7 +24,7 @@ void NewContentSentTransition::onTransition(QEvent *event)
     /// Increment content transmission count variable
     m_appStateMachine->m_contentTransmissionCount++;
     /// Reset comm state machine's revision to send variable
-    m_commStateMachine->setRevisionToSend(m_appStateMachine->m_uploadedRevision);
+    m_commStateMachine->setRevisionToSend(m_appStateMachine->m_uploadedRevision + 1);
 }
 
 

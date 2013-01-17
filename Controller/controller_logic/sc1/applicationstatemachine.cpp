@@ -175,7 +175,7 @@ void ApplicationStateMachine::enteredWriteSyncState()
 
 void ApplicationStateMachine::exitedWriteSyncState()
 {
-    m_commStateMachine->setRevisionToSend(m_uploadedRevision);
+    m_commStateMachine->setRevisionToSend(m_uploadedRevision + 1);
 }
 
 void ApplicationStateMachine::enteredWaitSyncState()

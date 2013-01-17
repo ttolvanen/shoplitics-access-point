@@ -165,7 +165,15 @@ void DASH7CommunicationStateMachine::exitedAofState()
     {
         QList<ContentPacket> dataToSend;
         bool skip = false;
-        dataToSend = m_contentList->getPackets(m_revisionToSend - 1, ((SC1_Core*)parent())->maxPacketCount(), &skip);
+        if(m_revisionToSend > 0)
+        {
+            dataToSend = m_contentList->getPackets(m_revisionToSend - 1, ((SC1_Core*)parent())->maxPacketCount(), &skip);
+        }
+        else
+        {
+            /// Is this necessary? No ContentPacket should never have the revision number 0.
+            dataToSend = m_contentList->getPackets(m_revisionToSend, ((SC1_Core*)parent())->maxPacketCount(), &skip);
+        }
 
         /// Check if there were any content packets with the given requirements (should always be at this point?)
         if(Q_UNLIKELY(dataToSend.isEmpty()))
