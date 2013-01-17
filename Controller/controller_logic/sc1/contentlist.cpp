@@ -50,7 +50,7 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     /// Insert the new content(s) into m_contentList
     m_contentPackets.unite(newContentPackets);
 
-    /// Change the lastest revnum if needed
+    /// Change the latest revnum if needed
     if(m_latestRevNum != newKeys.last())
     {
         m_latestRevNum = newKeys.last();

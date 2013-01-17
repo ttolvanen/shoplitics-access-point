@@ -52,6 +52,7 @@ public slots:
     void start() { m_commStateMachine->start(); }
 
     void reset();
+    void resetRevisionToSend() { m_revisionToSend = -1; }
 
 private slots:
     void enteredIdleState();

@@ -14,7 +14,7 @@ bool NewContentSentTransition::eventTest(QEvent *e)
     QStateMachine::SignalEvent *se = static_cast<QStateMachine::SignalEvent*>(e);
     /// Check if all the new data has been sent but not yet 3 times
     return ((se->arguments().at(0).toUInt() >= m_appStateMachine->m_contentList->highestRevision()) &&
-            (m_appStateMachine->m_contentTransmissionCount < 2));
+            (m_appStateMachine->m_contentTransmissionCount < 1));
 }
 
 void NewContentSentTransition::onTransition(QEvent *event)
@@ -42,7 +42,7 @@ bool AllNewContentSentTransition::eventTest(QEvent *e)
     QStateMachine::SignalEvent *se = static_cast<QStateMachine::SignalEvent*>(e);
     /// Check if all the new data has been sent 3 times
     return ((se->arguments().at(0).toUInt() >= m_appStateMachine->m_contentList->highestRevision()) &&
-            (m_appStateMachine->m_contentTransmissionCount == 2));
+            (m_appStateMachine->m_contentTransmissionCount == 1));
 }
 
 void AllNewContentSentTransition::onTransition(QEvent *event)
@@ -53,4 +53,6 @@ void AllNewContentSentTransition::onTransition(QEvent *event)
     m_appStateMachine->m_uploadedRevision = m_appStateMachine->m_contentList->highestRevision();
     /// Reset the tag listen bit in the sync message
     m_commStateMachine->requestTagListenOff();
+    /// Reset the revision to send variable to -1
+    m_commStateMachine->resetRevisionToSend();
 }
