@@ -165,15 +165,15 @@ void DASH7CommunicationStateMachine::exitedAofState()
     {
         QList<ContentPacket> dataToSend;
         bool skip = false;
-        if(m_revisionToSend > 0)
-        {
-            dataToSend = m_contentList->getPackets(m_revisionToSend - 1, ((SC1_Core*)parent())->maxPacketCount(), &skip);
-        }
-        else
-        {
-            /// Is this necessary? No ContentPacket should never have the revision number 0.
+//        if(m_revisionToSend > 0)
+//        {
             dataToSend = m_contentList->getPackets(m_revisionToSend, ((SC1_Core*)parent())->maxPacketCount(), &skip);
-        }
+//        }
+//        else
+//        {
+//            /// Is this necessary? No ContentPacket should never have the revision number 0.
+//            dataToSend = m_contentList->getPackets(m_revisionToSend, ((SC1_Core*)parent())->maxPacketCount(), &skip);
+//        }
 
         /// Check if there were any content packets with the given requirements (should always be at this point?)
         if(Q_UNLIKELY(dataToSend.isEmpty()))
@@ -194,7 +194,8 @@ void DASH7CommunicationStateMachine::exitedAofState()
         if(skip)
         {
             /// Check to which revision number we need to skip
-            quint16 skipto = m_contentList->nextPacketRevision(m_revisionToSend - 1);
+//            quint16 skipto = m_contentList->nextPacketRevision(m_revisionToSend);
+            quint16 skipto = dataToSend.first().packetRevisionNumber();
             /// We have to send a revision number that is actually one lower than the revision we are skipping to.
             skipto--;
             /// Get VIDs of all tags that have a lower revision number

@@ -23,8 +23,8 @@ public slots:
     void addContent(QMap<quint16, ContentPacket*> &newContentPackets);
     void addContent(QVariant contentData);
 
-    QList<ContentPacket> getPackets(quint16 minRevNo, int count, bool *skip);
-    UploadContentAction *getAction(quint16 minSerialNo, int count, bool *skip);
+    QList<ContentPacket> getPackets(quint16 fromRevNo, int count, bool *skip);
+    UploadContentAction *getAction(quint16 fromRevNo, int count, bool *skip);
 
 
     void deleteObsoleteContent(QList<quint16> activeRevisions);

@@ -68,25 +68,27 @@ void ContentList::addContent(QVariant contentData)
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ContentList::addContent(QVariant contentData) not implemented yet! Use ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData) instead";
 }
 
-QList<ContentPacket> ContentList::getPackets(quint16 minRevNo, int count, bool *skip)
+QList<ContentPacket> ContentList::getPackets(quint16 fromRevNo, int count, bool *skip)
 {
     QList<ContentPacket> tempList;
 
     /// Iterator that points to the next content from the given minSerialNo
-    QMap<quint16, ContentPacket*>::Iterator ite = m_contentPackets.upperBound(minRevNo);
+//    QMap<quint16, ContentPacket*>::Iterator ite = m_contentPackets.upperBound(fromRevNo);
+    QMap<quint16, ContentPacket*>::Iterator ite = m_contentPackets.lowerBound(fromRevNo);
 
     /// Check if the iterator actually points to a proper value
     if(ite == m_contentPackets.end())
     {
         /// WAT DO? :(
-        qFatal("Error, failed to get requested Packets from the ContentList");
+//        qFatal("Error, failed to get requested Packets from the ContentList");
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. failed to get requested Packets from the ContentList";
     }
     else
     {
         int nextSerialNo = ite.key();
-        /// Check if the next content's revision number is "consecutive"
-        if(minRevNo + 1 != nextSerialNo) *skip = true;
-        else                             *skip = false;
+        /// Check if there was a content packet with the given revision number or do we have to skip over
+        if(fromRevNo != nextSerialNo) *skip = true;
+        else                          *skip = false;
 
         for(int i = 0; i < count; i++)
         {
@@ -105,9 +107,9 @@ QList<ContentPacket> ContentList::getPackets(quint16 minRevNo, int count, bool *
     return tempList;
 }
 
-UploadContentAction *ContentList::getAction(quint16 minSerialNo, int count, bool *skip)
+UploadContentAction *ContentList::getAction(quint16 fromRevNo, int count, bool *skip)
 {
-    QList<ContentPacket> tempList = this->getPackets(minSerialNo, count, skip);
+    QList<ContentPacket> tempList = this->getPackets(fromRevNo, count, skip);
 
     if(tempList.isEmpty()) return NULL;
     else return new UploadContentAction(tempList);
