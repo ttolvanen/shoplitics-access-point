@@ -75,6 +75,13 @@
          </widget>
         </item>
         <item>
+         <widget class="Line" name="line_4">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QPushButton" name="updateTimeButton">
           <property name="enabled">
            <bool>false</bool>
@@ -95,6 +102,13 @@
          </widget>
         </item>
         <item>
+         <widget class="Line" name="line_5">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QPushButton" name="motionSensorButton">
           <property name="enabled">
            <bool>false</bool>
@@ -109,6 +123,13 @@ sensor state</string>
          <widget class="QCheckBox" name="motionSensorCheckBox">
           <property name="text">
            <string/>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="Line" name="line_6">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
           </property>
          </widget>
         </item>
@@ -457,7 +478,7 @@ sensor state</string>
      <x>0</x>
      <y>0</y>
      <width>989</width>
-     <height>25</height>
+     <height>20</height>
     </rect>
    </property>
   </widget>
