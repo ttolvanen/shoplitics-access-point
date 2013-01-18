@@ -34,7 +34,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Query the backend for new content
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
+    m_backend->getContent(m_apID, m_contentList.latestRevision(), request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -103,7 +103,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Query the backend for new content
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
+    m_backend->getContent(m_apID, m_contentList.latestRevision(), request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -257,7 +257,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
                     /// The Action is deleted from the backend in the response handler!
                     RESTRequest *request = new RESTRequest();
-                    m_backend->getContent(m_apID, m_contentList.highestRevision(), request);
+                    m_backend->getContent(m_apID, m_contentList.latestRevision(), request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
@@ -475,7 +475,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
 
-                if(contentRevNo < m_contentList.highestRevision())
+                if(contentRevNo < m_contentList.latestRevision())
                 {
                     QString vid = id.left(2) + id.right(2);
                     m_outDatedDevicesList.insertTag(vid, contentRevNo);

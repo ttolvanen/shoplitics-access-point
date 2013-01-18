@@ -52,9 +52,9 @@ void DASH7CommunicationStateMachine::enteredIdleState()
     /// @note There is probably a cleaner/better way to do this instead of this horrible if/else-monster, but i'm too dumb to figure it out
     if(m_tagListenOnRequested && m_beaconListenOnRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(true, true, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(true, true, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_tagListenBitState         = true;
             m_beaconListenBitState      = true;
             m_tagListenOnRequested      = false;
@@ -63,9 +63,9 @@ void DASH7CommunicationStateMachine::enteredIdleState()
     }
     else if(m_tagListenOnRequested && m_beaconListenOffRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(true, false, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(true, false, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_tagListenBitState         = true;
             m_beaconListenBitState      = false;
             m_tagListenOnRequested      = false;
@@ -74,9 +74,9 @@ void DASH7CommunicationStateMachine::enteredIdleState()
     }
     else if(m_tagListenOffRequested && m_beaconListenOnRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(false, true, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(false, true, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_tagListenBitState         = false;
             m_beaconListenBitState      = true;
             m_tagListenOffRequested     = false;
@@ -85,9 +85,9 @@ void DASH7CommunicationStateMachine::enteredIdleState()
     }
     else if(m_tagListenOffRequested && m_beaconListenOffRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(false, false, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(false, false, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_tagListenBitState         = false;
             m_beaconListenBitState      = false;
             m_tagListenOffRequested     = false;
@@ -96,36 +96,36 @@ void DASH7CommunicationStateMachine::enteredIdleState()
     }
     else if(m_tagListenOnRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(true, m_beaconListenBitState, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(true, m_beaconListenBitState, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_tagListenBitState         = true;
             m_tagListenOnRequested      = false;
         }
     }
     else if(m_tagListenOffRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(false, m_beaconListenBitState, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(false, m_beaconListenBitState, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_tagListenBitState         = false;
             m_tagListenOffRequested     = false;
         }
     }
     else if(m_beaconListenOnRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, true, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, true, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_beaconListenBitState      = true;
             m_beaconListenOnRequested   = false;
         }
     }
     else if(m_beaconListenOffRequested)
     {
-        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, false, m_contentList->highestRevision()))
+        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, false, m_contentList->latestRevision()))
         {
-            m_syncRevisionNumber        = m_contentList->highestRevision();
+            m_syncRevisionNumber        = m_contentList->latestRevision();
             m_beaconListenBitState      = false;
             m_beaconListenOffRequested  = false;
         }
@@ -161,7 +161,7 @@ void DASH7CommunicationStateMachine::enteredAofState()
 void DASH7CommunicationStateMachine::exitedAofState()
 {
     /// Write ATT, check if we need to send data
-    if(m_revisionToSend >= 0 && m_revisionToSend <= m_contentList->highestRevision())
+    if(m_revisionToSend >= 0 && m_revisionToSend <= m_contentList->latestRevision())
     {
         QList<ContentPacket> dataToSend;
         bool skip = false;

@@ -12,7 +12,7 @@ public:
     explicit ContentList(QObject *parent = 0);
     ContentList(QVariantMap map);
 
-    quint16 highestRevision()
+    quint16 latestRevision()
     {
         return m_latestRevNum;
     }

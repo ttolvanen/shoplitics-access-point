@@ -23,7 +23,7 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     m_tempContentList = tempContentList;
 
     m_uploadedRevision = 0;
-    m_highestSentRevision = 0;
+//    m_highestSentRevision = 0;
     m_contentTransmissionCount = 0;
 
     QObject::connect(m_normalOperationState, SIGNAL(entered()), this, SLOT(enteredNormalOperationState()));
@@ -76,14 +76,14 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
         m_uploadedRevision = 0;
     }
 
-    if(savedData.contains("HighestSentRevision"))
-    {
-        m_highestSentRevision = savedData.value("HighestSentRevision").toInt();
-    }
-    else
-    {
-        m_highestSentRevision = 0;
-    }
+//    if(savedData.contains("HighestSentRevision"))
+//    {
+//        m_highestSentRevision = savedData.value("HighestSentRevision").toInt();
+//    }
+//    else
+//    {
+//        m_highestSentRevision = 0;
+//    }
 
     if(savedData.contains("ContentTransmissionCount"))
     {
@@ -140,7 +140,7 @@ QVariantMap ApplicationStateMachine::toMap() const
 {
     QVariantMap map;
     map.insert("UploadedRevision", m_uploadedRevision);
-    map.insert("HighestSentRevision", m_highestSentRevision);
+//    map.insert("HighestSentRevision", m_highestSentRevision);
     map.insert("ContentTransmissionCount", m_contentTransmissionCount);
 
     QList<QAbstractState*> states = m_appStateMachine->configuration().toList();
@@ -193,7 +193,7 @@ void ApplicationStateMachine::reset()
 {
     m_contentTransmissionCount = 0;
     m_uploadedRevision = 0;
-    m_highestSentRevision = 0;
+//    m_highestSentRevision = 0;
     emit resetState();
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine resetState signal emitted";
 }
