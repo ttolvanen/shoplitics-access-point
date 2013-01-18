@@ -100,6 +100,9 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_appStateMachine  = new ApplicationStateMachine(this);
     m_commStateMachine = new DASH7CommunicationStateMachine(this);
 
+    /// Connect the D7CommStateMachine watchdog timeout signal
+    QObject::connect(m_commStateMachine, SIGNAL(commTimeout(int)), this, SLOT(commTimeout(int)));
+
     m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine").toMap());
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
 
