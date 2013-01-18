@@ -100,7 +100,7 @@ int main(int argc, char *argv[])
     QObject::connect(server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
     QObject::connect(server,   SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
     QObject::connect(server,   SIGNAL(sendMessage(const QObject*,MPipeMessage&)), client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
-    QObject::connect(server,   SIGNAL(reset()), client, SLOT(reset()));
+//    QObject::connect(server,   SIGNAL(reset()), client, SLOT(reset()));
 
     QObject::connect(comm,     SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
     QObject::connect(comm,     SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
