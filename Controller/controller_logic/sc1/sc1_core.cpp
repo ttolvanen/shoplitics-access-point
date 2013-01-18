@@ -372,6 +372,30 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
     this->actionHandler();
 }
 
+void SC1_Core::actionHandler()
+{
+    /// Check if there is already a running Action
+    if(m_pendingAction == NULL)
+    {
+        foreach (Action *a, m_apActions)
+        {
+            /// Get the next undone action
+            if(!a->isDone())
+            {
+                /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog
+                if(a->type() == Action::APFirmwareActionType) m_commStateMachine->stopWatchdog();
+                m_pendingAction = a;
+                a->run();
+                return;
+            }
+        }
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+    }
+}
+
 
 void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 {

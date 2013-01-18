@@ -50,6 +50,8 @@ protected slots:
     void saveControllerData() const;
     QVariantMap toMap() const;
 
+    void actionHandler();
+
     void resetContent();
 
     void retryRequest(RESTRequest *request);
