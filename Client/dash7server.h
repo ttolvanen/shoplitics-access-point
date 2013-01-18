@@ -196,7 +196,7 @@ signals:
     /// Relays unwanted messages to the Controller
     void messageToController(const MPipeMessage& message) const;
 
-    bool reset();
+//    bool reset();
 
 public slots:
     /// Network settings
@@ -335,7 +335,7 @@ public slots:
                                   quint16& nextBeacon);
     bool removeBeaconTransmitChannel(int index);
 
-    bool resetServer();
+//    bool resetServer();
 //    bool reflash(/*Some parameters here?*/);
 
     /// Reserves the MPipe and reads the given amount of data from the given file to the QByteArray data and releases the MPipe afterwards

@@ -1813,11 +1813,11 @@ bool DASH7Server::removeBeaconTransmitChannel(int /*index*/)
     return false;
 }
 
-bool DASH7Server::resetServer()
-{
-    emit reset();
-    return true;
-}
+//bool DASH7Server::resetServer()
+//{
+//    emit reset();
+//    return true;
+//}
 
 //bool DASH7Server::reflash(/*Some parameters here?*/)
 //{
