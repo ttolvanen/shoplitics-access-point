@@ -11,7 +11,7 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
     m_watchdog = new QTimer(this);
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_timeoutCount = 0;
-//    m_watchdog->start(20000);
+    m_watchdog->start(20000);
 
     m_commStateMachine       = new QStateMachine(this);
     m_idleState              = new QState(m_commStateMachine);
@@ -50,9 +50,11 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
 void DASH7CommunicationStateMachine::enteredIdleState()
 {
-    /// Reset watchdog
-    m_timeoutCount = 0;
-    m_watchdog->start(10000);
+    /// Commented out because the state machine will always enter this state when it has started so the watchdog timer will always start
+//    /// Reset watchdog
+//    m_timeoutCount = 0;
+//    m_watchdog->start(10000);
+
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered idle state";
     emit commCycleDone();
     /// @todo Find out if we can/should have both the tag & beacon listen bits on
@@ -142,6 +144,10 @@ void DASH7CommunicationStateMachine::enteredIdleState()
 
 void DASH7CommunicationStateMachine::exitedIdleState()
 {
+    /// Reset watchdog
+    m_timeoutCount = 0;
+    m_watchdog->start(10000);
+
     m_outdatedDevices->clear();
     /// If a revision is requested for sending set the m_revisionToSend variable, else reset it to the current highest revision
     if(m_requestedRevision > -1)
