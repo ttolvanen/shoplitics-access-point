@@ -502,8 +502,8 @@ void MainWindow::updateSelectedTag()
     m_comm->setDialogResponseTimeout(400);
     m_comm->setClientResponseTimeout(3000 + ui->synctrainLengthSpinBox->value());
     /// Write the UTC time to the tag
-//    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
-    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
+    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
+//    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
     m_updateTimer.start(3000 + ui->synctrainLengthSpinBox->value());
     m_updateState = 1;
 //    /// Write new key
@@ -556,7 +556,8 @@ void MainWindow::updateTime()
     m_comm->setDialogResponseTimeout(400);
     m_comm->setClientResponseTimeout(1500 + ui->synctrainLengthSpinBox->value());
     /// Write the UTC time to the tag
-    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
+    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
+//    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
     m_updateTimer.start(1500 + ui->synctrainLengthSpinBox->value());
     m_updateState = 3;
 }
@@ -602,7 +603,8 @@ void MainWindow::updateKey()
     m_comm->setSessionTimeout(440);
     m_comm->setDialogResponseTimeout(400);
     /// Write new key
-    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
+    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+//    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
 
     ui->updateButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
@@ -658,7 +660,8 @@ void MainWindow::motionSensorButtonClicked()
     m_comm->setSessionTimeout(440);
     m_comm->setDialogResponseTimeout(400);
     /// Write new sensor state
-    m_comm->write(tagID.toULongLong(0,16), 0xD1, ALP::ISFB, 0, byte, QueryAPI::CAType_RAIND, false, true, true);
+    m_comm->write(tagID.toULongLong(0,16), 0xD1, ALP::ISFB, 0, byte, true);
+//    m_comm->write(tagID.toULongLong(0,16), 0xD1, ALP::ISFB, 0, byte, QueryAPI::CAType_RAIND, false, false, true);
 
     ui->updateButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
@@ -696,8 +699,8 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
 //            /// Set the timeout
 //            m_comm->setClientResponseTimeout(100);
             /// Write new key
-//            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
-            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
+            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+//            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
             m_updateState = 2;
         }
         else if(fileID == 0x0F && m_updateState == 2)  /// Key
