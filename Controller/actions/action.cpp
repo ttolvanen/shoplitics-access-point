@@ -254,6 +254,16 @@ ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID,
     m_isfbActionType = isfbActionType;
     m_data           = data;
     m_state          = 1;
+
+    /// Check if this is a remote Action
+    if(m_apID == m_targetID)
+    {
+        m_remote = false;
+    }
+    else
+    {
+        m_remote = true;
+    }
 }
 
 ISFBAction::ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType) : Action(true, 0, actionID, targetID, Action::ISFBActionType)
@@ -261,6 +271,16 @@ ISFBAction::ISFBAction(const QString &actionID, const QString &targetID, const Q
     m_isfbActionType = isfbActionType;
     m_data           = data;
     m_state          = 1;
+
+    /// Check if this is a remote Action
+    if(m_apID == m_targetID)
+    {
+        m_remote = false;
+    }
+    else
+    {
+        m_remote = true;
+    }
 }
 
 ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
@@ -269,6 +289,16 @@ ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID,
     m_isfbActionType = isfbActionType;
     m_data           = data;
     m_state          = 1;
+
+    /// Check if this is a remote Action
+    if(m_apID == m_targetID)
+    {
+        m_remote = false;
+    }
+    else
+    {
+        m_remote = true;
+    }
 }
 
 ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)

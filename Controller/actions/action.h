@@ -233,6 +233,7 @@ public:
     ISFBAction();
     ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
     ISFBAction(bool local, const QString &apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
     ISFBAction(const QMap<QString, QVariant> &action);
 
     QVariantMap toMap() const;
@@ -275,7 +276,6 @@ public slots:
 //    }
 
 protected:
-    ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
 
     QMap<quint8, QByteArray> m_data;
 //    quint8 m_fileID;
@@ -293,6 +293,11 @@ public:
 
     virtual QVariantMap toMap() const;
 
+    const QString &firmwareType() const
+    {
+        return m_firmwareType;
+    }
+
 signals:
     void saveAndReboot();
 
@@ -309,14 +314,10 @@ public slots:
 //        Action::actionTimeout();
 //    }
 
-    const QString &firmwareType() const
-    {
-        return m_firmwareType;
-    }
 
 private:
     QByteArray m_firmwareData;
-    QString m_firmwareType;     /// @todo Change this into a bool?
+    QString m_firmwareType;     /// @todo Change this into a bool or enum?
     QString m_firmwareVersion;
 };
 

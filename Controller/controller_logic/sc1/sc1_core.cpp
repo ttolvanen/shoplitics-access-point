@@ -385,8 +385,33 @@ void SC1_Core::actionHandler()
             /// Get the next undone action
             if(!a->isDone())
             {
-                /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog
-                if(a->type() == Action::APFirmwareActionType) m_commStateMachine->stopWatchdog();
+                /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog and read the files 0xA1 & 0xA2 so we can rewrite them after the reprogramming
+                if(a->type() == Action::APFirmwareActionType)
+                {
+                    if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+                    {
+                        m_commStateMachine->stopWatchdog();
+                        ISFBAction *action;
+                        QByteArray fileData;
+                        if(m_server->readFromISF(0xA1, 0, 0, fileData))
+                        {
+                            QMap<quint8, QByteArray> dataMap;
+                            dataMap.insert(0xA1, fileData);
+                            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
+                            m_apActions.append(action);
+                            fileData.clear();
+                        }
+
+                        if(m_server->readFromISF(0xA2, 0, 0, fileData))
+                        {
+                            QMap<quint8, QByteArray> dataMap;
+                            dataMap.insert(0xA2, fileData);
+                            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
+                            m_apActions.append(action);
+                            fileData.clear();
+                        }
+                    }
+                }
                 m_pendingAction = a;
                 a->run();
                 return;
@@ -1096,6 +1121,27 @@ void SC1_Core::commTimeout(int timeoutCount)
     else if(timeoutCount == 2)
     {
         logAPEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset");
+
+        /// Read the contents of the ISF Files 0xA1 & 0xA2
+        QByteArray fileData1, fileData2;
+        if(m_server->readFromISF(0xA1, 0, 0, fileData1))
+        {
+//            QMap<quint8, QByteArray> dataMap;
+//            dataMap.insert(0xA1, fileData);
+//            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
+//            m_apActions.append(action);
+//            fileData.clear();
+        }
+
+        if(m_server->readFromISF(0xA2, 0, 0, fileData2))
+        {
+//            QMap<quint8, QByteArray> dataMap;
+//            dataMap.insert(0xA2, fileData);
+//            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
+//            m_apActions.append(action);
+//            fileData.clear();
+        }
+
         /// Reprogram the CC430
         m_client->closeSerialport();
         QString arguments = "./CC430Programmer -f CC430FW -s ";
@@ -1151,6 +1197,30 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// Reconnect MPipe connection
         m_client->openSerialport();
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
+
+        if(!fileData1.isEmpty())
+        {
+            if(!m_server->writeToISF(0xA1, 0, fileData1))
+            {
+                logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "");
+            }
+        }
+        else
+        {
+            logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "Temporary data array was empty");
+        }
+
+        if(!fileData2.isEmpty())
+        {
+            if(!m_server->writeToISF(0xA2, 0, fileData2))
+            {
+                logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA2 after reprogramming", "");
+            }
+        }
+        else
+        {
+            logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA2 after reprogramming", "Temporary data array was empty");
+        }
     }
 }
 
