@@ -27,6 +27,7 @@ signals:
     void contentTransmissionDone(quint16 highestSentRevision);
     void commCycleDone();
     void beaconActionDone(const QString &actionID);
+    void commTimeout(int timeoutCount);
 
 public slots:
     void requestTagListenOn()
@@ -64,6 +65,8 @@ private slots:
     void enteredAofState();
     void exitedAofState();
 
+    void watchdogTimeout();
+
 private:
     ContentList *m_contentList;
     OutdatedDevices * m_outdatedDevices;
@@ -73,6 +76,9 @@ private:
     QState *m_idleState;
     QState *m_waitingForBeaconsState;
     QState *m_aofReceiveState;
+
+    QTimer *m_watchdog;
+    int m_timeoutCount;
 
     int m_requestedRevision;
     int m_revisionToSend;

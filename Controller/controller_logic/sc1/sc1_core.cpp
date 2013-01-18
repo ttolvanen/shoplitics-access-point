@@ -32,6 +32,11 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_appStateMachine->start();
     m_commStateMachine->start();
 
+//    /// Connect the D7CommStateMachine watchdog reset signal
+//    QObject::connect(m_commStateMachine, SIGNAL(resetCC430()), m_client, SLOT(reset()));
+/// Connect the D7CommStateMachine watchdog timeout signal
+    QObject::connect(m_commStateMachine, SIGNAL(commTimeout(int)), this, SLOT(commTimeout(int)));
+
     /// Query the backend for new content
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
     m_backend->getContent(m_apID, m_contentList.latestRevision(), request);
@@ -1052,6 +1057,74 @@ void SC1_Core::retryRequest(RESTRequest *request)
 
     /// Delete the old request object
     delete request;
+}
+
+void SC1_Core::commTimeout(int timeoutCount)
+{
+    if(timeoutCount == 1)
+    {
+        logAPEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 10 seconds");
+        m_client->reset();
+    }
+    else if(timeoutCount == 2)
+    {
+        logAPEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset");
+        /// Reprogram the CC430
+        m_client->closeSerialport();
+        QString arguments = "./CC430Programmer -f CC430FW -s ";
+#ifdef Q_WS_QWS
+
+#if CONTROLLER_LOGIC == CL_P2D
+        arguments.append("/dev/ttySP1 -e");
+#else
+        arguments.append("/dev/ttyO0 -e");
+#endif
+
+#else
+        arguments.append("/dev/ttyUSB0 -d");
+#endif
+        QProcess *programmer = new QProcess();
+        int retval = 0, i = 0;
+        QProcess::ExitStatus status = QProcess::NormalExit;
+        do
+        {
+            programmer->start(arguments);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming started";
+            /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
+            if(!programmer->waitForFinished(100000))
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming timed out, retrying";
+                /// Programmer hanged, call terminate
+                programmer->terminate();
+                if(!programmer->waitForFinished(5000))
+                {
+                    /// Still no response, call kill
+                    programmer->kill();
+                }
+//                        retval == -1;
+            }
+            /// Check program output
+            retval = programmer->exitCode();
+            status = programmer->exitStatus();
+        } while(((retval != 0) || (status != QProcess::NormalExit)) && (++i < 5));
+
+        delete programmer;
+
+        /// Check if the update was successful
+        if(retval == 0 && status == QProcess::NormalExit)
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming successful";
+            logAPEvent(Client::ErrorEvent, "CC430 firmware reprogramming successful", "");
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming failed";
+            logAPEvent(Client::ErrorEvent, "FATAL ERROR. No firmware in CC430", "CC430 reprogramming failed");
+        }
+        /// Reconnect MPipe connection
+        m_client->openSerialport();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
+    }
 }
 
 

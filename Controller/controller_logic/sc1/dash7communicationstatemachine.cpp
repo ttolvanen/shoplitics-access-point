@@ -8,6 +8,11 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
     m_appStateMachine   = appStateMachine;
     m_outdatedDevices   = outdatedDevices;
 
+    m_watchdog = new QTimer(this);
+    QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
+    m_timeoutCount = 0;
+    m_watchdog->start(20000);
+
     m_commStateMachine       = new QStateMachine(this);
     m_idleState              = new QState(m_commStateMachine);
     m_idleState->setObjectName("IdleState");
@@ -45,6 +50,9 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
 void DASH7CommunicationStateMachine::enteredIdleState()
 {
+    /// Reset watchdog
+    m_timeoutCount = 0;
+    m_watchdog->start(10000);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered idle state";
     emit commCycleDone();
     /// @todo Find out if we can/should have both the tag & beacon listen bits on
@@ -145,6 +153,9 @@ void DASH7CommunicationStateMachine::exitedIdleState()
 
 void DASH7CommunicationStateMachine::enteredWaitingForBeaconsState()
 {
+    /// Reset watchdog
+    m_timeoutCount = 0;
+    m_watchdog->start(10000);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered waiting for beacons state";
 }
 
@@ -160,6 +171,9 @@ void DASH7CommunicationStateMachine::enteredAofState()
 
 void DASH7CommunicationStateMachine::exitedAofState()
 {
+    /// Reset watchdog
+    m_timeoutCount = 0;
+    m_watchdog->start(10000);
     /// Write ATT, check if we need to send data
     if(m_revisionToSend >= 0 && m_revisionToSend <= m_contentList->latestRevision())
     {
@@ -291,6 +305,23 @@ void DASH7CommunicationStateMachine::exitedAofState()
 //        /// Is it ok to emit the contentTransmissionDone signal here as well?
 //        /// @todo Should the signal name be changed to attWritten or something?
 //        emit contentTransmissionDone(m_revisionToSend);
+    }
+}
+
+void DASH7CommunicationStateMachine::watchdogTimeout()
+{
+    m_timeoutCount++;
+    if(m_timeoutCount > 1)
+    {
+        /// Stop the timer for the duration of the reprogramming and reset the count variable
+        /// Watchdog should be restarted automatically when/if the state machine starts running again
+        m_watchdog->stop();
+        emit commTimeout(m_timeoutCount);
+        m_timeoutCount = 0;
+    }
+    else
+    {
+        emit commTimeout(m_timeoutCount);
     }
 }
 

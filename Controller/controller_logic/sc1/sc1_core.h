@@ -54,6 +54,8 @@ protected slots:
 
     void retryRequest(RESTRequest *request);
 
+    void commTimeout(int timeoutCount);
+
 signals:
     void syncWritten();
     void syncSent();
