@@ -55,6 +55,8 @@ public slots:
     void reset();
     void resetRevisionToSend() { m_revisionToSend = -1; }
 
+    void stopWatchdog() { m_watchdog->stop(); }
+
 private slots:
     void enteredIdleState();
     void exitedIdleState();

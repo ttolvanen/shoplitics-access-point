@@ -11,7 +11,7 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
     m_watchdog = new QTimer(this);
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_timeoutCount = 0;
-    m_watchdog->start(20000);
+//    m_watchdog->start(20000);
 
     m_commStateMachine       = new QStateMachine(this);
     m_idleState              = new QState(m_commStateMachine);
