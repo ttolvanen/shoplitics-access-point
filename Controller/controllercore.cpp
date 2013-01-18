@@ -415,8 +415,8 @@ void ControllerCore::logTagEvent(const QString &targetID, Client::EventType even
 
 void ControllerCore::logAPEvent(Client::EventType eventType, const QString &message, const QString &details)
 {
-    if(m_backendRequests.count() < m_maxBackendRequests)
-    {
+//    if(m_backendRequests.count() < m_maxBackendRequests)
+//    {
         RESTRequest *request = new RESTRequest();
         m_backend->postAPEvent(m_apID, eventType, message, details, request);
 
@@ -424,7 +424,7 @@ void ControllerCore::logAPEvent(Client::EventType eventType, const QString &mess
         request->timer.start();
         m_backendRequests.append(request);
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-    }
+//    }
 }
 
 void ControllerCore::actionHandler()
