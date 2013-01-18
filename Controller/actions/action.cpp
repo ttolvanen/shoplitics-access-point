@@ -316,6 +316,7 @@ QVariantMap ISFBAction::toMap() const
 
 void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
 {
+    Q_UNUSED(rssi);
     m_actionTimer.stop();
     /// @todo Do something with the RSSI value
     QObject::disconnect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)));
@@ -352,6 +353,7 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
 
 void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data)
 {
+    Q_UNUSED(offset);
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
     QObject::disconnect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
@@ -856,23 +858,37 @@ void APFirmwareAction::run()
                 m_server->setUID(m_apID.toULongLong(0, 16));
 
                 /// @todo Read the firware version from ISFB file 0x01
-                QString version = m_server->firmwareAndVersion();
-
-                if(version != m_firmwareVersion)
+                bool ok = false;
+                QString version;
+                int i = 0;
+                while(!ok && i < 10)
                 {
-                    /// Version mismatch
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! CC430 firmware update failed, version number mismatch!";
-                    emit actionFailed(m_actionID, m_local, "CC430 firmware update error, version number mismatch!", m_actionDetails);
-                    /// @test Don't do anything while testing, in the final version we should inform the backend and retry the update (a few times)
-//                    /// Go to previous state so we can try again
-//                    /// @todo Add some sort of counter here so we don't retry infinitely!
-//                    m_state++;
+                    version = m_server->firmwareAndVersion(ok);
+                    i++;
                 }
-//                else
-//                {
-                    /// Update successful
-                    this->stateDone();
-//                }
+
+                if(ok)
+                {
+                    if(version != m_firmwareVersion)
+                    {
+                        /// Version mismatch
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! CC430 firmware update failed, version number mismatch!";
+                        emit actionFailed(m_actionID, m_local, "CC430 firmware update error, version number mismatch!", m_actionDetails);
+                        /// @test Don't do anything while testing, in the final version we should inform the backend and retry the update (a few times)
+    //                    /// Go to previous state so we can try again
+    //                    /// @todo Add some sort of counter here so we don't retry infinitely!
+    //                    m_state++;
+                    }
+    //                else
+    //                {
+                        /// Update successful
+                        this->stateDone();
+    //                }
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not check the CC430 firmware version, update possibly failed!";
+                }
             }
             else if(m_firmwareType == "AccessPoint")
             {

@@ -8,10 +8,14 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Write APID/IMEI as the UID
     m_server->setUID(apID.toULongLong(0, 16));
-    /// Check if read was ok
-    quint64 uid;
-    uid = m_server->UID();
-    qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
+//    /// Check if read was ok
+//    quint64 uid;
+//    bool ok;
+//    uid = m_server->UID(ok);
+//    if(ok)
+//    {
+//        qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
+//    }
 
     m_rtlsBackend = rtlsBackend;
     m_rtlsBackend->requestToken();
@@ -63,10 +67,14 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_beeper = new Beeper(7, 500, this);
 
     m_server->setUID(m_apID.toULongLong(0, 16));
-    /// Check if write was ok
-    quint64 uid;
-    uid = m_server->UID();
-    qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
+//    /// Check if read was ok
+//    quint64 uid;
+//    bool ok;
+//    uid = m_server->UID(ok);
+//    if(ok)
+//    {
+//        qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
+//    }
 
     m_rtlsBackend = rtlsBackend;
     m_rtlsBackend->requestToken();

@@ -248,14 +248,16 @@ bool DASH7Server::setNetworkSettings(const quint16 vid, const quint8 deviceSubne
     }
 }
 
-quint16 DASH7Server::VID() const
+quint16 DASH7Server::VID(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x00, 0, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
@@ -277,14 +279,16 @@ void DASH7Server::setVID(const quint16 vid)
     emit releaseMPipe(this);
 }
 
-quint8 DASH7Server::deviceSubnet() const
+quint8 DASH7Server::deviceSubnet(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x00, 2, 1, data))
     {
         temp = data.data()[0];
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
@@ -305,14 +309,16 @@ void DASH7Server::setDeviceSubnet(const quint8 subnet)
     emit releaseMPipe(this);
 }
 
-quint8 DASH7Server::beaconSubnet() const
+quint8 DASH7Server::beaconSubnet(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x00, 3, 1, data))
     {
         temp = data.data()[0];
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
@@ -333,226 +339,259 @@ void DASH7Server::setBeaconSubnet(const quint8 subnet)
     emit releaseMPipe(this);
 }
 
-quint16 DASH7Server::activeSettings() const
+quint16 DASH7Server::activeSettings(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x00, 4, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)data.data());
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setActiveSettings(const quint16 activeSettings)
+bool DASH7Server::setActiveSettings(const quint16 activeSettings)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&activeSettings)+1));
     temp.append(*(quint8*)&activeSettings);
 
-    if(writeData(0, 4, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(0, 4, temp);
     emit releaseMPipe(this);
+    return retval;
 }
 
-quint8 DASH7Server::activeScheduler() const
+quint8 DASH7Server::activeScheduler(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x00, 5, 1, data))
     {
         temp = data.data()[0] & 0xE0;
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setActiveScheduler(const quint8 scheduler)
+bool DASH7Server::setActiveScheduler(const quint8 scheduler)
 {
     /// Get the current active settings data and OR the new data with it and then write it back
-    quint16 current = activeSettings();
+    bool ok;
+    quint16 current = activeSettings(ok);
+    if(!ok) return false;
 
     /// Only write data if data actually changes
     if(scheduler != ((current & 0xE000) >> 8))
     {
         current = (current & 0x1FFF) | scheduler;
-        setActiveSettings(current);
+        return setActiveSettings(current);
     }
+    return true;
 }
 
-quint8 DASH7Server::deviceClass() const
+quint8 DASH7Server::deviceClass(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x00, 5, 1, data))
     {
         temp = data.data()[0] & 0x0F;
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setDeviceClass(const quint8 deviceClass)
+bool DASH7Server::setDeviceClass(const quint8 deviceClass)
 {
     /// Get the current active settings data and OR the new data with it and then write it back
-    quint16 current = activeSettings();
+    bool ok;
+    quint16 current = activeSettings(ok);
+    if(!ok) return false;
 
     /// Only write data if data actually changes
     if(deviceClass != ((current & 0x0F00) >> 8))
     {
         current = (current & 0xF0FF) | deviceClass;
-        setActiveSettings(current);
+        return setActiveSettings(current);
     }
+    return true;
 }
 
-bool DASH7Server::transfer345WayState() const
+bool DASH7Server::transfer345WayState(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 4, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x80);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setTransfer345WayState(const bool state)
+bool DASH7Server::setTransfer345WayState(const bool state)
 {
     /// Get the current active settings data and OR the new data with it and then write it back
-    quint16 current = activeSettings();
+    bool ok;
+    quint16 current = activeSettings(ok);
+    if(!ok) return false;
 
     bool currentState = current & 0x0080;
     /// Only write data if data actually changes
     if(state != currentState)
     {
         current ^= 0x0080;
-        setActiveSettings(current);
+        return setActiveSettings(current);
     }
+    return true;
 }
 
-bool DASH7Server::transfer2WayState() const
+bool DASH7Server::transfer2WayState(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 4, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x40);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setTransfer2WayState(const bool state)
+bool DASH7Server::setTransfer2WayState(const bool state)
 {
     /// Get the current active settings data and OR the new data with it and then write it back
-    quint16 current = activeSettings();
+    bool ok;
+    quint16 current = activeSettings(ok);
+    if(!ok) return false;
 
     bool currentState = current & 0x0040;
     /// Only write data if data actually changes
     if(state != currentState)
     {
         current ^= 0x0040;
-        setActiveSettings(current);
+        return setActiveSettings(current);
     }
+    return true;
 }
 
-bool DASH7Server::FECTX() const
+bool DASH7Server::FECTX(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 4, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x20);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setFECTX(const bool state)
+bool DASH7Server::setFECTX(const bool state)
 {
     /// Get the current active settings data and OR the new data with it and then write it back
-    quint16 current = activeSettings();
+    bool ok;
+    quint16 current = activeSettings(ok);
+    if(!ok) return false;
 
     bool currentState = current & 0x0020;
     /// Only write data if data actually changes
     if(state != currentState)
     {
         current ^= 0x0020;
-        setActiveSettings(current);
+        return setActiveSettings(current);
     }
+    return true;
 }
 
-bool DASH7Server::FECRX() const
+bool DASH7Server::FECRX(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 4, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x10);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setFECRX(const bool state)
+bool DASH7Server::setFECRX(const bool state)
 {
     /// Get the current active settings data and OR the new data with it and then write it back
-    quint16 current = activeSettings();
+    bool ok;
+    quint16 current = activeSettings(ok);
+    if(!ok) return false;
 
     bool currentState = current & 0x0010;
     /// Only write data if data actually changes
     if(state != currentState)
     {
         current ^= 0x0010;
-        setActiveSettings(current);
+        return setActiveSettings(current);
     }
+    return true;
 }
 
-quint8 DASH7Server::activeChannelClass() const
+quint8 DASH7Server::activeChannelClass(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x00, 4, 1, data))
     {
         temp = (data.data()[0] & 0x0F);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setActiveChannelClass(const quint8 channelClass)
+bool DASH7Server::setActiveChannelClass(const quint8 channelClass)
 {
     /// Get the current active settings data and OR the new data with it and then write it back
-    quint16 current = activeSettings();
+    bool ok;
+    quint16 current = activeSettings(ok);
+    if(!ok) return false;
     /// Only write data if data actually changes
     if(channelClass != (0x000F & current))
     {
         current = (current & 0xFFF0) | channelClass;
-        setActiveSettings(current);
+        return setActiveSettings(current);
     }
+    return true;
 }
 
-quint8 DASH7Server::defaultFrameConfig() const
+quint8 DASH7Server::defaultFrameConfig(bool &ok) const
 {
     quint8 temp = 0xFF;
     QByteArray data;
     if(readData(0x00, 6, 1, data))
     {
         temp = data.data()[0];
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setDefaultFrameConfig(const quint8 frameConfig)
+bool DASH7Server::setDefaultFrameConfig(const quint8 frameConfig)
 {
     QByteArray temp;
     temp.append(frameConfig);
@@ -560,128 +599,154 @@ void DASH7Server::setDefaultFrameConfig(const quint8 frameConfig)
     if(writeData(0, 6, temp))
     {
         /// Ok
+        emit releaseMPipe(this);
+        return true;
     }
     else
     {
         /// Error
+        emit releaseMPipe(this);
+        return false;
     }
-    emit releaseMPipe(this);
+
 }
 
-bool DASH7Server::listen() const
+bool DASH7Server::listen(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 6, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x80);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setListen(const bool state)
+bool DASH7Server::setListen(const bool state)
 {
     /// Get the current default frame config byte and OR the new data with it and then write it back
-    quint16 current = defaultFrameConfig();
+    bool ok;
+    quint16 current = defaultFrameConfig(ok);
+    if(!ok) return false;
     bool currentState = current & 0x80;
     /// Only write data if data actually changes
     /// @todo Add this check to other bit field modification functions
     if(state != currentState)
     {
         current ^= 0x80;
-        setDefaultFrameConfig(current);
+        return setDefaultFrameConfig(current);
     }
+    return true;
 }
 
-bool DASH7Server::dataLinkLayerSecurity() const
+bool DASH7Server::dataLinkLayerSecurity(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 6, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x40);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setDataLinkLayerSecurity(const bool state)
+bool DASH7Server::setDataLinkLayerSecurity(const bool state)
 {
     /// Get the current default frame config byte and OR the new data with it and then write it back
-    quint8 current = defaultFrameConfig();
+    bool ok;
+    quint8 current = defaultFrameConfig(ok);
+    if(!ok) return false;
     bool currentState = current & 0x40;
     /// Only write data if data actually changes
     if(state != currentState)
     {
         current ^= 0x40;
-        setDefaultFrameConfig(current);
+        return setDefaultFrameConfig(current);
     }
+    return true;
 }
 
-bool DASH7Server::useVID() const
+bool DASH7Server::useVID(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 6, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x20);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setUseVID(const bool state)
+bool DASH7Server::setUseVID(const bool state)
 {
     /// Get the current default frame config byte and OR the new data with it and then write it back
-    quint16 current = defaultFrameConfig();
+    bool ok;
+    quint16 current = defaultFrameConfig(ok);
+    if(!ok) return false;
     bool currentState = current & 0x20;
     /// Only write data if data actually changes
     if(state != currentState)
     {
         current ^= 0x20;
-        setDefaultFrameConfig(current);
+        return setDefaultFrameConfig(current);
     }
+    return true;
 }
 
-bool DASH7Server::networkLayerSecurity() const
+bool DASH7Server::networkLayerSecurity(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x00, 6, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x10);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setNetworkLayerSecurity(const bool state)
+bool DASH7Server::setNetworkLayerSecurity(const bool state)
 {
     /// Get the current default frame config byte and OR the new data with it and then write it back
-    quint16 current = defaultFrameConfig();
+    bool ok;
+    quint16 current = defaultFrameConfig(ok);
+    if(!ok) return false;
     bool currentState = current & 0x10;
     /// Only write data if data actually changes
     if(state != currentState)
     {
         current ^= 0x10;
-        setDefaultFrameConfig(current);
+        return setDefaultFrameConfig(current);
     }
+    return true;
 }
 
-quint8 DASH7Server::beaconRedundancy() const
+quint8 DASH7Server::beaconRedundancy(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x00, 7, 1, data))
     {
         temp = data.data()[0];
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setBeaconRedundancy(const quint8 redundancyValue)
+bool DASH7Server::setBeaconRedundancy(const quint8 redundancyValue)
 {
     QByteArray temp;
     temp.append(redundancyValue);
@@ -689,27 +754,32 @@ void DASH7Server::setBeaconRedundancy(const quint8 redundancyValue)
     if(writeData(0, 7, temp))
     {
         /// Ok
+        emit releaseMPipe(this);
+        return true;
     }
     else
     {
         /// Error
+        emit releaseMPipe(this);
+        return false;
     }
-    emit releaseMPipe(this);
 }
 
-quint16 DASH7Server::holdScanSeriesCycles() const
+quint16 DASH7Server::holdScanSeriesCycles(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x00, 8, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setHoldScanSeriesCycles(const quint16 cycles)
+bool DASH7Server::setHoldScanSeriesCycles(const quint16 cycles)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&cycles)+1));
@@ -718,23 +788,28 @@ void DASH7Server::setHoldScanSeriesCycles(const quint16 cycles)
     if(writeData(0, 8, temp))
     {
         /// Ok
+        emit releaseMPipe(this);
+        return true;
     }
     else
     {
         /// Error
+        emit releaseMPipe(this);
+        return false;
     }
-    emit releaseMPipe(this);
 }
 
 /// Device parameters
-quint64 DASH7Server::UID() const
+quint64 DASH7Server::UID(bool &ok) const
 {
     quint64 temp = 0;
     QByteArray data;
     if(readData(0x01, 0, 8, data))
     {
         temp = qFromBigEndian<quint64>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
@@ -804,268 +879,311 @@ bool DASH7Server::deviceParameters(quint64& uid, quint8& supportedScheduler,  qu
     return false;
 }
 
-quint16 DASH7Server::supportedSettings() const
+quint16 DASH7Server::supportedSettings(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(1, 8, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)data.data());
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint8 DASH7Server::supportedScheduler() const
+quint8 DASH7Server::supportedScheduler(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x01, 9, 1, data))
     {
         temp = data.data()[0] & 0xE0;
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint8 DASH7Server::supportedDeviceClasses() const
+quint8 DASH7Server::supportedDeviceClasses(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x01, 9, 1, data))
     {
         temp = data.data()[0] & 0x0F;
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-bool DASH7Server::transfer345WaySupported() const
+bool DASH7Server::transfer345WaySupported(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x01, 8, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x80);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-bool DASH7Server::transfer2WaySupported() const
+bool DASH7Server::transfer2WaySupported(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x01, 8, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x40);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-bool DASH7Server::FECTXSupported() const
+bool DASH7Server::FECTXSupported(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x01, 8, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x20);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-bool DASH7Server::FECRXSupported() const
+bool DASH7Server::FECRXSupported(bool &ok) const
 {
-    bool temp;
+    bool temp = false;
     QByteArray data;
     if(readData(0x01, 8, 1, data))
     {
         temp = (bool)(data.data()[0] & 0x10);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint8 DASH7Server::supportedChannelClasses() const
+quint8 DASH7Server::supportedChannelClasses(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x01, 8, 1, data))
     {
         temp = data.data()[0] & 0x0F;
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
 
-quint8 DASH7Server::maxFrameLength() const
+quint8 DASH7Server::maxFrameLength(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x01, 10, 1, data))
     {
         temp = data.data()[0];
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint8 DASH7Server::maxFramesPerPacket() const
+quint8 DASH7Server::maxFramesPerPacket(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x01, 11, 1, data))
     {
         temp = data.data()[0];
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::DLLSAvailableMethods() const
+quint16 DASH7Server::DLLSAvailableMethods(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 12, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::NLSAvailableMethods() const
+quint16 DASH7Server::NLSAvailableMethods(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 14, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::totalISFBMemory() const
+quint16 DASH7Server::totalISFBMemory(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 16, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::availableISFBMemory() const
+quint16 DASH7Server::availableISFBMemory(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 18, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::totalISFSBMemory() const
+quint16 DASH7Server::totalISFSBMemory(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 20, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::availableISFSBMemory() const
+quint16 DASH7Server::availableISFSBMemory(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 22, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::totalGFBMemory() const
+quint16 DASH7Server::totalGFBMemory(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 24, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::availableGFBMemory() const
+quint16 DASH7Server::availableGFBMemory(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 26, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint16 DASH7Server::GFBFileSize() const
+quint16 DASH7Server::GFBFileSize(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(0x01, 28, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-quint8 DASH7Server::SessionStackDepth() const
+quint8 DASH7Server::SessionStackDepth(bool &ok) const
 {
-    quint8 temp;
+    quint8 temp = 0;
     QByteArray data;
     if(readData(0x01, 31, 1, data))
     {
         temp = data.data()[0];
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-QString DASH7Server::firmwareAndVersion() const
+QString DASH7Server::firmwareAndVersion(bool &ok) const
 {
     QString temp;
     QByteArray data;
     if(readData(0x01, 32, 16, data))
     {
         temp = QString(data);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
 /// Channel configuration
-quint8 DASH7Server::channelCount()
+quint8 DASH7Server::channelCount(bool &ok) const
 {
     quint8 permissions;
     quint16 length;
     quint16 alloc;
-    if(readHeader(2, permissions, length, alloc))
+    ok = true;
+    if(!readHeader(2, permissions, length, alloc))
     {
-        /// ?
+        ok = false;
     }
     emit releaseMPipe(this);
     return length / 8;
@@ -1080,7 +1198,9 @@ bool DASH7Server::addChannel(const quint8 channelSpectrumID,
                              const quint8 regulatoryCode,
                              const quint8 txDutyCycle)
 {
-    quint8 count = this->channelCount();
+    bool ok = false;
+    quint8 count = this->channelCount(ok);
+    if(!ok) return false;
 
     QByteArray temp;
     temp.append((char)channelSpectrumID);
@@ -1184,194 +1304,172 @@ bool DASH7Server::getChannel(int index,
 bool DASH7Server::removeChannel(int /*index*/)
 {
     /// @todo Everything!
+    qDebug() << "DASH7Server: ERROR. removeChannel not implemented!";
     return false;
 }
 
 /// Real time scheduler
-quint16 DASH7Server::sssSyncMask() const
+quint16 DASH7Server::sssSyncMask(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(3, 0, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setSSSSyncMask(const quint16 mask)
+bool DASH7Server::setSSSSyncMask(const quint16 mask)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&mask)+1));
     temp.append(*(quint8*)&mask);
 
-    if(writeData(3, 0, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(3, 0, temp);
     emit releaseMPipe(this);
+    return retval;
 }
 
-quint16 DASH7Server::sssSyncValue() const
+quint16 DASH7Server::sssSyncValue(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(3, 2, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setSSSSyncValue(const quint16 value)
+bool DASH7Server::setSSSSyncValue(const quint16 value)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&value)+1));
     temp.append(*(quint8*)&value);
 
-    if(writeData(3, 2, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(3, 2, temp);
     emit releaseMPipe(this);
+    return retval;
 }
 
-quint16 DASH7Server::hssSyncMask() const
+quint16 DASH7Server::hssSyncMask(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(3, 4, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setHSSSyncMask(const quint16 mask)
+bool DASH7Server::setHSSSyncMask(const quint16 mask)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&mask)+1));
     temp.append(*(quint8*)&mask);
 
-    if(writeData(3, 4, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(3, 4, temp);
     emit releaseMPipe(this);
+    return retval;
 }
 
-quint16 DASH7Server::hssSyncValue() const
+quint16 DASH7Server::hssSyncValue(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(3, 6, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setHSSSyncValue(const quint16 value)
+bool DASH7Server::setHSSSyncValue(const quint16 value)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&value)+1));
     temp.append(*(quint8*)&value);
 
-    if(writeData(3, 6, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(3, 6, temp);
     emit releaseMPipe(this);
+    return retval;
 }
 
-quint16 DASH7Server::btsSyncMask() const
+quint16 DASH7Server::btsSyncMask(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(3, 8, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setBTSSyncMask(const quint16 mask)
+bool DASH7Server::setBTSSyncMask(const quint16 mask)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&mask)+1));
     temp.append(*(quint8*)&mask);
 
-    if(writeData(3, 8, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(3, 8, temp);
     emit releaseMPipe(this);
+    return retval;
 }
 
-quint16 DASH7Server::btsSyncValue() const
+quint16 DASH7Server::btsSyncValue(bool &ok) const
 {
-    quint16 temp;
+    quint16 temp = 0;
     QByteArray data;
     if(readData(3, 10, 2, data))
     {
         temp = qFromBigEndian<quint16>((uchar*)&data.data()[0]);
+        ok = true;
     }
+    else ok = false;
     emit releaseMPipe(this);
     return temp;
 }
 
-void DASH7Server::setBTSSyncValue(const quint16 value)
+bool DASH7Server::setBTSSyncValue(const quint16 value)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&value)+1));
     temp.append(*(quint8*)&value);
 
-    if(writeData(3, 0, temp))
-    {
-        /// Ok
-    }
-    else
-    {
-        /// Error
-    }
+    bool retval = writeData(3, 0, temp);
     emit releaseMPipe(this);
+    return retval;
 }
 
 
 /// Sleep scan periods
-quint8 DASH7Server::sleepScanChannelCount() const
+quint8 DASH7Server::sleepScanChannelCount(bool &ok) const
 {
     quint8 permissions;
     quint16 length;
     quint16 alloc;
-    if(readHeader(4, permissions, length, alloc))
+    ok = true;
+    if(!readHeader(4, permissions, length, alloc))
     {
-        /// ?
+        ok = false;
     }
     emit releaseMPipe(this);
     return length / 4;
@@ -1383,7 +1481,9 @@ bool DASH7Server::addSleepScanChannel(const quint8 channelID,
                                       const quint8 timeout,
                                       const quint16 nextScan)
 {
-    quint8 count = sleepScanChannelCount();
+    bool ok;
+    quint8 count = sleepScanChannelCount(ok);
+    if(!ok) return false;
 
     QByteArray temp;
     temp.append((char)channelID);
@@ -1462,18 +1562,20 @@ bool DASH7Server::getSleepScanChannel(int index,
 bool DASH7Server::removeSleepScanChannel(int /*index*/)
 {
     /// @todo: Is it possible to remove a channel from the middle or the beginning?
+    qDebug() << "DASH7Server: ERROR. removeSleepScanChannel not implemented!";
     return false;
 }
 
 /// Hold scan periods
-quint8 DASH7Server::holdScanChannelCount() const
+quint8 DASH7Server::holdScanChannelCount(bool &ok) const
 {
     quint8 permissions;
     quint16 length;
     quint16 alloc;
-    if(readHeader(5, permissions, length, alloc))
+    ok = true;
+    if(!readHeader(5, permissions, length, alloc))
     {
-        /// ?
+        ok = false;
     }
     emit releaseMPipe(this);
     return length / 4;
@@ -1485,7 +1587,9 @@ bool DASH7Server::addHoldScanChannel(const quint8 channelID,
                                      const quint8 timeout,
                                      const quint16 nextScan)
 {
-    quint8 count = holdScanChannelCount();
+    bool ok;
+    quint8 count = holdScanChannelCount(ok);
+    if(!ok) return false;
 
     QByteArray temp;
     temp.append((char)channelID);
@@ -1564,19 +1668,21 @@ bool DASH7Server::getHoldScanChannel(int index,
 bool DASH7Server::removeHoldScanChannel(int /*index*/)
 {
     /// @todo: Is it possible to remove a channel from the middle or the beginning?
+    qDebug() << "DASH7Server: ERROR. removeHoldScanChannel not implemented!";
     return false;
 }
 
 
 /// Beacon transmit periods
-quint8 DASH7Server::beaconTransmitCount() const
+quint8 DASH7Server::beaconTransmitCount(bool &ok) const
 {
     quint8 permissions;
     quint16 length;
     quint16 alloc;
-    if(readHeader(6, permissions, length, alloc))
+    ok = true;
+    if(!readHeader(6, permissions, length, alloc))
     {
-        /// ?
+        ok = false;
     }
     emit releaseMPipe(this);
     return length / 8;
@@ -1593,7 +1699,9 @@ bool DASH7Server::addBeaconTransmitChannel(const quint8 channelID,
                                            const quint16 offset,
                                            const quint16 nextBeacon)
 {
-    quint8 count = beaconTransmitCount();
+    bool ok;
+    quint8 count = beaconTransmitCount(ok);
+    if(!ok) return false;
 
     QByteArray temp;
     temp.append((char)channelID);
@@ -1705,15 +1813,16 @@ bool DASH7Server::removeBeaconTransmitChannel(int /*index*/)
     return false;
 }
 
-bool DASH7Server::reset()
+bool DASH7Server::resetServer()
 {
-    return false;
+    emit reset();
+    return true;
 }
 
-bool DASH7Server::reflash(/*Some parameters here?*/)
-{
-    return false;
-}
+//bool DASH7Server::reflash(/*Some parameters here?*/)
+//{
+//    return false;
+//}
 
 void DASH7Server::messageHandler(const MPipeMessage& receivedMsg)
 {

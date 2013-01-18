@@ -96,9 +96,11 @@ int main(int argc, char *argv[])
     BasicCommunicationAdaptor *commAdaptor  = new BasicCommunicationAdaptor(comm);
 //    commAdaptor->setParent(comm);
     /** **** Client signals *******/
+    /// @todo A lot of these signals are completely unnecessary and should be replaced by just letting higher level classes have pointer(s) to the lower class(es)
     QObject::connect(server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
     QObject::connect(server,   SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
     QObject::connect(server,   SIGNAL(sendMessage(const QObject*,MPipeMessage&)), client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
+    QObject::connect(server,   SIGNAL(reset()), client, SLOT(reset()));
 
     QObject::connect(comm,     SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
     QObject::connect(comm,     SIGNAL(releaseMPipe(const QObject*)),              client, SLOT(releaseMPipe(const QObject*)));
@@ -200,6 +202,7 @@ noSavedData:
 //        apid = "1DAAAA1DBBBBBBA2";
 //        apid = "88888888888888A0";
         apid = "88888888888888A3";
+//        apid = "0359628040161262";
 //        apid = "355978040006783";
 
 

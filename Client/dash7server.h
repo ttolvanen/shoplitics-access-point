@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QMutex>
 #include <QCoreApplication>
+#include <QDebug>
 #include "common.h"
 #include "mpipemessage.h"
 #include "filesystemmessages.h"
@@ -13,76 +14,76 @@ class DASH7Server : public QObject
 {
     Q_OBJECT
 
-    /// Network settings
-    Q_PROPERTY(quint16 VID                  READ VID                    WRITE setVID)
-    Q_PROPERTY(quint8 deviceSubnet          READ deviceSubnet           WRITE setDeviceSubnet)
-    Q_PROPERTY(quint8 beaconSubnet          READ beaconSubnet           WRITE setBeaconSubnet)
-    /// Active settings
-    Q_PROPERTY(quint16 activeSettings       READ activeSettings         WRITE setActiveSettings)
-    /// @todo create enums for some of these bitfields?
-    Q_PROPERTY(quint8 activeScheduler       READ activeScheduler        WRITE setActiveScheduler)
-    Q_PROPERTY(quint8 deviceClass           READ deviceClass            WRITE setDeviceClass)
-    Q_PROPERTY(bool transfer345WayState     READ transfer345WayState    WRITE setTransfer345WayState)
-    Q_PROPERTY(bool transfer2WayState       READ transfer2WayState      WRITE setTransfer2WayState)
-    Q_PROPERTY(bool FECTX                   READ FECTX                  WRITE setFECTX)
-    Q_PROPERTY(bool FECRX                   READ FECRX                  WRITE setFECRX)
-    Q_PROPERTY(quint8 activeChannelClass    READ activeChannelClass     WRITE setActiveChannelClass)   /// @todo Is this a mutually exclusive bitfield?
-    /// Default frame configuration bitfield
-    Q_PROPERTY(quint8 defaultFrameConfig    READ defaultFrameConfig     WRITE setDefaultFrameConfig)
-    Q_PROPERTY(bool listen                  READ listen                 WRITE setListen)
-    Q_PROPERTY(bool dataLinkLayerSecurity   READ dataLinkLayerSecurity  WRITE setDataLinkLayerSecurity)
-    Q_PROPERTY(bool useVID                  READ useVID                 WRITE setUseVID)
-    Q_PROPERTY(bool networkLayerSecurity    READ networkLayerSecurity   WRITE setNetworkLayerSecurity)
+//    /// Network settings
+//    Q_PROPERTY(quint16 VID                  READ VID                    WRITE setVID)
+//    Q_PROPERTY(quint8 deviceSubnet          READ deviceSubnet           WRITE setDeviceSubnet)
+//    Q_PROPERTY(quint8 beaconSubnet          READ beaconSubnet           WRITE setBeaconSubnet)
+//    /// Active settings
+//    Q_PROPERTY(quint16 activeSettings       READ activeSettings         WRITE setActiveSettings)
+//    /// @todo create enums for some of these bitfields?
+//    Q_PROPERTY(quint8 activeScheduler       READ activeScheduler        WRITE setActiveScheduler)
+//    Q_PROPERTY(quint8 deviceClass           READ deviceClass            WRITE setDeviceClass)
+//    Q_PROPERTY(bool transfer345WayState     READ transfer345WayState    WRITE setTransfer345WayState)
+//    Q_PROPERTY(bool transfer2WayState       READ transfer2WayState      WRITE setTransfer2WayState)
+//    Q_PROPERTY(bool FECTX                   READ FECTX                  WRITE setFECTX)
+//    Q_PROPERTY(bool FECRX                   READ FECRX                  WRITE setFECRX)
+//    Q_PROPERTY(quint8 activeChannelClass    READ activeChannelClass     WRITE setActiveChannelClass)   /// @todo Is this a mutually exclusive bitfield?
+//    /// Default frame configuration bitfield
+//    Q_PROPERTY(quint8 defaultFrameConfig    READ defaultFrameConfig     WRITE setDefaultFrameConfig)
+//    Q_PROPERTY(bool listen                  READ listen                 WRITE setListen)
+//    Q_PROPERTY(bool dataLinkLayerSecurity   READ dataLinkLayerSecurity  WRITE setDataLinkLayerSecurity)
+//    Q_PROPERTY(bool useVID                  READ useVID                 WRITE setUseVID)
+//    Q_PROPERTY(bool networkLayerSecurity    READ networkLayerSecurity   WRITE setNetworkLayerSecurity)
 
-    Q_PROPERTY(quint8 beaconRedundancy      READ beaconRedundancy       WRITE setBeaconRedundancy)
-    Q_PROPERTY(quint16 holdScanSeriesCycles READ holdScanSeriesCycles   WRITE setHoldScanSeriesCycles)
+//    Q_PROPERTY(quint8 beaconRedundancy      READ beaconRedundancy       WRITE setBeaconRedundancy)
+//    Q_PROPERTY(quint16 holdScanSeriesCycles READ holdScanSeriesCycles   WRITE setHoldScanSeriesCycles)
 
-    /// Device parameters
-    Q_PROPERTY(quint64 UID                    READ UID WRITE setUID)
-    /// Supported settings
-    Q_PROPERTY(quint16 supportedSettings      READ supportedSettings)
-    /// @todo create enums for some of these bitfields?
-    Q_PROPERTY(quint8 supportedScheduler      READ supportedScheduler)
-    Q_PROPERTY(quint8 supportedDeviceClasses  READ supportedDeviceClasses)
-    Q_PROPERTY(bool transfer345WaySupported   READ transfer345WaySupported)
-    Q_PROPERTY(bool transfer2WaySupported     READ transfer2WaySupported)
-    Q_PROPERTY(bool FECTXSupported            READ FECTXSupported)
-    Q_PROPERTY(bool FECRXSupported            READ FECRXSupported)
-    Q_PROPERTY(quint8 supportedChannelClasses READ supportedChannelClasses)
+//    /// Device parameters
+//    Q_PROPERTY(quint64 UID                    READ UID WRITE setUID)
+//    /// Supported settings
+//    Q_PROPERTY(quint16 supportedSettings      READ supportedSettings)
+//    /// @todo create enums for some of these bitfields?
+//    Q_PROPERTY(quint8 supportedScheduler      READ supportedScheduler)
+//    Q_PROPERTY(quint8 supportedDeviceClasses  READ supportedDeviceClasses)
+//    Q_PROPERTY(bool transfer345WaySupported   READ transfer345WaySupported)
+//    Q_PROPERTY(bool transfer2WaySupported     READ transfer2WaySupported)
+//    Q_PROPERTY(bool FECTXSupported            READ FECTXSupported)
+//    Q_PROPERTY(bool FECRXSupported            READ FECRXSupported)
+//    Q_PROPERTY(quint8 supportedChannelClasses READ supportedChannelClasses)
 
-    Q_PROPERTY(quint8 maxFrameLength        READ maxFrameLength)
-    Q_PROPERTY(quint8 maxFramesPerPacket    READ maxFramesPerPacket)
-    Q_PROPERTY(quint16 DLLSAvailableMethods READ DLLSAvailableMethods)
-    Q_PROPERTY(quint16 NLSAvailableMethods  READ NLSAvailableMethods)
-    Q_PROPERTY(quint16 totalISFBMemory      READ totalISFBMemory)
-    Q_PROPERTY(quint16 availableISFBMemory  READ availableISFBMemory)
-    Q_PROPERTY(quint16 totalISFSBMemory     READ totalISFSBMemory)
-    Q_PROPERTY(quint16 availableISFSBMemory READ availableISFSBMemory)
-    Q_PROPERTY(quint16 totalGFBMemory       READ totalGFBMemory)
-    Q_PROPERTY(quint16 availableGFBMemory   READ availableGFBMemory)
-    Q_PROPERTY(quint16 GFBFileSize          READ GFBFileSize)
-    Q_PROPERTY(quint8 SessionStackDepth     READ SessionStackDepth)
-    Q_PROPERTY(QString firmwareAndVersion   READ firmwareAndVersion)
+//    Q_PROPERTY(quint8 maxFrameLength        READ maxFrameLength)
+//    Q_PROPERTY(quint8 maxFramesPerPacket    READ maxFramesPerPacket)
+//    Q_PROPERTY(quint16 DLLSAvailableMethods READ DLLSAvailableMethods)
+//    Q_PROPERTY(quint16 NLSAvailableMethods  READ NLSAvailableMethods)
+//    Q_PROPERTY(quint16 totalISFBMemory      READ totalISFBMemory)
+//    Q_PROPERTY(quint16 availableISFBMemory  READ availableISFBMemory)
+//    Q_PROPERTY(quint16 totalISFSBMemory     READ totalISFSBMemory)
+//    Q_PROPERTY(quint16 availableISFSBMemory READ availableISFSBMemory)
+//    Q_PROPERTY(quint16 totalGFBMemory       READ totalGFBMemory)
+//    Q_PROPERTY(quint16 availableGFBMemory   READ availableGFBMemory)
+//    Q_PROPERTY(quint16 GFBFileSize          READ GFBFileSize)
+//    Q_PROPERTY(quint8 SessionStackDepth     READ SessionStackDepth)
+//    Q_PROPERTY(QString firmwareAndVersion   READ firmwareAndVersion)
 
-    /// Channel configuration
-    Q_PROPERTY(quint8 channelCount READ channelCount)
+//    /// Channel configuration
+//    Q_PROPERTY(quint8 channelCount READ channelCount)
 
-    /// Real time scheduler
-    Q_PROPERTY(quint16 sleepScanSeriesSyncMask       READ sssSyncMask  WRITE setSSSSyncMask)
-    Q_PROPERTY(quint16 sleepScanSeriesSyncValue      READ sssSyncValue WRITE setSSSSyncValue)
-    Q_PROPERTY(quint16 holdScanSeriesSyncMask        READ hssSyncMask  WRITE setHSSSyncMask)
-    Q_PROPERTY(quint16 holdScanSeriesSyncValue       READ hssSyncValue WRITE setHSSSyncValue)
-    Q_PROPERTY(quint16 beaconTransmitSeriesSyncMask  READ btsSyncMask  WRITE setBTSSyncMask)
-    Q_PROPERTY(quint16 beaconTransmitSeriesSyncValue READ btsSyncValue WRITE setBTSSyncValue)
+//    /// Real time scheduler
+//    Q_PROPERTY(quint16 sleepScanSeriesSyncMask       READ sssSyncMask  WRITE setSSSSyncMask)
+//    Q_PROPERTY(quint16 sleepScanSeriesSyncValue      READ sssSyncValue WRITE setSSSSyncValue)
+//    Q_PROPERTY(quint16 holdScanSeriesSyncMask        READ hssSyncMask  WRITE setHSSSyncMask)
+//    Q_PROPERTY(quint16 holdScanSeriesSyncValue       READ hssSyncValue WRITE setHSSSyncValue)
+//    Q_PROPERTY(quint16 beaconTransmitSeriesSyncMask  READ btsSyncMask  WRITE setBTSSyncMask)
+//    Q_PROPERTY(quint16 beaconTransmitSeriesSyncValue READ btsSyncValue WRITE setBTSSyncValue)
 
-    /// Sleep scan periods
-    Q_PROPERTY(quint8 sleepScanChannelCount READ sleepScanChannelCount)
+//    /// Sleep scan periods
+//    Q_PROPERTY(quint8 sleepScanChannelCount READ sleepScanChannelCount)
 
-    /// Hold scan periods
-    Q_PROPERTY(quint8 holdScanChannelCount  READ holdScanChannelCount)
+//    /// Hold scan periods
+//    Q_PROPERTY(quint8 holdScanChannelCount  READ holdScanChannelCount)
 
-    /// Beacon transmit periods
-    Q_PROPERTY(quint8 holdScanChannelCount  READ holdScanChannelCount)
+//    /// Beacon transmit periods
+//    Q_PROPERTY(quint8 holdScanChannelCount  READ holdScanChannelCount)
 
 public:
     explicit DASH7Server(QObject *parent = 0);
@@ -90,99 +91,99 @@ public:
 
     /// Property methods
     /// Network settings
-    quint16 VID() const;
+    quint16 VID(bool &ok) const;
     void setVID(const quint16 vid);
-    quint8 deviceSubnet() const;
+    quint8 deviceSubnet(bool &ok) const;
     void setDeviceSubnet(const quint8 subnet);
-    quint8 beaconSubnet() const;
+    quint8 beaconSubnet(bool &ok) const;
     void setBeaconSubnet(const quint8 subnet);
     /// Active settings
-    quint16 activeSettings() const;
-    void setActiveSettings(const quint16 activeSettings);
-    quint8 activeScheduler() const;
-    void setActiveScheduler(const quint8 scheduler);
-    quint8 deviceClass() const;
-    void setDeviceClass(const quint8 deviceClass);
-    bool transfer345WayState() const;
-    void setTransfer345WayState(const bool state);
-    bool transfer2WayState() const;
-    void setTransfer2WayState(const bool state);
-    bool FECTX() const;
-    void setFECTX(const bool state);
-    bool FECRX() const;
-    void setFECRX(const bool state);
-    quint8 activeChannelClass() const;
-    void setActiveChannelClass(const quint8 channelClass);
+    quint16 activeSettings(bool &ok) const;
+    bool setActiveSettings(const quint16 activeSettings);
+    quint8 activeScheduler(bool &ok) const;
+    bool setActiveScheduler(const quint8 scheduler);
+    quint8 deviceClass(bool &ok) const;
+    bool setDeviceClass(const quint8 deviceClass);
+    bool transfer345WayState(bool &ok) const;
+    bool setTransfer345WayState(const bool state);
+    bool transfer2WayState(bool &ok) const;
+    bool setTransfer2WayState(const bool state);
+    bool FECTX(bool &ok) const;
+    bool setFECTX(const bool state);
+    bool FECRX(bool &ok) const;
+    bool setFECRX(const bool state);
+    quint8 activeChannelClass(bool &ok) const;
+    bool setActiveChannelClass(const quint8 channelClass);
     /// Default frame configuration bitfield
-    quint8 defaultFrameConfig() const;
-    void setDefaultFrameConfig(const quint8 frameConfig);
-    bool listen() const;
-    void setListen(const bool state);
-    bool dataLinkLayerSecurity() const;
-    void setDataLinkLayerSecurity(const bool state);
-    bool useVID() const;
-    void setUseVID(const bool state);
-    bool networkLayerSecurity() const;
-    void setNetworkLayerSecurity(const bool state);
+    quint8 defaultFrameConfig(bool &ok) const;
+    bool setDefaultFrameConfig(const quint8 frameConfig);
+    bool listen(bool &ok) const;
+    bool setListen(const bool state);
+    bool dataLinkLayerSecurity(bool &ok) const;
+    bool setDataLinkLayerSecurity(const bool state);
+    bool useVID(bool &ok) const;
+    bool setUseVID(const bool state);
+    bool networkLayerSecurity(bool &ok) const;
+    bool setNetworkLayerSecurity(const bool state);
 
-    quint8 beaconRedundancy() const;
-    void setBeaconRedundancy(const quint8 redundancyValue);
-    quint16 holdScanSeriesCycles() const;
-    void setHoldScanSeriesCycles(const quint16 cycles);
+    quint8 beaconRedundancy(bool &ok) const;
+    bool setBeaconRedundancy(const quint8 redundancyValue);
+    quint16 holdScanSeriesCycles(bool &ok) const;
+    bool setHoldScanSeriesCycles(const quint16 cycles);
 
     /// Device parameters
-    quint64 UID() const;
+    quint64 UID(bool &ok) const;
     bool setUID(const quint64 uid);
     /// Supported settings
-    quint16 supportedSettings() const;
-    quint8 supportedScheduler() const;
-    quint8 supportedDeviceClasses() const;
-    bool transfer345WaySupported() const;
-    bool transfer2WaySupported() const;
-    bool FECTXSupported() const;
-    bool FECRXSupported() const;
-    quint8 supportedChannelClasses() const;
+    quint16 supportedSettings(bool &ok) const;
+    quint8 supportedScheduler(bool &ok) const;
+    quint8 supportedDeviceClasses(bool &ok) const;
+    bool transfer345WaySupported(bool &ok) const;
+    bool transfer2WaySupported(bool &ok) const;
+    bool FECTXSupported(bool &ok) const;
+    bool FECRXSupported(bool &ok) const;
+    quint8 supportedChannelClasses(bool &ok) const;
 
-    quint8 maxFrameLength() const;
-    quint8 maxFramesPerPacket() const;
-    quint16 DLLSAvailableMethods() const;
-    quint16 NLSAvailableMethods() const;
-    quint16 totalISFBMemory() const;
-    quint16 availableISFBMemory() const;
-    quint16 totalISFSBMemory() const;
-    quint16 availableISFSBMemory() const;
-    quint16 totalGFBMemory() const;
-    quint16 availableGFBMemory() const;
-    quint16 GFBFileSize() const;
-    quint8 SessionStackDepth() const;
-    QString firmwareAndVersion() const;
+    quint8 maxFrameLength(bool &ok) const;
+    quint8 maxFramesPerPacket(bool &ok) const;
+    quint16 DLLSAvailableMethods(bool &ok) const;
+    quint16 NLSAvailableMethods(bool &ok) const;
+    quint16 totalISFBMemory(bool &ok) const;
+    quint16 availableISFBMemory(bool &ok) const;
+    quint16 totalISFSBMemory(bool &ok) const;
+    quint16 availableISFSBMemory(bool &ok) const;
+    quint16 totalGFBMemory(bool &ok) const;
+    quint16 availableGFBMemory(bool &ok) const;
+    quint16 GFBFileSize(bool &ok) const;
+    quint8 SessionStackDepth(bool &ok) const;
+    QString firmwareAndVersion(bool &ok) const;
 
     /// Channel configuration
-    quint8 channelCount();
+    quint8 channelCount(bool &ok) const;
 
     /// Real time scheduler
     /// @todo Add methods for getting and setting the whole ISF!
-    quint16 sssSyncMask() const;
-    void setSSSSyncMask(const quint16 mask);
-    quint16 sssSyncValue() const;
-    void setSSSSyncValue(const quint16 value);
-    quint16 hssSyncMask() const;
-    void setHSSSyncMask(const quint16 mask);
-    quint16 hssSyncValue() const;
-    void setHSSSyncValue(const quint16 value);
-    quint16 btsSyncMask() const;
-    void setBTSSyncMask(const quint16 mask);
-    quint16 btsSyncValue() const;
-    void setBTSSyncValue(const quint16 value);
+    quint16 sssSyncMask(bool &ok) const;
+    bool setSSSSyncMask(const quint16 mask);
+    quint16 sssSyncValue(bool &ok) const;
+    bool setSSSSyncValue(const quint16 value);
+    quint16 hssSyncMask(bool &ok) const;
+    bool setHSSSyncMask(const quint16 mask);
+    quint16 hssSyncValue(bool &ok) const;
+    bool setHSSSyncValue(const quint16 value);
+    quint16 btsSyncMask(bool &ok) const;
+    bool setBTSSyncMask(const quint16 mask);
+    quint16 btsSyncValue(bool &ok) const;
+    bool setBTSSyncValue(const quint16 value);
 
     /// Sleep scan periods
-    quint8 sleepScanChannelCount() const;
+    quint8 sleepScanChannelCount(bool &ok) const;
 
     /// Hold scan periods
-    quint8 holdScanChannelCount() const;
+    quint8 holdScanChannelCount(bool &ok) const;
 
     /// Beacon transmit periods
-    quint8 beaconTransmitCount() const;
+    quint8 beaconTransmitCount(bool &ok) const;
 
 signals:
     void reserveMPipe(const QObject* commObject, int timeout, bool& reserved) const;
@@ -194,6 +195,8 @@ signals:
 
     /// Relays unwanted messages to the Controller
     void messageToController(const MPipeMessage& message) const;
+
+    bool reset();
 
 public slots:
     /// Network settings
@@ -332,8 +335,8 @@ public slots:
                                   quint16& nextBeacon);
     bool removeBeaconTransmitChannel(int index);
 
-    bool reset();
-    bool reflash(/*Some parameters here?*/);
+    bool resetServer();
+//    bool reflash(/*Some parameters here?*/);
 
     /// Reserves the MPipe and reads the given amount of data from the given file to the QByteArray data and releases the MPipe afterwards
     /// Used through the DBUS

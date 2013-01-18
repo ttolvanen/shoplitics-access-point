@@ -46,6 +46,8 @@ void ResetBeaconAction::run()
 
 void ResetBeaconAction::basicCommunicationShellCommandResult(const QString &tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
+    Q_UNUSED(rssi);
+    Q_UNUSED(data);
     /// Check tagID
     if(tagID != (m_targetID.left(2) + m_targetID.right(2)))   /// VID
     {

@@ -194,6 +194,8 @@ UploadContentAction::UploadContentAction(QList<ContentPacket> contents) : Conten
 
 void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data)
 {
+    Q_UNUSED(rssi);
+    Q_UNUSED(data);
     /// Check tagID
     if(tagID != m_targetID.toULongLong(0, 16))
     {
@@ -254,6 +256,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 
 void UploadContentAction::basicCommunicationMessageSent(bool status)
 {
+    Q_UNUSED(status);
     QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
     QObject::disconnect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)));
     m_actionTimer.stop();
