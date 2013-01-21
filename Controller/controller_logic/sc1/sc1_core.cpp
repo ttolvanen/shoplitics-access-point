@@ -403,6 +403,10 @@ void SC1_Core::actionHandler()
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA1, fileData);
                             action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+
                             m_apActions.append(action);
                             fileData.clear();
                         }
@@ -423,6 +427,10 @@ void SC1_Core::actionHandler()
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA2, fileData);
                             action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+
                             m_apActions.append(action);
 //                            m_apActions.append(action2);
 //                            fileData.clear();
