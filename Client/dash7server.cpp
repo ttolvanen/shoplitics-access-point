@@ -55,7 +55,7 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
                 }
                 else
                 {
-                    /// Why is this here? Why would we ever read 0 bytes?
+                    /// If the given length is 0 then the whole file is (tried) to read
                     return (tempFileID == fileID && tempOffset == offset);
                 }
             }
