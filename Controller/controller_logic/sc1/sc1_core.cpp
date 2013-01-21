@@ -391,24 +391,47 @@ void SC1_Core::actionHandler()
                     if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
                     {
                         m_commStateMachine->stopWatchdog();
-                        ISFBAction *action;
+                        ISFBAction *action;/*, *action2;*/
                         QByteArray fileData;
-                        if(m_server->readFromISF(0xA1, 0, 0, fileData))
+                        int i = 0;
+                        while(!m_server->readFromISF(0xA1, 0, 0, fileData) && ++i < 5)
+                        {
+//                            Client::SleeperThread
+                        }
+                        if(i < 5 && !fileData.isEmpty())
                         {
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA1, fileData);
-                            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
+                            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
                             m_apActions.append(action);
                             fileData.clear();
                         }
+                        else
+                        {
+//                            /// Skip the Action(?)
+//                            continue;
+                        }
 
-                        if(m_server->readFromISF(0xA2, 0, 0, fileData))
+                        i = 0;
+
+                        while(!m_server->readFromISF(0xA2, 0, 0, fileData) && ++i < 5)
+                        {
+//                            Client::SleeperThread
+                        }
+                        if(i < 5 && !fileData.isEmpty())
                         {
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA2, fileData);
-                            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
+                            action2 = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
                             m_apActions.append(action);
-                            fileData.clear();
+//                            m_apActions.append(action2);
+//                            fileData.clear();
+                        }
+                        else
+                        {
+//                            /// Skip the Action(?)
+//                            delete action1;
+//                            continue;
                         }
                     }
                 }
@@ -1124,22 +1147,16 @@ void SC1_Core::commTimeout(int timeoutCount)
 
         /// Read the contents of the ISF Files 0xA1 & 0xA2
         QByteArray fileData1, fileData2;
-        if(m_server->readFromISF(0xA1, 0, 0, fileData1))
+        int i = 0;
+        while(!m_server->readFromISF(0xA1, 0, 0, fileData1) && ++i < 5)
         {
-//            QMap<quint8, QByteArray> dataMap;
-//            dataMap.insert(0xA1, fileData);
-//            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
-//            m_apActions.append(action);
-//            fileData.clear();
+//            Client::SleeperThread
         }
+        i = 0;
 
-        if(m_server->readFromISF(0xA2, 0, 0, fileData2))
+        while(!m_server->readFromISF(0xA2, 0, 0, fileData2) && ++i < 5)
         {
-//            QMap<quint8, QByteArray> dataMap;
-//            dataMap.insert(0xA2, fileData);
-//            action = new ISFBAction(true, m_apID, "0", m_apID, dataMap, 1);
-//            m_apActions.append(action);
-//            fileData.clear();
+//            Client::SleeperThread
         }
 
         /// Reprogram the CC430
