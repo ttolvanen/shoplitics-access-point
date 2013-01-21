@@ -394,12 +394,41 @@ void SC1_Core::actionHandler()
                         ISFBAction *action;/*, *action2;*/
                         QByteArray fileData;
                         int i = 0;
+                        while(!m_server->readFromISF(0xA2, 0, 0, fileData) && ++i < 5)
+                        {
+//                            Client::SleeperThread
+                        }
+                        if(i < 5 && !fileData.isEmpty())
+                        {
+                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
+                            QMap<quint8, QByteArray> dataMap;
+                            dataMap.insert(0xA2, fileData);
+                            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+
+                            m_apActions.append(action);
+//                            m_apActions.append(action2);
+                            fileData.clear();
+                        }
+                        else
+                        {
+                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA2";
+//                            /// Skip the Action(?)
+//                            delete action1;
+//                            continue;
+                        }
+
+                        i = 0;
+
                         while(!m_server->readFromISF(0xA1, 0, 0, fileData) && ++i < 5)
                         {
 //                            Client::SleeperThread
                         }
                         if(i < 5 && !fileData.isEmpty())
                         {
+                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA1, fileData);
                             action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
@@ -412,33 +441,8 @@ void SC1_Core::actionHandler()
                         }
                         else
                         {
+                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA1";
 //                            /// Skip the Action(?)
-//                            continue;
-                        }
-
-                        i = 0;
-
-                        while(!m_server->readFromISF(0xA2, 0, 0, fileData) && ++i < 5)
-                        {
-//                            Client::SleeperThread
-                        }
-                        if(i < 5 && !fileData.isEmpty())
-                        {
-                            QMap<quint8, QByteArray> dataMap;
-                            dataMap.insert(0xA2, fileData);
-                            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
-                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
-
-                            m_apActions.append(action);
-//                            m_apActions.append(action2);
-//                            fileData.clear();
-                        }
-                        else
-                        {
-//                            /// Skip the Action(?)
-//                            delete action1;
 //                            continue;
                         }
                     }
@@ -1228,18 +1232,6 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
         Client::SleeperThread::msleep(2000);
 
-        if(!fileData1.isEmpty())
-        {
-            if(!m_server->writeToISF(0xA1, 0, fileData1))
-            {
-                logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "");
-            }
-        }
-        else
-        {
-            logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "Temporary data array was empty");
-        }
-
         if(!fileData2.isEmpty())
         {
             if(!m_server->writeToISF(0xA2, 0, fileData2))
@@ -1250,6 +1242,18 @@ void SC1_Core::commTimeout(int timeoutCount)
         else
         {
             logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA2 after reprogramming", "Temporary data array was empty");
+        }
+
+        if(!fileData1.isEmpty())
+        {
+            if(!m_server->writeToISF(0xA1, 0, fileData1))
+            {
+                logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "");
+            }
+        }
+        else
+        {
+            logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "Temporary data array was empty");
         }
     }
 }
