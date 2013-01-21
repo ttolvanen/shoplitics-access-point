@@ -463,7 +463,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
                     while(checksum.length() < 2) checksum.prepend("0");
 
-                    qDebug() << "Current timestamp:" << currentTimestamp.toString(Qt::ISODate);
+//                    qDebug() << "Current timestamp:" << currentTimestamp.toString(Qt::ISODate);
                     nmeaMsg.insert("Timestamp", currentTimestamp.toString(Qt::ISODate));
                     nmeaMsg.insert("Status", "V");
                     nmeaMsg.insert("Latitude", "");
@@ -503,7 +503,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
                     timestampToBackend.setTimeSpec(Qt::UTC);
                     if(timestampToBackend.date().year() < 2000) timestampToBackend = timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
-                    qDebug() << "Current timestamp:" << timestampToBackend.toString(Qt::ISODate);
+//                    qDebug() << "Current timestamp:" << timestampToBackend.toString(Qt::ISODate);
                     nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
                     nmeaMsg.insert("Status", m_status);
                     nmeaMsg.insert("Latitude", m_latitude);
@@ -645,7 +645,7 @@ int P2D_Core::calculateNMEAChecksum(const QByteArray &data)
         checksum ^= dataPtr[i];
     }
 
-    qDebug() << "NMEAMessage:" << data << "*" << QByteArray::number(checksum, 16);
+//    qDebug() << "NMEAMessage:" << data << "*" << QByteArray::number(checksum, 16);
     return checksum;
 }
 
