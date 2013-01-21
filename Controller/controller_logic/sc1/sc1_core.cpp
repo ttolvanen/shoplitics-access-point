@@ -422,7 +422,7 @@ void SC1_Core::actionHandler()
                         {
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA2, fileData);
-                            action2 = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+                            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
                             m_apActions.append(action);
 //                            m_apActions.append(action2);
 //                            fileData.clear();
@@ -1174,7 +1174,8 @@ void SC1_Core::commTimeout(int timeoutCount)
         arguments.append("/dev/ttyUSB0 -d");
 #endif
         QProcess *programmer = new QProcess();
-        int retval = 0, i = 0;
+        int retval = 0;
+        i = 0;
         QProcess::ExitStatus status = QProcess::NormalExit;
         do
         {
