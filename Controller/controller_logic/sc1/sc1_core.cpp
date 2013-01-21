@@ -1224,6 +1224,10 @@ void SC1_Core::commTimeout(int timeoutCount)
         m_client->openSerialport();
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
 
+        /// Wait for a while so the uC boots up
+        /// @todo Wait for the "START" logger message that the uC sends after it has booted up
+        Client::SleeperThread::msleep(2000);
+
         if(!fileData1.isEmpty())
         {
             if(!m_server->writeToISF(0xA1, 0, fileData1))
