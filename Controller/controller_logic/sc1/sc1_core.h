@@ -86,6 +86,10 @@ private:
     float m_tagVoltageBase;
 
     QList<Action*> m_beaconActionList;
+
+    /// These are used to store the contents of the ISFB files 0xA1 & 0xA2
+    QByteArray m_A1Data;
+    QByteArray m_A2Data;
 };
 
 
