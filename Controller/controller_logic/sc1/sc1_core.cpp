@@ -1241,6 +1241,11 @@ void SC1_Core::commTimeout(int timeoutCount)
     //          Client::SleeperThread
             }
         }
+        /// Check if we have ok data for the 0xA2 file
+        if(m_A2Data.size() >= 2)
+        {
+            if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
+        }
         if(i < 5 && !m_A2Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
