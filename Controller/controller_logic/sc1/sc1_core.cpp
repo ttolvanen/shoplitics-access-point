@@ -16,6 +16,11 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Try to read the ISFB files 0xA1 & 0xA2
     m_server->readFromISF(0xA1, 0, 0, m_A1Data);
     m_server->readFromISF(0xA2, 0, 0, m_A2Data);
+    /// Check if we read ok data from the 0xA2 file
+    if(m_A2Data.size() >= 2)
+    {
+        if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
+    }
 
     /// Set the default communication channel in the Client layer
     m_comm->setChannelID(0x1A);
@@ -57,11 +62,6 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QVariantMap coreData = data.value("SC1_Core").toMap();
     m_tagVoltageBase = 74.0 / 935.0;
 
-    /// Try to read the ISFB files 0xA1 & 0xA2
-    /// @todo These values should be saved to disk in the future!
-    m_server->readFromISF(0xA1, 0, 0, m_A1Data);
-    m_server->readFromISF(0xA2, 0, 0, m_A2Data);
-
     /// Set the default communication channel in the Client layer
     m_comm->setChannelID(0x1A);
 
@@ -98,6 +98,31 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
             }
 
             m_tempContentList.append(qMakePair(tempActiveList,tempContentList));
+        }
+    }
+
+    if(coreData.contains("A1Data"))
+    {
+        m_A1Data = coreData.value("A1Data").toByteArray();
+    }
+    else
+    {
+        /// Try to read data from the gateway itself
+        m_server->readFromISF(0xA1, 0, 0, m_A1Data);
+    }
+
+    if(coreData.contains("A2Data"))
+    {
+        m_A2Data = coreData.value("A2Data").toByteArray();
+    }
+    else
+    {
+        /// Try to read data from the gateway itself
+        m_server->readFromISF(0xA2, 0, 0, m_A2Data);
+        /// Check if we read ok data from the 0xA2 file
+        if(m_A2Data.size() >= 2)
+        {
+            if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
         }
     }
 
@@ -427,9 +452,14 @@ void SC1_Core::actionHandler()
     //                            Client::SleeperThread
                             }
                         }
+                        /// Check if we have ok data for the 0xA2 file
+                        if(m_A2Data.size() >= 2)
+                        {
+                            if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
+                        }
                         if(i < 5 && !m_A2Data.isEmpty())
                         {
-                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
+//                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA2, m_A2Data);
                             action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
@@ -461,7 +491,7 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A1Data.isEmpty())
                         {
-                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
+//                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
                             QMap<quint8, QByteArray> dataMap;
                             dataMap.insert(0xA1, m_A1Data);
                             action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
@@ -1017,6 +1047,16 @@ QVariantMap SC1_Core::toMap() const
 
     map.insert("TempContentList", tempContent);
 
+    if(!m_A1Data.isEmpty())
+    {
+        map.insert("A1Data", m_A1Data);
+    }
+
+    if(!m_A2Data.isEmpty())
+    {
+        map.insert("A2Data", m_A2Data);
+    }
+
     return map;
 }
 
@@ -1304,7 +1344,7 @@ void SC1_Core::commTimeout(int timeoutCount)
 
         /// Wait for a while so the uC boots up
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
-        Client::SleeperThread::msleep(2000);
+        Client::SleeperThread::msleep(4000);
 
 //        if(!fileData2.isEmpty())
 //        {
