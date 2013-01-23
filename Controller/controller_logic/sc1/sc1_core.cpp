@@ -19,7 +19,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Check if we read ok data from the 0xA2 file
     if(m_A2Data.size() >= 2)
     {
-        if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
+        if(*((quint16*)m_A2Data.right(2).data()) == 0xFFFF) m_A2Data.clear();
     }
 
     /// Set the default communication channel in the Client layer
@@ -122,7 +122,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
         /// Check if we read ok data from the 0xA2 file
         if(m_A2Data.size() >= 2)
         {
-            if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
+            if(*((quint16*)m_A2Data.right(2).data()) == 0xFFFF) m_A2Data.clear();
         }
     }
 
@@ -455,7 +455,7 @@ void SC1_Core::actionHandler()
                         /// Check if we have ok data for the 0xA2 file
                         if(m_A2Data.size() >= 2)
                         {
-                            if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
+                            if((*((quint16*)m_A2Data.right(2).data()) == 0xFFFF)) m_A2Data.clear();
                         }
                         if(i < 5 && !m_A2Data.isEmpty())
                         {
@@ -1233,37 +1233,6 @@ void SC1_Core::commTimeout(int timeoutCount)
         ISFBAction *action;
 //        QByteArray fileData;
         int i = 0;
-        /// Check if there is stored data, if not then try to read the current data
-        if(m_A2Data.isEmpty())
-        {
-            while(!m_server->readFromISF(0xA2, 0, 0, m_A2Data) && ++i < 5)
-            {
-    //          Client::SleeperThread
-            }
-        }
-        /// Check if we have ok data for the 0xA2 file
-        if(m_A2Data.size() >= 2)
-        {
-            if((quint16)*m_A2Data.right(2).data() == 0xFFFF) m_A2Data.clear();
-        }
-        if(i < 5 && !m_A2Data.isEmpty())
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
-            QMap<quint8, QByteArray> dataMap;
-            dataMap.insert(0xA2, m_A2Data);
-            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
-
-            m_apActions.append(action);
-        }
-        else
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA2";
-        }
-
-        i = 0;
 
         /// Check if there is stored data, if not then try to read the current data
         if(m_A1Data.isEmpty())
@@ -1272,6 +1241,11 @@ void SC1_Core::commTimeout(int timeoutCount)
             {
     //                            Client::SleeperThread
             }
+        }
+        /// Check if we have ok data for the 0xA2 file
+        if(m_A1Data.size() >= 2)
+        {
+            if(*((quint16*)m_A2Data.right(2).data()) == 0xFFFF) m_A1Data.clear();
         }
         if(i < 5 && !m_A1Data.isEmpty())
         {
@@ -1288,6 +1262,33 @@ void SC1_Core::commTimeout(int timeoutCount)
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA1";
+        }
+
+        i = 0;
+
+        /// Check if there is stored data, if not then try to read the current data
+        if(m_A2Data.isEmpty())
+        {
+            while(!m_server->readFromISF(0xA2, 0, 0, m_A2Data) && ++i < 5)
+            {
+    //          Client::SleeperThread
+            }
+        }
+        if(i < 5 && !m_A2Data.isEmpty())
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
+            QMap<quint8, QByteArray> dataMap;
+            dataMap.insert(0xA2, m_A2Data);
+            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+
+            m_apActions.append(action);
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA2";
         }
 
         /// Reprogram the CC430
