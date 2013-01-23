@@ -32,19 +32,19 @@ signals:
 public slots:
     void requestTagListenOn()
     {
-        if(!m_tagListenBitState) m_tagListenOnRequested = true;
+        /*if(!m_tagListenBitState) */m_tagListenOnRequested = true;
     }
     void requestTagListenOff()
     {
-        if(m_tagListenBitState) m_tagListenOffRequested = true;
+        /*if(m_tagListenBitState)*/ m_tagListenOffRequested = true;
     }
     void requestBeaconListenOn()
     {
-        if(!m_beaconListenBitState) m_beaconListenOnRequested = true;
+        /*if(!m_beaconListenBitState)*/ m_beaconListenOnRequested = true;
     }
     void requestBeaconListenOff()
     {
-        if(m_beaconListenBitState) m_beaconListenOffRequested = true;
+        /*if(m_beaconListenBitState) */m_beaconListenOffRequested = true;
     }
 
 
