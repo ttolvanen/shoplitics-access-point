@@ -241,6 +241,60 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
     }
 }
 
+void SC1_Core::apActionDone(const QString &actionID, bool local)
+{
+    Action *action = NULL;
+    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) action = m_pendingAction;
+    else
+    {
+        foreach(Action* a, m_apActions)
+        {
+            if(a->actionID() == actionID)
+            {
+                action = m_pendingAction;
+                break;
+            }
+        }
+    }
+
+    if(action == NULL)
+    {
+        /// Action not found in m_apActions, ignore(?)
+        return;
+    }
+
+    /// Check if the Action was a CC430 FirmwareAction, if it was then we need to rewrite the sync
+    if(a->type() == Action::APFirmwareActionType)
+    {
+        if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+        {
+            /// Rewrite the sync data
+            if(m_commStateMachine->beaconListenBitState())
+            {
+                m_commStateMachine->requestBeaconListenOn();
+            }
+            else
+            {
+                m_commStateMachine->requestBeaconListenOff();
+            }
+
+            if(m_commStateMachine->tagListenBitState())
+            {
+                m_commStateMachine->requestTagListenOn();
+            }
+            else
+            {
+                m_commStateMachine->requestTagListenOff();
+            }
+        }
+    }
+    else
+    {
+        /// Call base class method
+        ControllerCore::apActionDone(actionID, local);
+    }
+}
+
 void SC1_Core::beaconActionDone(const QString &actionID, bool local)
 {
     /// Local Actions should be deleted immediately
@@ -1351,6 +1405,25 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// Wait for a while so the uC boots up
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
         Client::SleeperThread::msleep(4000);
+
+        /// Rewrite the sync data
+        if(m_commStateMachine->beaconListenBitState())
+        {
+            m_commStateMachine->requestBeaconListenOn();
+        }
+        else
+        {
+            m_commStateMachine->requestBeaconListenOff();
+        }
+
+        if(m_commStateMachine->tagListenBitState())
+        {
+            m_commStateMachine->requestTagListenOn();
+        }
+        else
+        {
+            m_commStateMachine->requestTagListenOff();
+        }
 
 //        if(!fileData2.isEmpty())
 //        {
