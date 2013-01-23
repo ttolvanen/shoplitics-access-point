@@ -313,9 +313,12 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
                 /// Send logger message to backend
                 RESTRequest *request = new RESTRequest();
 
-                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
+//                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
         //        m_backend->postTagEvent()
-                m_backend->postAPEvent(m_apID, Client::NormalEvent, receivedMsg.payload(), "", request);
+                /// Parse the actual data out of the payload
+                QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
+
+                m_backend->postAPEvent(m_apID, Client::NormalEvent, message/*receivedMsg.payload()*/, "", request);
 
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 request->timer.start();
