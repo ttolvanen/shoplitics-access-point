@@ -188,7 +188,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
     if(msg.DirectiveID() == ALP::DirID_Logger)
     {
         emit logEvent("DASH7Client: Received a logger message: " + msg.payload());
-        qDebug() << "DASH7Client: Received a logger message: " << msg.payload();
+//        qDebug() << "DASH7Client: Received a logger message: " << msg.payload();
         /// Forward message to Controller
         emit messageToController(msg);
     }
