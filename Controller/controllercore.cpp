@@ -304,21 +304,24 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 {
     if(receivedMsg.DirectiveID() == ALP::DirID_Logger)
     {
-        /// @todo Check logger message type
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
-        if(m_backendRequests.count() < m_maxBackendRequests)
+        /// Check if we need to send this to the backend
+        if(!(receivedMsg.payload().data()[0] & 0x80))
         {
-            /// Send logger message to backend
-            RESTRequest *request = new RESTRequest();
+            if(m_backendRequests.count() < m_maxBackendRequests)
+            {
+                /// Send logger message to backend
+                RESTRequest *request = new RESTRequest();
 
-            /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
-    //        m_backend->postTagEvent()
-            m_backend->postAPEvent(m_apID, Client::NormalEvent, receivedMsg.payload(), "", request);
+                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
+        //        m_backend->postTagEvent()
+                m_backend->postAPEvent(m_apID, Client::NormalEvent, receivedMsg.payload(), "", request);
 
-            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            request->timer.start();
-            m_backendRequests.append(request);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                request->timer.start();
+                m_backendRequests.append(request);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
         }
     }
 }
