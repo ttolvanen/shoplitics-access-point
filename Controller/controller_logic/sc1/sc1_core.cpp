@@ -41,8 +41,6 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_appStateMachine->start();
     m_commStateMachine->start();
 
-//    /// Connect the D7CommStateMachine watchdog reset signal
-//    QObject::connect(m_commStateMachine, SIGNAL(resetCC430()), m_client, SLOT(reset()));
 /// Connect the D7CommStateMachine watchdog timeout signal
     QObject::connect(m_commStateMachine, SIGNAL(commTimeout(int)), this, SLOT(commTimeout(int)));
 
@@ -668,7 +666,6 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         else if(fileID == 0xB3) /// Tag location message
         {
             /// Check states
-            /// @todo Check the App state machine state as well
             QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
             QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
             if(currentCommState.contains(m_commStateMachine->m_aofReceiveState) && currentAppState.contains(m_appStateMachine->m_normalOperationState))
@@ -1277,12 +1274,14 @@ void SC1_Core::commTimeout(int timeoutCount)
 {
     if(timeoutCount == 1)
     {
-        logAPEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 10 seconds");
+        QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
+        logAPEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 10 seconds. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
         m_client->reset();
     }
     else if(timeoutCount == 2)
     {
-        logAPEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset");
+        QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
+        logAPEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
 
         ISFBAction *action;
 //        QByteArray fileData;
