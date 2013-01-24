@@ -245,10 +245,10 @@ void DASH7CommunicationStateMachine::exitedAofState()
             }
             else
             {
-                /// @test We write skip to all tags here for testing purposes. NEVER DO THIS IN PRODUCTION VERSION!!!!
-                attData.append(QPair<QString,quint16> ("FFFF",skipto));
-//                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
-                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
+//                /// @test We write skip to all tags here for testing purposes. NEVER DO THIS IN PRODUCTION VERSION!!!!
+//                attData.append(QPair<QString,quint16> ("FFFF",skipto));
+                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
+//                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
                              << "packet count:" << dataToSend.count() << "Skip on";
