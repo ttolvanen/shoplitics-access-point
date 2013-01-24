@@ -35,6 +35,8 @@ private:
     /// ACK message
     MPipe_ACK *m_ackMsg;
 
+    int readFailCount;
+
     bool m_useGPIO;
 
     bool startBytesOk(char*);

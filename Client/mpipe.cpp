@@ -21,6 +21,7 @@ MPipe::MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent)
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
+    readFailCount = 0;
 }
 
 MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent):
@@ -41,6 +42,7 @@ MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
+    readFailCount = 0;
 }
 
 MPipe::~MPipe()
@@ -143,6 +145,15 @@ bool MPipe::reset()
 
 void MPipe::onReadyRead()
 {
+    if(readFailCount > 15)
+    {
+        readFailCount = 0;
+//        close();
+//        open();
+        m_serialPort->flush();
+        reset();
+        return;
+    }
     int timeout = 0;
     char temp[266];
     /// @test For debugging purposes
@@ -151,9 +162,10 @@ void MPipe::onReadyRead()
     while(m_serialPort->bytesAvailable() > 4)
     {
         errorData.clear();
-        /// Check for correct start bytes
+        /// Check for correct start byte(s)
         while(!startBytesOk(m_serialPort->peek(4).data()))
         {
+            readFailCount++;
             if(m_serialPort->bytesAvailable() <= 4)
             {
                 emit logEvent("MPipe: A proper start byte could not be found in the buffer");
@@ -264,6 +276,7 @@ void MPipe::onReadyRead()
             /// ACKs disabled, just emit messageReceived if crc is OK (otherwise ignore?)
             if(msg.checkCrc())
             {
+                readFailCount = 0;
                 QString msghex;
                 for(int i = 0; i < msg.length() - 4; i++)
                 {
@@ -276,18 +289,21 @@ void MPipe::onReadyRead()
             }
             else
             {
+                readFailCount++;
                 emit logEvent("MPipe: Received message CRC failed (ACKs disabled)");
             }
 #endif
         }
         else
         {
+            readFailCount++;
             qDebug() << "MPipe: Failed to read all available data from the serial port";
         }
     }
 
     if(!errorData.isEmpty())
     {
+        readFailCount++;
         qDebug() << "MPipe: Received error data:" << errorData;
     }
 }
