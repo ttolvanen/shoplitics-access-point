@@ -264,9 +264,9 @@ void SC1_Core::apActionDone(const QString &actionID, bool local)
     }
 
     /// Check if the Action was a CC430 FirmwareAction, if it was then we need to rewrite the sync
-    if(a->type() == Action::APFirmwareActionType)
+    if(action->type() == Action::APFirmwareActionType)
     {
-        if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+        if(((APFirmwareAction*)action)->firmwareType() == "Cc430")
         {
             /// Rewrite the sync data
             if(m_commStateMachine->beaconListenBitState())
