@@ -34,8 +34,8 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
     QObject::connect(m_idleState, SIGNAL(entered()), this, SLOT(enteredIdleState()));
     QObject::connect(m_idleState, SIGNAL(exited()), this, SLOT(exitedIdleState()));
-//    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_waitingForBeaconsState);
-    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_aofReceiveState);    /// @test m_waitingForBeaconsState is disabled atm. Uncomment above line and comment this when enabling.
+    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_waitingForBeaconsState);
+//    m_idleState->addTransition(parent(), SIGNAL(syncSent()), m_aofReceiveState);    /// @test m_waitingForBeaconsState is disabled atm. Uncomment above line and comment this when enabling.
 
     QObject::connect(m_waitingForBeaconsState, SIGNAL(entered()), this, SLOT(enteredWaitingForBeaconsState()));
     QObject::connect(m_waitingForBeaconsState, SIGNAL(exited()), this, SLOT(exitedWaitingForBeaconsState()));
