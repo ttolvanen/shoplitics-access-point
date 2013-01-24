@@ -141,6 +141,13 @@ void DASH7CommunicationStateMachine::enteredIdleState()
             m_beaconListenOffRequested  = false;
         }
     }
+    else
+    {
+        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, m_beaconListenBitState, m_contentList->latestRevision()))
+        {
+            m_syncRevisionNumber        = m_contentList->latestRevision();
+        }
+    }
 }
 
 void DASH7CommunicationStateMachine::exitedIdleState()

@@ -974,7 +974,7 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     }
     else
     {
-        temp.append((char)0);  /// flags, "beacon listen" & "tag listen"-bits on
+        temp.append((char)0);  /// flags, "beacon listen" & "tag listen"-bits off
     }
     temp.append(*((quint8*)(&revision)+1));
     temp.append(*(quint8*)&revision);
