@@ -39,11 +39,12 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backendTimer->setInterval(m_backendQueryInterval);
     m_backendTimer->start();
 
-    m_backupTimerInterval = 86400000; /// 24 hours
+//    m_backupTimerInterval = 86400000; /// 24 hours
+    m_backupTimerInterval = 3600000; /// 1 hour
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
     m_backupTimer->setInterval(m_backupTimerInterval);
-//    m_backupTimer->start();
+    m_backupTimer->start();
 }
 
 
@@ -166,7 +167,8 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backendTimer->setInterval(m_backendQueryInterval);
     m_backendTimer->start();
 
-    m_backupTimerInterval = 86400000; /// 24 hours
+//    m_backupTimerInterval = 86400000; /// 24 hours
+    m_backupTimerInterval = 3600000; /// 1 hour
     m_backupTimer         = new QTimer(this);
     QObject::connect(m_backupTimer, SIGNAL(timeout()), this, SLOT(saveControllerData()));
     m_backupTimer->setInterval(m_backupTimerInterval);
