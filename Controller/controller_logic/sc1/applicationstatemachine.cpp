@@ -145,7 +145,10 @@ QVariantMap ApplicationStateMachine::toMap() const
 
     QList<QAbstractState*> states = m_appStateMachine->configuration().toList();
     /// There should always be only one active state, so saving just the first state in the list _should_ be ok
-    map.insert("CurrentState", states.first()->objectName());
+    if(!states.isEmpty())
+    {
+        map.insert("CurrentState", states.first()->objectName());
+    }
 //    foreach(QAbstractState *state, states)
 //    {
 //        map.insert("CurrentState", state->objectName());
