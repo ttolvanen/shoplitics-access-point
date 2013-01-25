@@ -17,7 +17,7 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
     m_idleState              = new QState(m_commStateMachine);
     m_idleState->setObjectName("IdleState");
     m_waitingForBeaconsState = new QState(m_commStateMachine);
-    m_idleState->setObjectName("WaitingForBeaconsState");
+    m_waitingForBeaconsState->setObjectName("WaitingForBeaconsState");
     m_aofReceiveState        = new QState(m_commStateMachine);
     m_aofReceiveState->setObjectName("AOFReceiveState");
 
