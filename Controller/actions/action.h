@@ -41,7 +41,7 @@ public:
     Action(bool local, const QString &apID, const QString &actionID, const QString &targetID, ActionType actionType);
     Action(bool local, const QString &apID, const QString &actionID, ActionType actionType);
     Action(const QMap<QString, QVariant> &action);
-    Action(const Action &action);
+//    Action(const Action &action);
 
     virtual ~Action(){}
 
