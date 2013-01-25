@@ -113,21 +113,29 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     m_sendNewContentState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
 
     /// Set the state according to the saved data
-    if(savedData.value("CurrentState") == m_normalOperationState->objectName())
+    if(savedData.contains("CurrentState"))
     {
-        m_appStateMachine->setInitialState(m_normalOperationState);
-    }
-    else if(savedData.value("CurrentState") == m_writeSyncState->objectName())
-    {
-        m_appStateMachine->setInitialState(m_writeSyncState);
-    }
-    else if(savedData.value("CurrentState") == m_waitSyncState->objectName())
-    {
-        m_appStateMachine->setInitialState(m_waitSyncState);
-    }
-    else if(savedData.value("CurrentState") == m_sendNewContentState->objectName())
-    {
-        m_appStateMachine->setInitialState(m_sendNewContentState);
+        if(savedData.value("CurrentState") == m_normalOperationState->objectName())
+        {
+            m_appStateMachine->setInitialState(m_normalOperationState);
+        }
+        else
+        {
+            /// Not in normal operation state, go to Write Sync state. We can't go to any other state because the D7CommStateMachine state is not saved to disk.
+            m_appStateMachine->setInitialState(m_writeSyncState);
+        }
+//    else if(savedData.value("CurrentState") == m_writeSyncState->objectName())
+//    {
+//        m_appStateMachine->setInitialState(m_writeSyncState);
+//    }
+//    else if(savedData.value("CurrentState") == m_waitSyncState->objectName())
+//    {
+//        m_appStateMachine->setInitialState(m_waitSyncState);
+//    }
+//    else if(savedData.value("CurrentState") == m_sendNewContentState->objectName())
+//    {
+//        m_appStateMachine->setInitialState(m_sendNewContentState);
+//    }
     }
     else
     {
