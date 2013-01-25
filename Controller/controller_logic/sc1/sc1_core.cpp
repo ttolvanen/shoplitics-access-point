@@ -666,22 +666,22 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
         else if(fileID == 0xB3) /// Tag location message
         {
+            /// Check if there is enough data in the message to parse from
+            if(aofData.length() < 5)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
+                return;
+            }
+            /// Get the tag's current content serial number from the message data
+            quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
+
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
+
             /// Check states
             QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
             QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
             if(currentCommState.contains(m_commStateMachine->m_aofReceiveState) && currentAppState.contains(m_appStateMachine->m_normalOperationState))
             {
-                /// Check if there is enough data in the message to parse from
-                if(aofData.length() < 5)
-                {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
-                    return;
-                }
-                /// Get the tag's current content serial number from the message data and update the Tag object's value
-                quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
-
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
-
                 if(contentRevNo < m_contentList.latestRevision())
                 {
                     QString vid = id.left(2) + id.right(2);
@@ -694,54 +694,55 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                         m_commStateMachine->m_revisionToSend = contentRevNo + 1;
                     }
                 }
+            }
 
-                /// Parse tag data from message
-                quint8 currentScreen = aofData.data()[2];
-                quint8 locationCount = ((quint8)aofData.data()[3] & 0xF0) >> 4;
-                /// Calculate the amount of location data "rows"
-                locationCount = ((aofData.length() - 6) / 4);
-                /// Compare it to the location count in the message
-                if(locationCount != ((quint8)aofData.data()[3] & 0xF0) >> 4)
-                {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
-                }
-                float voltage        = (quint8)aofData.data()[4] * m_tagVoltageBase;
-                QVariantList locations;
-                /// If there is any location data in the message, parse it
-                if(locationCount)
-                {
-                    /// Get the number of the "oldest" location data "row" where we will start the parsing
-                    quint8 nextRow = ((quint8)aofData.data()[3] & 0x0F);
+            /// Parse tag data from message
+            quint8 currentScreen = aofData.data()[2];
+            quint8 locationCount = ((quint8)aofData.data()[3] & 0xF0) >> 4;
+            /// Calculate the amount of location data "rows"
+            locationCount = ((aofData.length() - 6) / 4);
+            /// Compare it to the location count in the message
+            if(locationCount != ((quint8)aofData.data()[3] & 0xF0) >> 4)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
+            }
+            float voltage        = (quint8)aofData.data()[4] * m_tagVoltageBase;
+            QVariantList locations;
+            /// If there is any location data in the message, parse it
+            if(locationCount)
+            {
+                /// Get the number of the "oldest" location data "row" where we will start the parsing
+                quint8 nextRow = ((quint8)aofData.data()[3] & 0x0F);
 //                    if(latestLocationRow == 0) latestLocationRow = 6;
 //                    else                       latestLocationRow -= 1;
 
-                    /// Remove already parsed data and possible incomplete location data from the aofData QByteArray to make parsing the locationData easier
-                    aofData = aofData.right(aofData.length() - 6);
-                    aofData = aofData.left(locationCount * 4);
+                /// Remove already parsed data and possible incomplete location data from the aofData QByteArray to make parsing the locationData easier
+                aofData = aofData.right(aofData.length() - 6);
+                aofData = aofData.left(locationCount * 4);
 
-                    for(int i = 0; i < locationCount; i++)
-                    {
-                        /// Check if the latestLocationRow has overflown(-flowed?)
-                        if(nextRow >= locationCount) nextRow = 0;
+                for(int i = 0; i < locationCount; i++)
+                {
+                    /// Check if the latestLocationRow has overflown(-flowed?)
+                    if(nextRow >= locationCount) nextRow = 0;
 
-                        /// Parse data
-                        QVariantMap tempMap;
-                        quint8  areaNum   = (quint8)aofData.data()[nextRow * 4];
-                        quint8  percent   = (quint8)aofData.data()[nextRow * 4+1];
-                        QString beaconVID = aofData.mid(nextRow * 4+2, 2).toHex().toUpper();
+                    /// Parse data
+                    QVariantMap tempMap;
+                    quint8  areaNum   = (quint8)aofData.data()[nextRow * 4];
+                    quint8  percent   = (quint8)aofData.data()[nextRow * 4+1];
+                    QString beaconVID = aofData.mid(nextRow * 4+2, 2).toHex().toUpper();
 
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum;
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum;
 
-                        /// insert data to map
-                        tempMap.insert("AreaNumber", areaNum);
-                        tempMap.insert("Percent", percent);
-                        tempMap.insert("BeaconId", beaconVID);
-                        /// Insert map to list
-                        locations << tempMap;
+                    /// insert data to map
+                    tempMap.insert("AreaNumber", areaNum);
+                    tempMap.insert("Percent", percent);
+                    tempMap.insert("BeaconId", beaconVID);
+                    /// Insert map to list
+                    locations << tempMap;
 
-                        /// increment latestLocationRow
-                        nextRow++;
-                    }
+                    /// increment latestLocationRow
+                    nextRow++;
+                }
 
 //                    /// Extract the (possible) beacon data from the message
 //                    for(int i = 6 + latestLocationRow * 4; i < aofData.length(); i+=4)
@@ -759,37 +760,37 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                        locationCount--;
 //    //                    qint8 rssi = aofData.data()[i+2];
 //                    }
-                }
-                else
-                {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location data empty";
-                }
-
-                /// Send tag status to backend
-                if(m_backendRequests.count() < m_maxBackendRequests)
-                {
-                    RESTRequest *request = new RESTRequest();
-                    m_backend->putSCTag(id, rssi, voltage, m_apID, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-                    request->timer.start();
-                    m_backendRequests.append(request);
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-                }
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Received Tag location AOF in wrong state.";
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current app state machine state(s)";
-                foreach(QAbstractState* state, currentAppState)
-                {
-                    qDebug() << state->objectName();
-                }
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current comm state machine state(s)";
-                foreach(QAbstractState* state, currentCommState)
-                {
-                    qDebug() << state->objectName();
-                }
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location data empty";
             }
+
+            /// Send tag status to backend
+            if(m_backendRequests.count() < m_maxBackendRequests)
+            {
+                RESTRequest *request = new RESTRequest();
+                m_backend->putSCTag(id, rssi, voltage, m_apID, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
+                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                request->timer.start();
+                m_backendRequests.append(request);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+            }
+//            }
+//            else
+//            {
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Received Tag location AOF in wrong state.";
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current app state machine state(s)";
+//                foreach(QAbstractState* state, currentAppState)
+//                {
+//                    qDebug() << state->objectName();
+//                }
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current comm state machine state(s)";
+//                foreach(QAbstractState* state, currentCommState)
+//                {
+//                    qDebug() << state->objectName();
+//                }
+//            }
         }
         else if(fileID == 0x91) /// Beacon AoF
         {
