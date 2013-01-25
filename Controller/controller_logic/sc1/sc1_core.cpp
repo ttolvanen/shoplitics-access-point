@@ -13,6 +13,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //    m_server->setDefaultFrameConfig(0);
 //    qDebug() << m_server->defaultFrameConfig();
 
+
     /// Try to read the ISFB files 0xA1 & 0xA2
     m_server->readFromISF(0xA1, 0, 0, m_A1Data);
     m_server->readFromISF(0xA2, 0, 0, m_A2Data);
@@ -55,7 +56,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("SC1_Core").toMap(), parent),
-    m_contentList(data.value("ContentList").toMap())
+    m_contentList(data.value("SC1_Core").toMap().value("ContentList").toMap())
 {
     QVariantMap coreData = data.value("SC1_Core").toMap();
     m_tagVoltageBase = 74.0 / 935.0;
