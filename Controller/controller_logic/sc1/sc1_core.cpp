@@ -239,59 +239,59 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
     }
 }
 
-void SC1_Core::apActionDone(const QString &actionID, bool local)
-{
-    Action *action = NULL;
-    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) action = m_pendingAction;
-    else
-    {
-        foreach(Action* a, m_apActions)
-        {
-            if(a->actionID() == actionID)
-            {
-                action = m_pendingAction;
-                break;
-            }
-        }
-    }
+//void SC1_Core::apActionDone(const QString &actionID, bool local)
+//{
+//    Action *action = NULL;
+//    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) action = m_pendingAction;
+//    else
+//    {
+//        foreach(Action* a, m_apActions)
+//        {
+//            if(a->actionID() == actionID)
+//            {
+//                action = m_pendingAction;
+//                break;
+//            }
+//        }
+//    }
 
-    if(action == NULL)
-    {
-        /// Action not found in m_apActions, ignore(?)
-        return;
-    }
+//    if(action == NULL)
+//    {
+//        /// Action not found in m_apActions, ignore(?)
+//        return;
+//    }
 
-    /// Check if the Action was a CC430 FirmwareAction, if it was then we need to rewrite the sync
-    if(action->type() == Action::APFirmwareActionType)
-    {
-        if(((APFirmwareAction*)action)->firmwareType() == "Cc430")
-        {
-            /// Rewrite the sync data
-            if(m_commStateMachine->beaconListenBitState())
-            {
-                m_commStateMachine->requestBeaconListenOn();
-            }
-            else
-            {
-                m_commStateMachine->requestBeaconListenOff();
-            }
+//    /// Check if the Action was a CC430 FirmwareAction, if it was then we need to rewrite the sync
+//    if(action->type() == Action::APFirmwareActionType)
+//    {
+//        if(((APFirmwareAction*)action)->firmwareType() == "Cc430")
+//        {
+//            /// Rewrite the sync data
+//            if(m_commStateMachine->beaconListenBitState())
+//            {
+//                m_commStateMachine->requestBeaconListenOn();
+//            }
+//            else
+//            {
+//                m_commStateMachine->requestBeaconListenOff();
+//            }
 
-            if(m_commStateMachine->tagListenBitState())
-            {
-                m_commStateMachine->requestTagListenOn();
-            }
-            else
-            {
-                m_commStateMachine->requestTagListenOff();
-            }
-        }
-    }
-    else
-    {
-        /// Call base class method
-        ControllerCore::apActionDone(actionID, local);
-    }
-}
+//            if(m_commStateMachine->tagListenBitState())
+//            {
+//                m_commStateMachine->requestTagListenOn();
+//            }
+//            else
+//            {
+//                m_commStateMachine->requestTagListenOff();
+//            }
+//        }
+//    }
+//    else
+//    {
+//        /// Call base class method
+//        ControllerCore::apActionDone(actionID, local);
+//    }
+//}
 
 void SC1_Core::beaconActionDone(const QString &actionID, bool local)
 {
@@ -989,10 +989,6 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
         /// Write successful, send signal?
         emit syncWritten();
         return true;
-//        /// Write was successful, change content state
-//        m_appState = WaitingForNCSyncConfirmation;
-//        /// Connect syncSent signal
-//        QObject::connect(this, SIGNAL(syncSent()), this, SLOT(newContentSyncSent()));
     }
     else
     {
@@ -1405,24 +1401,24 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
         Client::SleeperThread::msleep(4000);
 
-        /// Rewrite the sync data
-        if(m_commStateMachine->beaconListenBitState())
-        {
-            m_commStateMachine->requestBeaconListenOn();
-        }
-        else
-        {
-            m_commStateMachine->requestBeaconListenOff();
-        }
+//        /// Rewrite the sync data
+//        if(m_commStateMachine->beaconListenBitState())
+//        {
+//            m_commStateMachine->requestBeaconListenOn();
+//        }
+//        else
+//        {
+//            m_commStateMachine->requestBeaconListenOff();
+//        }
 
-        if(m_commStateMachine->tagListenBitState())
-        {
-            m_commStateMachine->requestTagListenOn();
-        }
-        else
-        {
-            m_commStateMachine->requestTagListenOff();
-        }
+//        if(m_commStateMachine->tagListenBitState())
+//        {
+//            m_commStateMachine->requestTagListenOn();
+//        }
+//        else
+//        {
+//            m_commStateMachine->requestTagListenOff();
+//        }
 
 //        if(!fileData2.isEmpty())
 //        {
