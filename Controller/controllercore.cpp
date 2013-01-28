@@ -329,17 +329,18 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
                 /// Parse the actual data out of the payload
                 QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
 
-                /// PURKKAA!
-                if(message == "START")
-                {
+//                /// PURKKAA!
+//                if(message == "START")
+//                {
                     /// Parse error code
                     quint8 errorCode = receivedMsg.payload().data()[0];
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
                     m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "Error code: 0x" + QString::number(errorCode, 16), request);
-                }
-                else
-                {
-                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "", request);
-                }
+//                }
+//                else
+//                {
+//                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "", request);
+//                }
 
 
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
