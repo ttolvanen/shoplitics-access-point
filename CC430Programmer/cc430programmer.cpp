@@ -620,14 +620,22 @@ bool CC430Programmer::parseTxtData(QByteArray &txtData) const
 //    quint32 dataLength = 0xFFFFFFFF;
     int i = 0;
 
-    /// Check if the txt is proper
-    if(txtData.at(0) != '@') return false;
-
     /// Remove line changes
     txtData.replace('\r', "");
     txtData.replace('\n', "");
     txtData = txtData.trimmed();
     parsedData.append("CC4");  /// Add start bytes
+
+    /// Check ending byte
+    if(txtData.right(1).data()[0] != 'q') return false;
+
+    /// Check if there are data to write to address 0
+    if(txtData.at(0) != '@')
+    {
+        parsedData.append((char)0);
+        parsedData.append((char)0);
+    }
+
     while(i < txtData.length() && txtData.at(i) != 'q')
     {
         if(txtData.at(i) == '@')
