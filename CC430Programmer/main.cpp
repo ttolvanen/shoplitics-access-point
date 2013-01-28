@@ -66,15 +66,21 @@ int main(int argc, char *argv[])
         if(sportName.isEmpty())
         {
             /// Use default
-//            sportName = "/dev/ttySP1";
+#ifdef NEW_AP
+            sportName = "/dev/ttySP1";
+#else
             sportName = "/dev/ttyO0";
+#endif
         }
     }
     else
     {
         /// Use default
-//        sportName = "/dev/ttySP1";
-        sportName = "/dev/ttyO0";
+#ifdef NEW_AP
+            sportName = "/dev/ttySP1";
+#else
+            sportName = "/dev/ttyO0";
+#endif
     }
 
     CC430Programmer prog(sportName);
