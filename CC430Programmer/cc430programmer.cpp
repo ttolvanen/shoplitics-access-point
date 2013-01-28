@@ -619,6 +619,10 @@ bool CC430Programmer::parseTxtData(QByteArray &txtData) const
     QByteArray parsedData, temp;
 //    quint32 dataLength = 0xFFFFFFFF;
     int i = 0;
+
+    /// Check if the txt is proper
+    if(txtData.at(0) != '@') return false;
+
     /// Remove line changes
     txtData.replace('\r', "");
     txtData.replace('\n', "");

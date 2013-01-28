@@ -133,7 +133,10 @@ int main(int argc, char *argv[])
     /// Check if the input file is supposed to be in TI text format or not
     if(txt->count > 0)
     {
-        prog.parseTxtData(fileData);
+        if(!prog.parseTxtData(fileData))
+        {
+            return -1;
+        }
     }
 //    QString temp;
 //    for (int i = 0; i < fileData.count(); ++i)
