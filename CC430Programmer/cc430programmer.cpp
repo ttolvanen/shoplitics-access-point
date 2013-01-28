@@ -429,32 +429,32 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
 
     int retval = 0;
 
-//    /// INIT BSL
-//    if(useRTSDTR)
-//    {
-//        initBSL(true);
-//    }
-//    else if(useGPIO)
-//    {
-//        initBSL(false);
-//    }
+    /// INIT BSL
+    if(useRTSDTR)
+    {
+        initBSL(true);
+    }
+    else if(useGPIO)
+    {
+        initBSL(false);
+    }
 
-//    /// Erase program memory
-//    qDebug() << "MASS_ERASE";
-//    retval = sub_send_cmd_noPayNoAddr(MASS_ERASE);
-//    if(retval != 0)
-//    {
-//        /// RESET
-//        if(useRTSDTR)
-//        {
-//            resetController(true);
-//        }
-//        else if(useGPIO)
-//        {
-//            resetController(false);
-//        }
-//        return -1;
-//    }
+    /// Erase program memory
+    qDebug() << "MASS_ERASE";
+    retval = sub_send_cmd_noPayNoAddr(MASS_ERASE);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
 
 //    qDebug() << "TX_BSL_VERSION";
 //    retval = sub_send_cmd_noPayNoAddr(TX_BSL_VERSION);
@@ -473,87 +473,87 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
 //    }
 //    return 0;
 
-//    /// Send password
-//    qDebug() << "RX_PASSWORD";
-//    retval = sub_send_cmd_noAddr(RX_PASSWORD, passwd, 32);
-//    if(retval != 0)
-//    {
-//        /// RESET
-//        if(useRTSDTR)
-//        {
-//            resetController(true);
-//        }
-//        else if(useGPIO)
-//        {
-//            resetController(false);
-//        }
-//        return -1;
-//    }
+    /// Send password
+    qDebug() << "RX_PASSWORD";
+    retval = sub_send_cmd_noAddr(RX_PASSWORD, passwd, 32);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
 
-//    /// Erase info segments
-//    qDebug() << "ERASE INFO D";
-//    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1800);
-//    if(retval != 0)
-//    {
-//        /// RESET
-//        if(useRTSDTR)
-//        {
-//            resetController(true);
-//        }
-//        else if(useGPIO)
-//        {
-//            resetController(false);
-//        }
-//        return -1;
-//    }
-//    /// Erase info segments
-//    qDebug() << "ERASE INFO C";
-//    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1880);
-//    if(retval != 0)
-//    {
-//        /// RESET
-//        if(useRTSDTR)
-//        {
-//            resetController(true);
-//        }
-//        else if(useGPIO)
-//        {
-//            resetController(false);
-//        }
-//        return -1;
-//    }
-//    /// Erase info segments
-//    qDebug() << "ERASE INFO B";
-//    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1900);
-//    if(retval != 0)
-//    {
-//        /// RESET
-//        if(useRTSDTR)
-//        {
-//            resetController(true);
-//        }
-//        else if(useGPIO)
-//        {
-//            resetController(false);
-//        }
-//        return -1;
-//    }
-//    /// Erase info segments
-//    qDebug() << "ERASE INFO A";
-//    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1980);
-//    if(retval != 0)
-//    {
-//        /// RESET
-//        if(useRTSDTR)
-//        {
-//            resetController(true);
-//        }
-//        else if(useGPIO)
-//        {
-//            resetController(false);
-//        }
-//        return -1;
-//    }
+    /// Erase info segments
+    qDebug() << "ERASE INFO D";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1800);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
+    /// Erase info segments
+    qDebug() << "ERASE INFO C";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1880);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
+    /// Erase info segments
+    qDebug() << "ERASE INFO B";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1900);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
+    /// Erase info segments
+    qDebug() << "ERASE INFO A";
+    retval = sub_send_cmd_noPay(ERASE_SEGMENT, 0x1980);
+    if(retval != 0)
+    {
+        /// RESET
+        if(useRTSDTR)
+        {
+            resetController(true);
+        }
+        else if(useGPIO)
+        {
+            resetController(false);
+        }
+        return -1;
+    }
 
     /// Read address and length of the first data segment
     cc430TargetAddr = qFromBigEndian<quint16>((uchar*)data.data()+dataCounter);
@@ -571,7 +571,7 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
             do
             {
                 qDebug() << "Writing " << BLOCK_SIZE << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
-                retval = 0;/*sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, BLOCK_SIZE);*/
+                retval = sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, BLOCK_SIZE);
             }
             while(retval != 0 && ++i < 10);
             if(retval != 0)
@@ -586,7 +586,7 @@ int CC430Programmer::CC430_fwUpdate(const QByteArray data, const bool useRTSDTR,
             do
             {
                 qDebug() << "Writing " << bytesLeft << " bytes of data from " << dataCounter << " to flash address " << cc430TargetAddr;
-                retval = 0;/*sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, bytesLeft);*/
+                retval = sub_send_cmd(RX_DATABLK, data.data() + dataCounter, cc430TargetAddr, bytesLeft);
             }
             while(retval != 0 && ++i < 10);
             if(retval != 0)
@@ -703,7 +703,7 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     message[4] = (quint8)crc;          /// crc lsb
     message[5] = (quint8)(crc >> 8);   /// crc msb
 
-    qDebug() << "Data to write";
+//    qDebug() << "Data to write";
 //    for(i = 0; i < (HDR_L + CMD_L); i++)
 //    {
 //        qDebug() << QString::number(message[i], 16);
@@ -723,8 +723,8 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     }
 
     /// Wait
-//    usleep(1000 * CMD_NOPAYNOADDR);
-    usleep(1000000);
+    usleep(1000 * CMD_NOPAYNOADDR);
+//    usleep(1000000);
 
     i=0;
     bytes=0;
@@ -750,8 +750,8 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     }
 
     /// Wait
-//    usleep(1000 * CMD_NOPAYNOADDR);
-    usleep(1000000);
+    usleep(1000 * CMD_NOPAYNOADDR);
+//    usleep(1000000);
     /// Flush input buffer
     tcflush(fd, TCIFLUSH);
     return message[0];
@@ -785,7 +785,7 @@ quint8 CC430Programmer::sub_send_cmd_noAddr(BSL_CoreCMD cmd, quint8 *data, quint
    message[i+4] = (quint8)crc;          /// crc lsb
    message[i+5] = (quint8)(crc >> 8);   /// crc msb
 
-   qDebug() << "Data to write";
+//   qDebug() << "Data to write";
 //   for(i = 0; i < (m_len + HDR_L); i++)
 //   {
 //       qDebug() << QString::number(message[i], 16);
@@ -883,7 +883,8 @@ quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
        return -1;
    }
 
-   usleep(1000000);
+   usleep(1000 * CMD_NOPAY);
+//   usleep(1000000);
 
    i=0;
    bytes=0;
@@ -909,9 +910,9 @@ quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
    }
 
    /// Wait
-//   usleep(1000 * CMD_NOPAY);
+   usleep(1000 * CMD_NOPAY);
 //   usleep(1000 * 100);
-   usleep(1000000);
+//   usleep(1000000);
    /// Flush input buffer
    tcflush(fd, TCIFLUSH);
    return message[0];
@@ -948,7 +949,7 @@ quint8 CC430Programmer::sub_send_cmd(BSL_CoreCMD cmd, const char *data, quint32 
    message[i+7] = (quint8)crc;          /// crc lsb
    message[i+8] = (quint8)(crc >> 8);   /// crc msb
 
-   qDebug() << "Data to write";
+//   qDebug() << "Data to write";
    //   for(i = 0; i < (m_len + HDR_L); i++)
    //   {
    //       qDebug() << QString::number(message[i], 16);
