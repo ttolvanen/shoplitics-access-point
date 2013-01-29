@@ -317,6 +317,8 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
         }
 
+        /// Parse the actual data out of the payload
+        QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
         /// Parse the errorCode from the message
         quint16 errorCode;
         /// PURKKAA!
@@ -337,8 +339,6 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         {
 //                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
     //        m_backend->postTagEvent()
-            /// Parse the actual data out of the payload
-            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
 
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
