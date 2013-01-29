@@ -310,48 +310,68 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         /// @todo Create separate Logger Message classes for different Logger messages
         if(receivedMsg.DirectiveCMD() == 2)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload().right(receivedMsg.payload().length() - 2);
-        }
-        else
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
-        }
+//            /// Parse the actual data out of the payload
+//            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
 
-        /// Parse the actual data out of the payload
-        QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
-        /// Parse the errorCode from the message
-        quint16 errorCode;
-        /// PURKKAA!
-        if(message == "PRE")
-        {
-            /// Parse error code
-            errorCode = qFromBigEndian<quint16>((uchar*)receivedMsg.payload().data());
-        }
-        else
-        {
-            errorCode = receivedMsg.payload().data()[0];
-        }
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
 
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
+//            /// Parse the errorCode from the message
+//            quint16 errorCode;
+//            /// PURKKAA!
+//            if(message == "PRE")
+//            {
+//                /// Parse error code
+//                errorCode = qFromBigEndian<quint16>((uchar*)receivedMsg.payload().data());
+//            }
+//            else
+//            {
+//                errorCode = receivedMsg.payload().data()[0];
+//            }
 
-        /// Check if we need to send this to the backend
-        if(!(receivedMsg.payload().data()[0] & 0x80))
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
+
+//            /// Check if we need to send this to the backend
+//            if(!(receivedMsg.payload().data()[0] & 0x80))
+//            {
+//    //                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
+//        //        m_backend->postTagEvent()
+
+//                if(m_backendRequests.count() < m_maxBackendRequests)
+//                {
+//                    /// Send logger message to backend
+//                    RESTRequest *request = new RESTRequest();
+
+//                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "Error code: 0x" + QString::number(errorCode, 16), request);
+
+//    //                else
+//    //                {
+//    //                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "", request);
+//    //                }
+
+
+//                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//                    request->timer.start();
+//                    m_backendRequests.append(request);
+//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//                }
+//            }
+        }
+        else if(receivedMsg.DirectiveCMD() == ALP::DirCMD_LogApEvent)
         {
-//                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
-    //        m_backend->postTagEvent()
+            MPipe_Logger_APEvent *apEventMsg = (MPipe_Logger_APEvent*)&receivedMsg;
+
+            Client::EventType eventType = apEventMsg->eventType();
+            quint32 eventCode = apEventMsg->eventCode();
+            QString message = apEventMsg->message();
+
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received an Log AP Event message: " << message << " Details: " << (QString("0x") + QString::number(eventCode, 16));
 
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
                 /// Send logger message to backend
                 RESTRequest *request = new RESTRequest();
 
-                m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "Error code: 0x" + QString::number(errorCode, 16), request);
-
-//                else
-//                {
-//                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "", request);
-//                }
-
+                m_backend->postAPEvent(m_apID, eventType, message, "Event code: 0x" + QString::number(eventCode, 16), request);
 
                 QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                 request->timer.start();
@@ -359,6 +379,10 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
             }
         }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
+        }        
     }
 }
 

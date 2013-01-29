@@ -13,6 +13,7 @@
 #include "mpipemessage.h"
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
+#include "loggermessages.h"
 #include "parser.h"
 
 
