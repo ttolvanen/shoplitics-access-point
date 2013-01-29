@@ -316,32 +316,35 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
         }
+
+        /// Parse the errorCode from the message
+        quint16 errorCode;
+        /// PURKKAA!
+        if(message == "PRE")
+        {
+            /// Parse error code
+            errorCode = qFromBigEndian<quint16>((uchar*)receivedMsg.payload().data());
+        }
+        else
+        {
+            errorCode = receivedMsg.payload().data()[0];
+        }
+
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
+
         /// Check if we need to send this to the backend
         if(!(receivedMsg.payload().data()[0] & 0x80))
         {
+//                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
+    //        m_backend->postTagEvent()
+            /// Parse the actual data out of the payload
+            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
+
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
                 /// Send logger message to backend
                 RESTRequest *request = new RESTRequest();
 
-//                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
-        //        m_backend->postTagEvent()
-                /// Parse the actual data out of the payload
-                QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
-
-                quint16 errorCode;
-                /// PURKKAA!
-                if(message == "PRE")
-                {
-                    /// Parse error code
-                    errorCode = qFromBigEndian<quint16>((uchar*)receivedMsg.payload().data());
-                }
-                else
-                {
-                    errorCode = receivedMsg.payload().data()[0];
-                }
-
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
                 m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "Error code: 0x" + QString::number(errorCode, 16), request);
 
 //                else
