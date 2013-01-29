@@ -904,7 +904,7 @@ void APFirmwareAction::run()
                     {
                         /// Version mismatch
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! CC430 firmware update failed, version number mismatch!";
-                        emit actionFailed(m_actionID, m_local, "CC430 firmware update error, version number mismatch!", m_actionDetails);
+//                        emit actionFailed(m_actionID, m_local, "CC430 firmware update error, version number mismatch!", m_actionDetails);
                         /// @test Don't do anything while testing, in the final version we should inform the backend and retry the update (a few times)
     //                    /// Go to previous state so we can try again
     //                    /// @todo Add some sort of counter here so we don't retry infinitely!
@@ -927,7 +927,7 @@ void APFirmwareAction::run()
                 {
                     /// Version mismatch
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Controller update failed, version number mismatch!";
-                    emit actionFailed(m_actionID, m_local, "AccessPoint firmware update error, version number mismatch!", m_actionDetails);
+//                    emit actionFailed(m_actionID, m_local, "AccessPoint firmware update error, version number mismatch!", m_actionDetails);
                     /// @test Don't do anything while testing, in the final version we should inform the backend and retry the update (a few times)
 //                    /// Go to previous state so we can try again
 //                    /// @todo Add some sort of counter here so we don't retry infinitely!
