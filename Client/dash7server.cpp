@@ -5,7 +5,7 @@
 DASH7Server::DASH7Server(QObject *parent) :
     QObject(parent)
 {
-    m_responseMsg       = new MPipeMessage(0, ALP::DirID_null, ALP::DirCMD_ACK, false);
+    m_responseMsg       = new MPipeMessage(0, ALP::DirID_Null, ALP::DirCMD_ACK, false);
 //    m_responseSemaphore = new QSemaphore();
     m_responseMutex     = new QMutex();
     m_responseMutex->lock();    /// Default state for this mutex is locked

@@ -19,16 +19,16 @@ namespace ALP
 {
     enum DirectiveID
     {
-        DirID_null                      = 0x00,
+        DirID_Null                      = 0x00,
         DirID_FileSystem                = 0x01,
-        DirID_sensor                    = 0x02,
+        DirID_Sensor                    = 0x02,
         DirID_DASHForth                 = 0x03,
         DirID_Logger                    = 0x04,
         DirID_security1                 = 0x10,
         DirID_security2                 = 0x11,
         DirID_security3                 = 0x12,
         DirID_security4                 = 0x13,
-        DirID_session                   = 0x80,
+        DirID_Session                   = 0x80,
         DirID_System                    = 0x81,
         DirID_Query                     = 0x82,
         DirID_Response                  = 0x83,
@@ -57,6 +57,10 @@ namespace ALP
         DirCMD_ReturnFileHeaderAndData  = 0x0D,
         DirCMD_RestoreFile              = 0x0E,
         DirCMD_FileError                = 0x0F,
+
+        /// Logger commands
+        DirCMD_LogApEvent               = 0x04,
+        DirCMD_LogTagEvent              = 0x05,
 
         /// Session commands
         DirCMD_getnum                   = 0x01,

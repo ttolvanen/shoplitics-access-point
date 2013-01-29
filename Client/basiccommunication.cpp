@@ -552,7 +552,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     /// @todo Relay message to controller(?)
                                     run = false;
                                 }
-                                else if(receivedMsg->DirectiveID() == ALP::DirID_session)    /// Session API messages
+                                else if(receivedMsg->DirectiveID() == ALP::DirID_Session)    /// Session API messages
                                 {
                                     if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
                                     {

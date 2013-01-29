@@ -38,6 +38,7 @@ SOURCES  += main.cpp \
     ../MPipeMessage/responsemessages.cpp \
     ../MPipeMessage/systemapimessages.cpp \ 
     ../MPipeMessage/agaidiapimessages.cpp \
+    ../MPipeMessage/loggermessages.cpp \
     backendrestconnection.cpp \
     actions/action.cpp \
     tag.cpp \

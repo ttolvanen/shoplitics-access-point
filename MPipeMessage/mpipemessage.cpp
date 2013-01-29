@@ -265,7 +265,7 @@ ALPMessage::ALPMessage(const ALP::DirectiveID dirID, const ALP::DirectiveCMD dir
   * ACK Message
   *******************************************/
 /// Set ACK state (ACK or NACK)
-MPipe_ACK::MPipe_ACK(bool ack) : ALPMessage(ALP::DirID_null, (ALP::DirectiveCMD)NULL, false)
+MPipe_ACK::MPipe_ACK(bool ack) : ALPMessage(ALP::DirID_Null, (ALP::DirectiveCMD)NULL, false)
 {
 //    MPipeMessage::setDirectiveID(ALP::DirID_null);
     if(ack) MPipeMessage::setDirectiveCMD(ALP::DirCMD_ACK);
