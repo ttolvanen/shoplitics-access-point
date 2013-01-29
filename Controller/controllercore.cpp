@@ -329,14 +329,21 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
                 /// Parse the actual data out of the payload
                 QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
 
-//                /// PURKKAA!
-//                if(message == "START")
-//                {
+                quint16 errorCode;
+                /// PURKKAA!
+                if(message == "PRE")
+                {
                     /// Parse error code
-                    quint8 errorCode = receivedMsg.payload().data()[0];
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
-                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "Error code: 0x" + QString::number(errorCode, 16), request);
-//                }
+                    errorCode = qFromBigEndian<quint16>((uchar*)receivedMsg.payload().data());
+                }
+                else
+                {
+                    errorCode = receivedMsg.payload().data()[0];
+                }
+
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
+                m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "Error code: 0x" + QString::number(errorCode, 16), request);
+
 //                else
 //                {
 //                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "", request);
