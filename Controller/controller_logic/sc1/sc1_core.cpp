@@ -350,7 +350,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
                     /// The Action is deleted from the backend in the response handler!
                     RESTRequest *request = new RESTRequest();
-                    m_backend->getContent(m_apID, m_contentList.latestRevision(), request);
+                    m_backend->getContent(m_apID, m_contentList.latestRevision() + 1, request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));

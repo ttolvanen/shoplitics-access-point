@@ -12,7 +12,7 @@ bool NewContentSentTransition::eventTest(QEvent *e)
     if (!QSignalTransition::eventTest(e))
         return false;
     QStateMachine::SignalEvent *se = static_cast<QStateMachine::SignalEvent*>(e);
-    /// Check if all the new data has been sent but not yet 3 times
+    /// Check if all the new data has been sent but not yet 2 times
     return ((se->arguments().at(0).toUInt() >= m_appStateMachine->m_contentList->latestRevision()) &&
             (m_appStateMachine->m_contentTransmissionCount < 1));
 }
