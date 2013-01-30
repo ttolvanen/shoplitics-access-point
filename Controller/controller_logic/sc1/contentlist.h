@@ -31,7 +31,7 @@ public slots:
 
     void deleteObsoleteContent(QList<quint16> activeRevisions);
 
-    quint16 nextPacketRevision(quint16 revnum) const;
+//    quint16 nextPacketRevision(quint16 revnum) const;
 
     void clear();
 

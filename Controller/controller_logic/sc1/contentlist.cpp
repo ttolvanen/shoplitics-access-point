@@ -51,10 +51,10 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     m_contentPackets.unite(newContentPackets);
 
     /// Emit newContentAdded if needed
-    if(currentKeys.last() < newKeys.last())
+    if(currentKeys.last() < newKeys.last() || currentKeys.isEmpty())
     {
 //        m_latestRevNum = newKeys.last();
-
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::newContentAdded signal emitted";
         emit newContentAdded();
     }
     else
@@ -136,21 +136,21 @@ void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
 //    }
 }
 
-quint16 ContentList::nextPacketRevision(quint16 revnum) const
-{
-    /// Iterator that points to the next content from the given revnum
-    QMap<quint16, ContentPacket*>::const_iterator ite = m_contentPackets.upperBound(revnum);
-    /// Check if the iterator actually points to a proper value
-    if(ite == m_contentPackets.end())
-    {
-        /// The given revision number was the highest one
-        return revnum;
-    }
-    else
-    {
-        return ite.key();
-    }
-}
+//quint16 ContentList::nextPacketRevision(quint16 revnum) const
+//{
+//    /// Iterator that points to the next content from the given revnum
+//    QMap<quint16, ContentPacket*>::const_iterator ite = m_contentPackets.upperBound(revnum);
+//    /// Check if the iterator actually points to a proper value
+//    if(ite == m_contentPackets.end())
+//    {
+//        /// The given revision number was the highest one
+//        return revnum;
+//    }
+//    else
+//    {
+//        return ite.key();
+//    }
+//}
 
 void ContentList::clear()
 {
