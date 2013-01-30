@@ -22,8 +22,8 @@ public:
     QVariantMap toMap() const;
 
 public slots:
-    void addContent(QMap<quint16, ContentPacket*> &newContentPackets);
-    void addContent(QVariant contentData);
+    bool addContent(QMap<quint16, ContentPacket*> &newContentPackets);
+//    void addContent(QVariant contentData);
 
     QList<ContentPacket> getPackets(quint16 fromRevNo, int count, bool *skip);
     UploadContentAction *getAction(quint16 fromRevNo, int count, bool *skip);

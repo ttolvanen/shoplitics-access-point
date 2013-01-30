@@ -28,9 +28,9 @@ ContentList::ContentList(QVariantMap map)
 }
 
 
-void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
+bool ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
 {
-    if(newContentPackets.isEmpty()) return;
+    if(newContentPackets.isEmpty()) return false;
 
     /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
     QList<quint16> currentKeys = m_contentPackets.keys();
@@ -56,17 +56,19 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
 //        m_latestRevNum = newKeys.last();
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::newContentAdded signal emitted";
         emit newContentAdded();
+        return true;
     }
     else
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted and m_latestRevNum not changed";
+        return false;
     }
 }
 
-void ContentList::addContent(QVariant contentData)
-{
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ContentList::addContent(QVariant contentData) not implemented yet! Use ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData) instead";
-}
+//void ContentList::addContent(QVariant contentData)
+//{
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ContentList::addContent(QVariant contentData) not implemented yet! Use ContentList::addContent(QMap<quint16, ContentUploadAction*> &contentData) instead";
+//}
 
 QList<ContentPacket> ContentList::getPackets(quint16 fromRevNo, int count, bool *skip)
 {
