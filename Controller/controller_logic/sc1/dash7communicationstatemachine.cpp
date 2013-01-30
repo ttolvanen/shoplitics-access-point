@@ -154,7 +154,7 @@ void DASH7CommunicationStateMachine::exitedIdleState()
 {
     /// Reset watchdog
     m_timeoutCount = 0;
-    m_watchdog->start(10000);
+    m_watchdog->start(20000);
 
     m_outdatedDevices->clear();
     /// If a revision is requested for sending set the m_revisionToSend variable, else reset it to the current highest revision
@@ -169,7 +169,7 @@ void DASH7CommunicationStateMachine::enteredWaitingForBeaconsState()
 {
     /// Reset watchdog
     m_timeoutCount = 0;
-    m_watchdog->start(10000);
+    m_watchdog->start(20000);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered waiting for beacons state";
 }
 
@@ -187,7 +187,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
 {
     /// Reset watchdog
     m_timeoutCount = 0;
-    m_watchdog->start(10000);
+    m_watchdog->start(20000);
     /// Write ATT, check if we need to send data
     if(m_revisionToSend >= 0 && m_revisionToSend <= m_contentList->latestRevision())
     {
