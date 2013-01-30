@@ -1,6 +1,9 @@
 #include "applicationstatemachine.h"
 
-ApplicationStateMachine::ApplicationStateMachine(SC1_Core *core) : QObject(core){}
+ApplicationStateMachine::ApplicationStateMachine(SC1_Core *core) : QObject(core)
+{
+    m_start = true;
+}
 
 void ApplicationStateMachine::setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine, QList<QPair<QList<quint16>,
                                     QMap<quint16, ContentPacket *> > > *tempContentList)
@@ -167,6 +170,13 @@ QVariantMap ApplicationStateMachine::toMap() const
 
 void ApplicationStateMachine::enteredNormalOperationState()
 {
+    if(!m_start)
+    {
+        /// Don't save the data when we first enter this state
+        ((SC1_Core*)parent())->saveControllerData();
+    }
+    else m_start = false;
+
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered normal operation state";
     /// Check if there is any content in the m_tempContentList, and if there is put it in the m_contentList and go to waitSyncState
     if(!m_tempContentList->isEmpty())
@@ -206,5 +216,6 @@ void ApplicationStateMachine::reset()
     m_uploadedRevision = 0;
 //    m_highestSentRevision = 0;
     emit resetState();
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine resetState signal emitted";
+    //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine resetState signal emitted";
 }
+

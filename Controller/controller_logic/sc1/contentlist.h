@@ -14,7 +14,9 @@ public:
 
     quint16 latestRevision()
     {
-        return m_latestRevNum;
+//        return m_latestRevNum;
+        if(m_contentPackets.isEmpty()) return 0;
+        else return m_contentPackets.keys().last();
     }
 
     QVariantMap toMap() const;
@@ -41,7 +43,8 @@ private:
     /// @note Would probably be better if we just used a preallocated array/QList here instead of the QMap?
     QMap<quint16, ContentPacket*> m_contentPackets;
 
-    quint16 m_latestRevNum;     /// Used to store the "highest" revision number of the received content
+//    quint16 m_latestRevNum;     /// Used to store the "highest" revision number of the received content
+//    quint16 *m_latestRevNum;
 };
 
 #endif // CONTENTLIST_H

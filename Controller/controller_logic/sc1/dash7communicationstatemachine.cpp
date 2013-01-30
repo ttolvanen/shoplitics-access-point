@@ -185,6 +185,9 @@ void DASH7CommunicationStateMachine::enteredAofState()
 
 void DASH7CommunicationStateMachine::exitedAofState()
 {
+    QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Current AppStateMachine state: " << (*currentAppState.begin())->objectName();
+
     /// Reset watchdog
     m_timeoutCount = 0;
     m_watchdog->start(20000);
@@ -316,7 +319,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
 
         /// Error handling
         /// If we somehow got in the sendNewContentState with no new content then we will never get out because we will never enter the above if-branch
-        QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
+//        QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
         if(currentAppState.contains(m_appStateMachine->m_sendNewContentState))
         {
             emit contentTransmissionDone(m_revisionToSend);

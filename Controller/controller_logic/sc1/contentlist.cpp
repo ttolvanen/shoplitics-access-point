@@ -3,19 +3,19 @@
 ContentList::ContentList(QObject *parent) :
     QObject(parent)
 {
-    m_latestRevNum = 0;
+//    m_latestRevNum = 0;
 }
 
 ContentList::ContentList(QVariantMap map)
 {
-    if(map.contains("LatestRevNum"))
-    {
-        m_latestRevNum = map.value("LatestRevNum").toUInt();
-    }
-    else
-    {
-        m_latestRevNum = 0;
-    }
+//    if(map.contains("LatestRevNum"))
+//    {
+//        m_latestRevNum = map.value("LatestRevNum").toUInt();
+//    }
+//    else
+//    {
+//        m_latestRevNum = 0;
+//    }
 
     if(map.contains("ContentPackets"))
     {
@@ -50,10 +50,10 @@ void ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     /// Insert the new content(s) into m_contentList
     m_contentPackets.unite(newContentPackets);
 
-    /// Change the latest revnum if needed
-    if(m_latestRevNum != newKeys.last())
+    /// Emit newContentAdded if needed
+    if(currentKeys.last() < newKeys.last())
     {
-        m_latestRevNum = newKeys.last();
+//        m_latestRevNum = newKeys.last();
 
         emit newContentAdded();
     }
@@ -129,11 +129,11 @@ void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)
             delete m_contentPackets.take(rev);
         }
     }
-    /// Update m_latestRevNum if packets were removed from the end
-    if(m_latestRevNum > currentRevisions.last())
-    {
-        m_latestRevNum = currentRevisions.last();
-    }
+//    /// Update m_latestRevNum if packets were removed from the end
+//    if(m_latestRevNum > currentRevisions.last())
+//    {
+//        m_latestRevNum = currentRevisions.last();
+//    }
 }
 
 quint16 ContentList::nextPacketRevision(quint16 revnum) const
@@ -154,7 +154,7 @@ quint16 ContentList::nextPacketRevision(quint16 revnum) const
 
 void ContentList::clear()
 {
-    m_latestRevNum = 0;
+//    m_latestRevNum = 0;
     foreach(ContentPacket *packet, m_contentPackets)
     {
         delete packet;
@@ -165,7 +165,7 @@ void ContentList::clear()
 QVariantMap ContentList::toMap() const
 {
     QVariantMap map;
-    map.insert("LatestRevNum", m_latestRevNum);
+//    map.insert("LatestRevNum", m_latestRevNum);
     QVariantList content;
     foreach(ContentPacket *packet, m_contentPackets)
     {

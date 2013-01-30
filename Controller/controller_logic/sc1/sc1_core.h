@@ -30,6 +30,9 @@ public slots:
 
     quint8 maxPacketCount() const { return m_maxPacketsPerCycle; }
 
+    /// Used to save program data to disk
+    void saveControllerData() const;
+
 protected slots:
     /// Handles messages sent from Client (mostly AoF & TX Done messages)
     void messageHandler(const MPipeMessage &receivedMsg);
@@ -47,8 +50,6 @@ protected slots:
     bool removeDoneBeaconAction(const QString &actionID);
     void beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
 
-    /// Used to save program data to disk
-    void saveControllerData() const;
     QVariantMap toMap() const;
 
     void actionHandler();

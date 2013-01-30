@@ -912,24 +912,37 @@ bool SC1_Core::newContent(const QVariant &content)
 
     /// Check if we can add the new content to the ContentList or not
     QSet<QAbstractState*> currentAppState = m_appStateMachine->m_appStateMachine->configuration();
-    if(m_tempContentList.isEmpty() && currentAppState.contains(m_appStateMachine->m_normalOperationState))
+    if(currentAppState.contains(m_appStateMachine->m_normalOperationState))
     {
-        /// No need to check here if activeRevisions or tempList are empty. These checks are done in the deleteObsoleteContent & addContent methods
-//        /// delete obsolete content
-//        if(!activeRevisions.isEmpty() && !tempList.isEmpty())
-//        {
+        if(m_tempContentList.isEmpty())
+        {
             m_contentList.deleteObsoleteContent(activeRevisions);
             m_contentList.addContent(tempList);
-            return true;
-//        }
-//        else
-//        {
-//            /// Can this happen?
-//            return false;
-//        }
+        }
+        else
+        {
+            /// We shouldn't get in this branch normally, but because bugs we have to do this
+            /// Take the first Data Pair from the m_tempContentList and call them to the m_contentList, then add the just received data to the back of the m_tempContentList
+            QPair<QList<quint16>, QMap<quint16, ContentPacket*> > tempPair = m_tempContentList.takeFirst();
+            m_contentList.deleteObsoleteContent(tempPair.first);
+            m_contentList.addContent(tempPair.second);
+            tempPair.first = activeRevisions;
+            tempPair.second = tempList;
+            m_tempContentList.append(tempPair);
+        }
+        return true;
     }
     else
     {
+//        if(!m_tempContentList.isEmpty())
+//        {
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New content wasn't added to contentlist, tempContentList was not empty";
+//        }
+
+        if(!currentAppState.contains(m_appStateMachine->m_normalOperationState))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New content wasn't added to contentlist, current AppStateMachine state:" << (*currentAppState.begin())->objectName();
+        }
         /// Add content to temp list QPair object that contains both the active revisions list and the content list
         QPair<QList<quint16>, QMap<quint16, ContentPacket*> > tempPair;
         tempPair.first = activeRevisions;
