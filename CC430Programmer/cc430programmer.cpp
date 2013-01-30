@@ -723,8 +723,8 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     }
 
     /// Wait
-    usleep(1000 * CMD_NOPAYNOADDR);
-//    usleep(1000000);
+//    usleep(1000 * CMD_NOPAYNOADDR);
+    usleep(1000000);
 
     i=0;
     bytes=0;
@@ -750,8 +750,8 @@ quint8 CC430Programmer::sub_send_cmd_noPayNoAddr(BSL_CoreCMD cmd)
     }
 
     /// Wait
-    usleep(1000 * CMD_NOPAYNOADDR);
-//    usleep(1000000);
+//    usleep(1000 * CMD_NOPAYNOADDR);
+    usleep(1000000);
     /// Flush input buffer
     tcflush(fd, TCIFLUSH);
     return message[0];
@@ -883,8 +883,8 @@ quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
        return -1;
    }
 
-   usleep(1000 * CMD_NOPAY);
-//   usleep(1000000);
+//   usleep(1000 * CMD_NOPAY);
+   usleep(1000000);
 
    i=0;
    bytes=0;
@@ -910,9 +910,9 @@ quint8 CC430Programmer::sub_send_cmd_noPay(BSL_CoreCMD cmd, quint32 addr)
    }
 
    /// Wait
-   usleep(1000 * CMD_NOPAY);
+//   usleep(1000 * CMD_NOPAY);
 //   usleep(1000 * 100);
-//   usleep(1000000);
+   usleep(1000000);
    /// Flush input buffer
    tcflush(fd, TCIFLUSH);
    return message[0];
