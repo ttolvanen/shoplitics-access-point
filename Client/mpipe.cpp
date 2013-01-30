@@ -146,8 +146,9 @@ bool MPipe::reset()
 
 void MPipe::onReadyRead()
 {
-    if(m_readFailCount > 15)
+    if(readFailCount > 45)
     {
+        qDebug() << "MPipe: readFailCount > 45, flushing serial port & resetting CC430";
         m_readFailCount = 0;
 //        close();
 //        open();
@@ -278,11 +279,11 @@ void MPipe::onReadyRead()
             if(msg.checkCrc())
             {
                 m_readFailCount = 0;
-                QString msghex;
-                for(int i = 0; i < msg.length() - 4; i++)
-                {
-                    msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
-                }
+//                QString msghex;
+//                for(int i = 0; i < msg.length() - 4; i++)
+//                {
+//                    msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
+//                }
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
 
 
@@ -336,11 +337,11 @@ bool MPipe::sendMessage(MPipeMessage& message)
 //    /// @todo Do we need some sort of "ACKPending"-state to let the onReadyRead slot know if we are waiting for an ACK?
     message.setSequenceNumber(m_seqNum++);
     message.calculateCrc();
-    QString msg;
-    for(int i = 0; i < message.length() - 4; i++)
-    {
-        msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
-    }
+//    QString msg;
+//    for(int i = 0; i < message.length() - 4; i++)
+//    {
+//        msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
+//    }
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 
 ///Looks like the QextSerialPort::write returns zero every time on Windows platforms so we can't check the return value
