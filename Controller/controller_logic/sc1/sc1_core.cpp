@@ -918,19 +918,25 @@ bool SC1_Core::newContent(const QVariant &content)
         {
             m_contentList.deleteObsoleteContent(activeRevisions);
             m_contentList.addContent(tempList);
+            return true;
         }
         else
         {
             /// We shouldn't get in this branch normally, but because bugs we have to do this
-            /// Take the first Data Pair from the m_tempContentList and call them to the m_contentList, then add the just received data to the back of the m_tempContentList
-            QPair<QList<quint16>, QMap<quint16, ContentPacket*> > tempPair = m_tempContentList.takeFirst();
-            m_contentList.deleteObsoleteContent(tempPair.first);
-            m_contentList.addContent(tempPair.second);
+            /// Add the just received data to the back of the m_tempContentList and the take the first Data Pair from the m_tempContentList and insert them to the m_contentList
+            QPair<QList<quint16>, QMap<quint16, ContentPacket*> > tempPair;
             tempPair.first = activeRevisions;
             tempPair.second = tempList;
             m_tempContentList.append(tempPair);
+            bool retval = false;
+            do  /// Do this until addContent returns true or m_tempContentList is empty
+            {
+                tempPair = m_tempContentList.takeFirst();
+                m_contentList.deleteObsoleteContent(tempPair.first);
+                retval = m_contentList.addContent(tempPair.second);
+            } while(!retval && !m_tempContentList.isEmpty());
+            return retval;
         }
-        return true;
     }
     else
     {
