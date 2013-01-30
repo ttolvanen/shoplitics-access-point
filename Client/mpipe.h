@@ -11,7 +11,7 @@
 #include "common.h"
 #include "mpipemessage.h"
 
-#define NEW_AP
+//#define NEW_AP
 
 /// @todo If the ACKs are chosen to be used in the final product, then a timeout should be added for resending the last message if no ACK is received
 

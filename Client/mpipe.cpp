@@ -146,7 +146,7 @@ bool MPipe::reset()
 
 void MPipe::onReadyRead()
 {
-    if(readFailCount > 45)
+    if(m_readFailCount > 45)
     {
         qDebug() << "MPipe: readFailCount > 45, flushing serial port & resetting CC430";
         m_readFailCount = 0;
