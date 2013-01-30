@@ -314,11 +314,13 @@ void DASH7CommunicationStateMachine::exitedAofState()
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send";
         }
 
-//        /// Reset the "revision to send" variable to the highest revision number (is this ok?)
-//        m_revisionToSend = m_contentList->highestRevision();
-//        /// Is it ok to emit the contentTransmissionDone signal here as well?
-//        /// @todo Should the signal name be changed to attWritten or something?
-//        emit contentTransmissionDone(m_revisionToSend);
+        /// Error handling
+        /// If we somehow got in the sendNewContentState with no new content then we will never get out because we will never enter the above if-branch
+        QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
+        if(currentAppState.contains(m_appStateMachine->m_sendNewContentState))
+        {
+            emit contentTransmissionDone(m_revisionToSend);
+        }
     }
 }
 
