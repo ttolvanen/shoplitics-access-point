@@ -218,20 +218,20 @@ QVariantMap Action::toMap() const
     return map;
 }
 
-void Action::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+void Action::basicCommunicationError(Client::ErrorCode errorCode)
 {
     m_actionTimer.stop();
 
 //    m_comm->disconnectCallbacks(this);
 //    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
 //    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
 
 
     /// check errorCode
-    if((Client::ErrorCode)errorCode == Client::Timeout)
+    if(errorCode == Client::Timeout)
     {
         /// We need to send the synctrain again if there was an error
         /// @obsolete this is now done in the incrementFailCounter method when needed
@@ -351,7 +351,7 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
     m_actionTimer.stop();
     /// @todo Do something with the RSSI value
     QObject::disconnect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)));
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
     if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_data.begin().key())
@@ -388,7 +388,7 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, ucha
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
     QObject::disconnect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     resetRadioFailCounter();
     /// Check tagID
     if(QString::number(tagID, 16).toUpper() == m_targetID)
@@ -450,13 +450,13 @@ void ISFBAction::run()
                 if(m_isfbActionType == 1)
                 {
                     QObject::connect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
-                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
                     m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), true);
                 }
                 else
                 {
                     QObject::connect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
                     m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, true);
                 }
             }
@@ -466,13 +466,13 @@ void ISFBAction::run()
                 if(m_isfbActionType == 1)
                 {
                     QObject::connect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
-                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
                     m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), false);
                 }
                 else
                 {
                     QObject::connect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
-                    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+                    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
                     m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, false);
                 }
             }

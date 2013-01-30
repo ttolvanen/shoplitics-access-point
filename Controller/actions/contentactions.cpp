@@ -33,33 +33,11 @@ void ContentAction::displayDeviceResult(bool status)
     }
 }
 
-//void ContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
-//{
-//    m_actionTimer.stop();
-////    m_comm->disconnectCallbacks(this);
-////    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-////    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-//    m_waitingForResponse = false;
-
-//    /// check errorCode
-//    if((Client::ErrorCode)errorCode == Client::Timeout)
-//    {
-//        /// We need to send the synctrain again if there was an error
-////        if(m_syncTrain) m_running = false;
-//    }
-
-//    qDebug() << "basicCommunicationError Error code:" << errorCode;
-//    /// Should we do something else than just call run again?
-//    this->run();
-//}
-
 void ContentAction::basicCommunicationMessageSent(bool status)
 {
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     QObject::disconnect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)));
     m_waitingForResponse = false;
     if(status)
@@ -77,31 +55,6 @@ void ContentAction::basicCommunicationMessageSent(bool status)
 }
 
 
-
-//void UploadContentAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
-//{
-//    m_actionTimer.stop();
-//    /// @todo FIX THIS!!!
-////    m_comm->disconnectCallbacks(this);
-////    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-////    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-//    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
-//    QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
-//    m_waitingForResponse = false;
-
-
-//    /// check errorCode
-//    if((Client::ErrorCode)errorCode == Client::Timeout)
-//    {
-//        /// We need to send the synctrain again if there was an error
-//        if(m_syncTrain) m_running = false;
-////        m_currentPktNum = 0;
-//    }
-
-//    qDebug() << "basicCommunicationError Error code:" << errorCode;
-//    /// Should we do something else than just call run again?
-//    this->run();
-//}
 
 UploadContentAction::UploadContentAction(const QMap<QString, QVariant> &action) : ContentAction(action)
 {
@@ -206,7 +159,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
@@ -257,7 +210,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
 void UploadContentAction::basicCommunicationMessageSent(bool status)
 {
     Q_UNUSED(status);
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     QObject::disconnect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)));
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
@@ -398,7 +351,7 @@ void UploadContentAction::run()
         case 2:
         {
 //            m_comm->connectCallbacks(this);
-            QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+            QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
 
 
             /// Construct a proper Upload Data Shell command QByteArray from the Action parameters

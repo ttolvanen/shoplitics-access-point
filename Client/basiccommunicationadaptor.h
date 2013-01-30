@@ -98,10 +98,11 @@ public Q_SLOTS: // METHODS
 
 private Q_SLOTS:
 //    void inventoryResult(const QMap<QString, quint8> &tags);
-    void error(Client::ErrorCode errorCode);
+//    void error(Client::ErrorCode errorCode);
 
 Q_SIGNALS: // SIGNALS
-    void error(int errorCode);
+//    void error(int errorCode);
+    void error(Client::ErrorCode errorCode);
 //    void inventoryResult(const QDBusVariant &tagIDs);
     void inventoryResult(const QMap<QString, quint8> &tags);
 //    void messageToController(const MPipeMessage &message);

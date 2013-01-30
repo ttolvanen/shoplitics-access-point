@@ -14,7 +14,7 @@ void ResetBeaconAction::run()
     {
         case 1:
         {
-            QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)), Qt::UniqueConnection);
+            QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
             QObject::connect(m_comm, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
 
             m_comm->setDialogResponseTimeout(200);
@@ -58,7 +58,7 @@ void ResetBeaconAction::basicCommunicationShellCommandResult(const QString &tagI
 
     m_actionTimer.stop();
 //    m_comm->disconnectCallbacks(this);
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     QObject::disconnect(m_comm, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(QString,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
@@ -79,17 +79,17 @@ void ResetBeaconAction::basicCommunicationShellCommandResult(const QString &tagI
     }
 }
 
-void ResetBeaconAction::basicCommunicationError(int errorCode)  /// errorCode == Client::ErrorCode
+void ResetBeaconAction::basicCommunicationError(Client::ErrorCode errorCode)  /// errorCode == Client::ErrorCode
 {
     m_actionTimer.stop();
 
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(basicCommunicationError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     QObject::disconnect(m_comm, SIGNAL(shellCommandResult(QString,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(QString,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
 
 
     /// check errorCode
-    if((Client::ErrorCode)errorCode == Client::Timeout)
+    if(errorCode == Client::Timeout)
     {
         /// We need to send the synctrain again if there was an error
         /// @obsolete this is now done in the incrementFailCounter method when needed

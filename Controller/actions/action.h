@@ -135,7 +135,7 @@ public slots:
     }
 
 protected slots:
-    void basicCommunicationError(int errorCode);
+    void basicCommunicationError(Client::ErrorCode errorCode);
     bool incrementFailCounter()
     {
         if(++m_failCounter > 5)

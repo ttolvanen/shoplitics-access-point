@@ -14,7 +14,7 @@ public slots:
     void run();
 
     void basicCommunicationShellCommandResult(const QString &tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
-    void basicCommunicationError(int errorCode);
+    void basicCommunicationError(Client::ErrorCode errorCode);
 };
 
 #endif // BEACONACTIONS_H

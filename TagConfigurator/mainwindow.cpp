@@ -481,7 +481,7 @@ void MainWindow::updateSelectedTag()
 
     /// Connect callbacks
     QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
 
     ui->updateButton->setEnabled(false);
     ui->updateKeyButton->setEnabled(false);
@@ -544,7 +544,7 @@ void MainWindow::updateTime()
 
     /// Connect callbacks
     QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
 
     ui->updateButton->setEnabled(false);
     ui->factoryKeyTagList->setEnabled(false);
@@ -597,7 +597,7 @@ void MainWindow::updateKey()
 
     /// Connect callbacks
     QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
 
 
     m_comm->setSessionTimeout(440);
@@ -654,7 +654,7 @@ void MainWindow::motionSensorButtonClicked()
 
     /// Connect callbacks
     QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-    QObject::connect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+    QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
 
 
     m_comm->setSessionTimeout(440);
@@ -717,7 +717,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->motionSensorButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+            QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
         }
         else if(fileID == 0x03 && m_updateState == 3)  /// Just time
         {
@@ -732,7 +732,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->motionSensorButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+            QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
         }
         else if(fileID == 0x0F && m_updateState == 4)  /// Just key
         {
@@ -747,7 +747,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->motionSensorButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+            QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
         }
         else if(fileID == 0xD1 && m_updateState == 5)  /// Motion sensor state
         {
@@ -762,7 +762,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->motionSensorButton->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-            QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+            QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
         }
     }
     else
@@ -801,11 +801,11 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         m_updateState = 0;
         /// Disconnect callbacks
         QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-        QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+        QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
     }
 }
 
-void MainWindow::commError(int)
+void MainWindow::commError(Client::ErrorCode)
 {
     /// @todo Check error value
     if(m_updateState > 0)
@@ -844,7 +844,7 @@ void MainWindow::commError(int)
         m_updateState = 0;
         /// Disconnect callbacks
         QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-        QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+        QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
     }
 }
 
@@ -940,7 +940,7 @@ void MainWindow::updateTimeout()
     m_updateState = 0;
     /// Disconnect callbacks
     QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
-    QObject::disconnect(m_comm, SIGNAL(error(int)), this, SLOT(commError(int)));
+    QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
 }
 
 void MainWindow::swapKeys()

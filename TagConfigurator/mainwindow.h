@@ -42,7 +42,7 @@ private slots:
     void updateTime();
     void updateKey();
     void writeResult(const QString &tagID, uchar rssi, uchar fileID, int errorValue);
-    void commError(int);
+    void commError(Client::ErrorCode);
 
     void queryTimeout();
     void updateTimeout();

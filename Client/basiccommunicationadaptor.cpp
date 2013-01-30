@@ -276,10 +276,10 @@ void BasicCommunicationAdaptor::write(const quint64 tagID, const quint8 fileID, 
 //    emit inventoryResult(variant);
 //}
 
-void BasicCommunicationAdaptor::error(Client::ErrorCode errorCode)
-{
-    emit this->error((int)errorCode);
-}
+//void BasicCommunicationAdaptor::error(Client::ErrorCode errorCode)
+//{
+//    emit this->error((int)errorCode);
+//}
 
 void BasicCommunicationAdaptor::flushJobQueue()
 {
