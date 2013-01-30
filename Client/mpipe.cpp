@@ -21,7 +21,7 @@ MPipe::MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent)
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
-    readFailCount = 0;
+    m_readFailCount = 0;
 }
 
 MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent):
@@ -42,7 +42,7 @@ MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
-    readFailCount = 0;
+    m_readFailCount = 0;
 }
 
 MPipe::~MPipe()
@@ -85,6 +85,7 @@ void MPipe::close()
     /// Disconnect signals
     QObject::disconnect(m_serialPort);
     m_serialPort->close();
+    m_readFailCount = 0;
     qDebug() << "MPipe: Connection closed";
 }
 
@@ -145,9 +146,9 @@ bool MPipe::reset()
 
 void MPipe::onReadyRead()
 {
-    if(readFailCount > 15)
+    if(m_readFailCount > 15)
     {
-        readFailCount = 0;
+        m_readFailCount = 0;
 //        close();
 //        open();
         m_serialPort->flush();
@@ -165,7 +166,7 @@ void MPipe::onReadyRead()
         /// Check for correct start byte(s)
         while(!startBytesOk(m_serialPort->peek(4).data()))
         {
-            readFailCount++;
+            m_readFailCount++;
             if(m_serialPort->bytesAvailable() <= 4)
             {
                 emit logEvent("MPipe: A proper start byte could not be found in the buffer");
@@ -276,34 +277,34 @@ void MPipe::onReadyRead()
             /// ACKs disabled, just emit messageReceived if crc is OK (otherwise ignore?)
             if(msg.checkCrc())
             {
-                readFailCount = 0;
+                m_readFailCount = 0;
                 QString msghex;
                 for(int i = 0; i < msg.length() - 4; i++)
                 {
                     msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
                 }
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
 
 
                 emit messageReceived(msg);
             }
             else
             {
-                readFailCount++;
+                m_readFailCount++;
                 emit logEvent("MPipe: Received message CRC failed (ACKs disabled)");
             }
 #endif
         }
         else
         {
-            readFailCount++;
+            m_readFailCount++;
             qDebug() << "MPipe: Failed to read all available data from the serial port";
         }
     }
 
     if(!errorData.isEmpty())
     {
-        readFailCount++;
+        m_readFailCount++;
         qDebug() << "MPipe: Received error data:" << errorData;
     }
 }
@@ -340,7 +341,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
     {
         msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
     }
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 
 ///Looks like the QextSerialPort::write returns zero every time on Windows platforms so we can't check the return value
 #ifdef Q_OS_WIN32
