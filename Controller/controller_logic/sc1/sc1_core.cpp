@@ -47,7 +47,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Query the backend for new content
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apID, m_contentList.latestRevision(), request);
+    m_backend->getContent(m_apID, m_contentList.latestRevision() + 1, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -143,7 +143,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Query the backend for new content
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apID, m_contentList.latestRevision(), request);
+    m_backend->getContent(m_apID, m_contentList.latestRevision() + 1, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
