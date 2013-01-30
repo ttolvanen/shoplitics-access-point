@@ -1275,7 +1275,7 @@ void SC1_Core::retryRequest(RESTRequest *request)
 
             /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
             RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-            m_backend->getContent(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
+            m_backend->getContent(request->parameters.at(0).toString(), m_contentList.latestRevision() + 1 /*request->parameters.at(1).toUInt()*/, newreq);
             /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
             if(request->parameters.count() >= 3)
             {
