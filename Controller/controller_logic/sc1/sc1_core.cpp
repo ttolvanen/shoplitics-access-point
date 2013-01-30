@@ -805,6 +805,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_AoF
                 && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA0)     /// Sync message
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done Sync";
             emit syncSent();
         }
         else if( ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_AoF
@@ -964,22 +965,34 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     QByteArray temp;
     if(tagListen && beaconListen)
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits on. Revision" << revision;
         temp.append((char)(0x80 + 0x40));  /// flags, "beacon listen" & "tag listen"-bits on
     }
     else if(tagListen)
     {
-        temp.append((char)0x40);  /// flags, "tag listen"-bit on
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen off Tag listen on. Revision" << revision;
+        temp.append((char)0x40);  /// flags, "tag listen"-bit on & "beacon listen"-bit off
     }
     else if(beaconListen)
     {
-        temp.append((char)0x80);  /// flags, "beacon listen"-bit on
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen on Tag listen off. Revision" << revision;
+        temp.append((char)0x80);  /// flags, "beacon listen"-bit on & "tag listen"-bit off
     }
     else
     {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits off. Revision" << revision;
         temp.append((char)0);  /// flags, "beacon listen" & "tag listen"-bits off
     }
     temp.append(*((quint8*)(&revision)+1));
     temp.append(*(quint8*)&revision);
+
+    /// @test This if is for catching the mystical 0xFFFF sync revision problem
+    if(revision == 0xFFFF)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Writing revision 0xFFFF to sync msg";
+        logAPEvent(Client::ErrorEvent, "ERROR. Writing revision 0xFFFF to sync msg", "");
+//        while(true) Client::SleeperThread::sleep(6000);
+    }
 
     if(m_server->writeToISF(0xA0, 3, temp))
     {
