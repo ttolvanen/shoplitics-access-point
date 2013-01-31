@@ -13,6 +13,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //    m_server->setDefaultFrameConfig(0);
 //    qDebug() << m_server->defaultFrameConfig();
 
+    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
+    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
 
     /// Try to read the ISFB files 0xA1 & 0xA2
     m_server->readFromISF(0xA1, 0, 0, m_A1Data);
@@ -67,6 +69,9 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
     this->writeATT(0, 0, 0xFF);
+
+    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
+    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
 
     if(coreData.contains("MaxPacketsPerCycle"))
     {
@@ -141,6 +146,9 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_appStateMachine->start();
     m_commStateMachine->start();
 
+    /// Report current revision number to backend (?)
+    reportLatestRevision();
+
     /// Query the backend for new content
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
     m_backend->getContent(m_apID, m_contentList.latestRevision() + 1, request);
@@ -181,6 +189,15 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
             {
 
                 case BackendRESTConnection::PutSCTag:
+                if(ok)
+                {
+                    request->timer.stop();
+                    m_backendRequests.removeAll(request);
+                    delete request;
+                }
+                break;
+
+                case BackendRESTConnection::PutAPRevision:
                 if(ok)
                 {
                     request->timer.stop();
@@ -1288,6 +1305,48 @@ void SC1_Core::retryRequest(RESTRequest *request)
         }
         break;
 
+        case BackendRESTConnection::PutAPRevision:
+        {
+            /// Check if the request is still running
+            if(request->pending)
+            {
+                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+                /// (plus some other reason(s)?)
+                request->reply->setProperty("RequestID", QVariant());
+
+                if(request->reply->isRunning())
+                {
+                    /// The request is running, abort it
+                    request->reply->abort();
+                }
+            }
+
+            RESTRequest *test = 0;
+            /// Remove the request from the m_backendRequests list
+            for (int i = 0; i < m_backendRequests.length(); i++)
+            {
+                if(m_backendRequests.at(i)->requestID == request->requestID)
+                {
+                    /// Request found, jump out of the for loop
+                    test = m_backendRequests.takeAt(i);
+                    break;
+                }
+            }
+            if(test == 0)
+            {
+                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
+            }
+
+            RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+            m_backend->putAPRevision(request->parameters.at(0).toString(), request->parameters.at(0).toUInt(), newreq);
+            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+            newreq->timer.start();
+            m_backendRequests.append(newreq);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+        }
+        break;
+
         default:
         /// This request is not meant to be restarted here, call base class method
         ControllerCore::retryRequest(request);
@@ -1478,6 +1537,48 @@ void SC1_Core::commTimeout(int timeoutCount)
 //            logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "Temporary data array was empty");
 //        }
     }
+}
+
+void SC1_Core::reportLatestRevision()
+{
+    /// Remove all pending similar requests
+    /// @note This might be unsafe!
+    RESTRequest *request = 0;
+    /// Remove the request from the m_backendRequests list
+    for (int i = 0; i < m_backendRequests.length(); i++)
+    {
+        if(m_backendRequests.at(i)->requestType == BackendRESTConnection::PutAPRevision)
+        {
+            /// Request found, take it out of the list
+            request = m_backendRequests.takeAt(i);
+
+            if(request->pending)
+            {
+                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+                /// (plus some other reason(s)?)
+                request->reply->setProperty("RequestID", QVariant());
+
+                if(request->reply->isRunning())
+                {
+                    /// The request is running, abort it
+                    request->reply->abort();
+                }
+
+            }
+            request->timer.stop();
+            delete request;
+            /// Decrement the i because we took one item out of the list
+            i--;
+        }
+    }
+
+    request = new RESTRequest(m_restRequestTimeout);
+    m_backend->putAPRevision(m_apID, m_contentList.latestRevision(), request);
+    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+    request->timer.start();
+    m_backendRequests.append(request);
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
 }
 
 

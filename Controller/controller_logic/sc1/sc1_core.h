@@ -60,6 +60,8 @@ protected slots:
 
     void commTimeout(int timeoutCount);
 
+    void reportLatestRevision();
+
 signals:
     void syncWritten();
     void syncSent();

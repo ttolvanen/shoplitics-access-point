@@ -67,6 +67,8 @@ public:
         PostRTLS,
         PutGPSFix,
 
+        PutAPRevision,
+
         InvalidType
     };
 
@@ -154,6 +156,8 @@ public slots:
     bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
     bool postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RESTRequest *request = 0);
 //    void queryBackend();
+
+    bool putAPRevision(const QString &apID, const quint16 latestRevision, RESTRequest *request = 0);
 
     void setMaxRunningRequests(const int maxRequests)
     {

@@ -1363,6 +1363,42 @@ bool BackendRESTConnection::postRSSIRecords(const QString &apID, const QVariantL
     else return false;
 }
 
+bool BackendRESTConnection::putAPRevision(const QString &apID, const quint16 latestRevision, RESTRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRESTConnection::PutAPRevision;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(latestRevision));
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QJson::Serializer serializer;
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    QVariantMap temp;
+    temp.insert("Revision", latestRevision);
+
+    QByteArray json = serializer.serialize(temp);
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/LatestRevision")))
+    {
+        reply = m_network->put(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
 
 
 void BackendRESTConnection::requestError(QNetworkReply::NetworkError error)
