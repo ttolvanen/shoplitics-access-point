@@ -22,6 +22,7 @@ BasicCommunication::BasicCommunication(QObject *parent) :
     m_stateMachineStarted.tv_nsec = 0;
     m_stateMachineStarted.tv_sec  = 0;
 #endif
+    m_maxJobRetryCount      = 2;
     m_inventoryTimer.setSingleShot(true);
     QObject::connect(&m_inventoryTimer, SIGNAL(timeout()), this, SLOT(inventoryTimeout()));
     QObject::connect(this, SIGNAL(startStateMachine(bool)), this, SLOT(stateMachine(bool))/*, Qt::QueuedConnection*/);
@@ -598,7 +599,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                             qDebug() << "BasicCommunication error. Received a System API message with not OK response value. Resending last message.";
 
                                             Client::SleeperThread::msleep(500);
-                                            if(++(m_pendingJobs.first()->m_jobTryCounter) > 5)
+                                            if(++(m_pendingJobs.first()->m_jobTryCounter) > m_maxJobRetryCount)
                                             {
                                                 /// The job has failed too many times, delete it
                                                 qDebug() << "BasicCommunication error. A Job has failed too many times, aborting.";
@@ -633,7 +634,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                             /// Response not OK. Resend last message
                                             qDebug() << "BasicCommunication error. Received a Query API message with not OK response value. Resending last message.";
                                             Client::SleeperThread::msleep(500);
-                                            if(++(m_pendingJobs.first()->m_jobTryCounter) > 5)
+                                            if(++(m_pendingJobs.first()->m_jobTryCounter) > m_maxJobRetryCount)
                                             {
                                                 /// The job has failed too many times, delete it
                                                 qDebug() << "BasicCommunication error. A Job has failed too many times, aborting.";

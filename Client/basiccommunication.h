@@ -214,6 +214,8 @@ public:
     inline void setFrameControlFlagMask(quint8 flagMask) { m_frameControlFlagMask = flagMask; }
     inline void setDllsHeader(const QByteArray &dllsHeader){ m_dllsHeader = dllsHeader; }
     inline const QByteArray &dllsHeader() { return m_dllsHeader; }
+    inline int maxJobRetryCount() const { return m_maxJobRetryCount; }
+    inline void setMaxJobRetryCount(int retryCount) { m_maxJobRetryCount = retryCount; }
 
 signals:
     /// Relays messages to the Controller @todo Add some variable that explains why this message was relayed to the Controller
@@ -313,6 +315,7 @@ private:
 #ifdef Q_OS_UNIX
     timespec                m_stateMachineStarted;      /// Contains the time when the state machine was started, used as a backup to stop stateMachine if the DASH7Client timer fails
 #endif
+    int                     m_maxJobRetryCount;         /// Determines how many times a job/message should be retried before aborting
     /// @todo There should be a boolean variable for enabling/disabling the ALP respond bit
 };
 

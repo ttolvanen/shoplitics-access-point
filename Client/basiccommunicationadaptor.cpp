@@ -152,6 +152,16 @@ void BasicCommunicationAdaptor::setDllsHeader(const QByteArray &value)
     parent()->setProperty("dllsHeader", qVariantFromValue(value));
 }
 
+int BasicCommunicationAdaptor::maxJobRetryCount() const
+{
+    return ((BasicCommunication*)parent())->maxJobRetryCount();
+}
+
+void BasicCommunicationAdaptor::setMaxJobRetryCount(int value)
+{
+    ((BasicCommunication*)parent())->setMaxJobRetryCount(value);
+}
+
 uint BasicCommunicationAdaptor::addJob(int jobType, bool waitForRadioResponse)
 {
     // handle method call com.agaidi.BasicCommunication.addJob

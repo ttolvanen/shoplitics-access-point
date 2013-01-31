@@ -74,6 +74,10 @@ public: // PROPERTIES
     const QByteArray &dllsHeader() const;
     void setDllsHeader(const QByteArray &value);
 
+    Q_PROPERTY(int maxJobRetryCount READ maxJobRetryCount WRITE setMaxJobRetryCount)
+    int maxJobRetryCount() const;
+    void setMaxJobRetryCount(int value);
+
 public Q_SLOTS: // METHODS
     uint addJob(int jobType, bool waitForRadioResponse);
     void inventory(bool flood, uchar compareFileID, ushort compareOffset, int timeout);
