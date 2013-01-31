@@ -51,7 +51,7 @@ bool ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     m_contentPackets.unite(newContentPackets);
 
     /// Emit newContentAdded if needed
-    if(currentKeys.last() < newKeys.last() || currentKeys.isEmpty())
+    if(currentKeys.isEmpty() || currentKeys.last() < newKeys.last())
     {
 //        m_latestRevNum = newKeys.last();
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::newContentAdded signal emitted";
