@@ -182,9 +182,15 @@ void ApplicationStateMachine::enteredNormalOperationState()
     if(!m_tempContentList->isEmpty())
     {
         QPair<QList<quint16>,
-              QMap<quint16, ContentPacket*> > revisionListContentPair = m_tempContentList->takeFirst();
-        m_contentList->deleteObsoleteContent(revisionListContentPair.first);
-        m_contentList->addContent(revisionListContentPair.second);  /// m_contentList will emit the signal that causes the state change
+              QMap<quint16, ContentPacket*> > revisionListContentPair;
+
+        bool retval = false;
+        do  /// Do this until addContent returns true or m_tempContentList is empty
+        {
+            revisionListContentPair = m_tempContentList->takeFirst();
+            m_contentList->deleteObsoleteContent(revisionListContentPair.first);
+            retval = m_contentList->addContent(revisionListContentPair.second);  /// m_contentList will emit the signal that causes the state change if the content was new
+        } while(!retval && !m_tempContentList->isEmpty());
     }
 }
 
