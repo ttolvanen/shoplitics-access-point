@@ -1339,7 +1339,7 @@ void SC1_Core::retryRequest(RESTRequest *request)
             }
 
             RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-            m_backend->putAPRevision(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
+            m_backend->putAPRevision(request->parameters.at(0).toString(), m_contentList.latestRevision()/*request->parameters.at(1).toUInt()*/, newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             newreq->timer.start();
             m_backendRequests.append(newreq);
@@ -1493,49 +1493,6 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// Wait for a while so the uC boots up
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
         Client::SleeperThread::msleep(4000);
-
-//        /// Rewrite the sync data
-//        if(m_commStateMachine->beaconListenBitState())
-//        {
-//            m_commStateMachine->requestBeaconListenOn();
-//        }
-//        else
-//        {
-//            m_commStateMachine->requestBeaconListenOff();
-//        }
-
-//        if(m_commStateMachine->tagListenBitState())
-//        {
-//            m_commStateMachine->requestTagListenOn();
-//        }
-//        else
-//        {
-//            m_commStateMachine->requestTagListenOff();
-//        }
-
-//        if(!fileData2.isEmpty())
-//        {
-//            if(!m_server->writeToISF(0xA2, 0, fileData2))
-//            {
-//                logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA2 after reprogramming", "");
-//            }
-//        }
-//        else
-//        {
-//            logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA2 after reprogramming", "Temporary data array was empty");
-//        }
-
-//        if(!fileData1.isEmpty())
-//        {
-//            if(!m_server->writeToISF(0xA1, 0, fileData1))
-//            {
-//                logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "");
-//            }
-//        }
-//        else
-//        {
-//            logAPEvent(Client::ErrorEvent, "Failed to rewrite ISFB File 0xA1 after reprogramming", "Temporary data array was empty");
-//        }
     }
 }
 
@@ -1573,6 +1530,7 @@ void SC1_Core::reportLatestRevision()
         }
     }
 
+    /// Create a new request
     request = new RESTRequest(m_restRequestTimeout);
     m_backend->putAPRevision(m_apID, m_contentList.latestRevision(), request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
