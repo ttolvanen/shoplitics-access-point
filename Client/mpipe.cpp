@@ -186,6 +186,7 @@ void MPipe::onReadyRead()
         if(m_serialPort->bytesAvailable() < msgLength)
         {
             /// The whole message is not yet available
+            m_readFailCount++;
 //                if(++timeout > 2000)    //TODO: Remove/change this
 
 //                {
