@@ -1339,7 +1339,7 @@ void SC1_Core::retryRequest(RESTRequest *request)
             }
 
             RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-            m_backend->putAPRevision(request->parameters.at(0).toString(), request->parameters.at(0).toUInt(), newreq);
+            m_backend->putAPRevision(request->parameters.at(0).toString(), request->parameters.at(1).toUInt(), newreq);
             QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
             newreq->timer.start();
             m_backendRequests.append(newreq);
