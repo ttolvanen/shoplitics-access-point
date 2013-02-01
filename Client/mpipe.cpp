@@ -21,7 +21,7 @@ MPipe::MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent)
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
-    m_readFailCount = 0;
+    m_readTryCount = 0;
 }
 
 MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent):
@@ -42,7 +42,7 @@ MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
-    m_readFailCount = 0;
+    m_readTryCount = 0;
 }
 
 MPipe::~MPipe()
@@ -85,7 +85,7 @@ void MPipe::close()
     /// Disconnect signals
     QObject::disconnect(m_serialPort);
     m_serialPort->close();
-    m_readFailCount = 0;
+    m_readTryCount = 0;
     qDebug() << "MPipe: Connection closed";
 }
 
@@ -146,10 +146,10 @@ bool MPipe::reset()
 
 void MPipe::onReadyRead()
 {
-    if(m_readFailCount > 45)
+    if(++m_readTryCount > 45)
     {
         qDebug() << "MPipe: readFailCount > 45, flushing serial port & resetting CC430";
-        m_readFailCount = 0;
+        m_readTryCount = 0;
 //        close();
 //        open();
         m_serialPort->flush();
@@ -167,7 +167,6 @@ void MPipe::onReadyRead()
         /// Check for correct start byte(s)
         while(!startBytesOk(m_serialPort->peek(4).data()))
         {
-            m_readFailCount++;
             if(m_serialPort->bytesAvailable() <= 4)
             {
                 emit logEvent("MPipe: A proper start byte could not be found in the buffer");
@@ -186,7 +185,6 @@ void MPipe::onReadyRead()
         if(m_serialPort->bytesAvailable() < msgLength)
         {
             /// The whole message is not yet available
-            m_readFailCount++;
 //                if(++timeout > 2000)    //TODO: Remove/change this
 
 //                {
@@ -279,7 +277,7 @@ void MPipe::onReadyRead()
             /// ACKs disabled, just emit messageReceived if crc is OK (otherwise ignore?)
             if(msg.checkCrc())
             {
-                m_readFailCount = 0;
+                m_readTryCount = 0;
 //                QString msghex;
 //                for(int i = 0; i < msg.length() - 4; i++)
 //                {
@@ -292,21 +290,18 @@ void MPipe::onReadyRead()
             }
             else
             {
-                m_readFailCount++;
                 emit logEvent("MPipe: Received message CRC failed (ACKs disabled)");
             }
 #endif
         }
         else
         {
-            m_readFailCount++;
             qDebug() << "MPipe: Failed to read all available data from the serial port";
         }
     }
 
     if(!errorData.isEmpty())
     {
-        m_readFailCount++;
         qDebug() << "MPipe: Received error data:" << errorData;
     }
 }
