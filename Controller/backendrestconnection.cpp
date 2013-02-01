@@ -1378,7 +1378,7 @@ bool BackendRESTConnection::putAPRevision(const QString &apID, const quint16 lat
     QNetworkRequest netreq;
     QNetworkReply *reply;
     QVariantMap temp;
-    temp.insert("Revision", latestRevision);
+    temp.insert("revision", latestRevision);
 
     QByteArray json = serializer.serialize(temp);
 
