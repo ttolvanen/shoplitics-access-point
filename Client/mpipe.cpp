@@ -150,8 +150,9 @@ void MPipe::onReadyRead()
     {
         qDebug() << "MPipe: readFailCount > 45, flushing serial port & resetting CC430";
         m_readTryCount = 0;
-//        close();
-//        open();
+        close();
+        Client::SleeperThread::msleep(10);
+        open();
         m_serialPort->flush();
         reset();
         return;
