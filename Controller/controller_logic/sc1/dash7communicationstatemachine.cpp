@@ -333,7 +333,6 @@ void DASH7CommunicationStateMachine::watchdogTimeout()
     if(m_timeoutCount > 1)
     {
         /// Stop the timer for the duration of the reprogramming and reset the count variable
-        /// Watchdog should be restarted automatically when/if the state machine starts running again
         m_watchdog->stop();
         emit commTimeout(m_timeoutCount);
         m_timeoutCount = 0;
