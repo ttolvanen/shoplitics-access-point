@@ -1493,6 +1493,9 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// Wait for a while so the uC boots up
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
         Client::SleeperThread::msleep(4000);
+
+        /// Restart watchdog
+        m_commStateMachine->startWatchdog(60000);
     }
 }
 
@@ -1521,7 +1524,6 @@ void SC1_Core::reportLatestRevision()
                     /// The request is running, abort it
                     request->reply->abort();
                 }
-
             }
             request->timer.stop();
             delete request;
