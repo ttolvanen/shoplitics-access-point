@@ -30,7 +30,11 @@ ContentList::ContentList(QVariantMap map)
 
 bool ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
 {
-    if(newContentPackets.isEmpty()) return false;
+    if(newContentPackets.isEmpty())
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with empty content Packets list, newContentAdded signal not emitted";
+        return false;
+    }
 
     /// Check if the maps contain content with the same serial number. If they do, remove the duplicates from m_contentData.
     QList<quint16> currentKeys = m_contentPackets.keys();
@@ -60,7 +64,7 @@ bool ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted and m_latestRevNum not changed";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted";
         return false;
     }
 }

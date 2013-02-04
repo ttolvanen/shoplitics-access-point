@@ -44,7 +44,6 @@ private:
     QMap<quint16, ContentPacket*> m_contentPackets;
 
 //    quint16 m_latestRevNum;     /// Used to store the "highest" revision number of the received content
-//    quint16 *m_latestRevNum;
 };
 
 #endif // CONTENTLIST_H
