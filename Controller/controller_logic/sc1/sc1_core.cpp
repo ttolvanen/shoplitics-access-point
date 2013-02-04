@@ -1587,6 +1587,6 @@ void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QSt
     }
     else
     {
-        this->logAPEvent(Client::ErrorEvent, "An AP Action ID" + actionID + "has failed:" + failMessage, actionDetails);
+        this->logAPEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
     }
 }

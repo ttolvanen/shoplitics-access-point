@@ -458,7 +458,7 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
     }
     else
     {
-        this->logAPEvent(Client::ErrorEvent, "An AP Action ID" + actionID + "has failed:" + failMessage, actionDetails);
+        this->logAPEvent(Client::ErrorEvent, "An AP Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
     }
 }
 
