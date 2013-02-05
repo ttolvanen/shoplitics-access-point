@@ -26,6 +26,10 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_restRequestTimeout = 20000;
     m_defaultSyncTrainLength = 112;
 
+    /// Inform the backend that the software has started
+    /// @todo Somehow get the reason of the (re)start
+    logAPEvent(Client::NormalEvent, "AP Controller software has started", "");
+
     /// Query the backend for parameters
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
     m_backend->getAPParameters(m_apID, request);
@@ -154,8 +158,11 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
 
+    /// Inform the backend that the software has started
+    /// @todo Somehow get the reason of the (re)start
+    logAPEvent(Client::NormalEvent, "AP Controller software has started", "");
+
     /// Query the backend for parameters
-    /// @test Commmented for testing purposes
     RESTRequest *request = new RESTRequest(m_restRequestTimeout);
     m_backend->getAPParameters(m_apID, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
@@ -672,8 +679,8 @@ void ControllerCore::retryRequest(RESTRequest *request)
         qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
     }
 
-    if(m_backendRequests.count() < m_maxBackendRequests)
-    {
+//    if(m_backendRequests.count() < m_maxBackendRequests)
+//    {
         /// Check the request type and then redo it
         switch(request->requestType)
         {
@@ -825,7 +832,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
             break;
         }
-    }
+//    }
 
     /// Delete the old request object
     delete request;
