@@ -4,11 +4,17 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
                    BackendRESTConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
-    /// @test Write the APID to the AP ISFB
-//    while(!m_server->setUID(apID.toULongLong(0, 16)))
-//    {
-//        Client::SleeperThread::msleep(10);
-//    }
+    /// Write UID to gateway
+    int i = 0;
+    while(i < 10 && !m_server->setUID(m_apID.toULongLong(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        logAPEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+    }
 
 //    m_server->setDefaultFrameConfig(0);
 //    qDebug() << m_server->defaultFrameConfig();
@@ -62,6 +68,18 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 {
     QVariantMap coreData = data.value("SC1_Core").toMap();
     m_tagVoltageBase = 74.0 / 935.0;
+
+    /// Write UID to gateway
+    int i = 0;
+    while(i < 10 && !m_server->setUID(m_apID.toULongLong(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        logAPEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+    }
 
     /// Set the default communication channel in the Client layer
     m_comm->setChannelID(0x1A);
