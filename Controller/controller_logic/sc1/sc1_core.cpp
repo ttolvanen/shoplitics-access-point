@@ -660,9 +660,9 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             {
                 QVariantMap rssiRecord;
                 QString bvid;
-                qint8 rssi;
+                qint8 rssiValue;
                 bvid = aofData.mid(i, 2).toHex().toUpper();
-                rssi = aofData.data()[i+7];
+                rssiValue = aofData.data()[i+7];
                 rssiRecord.insert("DeviceId", bvid);
                 rssiRecord.insert("RssiValue", rssi);
                 rssiRecord.insert("UnixTimeStamp", currentTime);
@@ -830,7 +830,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         else if(fileID == 0x91) /// Beacon AoF
         {
             /// @todo parse data from the message and do stuff with it
-            /// @obsolete We never get these directly. Instead the gateway collects them all and sends them all at once as a separate ALP msg (that is handled elsewhere)
+            /// @obsolete We never get these directly. Instead the gateway collects them all and sends them all at once as a separate ALP msg (that is handled lower down in this same method)
+        }
+        else if(fileID == 0xA9) /// ATT
+        {
+            /// @todo send rssi data to backend
         }
     }
     /// Check if this was a TX Done message
