@@ -191,7 +191,7 @@ signals:
 
     void sendMessage(const QObject* sender, MPipeMessage& msg) const;
 
-    void logEvent(const QString &event);
+    void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
     /// Relays unwanted messages to the Controller
     void messageToController(const MPipeMessage& message) const;

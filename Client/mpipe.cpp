@@ -59,18 +59,18 @@ bool MPipe::open()
         if (m_serialPort->open(QIODevice::ReadWrite) == true)
         {
             /// If connection is successful then connect signals
-            connect(m_serialPort, SIGNAL(readyRead()), this, SLOT(onReadyRead()));
+            connect(m_serialPort, SIGNAL(readyRead()), this, SLOT(onReadyRead()), Qt::UniqueConnection);
 
 //            reset();
 
-            emit logEvent("MPipe: Serial port opened");
+//            emit logEvent("MPipe: Serial port opened");
             return true;
         }
         else
         {
             QString temp = m_serialPort->errorString();
             qDebug() << temp;
-            emit logEvent("MPipe: Serial port failed to open: " + m_serialPort->errorString());
+//            emit logEvent("MPipe: Serial port failed to open: " + m_serialPort->errorString());
             return false;
         }
     }
@@ -147,9 +147,10 @@ bool MPipe::reset()
 
 void MPipe::onReadyRead()
 {
-    if(++m_readTryCount > 45)
+    if(++m_readTryCount > 50)
     {
-        qDebug() << "MPipe: readFailCount > 45, flushing serial port & resetting CC430";
+        qDebug() << "MPipe: readFailCount > 50, flushing serial port & resetting CC430";
+        emit logEvent(Client::ErrorEvent, "Resetting the CC430", "onReadyRead called 50 times unsuccessfully");
         m_readTryCount = 0;
         close();
         Client::SleeperThread::msleep(10);
@@ -171,7 +172,7 @@ void MPipe::onReadyRead()
         {
             if(m_serialPort->bytesAvailable() <= 4)
             {
-                emit logEvent("MPipe: A proper start byte could not be found in the buffer");
+//                emit logEvent("MPipe: A proper start byte could not be found in the buffer");
                 qDebug() << "MPipe: A proper start byte could not be found in the buffer";
                 if(!errorData.isEmpty())
                 {
@@ -356,7 +357,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
         qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
-        emit logEvent("Could not write data to serial port. " + m_serialPort->errorString());
+//        emit logEvent("Could not write data to serial port. " + m_serialPort->errorString());
         return false;
     }
     else

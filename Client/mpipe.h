@@ -46,7 +46,7 @@ signals:
     /// @note Should most likely be connected with Qt::Queuedconnection
     void messageReceived(const MPipeMessage& message);
 
-    void logEvent(const QString &event);
+    void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
 private slots:
     /// QExtSerialport readyRead-signal is connected to this slot.

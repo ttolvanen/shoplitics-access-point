@@ -56,7 +56,7 @@ signals:
     /// Relays errors to the Active Communication object (& Controller?)
     void error(Client::ErrorCode);
 
-    void logEvent(const QString &event);
+    void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
 //    void shutdownCalled();
 

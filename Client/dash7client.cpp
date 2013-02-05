@@ -187,7 +187,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
     /// First check if we received an logger message
     if(msg.DirectiveID() == ALP::DirID_Logger)
     {
-        emit logEvent("DASH7Client: Received a logger message: " + msg.payload());
+//        emit logEvent("DASH7Client: Received a logger message: " + msg.payload());
 //        qDebug() << "DASH7Client: Received a logger message: " << msg.payload();
         /// Forward message to Controller
         emit messageToController(msg);
@@ -197,7 +197,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
     {
         /// Why is this here?
         Client::SleeperThread::msleep(50);
-        emit logEvent("DASH7Client: Received an announcement of file message: " + msg.payload());
+//        emit logEvent("DASH7Client: Received an announcement of file message: " + msg.payload());
         emit announcementOfFile(msg);
     }
     else
@@ -223,6 +223,7 @@ void DASH7Client::communicationTimeout()
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Error. Timeout while waiting for response";
     if(++m_responseTimeoutCount > MAXRESPONSETIMEOUTS)
     {
+        emit logEvent(Client::ErrorEvent, "Resetting CC430", "No response from MPipe after " + QString::number(m_responseTimeoutCount) + "tries");
         /// Send reset sequence to the uC
         reset();
     }

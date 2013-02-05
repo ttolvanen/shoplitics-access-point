@@ -715,9 +715,9 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     m_pendingJobs.first()->m_type == Job::readJob)
                             {
                                 /// Log RSSI & ID
-                                emit logEvent("BasicCommunication: ISF query response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
-                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+//                                emit logEvent("BasicCommunication: ISF query response message received from tag ID: "
+//                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
+//                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Get read data from the message
 //                                quint64 id  = ((MPipe_Response_ISFQuery*)receivedMsg)->getID();
@@ -756,9 +756,9 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             }
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_DatastreamResponse && m_pendingJobs.first()->m_type == Job::writeJob)
                             {
-                                emit logEvent("BasicCommunication: Datastream response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
-                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+//                                emit logEvent("BasicCommunication: Datastream response message received from tag ID: "
+//                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
+//                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Get the embedded response message
                                 MPipeMessage *embeddedMsg = ((MPipe_Response_Datastream*)receivedMsg)->getResponseALP();
@@ -862,9 +862,9 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             }
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_InventoryResponse && m_pendingJobs.first()->m_type == Job::inventoryJob)
                             {
-                                emit logEvent("BasicCommunication: Inventory response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
-                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+//                                emit logEvent("BasicCommunication: Inventory response message received from tag ID: "
+//                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
+//                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Put tag data in the temporary list
                                 m_tempInventoryList.insert(((MPipe_Response_Inventory*)receivedMsg)->getSenderID(), ((MPipe_Response_Inventory*)receivedMsg)->getRSSI());
@@ -878,9 +878,9 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             }
                             else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::unicastShellcommandJob)
                             {
-                                emit logEvent("BasicCommunication: Shell command response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
-                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
+//                                emit logEvent("BasicCommunication: Shell command response message received from tag ID: "
+//                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
+//                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 quint8 sourcePort, destPort;
                                 QByteArray data;
@@ -910,12 +910,13 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             {
                                 /// Erroneous DirCMD
                                 /// @todo report to Controller
-                                emit logEvent("BasicCommunication: Erroneous response message received from tag ID: "
-                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
-                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI())
-                                              + ". Current job type: " + QString::number(m_pendingJobs.first()->m_type)
-                                              + ". Received message DirID: 0x" + QString::number(receivedMsg->DirectiveID(), 16)
-                                              + " & DirCMD: 0x" + QString::number(receivedMsg->DirectiveCMD(), 16));
+//                                emit logEvent("BasicCommunication: Erroneous response message received from tag ID: "
+//                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
+//                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI())
+//                                              + ". Current job type: " + QString::number(m_pendingJobs.first()->m_type)
+//                                              + ". Received message DirID: 0x" + QString::number(receivedMsg->DirectiveID(), 16)
+//                                              + " & DirCMD: 0x" + QString::number(receivedMsg->DirectiveCMD(), 16));
+
                                 m_pendingJobs.first()->errorCallback(Client::MessageParseError);
                                 qDebug() << "Error. Received message had an erroneous DirCMD!";
 //                                state = sendPendingMessageState;
@@ -932,7 +933,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 if(((MPipe_Agaidi_TXDone*)receivedMsg)->opCode()      == QueryAPI::Opcode_ApplicationShell &&
                                    ((MPipe_Agaidi_TXDone*)receivedMsg)->commandType() == QueryAPI::CmdType_NA2PRequest )
                                 {
-                                    emit logEvent("BasicCommunication: Broadcast Shell command successfully sent");
+//                                    emit logEvent("BasicCommunication: Broadcast Shell command successfully sent");
 
                                     /// Inform job "subscriber" that the message has been sent
                                     m_pendingJobs.first()->messageSentCallback(true);
@@ -1128,11 +1129,11 @@ void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
     /// If the error code was Disconnected, then don't handle the next job in queue
     if(errorCode == Client::Disconnected)
     {
-        emit logEvent("BasicCommunication: Error. Could not handle " + jobtype + " job, serial port was disconnected.");
+        emit logEvent(Client::ErrorEvent, "BasicCommunication: Error. Could not handle " + jobtype + " job", "Serial port was disconnected");
     }
     else if (errorCode == Client::Timeout)
     {
-        emit logEvent("BasicCommunication: Error. Timeout while waiting for response to " + jobtype + " message.");
+//        emit logEvent("BasicCommunication: Error. Timeout while waiting for response to " + jobtype + " message.");
         /// If there is still pending jobs handle them (?)
         if(!m_pendingJobs.isEmpty())
         {

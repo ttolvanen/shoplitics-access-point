@@ -253,6 +253,13 @@ noSavedData:
 //    qDebug() << "apid" << apid;
 //    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
+    /// Client logging signals
+    QObject::connect(mpipe,  SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
+    QObject::connect(client, SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
+    QObject::connect(comm,   SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
+    QObject::connect(server, SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
+
+
     /// Default client callback signals
     QObject::connect(client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));
     QObject::connect(client, SIGNAL(messageToController(MPipeMessage)), core, SLOT(messageHandler(MPipeMessage)));
