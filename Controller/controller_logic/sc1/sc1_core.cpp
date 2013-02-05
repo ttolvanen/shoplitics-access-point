@@ -355,8 +355,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::ContentActionType && a.toMap().value("ContentActionType") == ContentAction::GetContentActionType)  /// GetContentAction
             {
-                if(m_backendRequests.count() < m_maxBackendRequests)
-                {
+//                if(m_backendRequests.count() < m_maxBackendRequests)
+//                {
                     /// Update m_latestActionID
                     /// @todo HANDLE INT OVERFLOW!
                     if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
@@ -373,12 +373,12 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                     request->timer.start();
                     m_backendRequests.append(request);
-                }
+//                }
             }
             else if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
-                if(m_backendRequests.count() < m_maxBackendRequests)
-                {
+//                if(m_backendRequests.count() < m_maxBackendRequests)
+//                {
                     /// Update m_latestActionID
                     /// @todo HANDLE INT OVERFLOW!
                     if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
@@ -394,7 +394,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
                     request->timer.start();
                     m_backendRequests.append(request);
-                }
+//                }
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
@@ -848,7 +848,34 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if( ((MPipe_Agaidi_LogISFFile*)&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
-            /// @todo Do something with the beacon data
+            QByteArray beaconList = receivedMsg.payload();
+            /// Parse the beacon list
+            for(int i = 0; i + 7 < receivedMsg.payload().length(); i+=8)
+            {
+                QString beaconVID = beaconList.mid(i*8, 2).toHex().toUpper();
+                if(beaconVID == "FFFF") break;  /// Get out of the loop
+
+                QString apVID = beaconList.mid(i*8+2, 2).toHex().toUpper();
+                if(apVID == "FFFF") break;  /// Get out of the loop
+
+                quint8 strongestAPRSSI = (quint8)beaconList.data()[i*8+4];
+                if(strongestAPRSSI == 0xFF) break;  /// Get out of the loop
+
+//                if((quint8)beaconList.data()[i*8+5] == 0xFF) break;  /// Get out of the loop
+//                if((quint8)beaconList.data()[i*8+6] == 0xFF) break;  /// Get out of the loop
+
+                quint8 rssi = (quint8)beaconList.data()[i*8+7];
+                if(rssi == 0xFF) break;  /// Get out of the loop
+
+//                /// insert data to map
+//                tempMap.insert("BeaconVID", beaconVID);
+//                tempMap.insert("APVID", apVID);
+//                tempMap.insert("APRSSI", strongestAPRSSI);
+//                tempMap.insert("RSSI", rssi);
+//                /// Insert map to list
+//                locations << tempMap;
+            }
+
             emit beaconDataReceived();
 
             /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
