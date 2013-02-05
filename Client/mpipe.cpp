@@ -1,6 +1,7 @@
 #include "mpipe.h"
 
 #define FOOTERLENGTH 4
+#define HEADERLENGTH 6
 //#define ACK_ON
 
 MPipe::MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent):
@@ -164,7 +165,7 @@ void MPipe::onReadyRead()
     /// Check if there is enough data in the serial port to read the start byte & payload length
     while(m_serialPort->bytesAvailable() > 4)
     {
-        errorData.clear();
+//        errorData.clear();
         /// Check for correct start byte(s)
         while(!startBytesOk(m_serialPort->peek(4).data()))
         {
@@ -182,7 +183,7 @@ void MPipe::onReadyRead()
         }
 
         /// Parse the payload length from the header & read the rest of the message
-        quint16 msgLength = 6 + m_serialPort->peek(3)[2] + FOOTERLENGTH;
+        quint16 msgLength = HEADERLENGTH + (quint8)m_serialPort->peek(3).data()[2] + FOOTERLENGTH;
         if(m_serialPort->bytesAvailable() < msgLength)
         {
             /// The whole message is not yet available
@@ -191,6 +192,10 @@ void MPipe::onReadyRead()
 //                {
 //                    emit logEvent("MPipe: Timeout while waiting for the whole message to appear in the buffer");
 //                    qDebug() << "MPipe: Timeout while waiting for the whole message to appear in the buffer";
+            if(!errorData.isEmpty())
+            {
+                qDebug() << "MPipe: Received error data:" << errorData;
+            }
             return;
 //                }
 //                else
@@ -278,6 +283,7 @@ void MPipe::onReadyRead()
             /// ACKs disabled, just emit messageReceived if crc is OK (otherwise ignore?)
             if(msg.checkCrc())
             {
+                errorData.clear();
                 m_readTryCount = 0;
 //                QString msghex;
 //                for(int i = 0; i < msg.length() - 4; i++)
@@ -291,7 +297,8 @@ void MPipe::onReadyRead()
             }
             else
             {
-                emit logEvent("MPipe: Received message CRC failed (ACKs disabled)");
+                qDebug() << "MPipe: Received message CRC failed (ACKs disabled)";
+//                emit logEvent("MPipe: Received message CRC failed (ACKs disabled)");
             }
 #endif
         }
