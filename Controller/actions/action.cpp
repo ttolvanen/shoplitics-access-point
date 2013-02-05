@@ -886,12 +886,18 @@ void APFirmwareAction::run()
             if(m_firmwareType == "Cc430")
             {
                 /// Write APID (?)
-                m_server->setUID(m_apID.toULongLong(0, 16));
+                int i = 0;
+                while(i < 10 && !m_server->setUID(m_apID.toULongLong(0, 16)))
+                {
+
+                    Client::SleeperThread::msleep(10);
+                    i++;
+                }
 
                 /// @todo Read the firware version from ISFB file 0x01
                 bool ok = false;
                 QString version;
-                int i = 0;
+                i = 0;
                 while(!ok && i < 10)
                 {
                     version = m_server->firmwareAndVersion(ok);
@@ -918,7 +924,8 @@ void APFirmwareAction::run()
                 }
                 else
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not check the CC430 firmware version, update possibly failed!";
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not check the CC430 firmware version, update possibly failed!";/// Update successful
+                    this->stateDone();
                 }
             }
             else if(m_firmwareType == "AccessPoint")
