@@ -1417,7 +1417,7 @@ void SC1_Core::commTimeout(int timeoutCount)
     if(timeoutCount == 1)
     {
         QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
-        logAPEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 10 seconds. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        logAPEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
         m_client->reset();
     }
     else if(timeoutCount == 2)
