@@ -664,7 +664,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 bvid = aofData.mid(i, 2).toHex().toUpper();
                 rssiValue = aofData.data()[i+7];
                 rssiRecord.insert("DeviceId", bvid);
-                rssiRecord.insert("RssiValue", rssi);
+                rssiRecord.insert("RssiValue", rssiValue);
                 rssiRecord.insert("UnixTimeStamp", currentTime);
 
                 /// Check if there already is an entry with this vid (shouldn't be!)
@@ -877,15 +877,18 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 QString beaconVID = beaconList.mid(i*8, 2).toHex().toUpper();
                 if(beaconVID == "FFFF") break;  /// Get out of the loop
 
+                /// The VID of the AP with the strongest RSSI value
                 QString apVID = beaconList.mid(i*8+2, 2).toHex().toUpper();
                 if(apVID == "FFFF") break;  /// Get out of the loop
 
+                /// The RSSI value of the above AP
                 quint8 strongestAPRSSI = (quint8)beaconList.data()[i*8+4];
                 if(strongestAPRSSI == 0xFF) break;  /// Get out of the loop
 
 //                if((quint8)beaconList.data()[i*8+5] == 0xFF) break;  /// Get out of the loop
 //                if((quint8)beaconList.data()[i*8+6] == 0xFF) break;  /// Get out of the loop
 
+                /// The RSSI value from the beacon to this AP
                 quint8 rssi = (quint8)beaconList.data()[i*8+7];
                 if(rssi == 0xFF) break;  /// Get out of the loop
 
@@ -898,6 +901,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //                locations << tempMap;
             }
 
+            /// Inform interested parties that the beacon list message has been received from the gateway
             emit beaconDataReceived();
 
             /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
