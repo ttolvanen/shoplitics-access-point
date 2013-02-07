@@ -1231,7 +1231,10 @@ void SC1_Core::resetContent()
         delete m_beaconActionList.takeFirst();
     }
 
-    m_latestActionID = 0-1;
+    m_latestActionID = Q_UINT64_C(0-1);
+
+    /// Update current revision to backend
+    reportLatestRevision();
 }
 
 void SC1_Core::saveControllerData() const
