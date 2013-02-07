@@ -1235,6 +1235,9 @@ void SC1_Core::resetContent()
 
     /// Update current revision to backend
     reportLatestRevision();
+
+    /// Save data to disk
+    saveControllerData();
 }
 
 void SC1_Core::saveControllerData() const
