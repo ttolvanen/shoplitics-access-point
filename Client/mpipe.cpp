@@ -150,7 +150,7 @@ void MPipe::onReadyRead()
     if(++m_readTryCount > 50)
     {
         qDebug() << "MPipe: readFailCount > 50, flushing serial port & resetting CC430";
-        emit logEvent(Client::ErrorEvent, "Resetting the CC430", "onReadyRead called 50 times unsuccessfully");
+        emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 50 times unsuccessfully");
         m_readTryCount = 0;
         close();
         Client::SleeperThread::msleep(10);
