@@ -894,7 +894,13 @@ void APFirmwareAction::run()
                     i++;
                 }
 
-                /// @todo Read the firware version from ISFB file 0x01
+                if(i >= 10)
+                {
+                    /// Wrong UID!
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not write the UID to the gateway after firmware update!";
+                }
+
+                /// Read the firware version from ISFB file 0x01
                 bool ok = false;
                 QString version;
                 i = 0;
