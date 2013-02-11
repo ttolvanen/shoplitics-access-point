@@ -157,7 +157,8 @@ void DASH7CommunicationStateMachine::exitedIdleState()
     m_watchdog->start(20000);
 
     m_outdatedDevices->clear();
-    /// If a revision is requested for sending set the m_revisionToSend variable, else reset it to the current highest revision
+    /// If a revision is requested for sending set the m_revisionToSend variable
+    /// @todo should we check that if the AppStateMachine state is sendNewContentState as well?
     if(m_requestedRevision > -1)
     {
         m_revisionToSend = m_requestedRevision;
