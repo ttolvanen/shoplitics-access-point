@@ -44,7 +44,7 @@ protected slots:
 
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
     /// Used to parse the Get AP Parameters response
-    virtual void setParameters(const QVariantMap &parameters);
+    virtual bool setParameters(const QVariantMap &parameters);
 
     /// @todo These two methods should probably be combined somehow
     /// Connected to a Tag Action's actionDone signal

@@ -580,45 +580,57 @@ void ControllerCore::queryBackend()
     }
 }
 
-void ControllerCore::setParameters(const QVariantMap &parameters)
+bool ControllerCore::setParameters(const QVariantMap &parameters)
 {
+    /// @todo remove obsolete parameter name checks
+    bool settingsChanged = false;
     if(parameters.contains("BackendQueryInterval"))
     {
         m_backendQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
         m_backendTimer->setInterval(m_backendQueryInterval);
+        settingsChanged = true;
     }
 
     if(parameters.contains("MaxPendingQueries"))
     {
         m_maxBackendRequests = parameters.value("MaxPendingQueries").toInt();
+        settingsChanged = true;
     }
     else if(parameters.contains("MaxPendingBackendQueries"))
     {
         m_maxBackendRequests = parameters.value("MaxPendingBackendQueries").toInt();
+        settingsChanged = true;
     }
 
     if(parameters.contains("MaxRunningQueries"))
     {
         m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
+        settingsChanged = true;
     }
     else if(parameters.contains("MaxRunningBackendQueries"))
     {
         m_backend->setMaxRunningRequests(parameters.value("MaxRunningBackendQueries").toInt());
+        settingsChanged = true;
     }
 
     if(parameters.contains("QueryTimeout"))
     {
         m_restRequestTimeout = parameters.value("QueryTimeout").toInt() * 1000;
+        settingsChanged = true;
     }
     else if(parameters.contains("BackendQueryTimeout"))
     {
         m_restRequestTimeout = parameters.value("BackendQueryTimeout").toInt() * 1000;
+        settingsChanged = true;
     }
 
     if(parameters.contains("SyncTrainLength"))
     {
         m_defaultSyncTrainLength = parameters.value("SyncTrainLength").toInt();
+        settingsChanged = true;
     }
+
+    return settingsChanged;
 }
 
 /// @obsolete Do we use this method at all?

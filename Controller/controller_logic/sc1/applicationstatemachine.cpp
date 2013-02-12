@@ -28,6 +28,7 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     m_uploadedRevision = 0;
 //    m_highestSentRevision = 0;
     m_contentTransmissionCount = 0;
+    m_maxContentTransmissionCycles = 2;
 
     QObject::connect(m_normalOperationState, SIGNAL(entered()), this, SLOT(enteredNormalOperationState()));
     m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_writeSyncState);
@@ -97,6 +98,15 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
         m_contentTransmissionCount = 0;
     }
 
+    if(savedData.contains("MaxContentTransmissionCount"))
+    {
+        m_maxContentTransmissionCycles = savedData.value("MaxContentTransmissionCount").toInt();
+    }
+    else
+    {
+        m_maxContentTransmissionCycles = 2;
+    }
+
     QObject::connect(m_normalOperationState, SIGNAL(entered()), this, SLOT(enteredNormalOperationState()));
     m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_writeSyncState);
 
@@ -153,6 +163,7 @@ QVariantMap ApplicationStateMachine::toMap() const
     map.insert("UploadedRevision", m_uploadedRevision);
 //    map.insert("HighestSentRevision", m_highestSentRevision);
     map.insert("ContentTransmissionCount", m_contentTransmissionCount);
+    map.insert("MaxContentTransmissionCount", m_maxContentTransmissionCycles);
 
     QList<QAbstractState*> states = m_appStateMachine->configuration().toList();
     /// There should always be only one active state, so saving just the first state in the list _should_ be ok

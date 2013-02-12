@@ -41,7 +41,7 @@ protected slots:
 
     virtual bool newContent(const QVariant &content);
 
-    virtual void setParameters(const QVariantMap &parameters);
+    virtual bool setParameters(const QVariantMap &parameters);
 
     void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);
 
