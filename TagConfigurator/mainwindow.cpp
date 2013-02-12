@@ -17,7 +17,7 @@ MainWindow::MainWindow(QWidget *parent) :
     ui->channelLineEdit->setValidator(hexValid);
 
     /// Load settings from file
-    QString serPort, factoryKey;
+    QString serPort, factoryKey, newKey;
 
     QFile settings("tc_settings");
     if(!settings.open(QIODevice::ReadOnly | QIODevice::Text))
@@ -28,10 +28,17 @@ MainWindow::MainWindow(QWidget *parent) :
     else
     {
         serPort = settings.readLine();
+        if(serPort.isEmpty()) serPort = "COM3";
+        settings.readLine();
         factoryKey = settings.readLine();
+        if(factoryKey.isEmpty()) factoryKey = "0B1528FAE563057299D4A4A83572366C";
+        settings.readLine();
+        newKey = settings.readLine();
+        if(newKey.isEmpty()) newKey = "0B1528FAE563057299D4A4A83572366C";
     }
 
     ui->factoryKeyLineEdit->setText(factoryKey.trimmed());
+    ui->newKeyLineEdit->setText(newKey.trimmed());
     ui->serialPortLineEdit->setText(serPort.trimmed());
 
     settings.close();
@@ -130,6 +137,12 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
+void MainWindow::toggleKeyEdits(bool state)
+{
+    ui->newKeyLineEdit->setEnabled(state);
+    ui->factoryKeyLineEdit->setEnabled(state);
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     QFile settings("tc_settings");
@@ -140,8 +153,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
 
     settings.write(ui->serialPortLineEdit->text().toAscii());
-    settings.write("\n");
+    settings.write("\nFactory key\n");
     settings.write(ui->factoryKeyLineEdit->text().toAscii());
+    settings.write("\nNew key\n");
+    settings.write(ui->newKeyLineEdit->text().toAscii());
     settings.close();
     event->accept();
 }

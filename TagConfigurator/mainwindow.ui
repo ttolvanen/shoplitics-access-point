@@ -303,6 +303,9 @@ sensor state</string>
         </item>
         <item>
          <widget class="QLineEdit" name="factoryKeyLineEdit">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
           <property name="sizePolicy">
            <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
             <horstretch>0</horstretch>
@@ -326,6 +329,9 @@ sensor state</string>
         </item>
         <item>
          <widget class="QLineEdit" name="newKeyLineEdit">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
           <property name="sizePolicy">
            <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
             <horstretch>0</horstretch>
@@ -478,7 +484,7 @@ sensor state</string>
      <x>0</x>
      <y>0</y>
      <width>989</width>
-     <height>20</height>
+     <height>25</height>
     </rect>
    </property>
   </widget>

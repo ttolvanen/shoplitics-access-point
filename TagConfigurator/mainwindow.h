@@ -27,6 +27,8 @@ public:
     explicit MainWindow(QWidget *parent = 0);
     ~MainWindow();
 
+    void toggleKeyEdits(bool state);
+
 private slots:
     void tagListSelectionChanged(int rowNo);
     void queryButtonClicked();
@@ -50,6 +52,7 @@ private slots:
     void swapKeys();
 
     void closeEvent(QCloseEvent *event);
+
 private:
     Ui::MainWindow *ui;
 
