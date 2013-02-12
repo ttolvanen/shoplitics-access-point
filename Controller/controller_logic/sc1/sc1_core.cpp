@@ -1028,25 +1028,35 @@ bool SC1_Core::newContent(const QVariant &content)
     }
 }
 
-void SC1_Core::setParameters(const QVariantMap &parameters)
+bool SC1_Core::setParameters(const QVariantMap &parameters)
 {
     /// Set common parameters
-    ControllerCore::setParameters(parameters);
+    bool settingsChanged = ControllerCore::setParameters(parameters);
     if(parameters.contains("MaxPacketsPerCycle"))
     {
         m_maxPacketsPerCycle = parameters.value("MaxPacketsPerCycle").toUInt();
+        settingsChanged = true;
     }
     else if(parameters.contains("ShoppingCartParameters"))  /// New way of passing the Controller specific parameters
     {
         if(parameters.value("ShoppingCartParameters").toMap().contains("MaxPacketsPerCycle"))
         {
             m_maxPacketsPerCycle = parameters.value("ShoppingCartParameters").toMap().value("MaxPacketsPerCycle").toUInt();
-
-            /// @test Commented for testing purposes. Uncomment in final version!
-//            m_backupTimer->start(); /// Restart timer
-    //        this->saveControllerData();
+            settingsChanged = true;
+        }
+        if(parameters.value("ShoppingCartParameters").toMap().contains("MaxContentTransmissionCycles"))
+        {
+            m_appStateMachine->setMaxContentTransmissionCycles(parameters.value("ShoppingCartParameters").toMap().value("MaxContentTransmissionCycles").toUInt());
+            settingsChanged = true;
         }
     }
+    if(settingsChanged)
+    {
+        m_backupTimer->start(); /// Restart timer
+        this->saveControllerData();
+    }
+
+    return settingsChanged;
 }
 
 bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)

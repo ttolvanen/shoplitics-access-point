@@ -51,7 +51,7 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
 void DASH7CommunicationStateMachine::enteredIdleState()
 {
-    /// Commented out because the state machine will always enter this state when it has started so the watchdog timer will always start
+    /// Commented out because the state machine will always enter this state when it has started so the watchdog timer will always start, the reset is done instead in the "exited-" method
 //    /// Reset watchdog
 //    m_timeoutCount = 0;
 //    m_watchdog->start(10000);

@@ -49,6 +49,8 @@ public slots:
 
     void reset();
 
+    void setMaxContentTransmissionCycles(quint32 count) { m_maxContentTransmissionCycles = count; }
+
 private:
     DASH7CommunicationStateMachine *m_commStateMachine;
     ContentList *m_contentList;
@@ -64,7 +66,8 @@ private:
     
     int m_uploadedRevision;
 //    int m_highestSentRevision;      /// Represents the last sent revision number that we have sent in one new content sending "cycle" (Unused?)
-    int m_contentTransmissionCount;
+    quint32 m_contentTransmissionCount;
+    quint32 m_maxContentTransmissionCycles;
 
     bool m_start;
 };

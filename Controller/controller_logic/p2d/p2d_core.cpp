@@ -528,9 +528,9 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
 }
 
-void P2D_Core::setParameters(const QVariantMap &parameters)
+bool P2D_Core::setParameters(const QVariantMap &parameters)
 {
-    ControllerCore::setParameters(parameters);
+    bool settingsChanged = ControllerCore::setParameters(parameters);
 
     if(parameters.contains("RtlsParameters"))
     {
@@ -538,37 +538,45 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
         if(rtlsParams.contains("DialogTimeout"))
         {
             m_comm->setDialogResponseTimeout(rtlsParams.value("DialogTimeout").toUInt());
+            settingsChanged = true;
         }
 
         if(rtlsParams.contains("QueryChannel"))
         {
             m_comm->setChannelID(rtlsParams.value("QueryChannel").toUInt());
+            settingsChanged = true;
         }
 
         if(rtlsParams.contains("QueryInterval"))
         {
             m_queryInterval = rtlsParams.value("QueryInterval").toInt();
             m_queryTimer->setInterval(m_queryInterval);
+            settingsChanged = true;
         }
 
         if(rtlsParams.contains("SessionTimeout"))
         {
             m_comm->setSessionTimeout(rtlsParams.value("SessionTimeout").toUInt());
+            settingsChanged = true;
         }
 
         if(rtlsParams.contains("Subnet"))
         {
             m_comm->setSubnet(rtlsParams.value("Subnet").toUInt());
+            settingsChanged = true;
         }
 
         if(rtlsParams.contains("SubnetMask"))
         {
             m_comm->setSubnetMask(rtlsParams.value("SubnetMask").toUInt());
+            settingsChanged = true;
         }
+    }
 
-        /// @test Commented for testing purposes. Uncomment in final version!
-//        m_backupTimer->start(); /// Restart timer
-//        this->saveControllerData();
+    if(settingsChanged)
+    {
+        m_backupTimer->start(); /// Restart timer
+        this->saveControllerData();
     }
 
     m_comm->setSynctrainLength(m_defaultSyncTrainLength);
@@ -587,6 +595,7 @@ void P2D_Core::setParameters(const QVariantMap &parameters)
         request->timer.start();
         m_backendRequests.append(request);
 //    }
+    return settingsChanged;
 }
 
 

@@ -21,7 +21,7 @@ protected slots:
     void saveControllerData() const;
     QVariantMap toMap() const;
     void messageHandler(const MPipeMessage &receivedMsg);
-    void setParameters(const QVariantMap &parameters);
+    bool setParameters(const QVariantMap &parameters);
     void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData = 0);
     void retryRequest(RESTRequest *request);
 //    void apActionDone(const QString &actionID, bool local);

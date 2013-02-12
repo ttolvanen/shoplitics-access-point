@@ -885,7 +885,7 @@ void APFirmwareAction::run()
             /// @todo Check if the update was successful and redo it if necessary
             if(m_firmwareType == "Cc430")
             {
-                /// Write APID (?)
+                /// Write APID
                 int i = 0;
                 while(i < 10 && !m_server->setUID(m_apID.toULongLong(0, 16)))
                 {
