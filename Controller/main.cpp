@@ -68,7 +68,7 @@ int main(int argc, char *argv[])
 #endif
 #elif defined(Q_WS_X11)
     useGPIO = false;
-    serialport = "/dev/ttyUSB0";
+    serialport = "/dev/ttyUSB1";
 #endif
 
     /** Client classes **/
