@@ -19,21 +19,27 @@ MainWindow::MainWindow(QWidget *parent) :
     /// Load settings from file
     QString serPort, factoryKey, newKey;
 
-    QFile settings("tc_settings");
+    QFile settings("tc_settings.ini");
     if(!settings.open(QIODevice::ReadOnly | QIODevice::Text))
     {
         serPort    = "COM3";
         factoryKey = "0B1528FAE563057299D4A4A83572366C";
+        newKey = "0B1528FAE563057299D4A4A83572366C";
     }
     else
     {
+        settings.readLine();
+
         serPort = settings.readLine();
+        serPort = serPort.remove("SerialPort=");
         if(serPort.isEmpty()) serPort = "COM3";
-        settings.readLine();
+
         factoryKey = settings.readLine();
+        factoryKey = factoryKey.remove("FactoryKey=");
         if(factoryKey.isEmpty()) factoryKey = "0B1528FAE563057299D4A4A83572366C";
-        settings.readLine();
+
         newKey = settings.readLine();
+        newKey = newKey.remove("NewKey=");
         if(newKey.isEmpty()) newKey = "0B1528FAE563057299D4A4A83572366C";
     }
 
@@ -145,18 +151,17 @@ void MainWindow::toggleKeyEdits(bool state)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    QFile settings("tc_settings");
+    QFile settings("tc_settings.ini");
     if(!settings.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
         return;
     }
 
-    settings.write(ui->serialPortLineEdit->text().toAscii());
-    settings.write("\nFactory key\n");
-    settings.write(ui->factoryKeyLineEdit->text().toAscii());
-    settings.write("\nNew key\n");
-    settings.write(ui->newKeyLineEdit->text().toAscii());
+    settings.write("[settings]");
+    settings.write("\nSerialPort="+ui->serialPortLineEdit->text().toAscii());
+    settings.write("\nFactoryKey="+ui->factoryKeyLineEdit->text().toAscii());
+    settings.write("\nNewKey="+ui->newKeyLineEdit->text().toAscii());
     settings.close();
     event->accept();
 }
