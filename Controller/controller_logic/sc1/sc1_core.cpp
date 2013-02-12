@@ -19,8 +19,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //    m_server->setDefaultFrameConfig(0);
 //    qDebug() << m_server->defaultFrameConfig();
 
-    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
-    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
+//    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
+//    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
 
     /// Try to read the ISFB files 0xA1 & 0xA2
     m_server->readFromISF(0xA1, 0, 0, m_A1Data);
@@ -88,8 +88,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     this->writeSync(false, false, 0);
     this->writeATT(0, 0, 0xFF);
 
-    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
-    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
+//    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
+//    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
 
     if(coreData.contains("MaxPacketsPerCycle"))
     {
@@ -1026,6 +1026,8 @@ bool SC1_Core::newContent(const QVariant &content)
         m_tempContentList.append(tempPair);
         return false;
     }
+    /// Report the latest revision number to the backend
+    reportLatestRevision();
 }
 
 bool SC1_Core::setParameters(const QVariantMap &parameters)
