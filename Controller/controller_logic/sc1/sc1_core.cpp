@@ -980,6 +980,7 @@ bool SC1_Core::newContent(const QVariant &content)
         }
     }
 
+    bool retval = false;
     /// Check if we can add the new content to the ContentList or not
     QSet<QAbstractState*> currentAppState = m_appStateMachine->m_appStateMachine->configuration();
     if(currentAppState.contains(m_appStateMachine->m_normalOperationState))
@@ -988,7 +989,7 @@ bool SC1_Core::newContent(const QVariant &content)
         {
             m_contentList.deleteObsoleteContent(activeRevisions);
             m_contentList.addContent(tempList);
-            return true;
+            retval = true;
         }
         else
         {
@@ -998,14 +999,12 @@ bool SC1_Core::newContent(const QVariant &content)
             tempPair.first = activeRevisions;
             tempPair.second = tempList;
             m_tempContentList.append(tempPair);
-            bool retval = false;
             do  /// Do this until addContent returns true or m_tempContentList is empty
             {
                 tempPair = m_tempContentList.takeFirst();
                 m_contentList.deleteObsoleteContent(tempPair.first);
                 retval = m_contentList.addContent(tempPair.second);
             } while(!retval && !m_tempContentList.isEmpty());
-            return retval;
         }
     }
     else
@@ -1024,10 +1023,11 @@ bool SC1_Core::newContent(const QVariant &content)
         tempPair.first = activeRevisions;
         tempPair.second = tempList;
         m_tempContentList.append(tempPair);
-        return false;
+        retval = false;
     }
     /// Report the latest revision number to the backend
     reportLatestRevision();
+    return retval;
 }
 
 bool SC1_Core::setParameters(const QVariantMap &parameters)
