@@ -68,6 +68,7 @@ public:
         PutGPSFix,
 
         PutAPRevision,
+        PutSCAPStatus,
 
         InvalidType
     };
@@ -158,6 +159,7 @@ public slots:
 //    void queryBackend();
 
     bool putAPRevision(const QString &apID, const quint16 latestRevision, RESTRequest *request = 0);
+    bool putSCAPStatus(const QString &apID, const QVariantList &aps, const QVariantList &beacons, const quint16 latestRevision, RESTRequest *request = 0);
 
     void setMaxRunningRequests(const int maxRequests)
     {

@@ -1378,11 +1378,52 @@ bool BackendRESTConnection::putAPRevision(const QString &apID, const quint16 lat
     QNetworkRequest netreq;
     QNetworkReply *reply;
     QVariantMap temp;
-    temp.insert("revision", latestRevision);
+    temp.insert("ContentRevision", latestRevision);
 
     QByteArray json = serializer.serialize(temp);
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/LatestRevision")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/Status")))
+    {
+        reply = m_network->put(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRESTConnection::putSCAPStatus(const QString &apID, const QVariantList &aps, const QVariantList &beacons, const quint16 latestRevision, RESTRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRESTConnection::PutSCAPStatus;
+        request->parameters.append(QVariant(apID));
+        request->parameters.append(QVariant(aps));
+        request->parameters.append(QVariant(beacons));
+        request->parameters.append(QVariant(latestRevision));
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QJson::Serializer serializer;
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    QVariantMap temp;
+    temp.insert("AccessPointRssi", aps);
+    temp.insert("BeaconRssi", beacons);
+    temp.insert("ContentRevision", latestRevision);
+
+    QByteArray json = serializer.serialize(temp);
+
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/Status")))
     {
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
