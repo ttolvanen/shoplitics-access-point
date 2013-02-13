@@ -28,6 +28,7 @@ signals:
     void commCycleDone();
     void beaconActionDone(const QString &actionID);
     void commTimeout(int timeoutCount);
+    void reportStatus();
 
 public slots:
     void requestTagListenOn()
@@ -57,6 +58,9 @@ public slots:
 
     void stopWatchdog() { m_watchdog->stop(); }
     void startWatchdog(int msecs) { m_watchdog->start(msecs); }
+
+    int  statusReportFrequency() const { return m_statusReportFrequency; }
+    void setStatusReportFrequency(int frequency) { m_statusReportFrequency = frequency; }
 
 private slots:
     void enteredIdleState();
@@ -95,6 +99,9 @@ private:
     bool m_tagListenOffRequested;
     bool m_beaconListenOnRequested;
     bool m_beaconListenOffRequested;
+
+    int m_statusReportFrequency;
+    int m_cycleCounter;
 };
 
 #endif // DASH7COMMUNICATIONSTATEMACHINE_H

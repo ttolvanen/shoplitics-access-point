@@ -1,6 +1,10 @@
 #include "dash7communicationstatemachine.h"
 
-DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(SC1_Core *core) : QObject(core){}
+DASH7CommunicationStateMachine::DASH7CommunicationStateMachine(SC1_Core *core) : QObject(core)
+{
+    m_cycleCounter = 0;
+    m_statusReportFrequency = 600;  /// Half an hour(?)
+}
 
 void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMachine, OutdatedDevices *outdatedDevices, ContentList *contentList)
 {
@@ -57,6 +61,14 @@ void DASH7CommunicationStateMachine::enteredIdleState()
 //    m_watchdog->start(10000);
 
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine entered idle state";
+
+    /// increment cycle counter and emit status report signal if necessary
+    if(++m_cycleCounter >= m_statusReportFrequency)
+    {
+        m_cycleCounter = 0;
+        emit reportStatus();
+    }
+
     emit commCycleDone();
     /// @todo Find out if we can/should have both the tag & beacon listen bits on
     /// Check if we need to write sync
