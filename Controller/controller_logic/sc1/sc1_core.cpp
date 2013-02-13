@@ -917,6 +917,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                         undoneActions = false;
 //                        QString id = a->actionID();
                         a->run();
+                        break;
 //                        emit beaconActionDone(id);
                     }
                 }
