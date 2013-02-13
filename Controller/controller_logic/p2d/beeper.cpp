@@ -4,7 +4,8 @@ Beeper::Beeper(int gpioPin, int interval, QObject *parent) :
     QObject(parent)
 {
     m_beeperGPIOPin = gpioPin;
-    system(QString("echo out > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/direction").toAscii().data());
+    int retval = system(QString("echo out > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/direction").toAscii().data());
+    Q_UNUSED(retval);   /// To remove compile warnings
     m_beeperTimer = new QTimer(this);
     QObject::connect(m_beeperTimer, SIGNAL(timeout()), this, SLOT(stopBeep()));
     m_beeperTimer->setInterval(interval);
@@ -23,12 +24,14 @@ int Beeper::interval() const
 
 void Beeper::stopBeep()
 {
-    system(QString("echo 0 > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/value").toAscii().data());
+    int retval = system(QString("echo 0 > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/value").toAscii().data());
+    Q_UNUSED(retval);   /// To remove compile warnings
 }
 
 void Beeper::startBeep(int interval)
 {
-    system(QString("echo 1 > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/value").toAscii().data());
+    int retval = system(QString("echo 1 > /sys/class/gpio/gpio" + QString::number(m_beeperGPIOPin) + "/value").toAscii().data());
+    Q_UNUSED(retval);   /// To remove compile warnings
     if(interval < 0)
     {
         m_beeperTimer->start();

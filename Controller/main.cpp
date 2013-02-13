@@ -79,7 +79,7 @@ int main(int argc, char *argv[])
     if(!mpipe->open())
     {
         serialport.prepend("Failed to open serial port: ");
-        qFatal(serialport.toAscii().data());
+        qFatal("%s", serialport.toAscii().data());
     }
 
 #if QT_VERSION >= 0x040700
