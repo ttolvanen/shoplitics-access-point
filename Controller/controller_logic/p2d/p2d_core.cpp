@@ -4,7 +4,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
                     BackendRESTConnection *backend, BackendRESTConnection *rtlsBackend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
-    m_beeper = new Beeper(7, 500, this);
+    m_beeper = new Beeper(7, 300, this);
 
     /// Write APID/IMEI as the UID
     m_server->setUID(apID.toULongLong(0, 16));
@@ -64,7 +64,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
         m_apID = p2dSettings.value("APID").toString();
     }
 
-    m_beeper = new Beeper(7, 500, this);
+    m_beeper = new Beeper(7, 300, this);
 
     m_server->setUID(m_apID.toULongLong(0, 16));
 //    /// Check if read was ok
