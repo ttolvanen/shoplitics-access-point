@@ -891,36 +891,37 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if( ((MPipe_Agaidi_LogISFFile*)&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
-            QByteArray beaconList = receivedMsg.payload();
-            /// Parse the beacon list
-            for(int i = 0; i + 7 < receivedMsg.payload().length(); i+=8)
-            {
-                QString beaconVID = beaconList.mid(i*8, 2).toHex().toUpper();
-                if(beaconVID == "FFFF") break;  /// Get out of the loop
+            /// The parsing of this data is now useless according to Antti(?)
+//            QByteArray beaconList = receivedMsg.payload();
+//            /// Parse the beacon list
+//            for(int i = 0; i + 7 < receivedMsg.payload().length(); i+=8)
+//            {
+//                QString beaconVID = beaconList.mid(i*8, 2).toHex().toUpper();
+//                if(beaconVID == "FFFF") break;  /// Get out of the loop
 
-                /// The VID of the AP with the strongest RSSI value
-                QString apVID = beaconList.mid(i*8+2, 2).toHex().toUpper();
-                if(apVID == "FFFF") break;  /// Get out of the loop
+//                /// The VID of the AP with the strongest RSSI value
+//                QString apVID = beaconList.mid(i*8+2, 2).toHex().toUpper();
+//                if(apVID == "FFFF") break;  /// Get out of the loop
 
-                /// The RSSI value of the above AP
-                quint8 strongestAPRSSI = (quint8)beaconList.data()[i*8+4];
-                if(strongestAPRSSI == 0xFF) break;  /// Get out of the loop
+//                /// The RSSI value of the above AP
+//                quint8 strongestAPRSSI = (quint8)beaconList.data()[i*8+4];
+//                if(strongestAPRSSI == 0xFF) break;  /// Get out of the loop
 
-//                if((quint8)beaconList.data()[i*8+5] == 0xFF) break;  /// Get out of the loop
-//                if((quint8)beaconList.data()[i*8+6] == 0xFF) break;  /// Get out of the loop
+////                if((quint8)beaconList.data()[i*8+5] == 0xFF) break;  /// Get out of the loop
+////                if((quint8)beaconList.data()[i*8+6] == 0xFF) break;  /// Get out of the loop
 
-                /// The RSSI value from the beacon to this AP
-                quint8 rssi = (quint8)beaconList.data()[i*8+7];
-                if(rssi == 0xFF) break;  /// Get out of the loop
+//                /// The RSSI value from the beacon to this AP
+//                quint8 rssi = (quint8)beaconList.data()[i*8+7];
+//                if(rssi == 0xFF) break;  /// Get out of the loop
 
-//                /// insert data to map
-//                tempMap.insert("BeaconVID", beaconVID);
-//                tempMap.insert("APVID", apVID);
-//                tempMap.insert("APRSSI", strongestAPRSSI);
-//                tempMap.insert("RSSI", rssi);
-//                /// Insert map to list
-//                locations << tempMap;
-            }
+////                /// insert data to map
+////                tempMap.insert("BeaconVID", beaconVID);
+////                tempMap.insert("APVID", apVID);
+////                tempMap.insert("APRSSI", strongestAPRSSI);
+////                tempMap.insert("RSSI", rssi);
+////                /// Insert map to list
+////                locations << tempMap;
+//            }
 
             /// Inform interested parties that the beacon list message has been received from the gateway
             emit beaconDataReceived();
@@ -951,18 +952,28 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
         }
     }
-//    else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellCommandResponse)
-//    {
-//        quint8 sPort = 0, dPort = 0;
-//        QByteArray data;
-//        ((MPipe_Response_ShellCommand*)&receivedMsg)->getShellResponseData(sPort, dPort, data);
-//        if(sPort == 0x1B || dPort == 0x1B)
-//        {
-//            qDebug() << "reset response received";
-//        }
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A shell command response received. Source port:" << sPort << " Destination port:" << dPort
-//                 << " Raw data:" << data.toHex();
-//    }
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellCommandResponse)
+    {
+        /// Get sender id
+        QString id = ((MPipe_Response_ShellCommand*)&receivedMsg)->getSenderID();
+        /// Get rssi
+        qint8 rssi = ((MPipe_Response_ShellCommand*)&receivedMsg)->getRSSI();
+        quint8 sPort = 0, dPort = 0;
+        QByteArray data;
+        ((MPipe_Response_ShellCommand*)&receivedMsg)->getShellResponseData(sPort, dPort, data);
+        /// Beacon handshake
+        if(sPort == 0x30 && dPort == 0x30)
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A beacon handshake received from beacon:" << id;
+            /// Store data to the rssi list
+            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A shell command response received. Source port:" << sPort << " Destination port:" << dPort
+                 << " Raw data:" << data.toHex();
+        }
+    }
     else
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.DirectiveID(), 16)
