@@ -437,3 +437,20 @@ void ES_Core::saveControllerData() const
 {
     /// @todo ALL
 }
+
+void ES_Core::actionDeletedFromBackend(const QString &actionID)
+{
+    /// @todo Having the target ID here would help a lot!
+    /// First search all tags for the action
+    foreach (Tag *tag, m_tags)
+    {
+        /// Returns true if this action was in the tag's action queue and it was successfully deleted
+        if(tag->removeDoneAction(actionID))
+        {
+            /// Action IDs are unique(?), no need to continue searching
+            return;
+        }
+    }
+    /// Not a tag Action. Call base class method
+    ControllerCore::actionDeletedFromBackend(actionID);
+}

@@ -273,12 +273,9 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                 break;
 
                 case BackendRESTConnection::PutSCAPStatus:
-//                if(ok)
-//                {
                     request->timer.stop();
                     m_backendRequests.removeAll(request);
                     delete request;
-//                }
                 break;
 
                 default:

@@ -1,8 +1,9 @@
 #ifndef CLIENTCOMMUNICATIONHANDLER_H
 #define CLIENTCOMMUNICATIONHANDLER_H
 
-#include "controller_conf.h"
 #include <QObject>
+#include <QPointer>
+#include "controller_conf.h"
 #include "actions/action.h"
 #include "tag.h"
 #include "basiccommunicationadaptor.h"
@@ -39,8 +40,8 @@ protected slots:
     /// Handles backend responses
     virtual void backendResponseHandler(int serverID, bool ok, quint32 responseID, QVariant responseData = 0);
 
-    /// Removes done and deleted Actions from tag's action queue
-    void actionDeletedFromBackend(const QString &actionID);
+    /// Removes done and deleted Actions from the owner's action queue
+    virtual void actionDeletedFromBackend(const QString &actionID);
 
     void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
     /// Used to parse the Get AP Parameters response
@@ -81,8 +82,6 @@ protected slots:
 
 protected:
     QString m_apID;
-    /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
-    QHash<QString, Tag*> m_tags;
     /// Used to store AP related actions
     QList<Action*> m_apActions;
     /// Currently pending AP Action
@@ -106,7 +105,7 @@ protected:
 
 
     /// A list of pending/unresolved REST requests
-    QList<RESTRequest*> m_backendRequests;
+    QList<QPointer<RESTRequest> > m_backendRequests;
     /// The maximum amount of backend requests allowed in the m_backendRequests list
     int m_maxBackendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)

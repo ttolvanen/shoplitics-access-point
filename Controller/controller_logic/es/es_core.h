@@ -37,7 +37,11 @@ protected slots:
 
     void saveControllerData() const;
 
+    void actionDeletedFromBackend(const QString &actionID);
 private:
+    /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
+    QHash<QString, Tag*> m_tags;
+
     /// Used to store pointers to the Tag object's of this AP
     /// When a Tag has executed an Action it is moved to the end of the list so other Tags will have a better chance of getting their Actions to run
     /// @note All new Tags MUST be added both to this list and the m_tags QHash!

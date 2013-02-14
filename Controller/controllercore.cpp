@@ -395,17 +395,6 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 
 void ControllerCore::actionDeletedFromBackend(const QString &actionID)
 {
-    /// @todo Having the target ID here would help a lot!
-    /// First search all tags for the action
-    foreach (Tag *tag, m_tags)
-    {
-        /// Returns true if this action was in the tag's action queue and it was successfully deleted
-        if(tag->removeDoneAction(actionID))
-        {
-            /// Action IDs are unique(?), no need to continue searching
-            return;
-        }
-    }
     /// This apparently was not a Tag action, search AP Actions
     this->removeDoneAPAction(actionID);
 }
