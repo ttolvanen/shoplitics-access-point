@@ -212,7 +212,7 @@ noSavedData:
 
 
 #if CONTROLLER_LOGIC == CL_SC1
-        backend = new BackendRESTConnection(0, "http://agaidi-cloud-backend.cloudapp.net", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        backend = new BackendRESTConnection(0, "http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
         core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
