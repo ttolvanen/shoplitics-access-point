@@ -33,7 +33,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     }
 
     /// Set the default communication channel in the Client layer
-    m_comm->setChannelID(0x12);
+    m_comm->setChannelID(0x10);
 
     m_tagVoltageBase = 74.0 / 935.0;
 
@@ -85,7 +85,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     }
 
     /// Set the default communication channel in the Client layer
-    m_comm->setChannelID(0x12);
+    m_comm->setChannelID(0x10);
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
@@ -270,6 +270,15 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                     m_backendRequests.removeAll(request);
                     delete request;
                 }
+                break;
+
+                case BackendRESTConnection::PutSCAPStatus:
+//                if(ok)
+//                {
+                    request->timer.stop();
+                    m_backendRequests.removeAll(request);
+                    delete request;
+//                }
                 break;
 
                 default:
