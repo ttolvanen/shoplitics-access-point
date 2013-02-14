@@ -1741,7 +1741,7 @@ void SC1_Core::reportAPStatus()
         while (i != m_beaconRSSIList.constEnd())
         {
             QVariantMap beacon;
-            beacon.insert("AccessPointId", i.key());
+            beacon.insert("BeaconId", i.key());
             beacon.insert("Rssi", i.value().first);
             beacon.insert("Timestamp", i.value().second);
             beacons.append(beacon);
