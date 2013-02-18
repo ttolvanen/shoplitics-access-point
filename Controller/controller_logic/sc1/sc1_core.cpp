@@ -784,11 +784,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     QVariantMap tempMap;
                     quint8  areaNum   = (quint8)aofData.data()[nextRow * 4];
                     quint8  percent   = (quint8)aofData.data()[nextRow * 4+1];
+                    quint8 onLocation = percent & (quint8)0x80;
                     percent = percent & 0x7F;
-                    int onLocation = percent & 0x80;
                     QString beaconVID = aofData.mid(nextRow * 4+2, 2).toHex().toUpper();
 
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum;
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum << " onLocation:" << onLocation;
 
                     /// insert data to map
                     tempMap.insert("AreaNumber", areaNum);

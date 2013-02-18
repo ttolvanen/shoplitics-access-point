@@ -953,7 +953,7 @@ bool BackendRESTConnection::putSCTag(const QString &tagID, qint8 rssi, double vo
     temp.insert("Locations",locations);
 
     QByteArray json = serializer.serialize(temp);
-//    qDebug() << json;
+//    qDebug() << "putSCTag json data: " << json;
 
     if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper())))
     {
