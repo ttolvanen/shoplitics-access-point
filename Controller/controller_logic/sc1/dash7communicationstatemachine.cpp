@@ -70,96 +70,121 @@ void DASH7CommunicationStateMachine::enteredIdleState()
     }
 
     emit commCycleDone();
-    /// @todo Find out if we can/should have both the tag & beacon listen bits on
-    /// Check if we need to write sync
-    /// @note There is probably a cleaner/better way to do this instead of this horrible if/else-monster, but i'm too dumb to figure it out
-    if(m_tagListenOnRequested && m_beaconListenOnRequested)
+
+    /// Check the listen bit states
+    bool tagListenToWrite, beaconListenToWrite;
+    if(m_tagListenOnRequested)          tagListenToWrite    = true;
+    else if(m_tagListenOffRequested)    tagListenToWrite    = false;
+    else                                tagListenToWrite    = m_tagListenBitState;
+
+    if(m_beaconListenOnRequested)       beaconListenToWrite = true;
+    else if(m_beaconListenOffRequested) beaconListenToWrite = false;
+    else                                beaconListenToWrite = m_beaconListenBitState;
+
+    /// Try to write the sync data
+    if(((SC1_Core*)parent())->writeSync(tagListenToWrite, beaconListenToWrite, m_contentList->latestRevision()))
     {
-        if(((SC1_Core*)parent())->writeSync(true, true, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_tagListenBitState         = true;
-            m_beaconListenBitState      = true;
-            m_tagListenOnRequested      = false;
-            m_beaconListenOnRequested   = false;
-        }
+        m_syncRevisionNumber        = m_contentList->latestRevision();
+        m_tagListenBitState         = tagListenToWrite;
+        m_beaconListenBitState      = beaconListenToWrite;
+
+        if(m_tagListenOnRequested)       m_tagListenOnRequested  = false;
+        else if(m_tagListenOffRequested) m_tagListenOffRequested = false;
+
+        if(m_beaconListenOnRequested)       m_beaconListenOnRequested  = false;
+        else if(m_beaconListenOffRequested) m_beaconListenOffRequested = false;
     }
-    else if(m_tagListenOnRequested && m_beaconListenOffRequested)
-    {
-        if(((SC1_Core*)parent())->writeSync(true, false, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_tagListenBitState         = true;
-            m_beaconListenBitState      = false;
-            m_tagListenOnRequested      = false;
-            m_beaconListenOffRequested  = false;
-        }
-    }
-    else if(m_tagListenOffRequested && m_beaconListenOnRequested)
-    {
-        if(((SC1_Core*)parent())->writeSync(false, true, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_tagListenBitState         = false;
-            m_beaconListenBitState      = true;
-            m_tagListenOffRequested     = false;
-            m_beaconListenOnRequested   = false;
-        }
-    }
-    else if(m_tagListenOffRequested && m_beaconListenOffRequested)
-    {
-        if(((SC1_Core*)parent())->writeSync(false, false, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_tagListenBitState         = false;
-            m_beaconListenBitState      = false;
-            m_tagListenOffRequested     = false;
-            m_beaconListenOffRequested  = false;
-        }
-    }
-    else if(m_tagListenOnRequested)
-    {
-        if(((SC1_Core*)parent())->writeSync(true, m_beaconListenBitState, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_tagListenBitState         = true;
-            m_tagListenOnRequested      = false;
-        }
-    }
-    else if(m_tagListenOffRequested)
-    {
-        if(((SC1_Core*)parent())->writeSync(false, m_beaconListenBitState, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_tagListenBitState         = false;
-            m_tagListenOffRequested     = false;
-        }
-    }
-    else if(m_beaconListenOnRequested)
-    {
-        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, true, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_beaconListenBitState      = true;
-            m_beaconListenOnRequested   = false;
-        }
-    }
-    else if(m_beaconListenOffRequested)
-    {
-        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, false, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-            m_beaconListenBitState      = false;
-            m_beaconListenOffRequested  = false;
-        }
-    }
-    else
-    {
-        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, m_beaconListenBitState, m_contentList->latestRevision()))
-        {
-            m_syncRevisionNumber        = m_contentList->latestRevision();
-        }
-    }
+
+//    /// @todo Find out if we can/should have both the tag & beacon listen bits on
+//    /// Check if we need to write sync
+//    /// @note There is probably a cleaner/better way to do this instead of this horrible if/else-monster, but i'm too dumb to figure it out
+//    if(m_tagListenOnRequested && m_beaconListenOnRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(true, true, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_tagListenBitState         = true;
+//            m_beaconListenBitState      = true;
+//            m_tagListenOnRequested      = false;
+//            m_beaconListenOnRequested   = false;
+//        }
+//    }
+//    else if(m_tagListenOnRequested && m_beaconListenOffRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(true, false, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_tagListenBitState         = true;
+//            m_beaconListenBitState      = false;
+//            m_tagListenOnRequested      = false;
+//            m_beaconListenOffRequested  = false;
+//        }
+//    }
+//    else if(m_tagListenOffRequested && m_beaconListenOnRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(false, true, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_tagListenBitState         = false;
+//            m_beaconListenBitState      = true;
+//            m_tagListenOffRequested     = false;
+//            m_beaconListenOnRequested   = false;
+//        }
+//    }
+//    else if(m_tagListenOffRequested && m_beaconListenOffRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(false, false, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_tagListenBitState         = false;
+//            m_beaconListenBitState      = false;
+//            m_tagListenOffRequested     = false;
+//            m_beaconListenOffRequested  = false;
+//        }
+//    }
+//    else if(m_tagListenOnRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(true, m_beaconListenBitState, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_tagListenBitState         = true;
+//            m_tagListenOnRequested      = false;
+//        }
+//    }
+//    else if(m_tagListenOffRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(false, m_beaconListenBitState, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_tagListenBitState         = false;
+//            m_tagListenOffRequested     = false;
+//        }
+//    }
+//    else if(m_beaconListenOnRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, true, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_beaconListenBitState      = true;
+//            m_beaconListenOnRequested   = false;
+//        }
+//    }
+//    else if(m_beaconListenOffRequested)
+//    {
+//        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, false, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//            m_beaconListenBitState      = false;
+//            m_beaconListenOffRequested  = false;
+//        }
+//    }
+//    else
+//    {
+//        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, m_beaconListenBitState, m_contentList->latestRevision()))
+//        {
+//            m_syncRevisionNumber        = m_contentList->latestRevision();
+//        }
+//    }
 }
 
 void DASH7CommunicationStateMachine::exitedIdleState()
