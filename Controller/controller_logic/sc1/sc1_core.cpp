@@ -785,7 +785,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     quint8  areaNum   = (quint8)aofData.data()[nextRow * 4];
                     quint8  percent   = (quint8)aofData.data()[nextRow * 4+1];
                     percent = percent & 0x7F;
-                    bool isInArea = percent & 0x80;
+                    int onLocation = percent & 0x80;
                     QString beaconVID = aofData.mid(nextRow * 4+2, 2).toHex().toUpper();
 
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum;
@@ -793,7 +793,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     /// insert data to map
                     tempMap.insert("AreaNumber", areaNum);
                     tempMap.insert("Percent", percent);
-                    tempMap.insert("IsInArea", isInArea);
+                    tempMap.insert("OnLocation", onLocation);
                     tempMap.insert("BeaconId", beaconVID);
                     /// Insert map to list
                     locations << tempMap;
