@@ -17,8 +17,8 @@ MPipe::MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent)
     m_serialPort->setStopBits(STOP_1);
     m_serialPort->setParent(this);
 
-//    m_lastSentMsg = new MPipeMessage(0, ALP::DirID_Null, ALP::DirCMD_ACK, false);    /// Temporary dummy message
 #ifdef ACK_ON
+    m_lastSentMsg = new MPipeMessage(0, ALP::DirID_Null, ALP::DirCMD_ACK, false);    /// Temporary dummy message
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
@@ -38,8 +38,8 @@ MPipe::MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool
     m_serialPort->setStopBits(STOP_1);
     m_serialPort->setParent(this);
 
-//    m_lastSentMsg = new MPipeMessage(0, ALP::DirID_Null, ALP::DirCMD_ACK, false);    /// Temporary dummy message
 #ifdef ACK_ON
+    m_lastSentMsg = new MPipeMessage(0, ALP::DirID_Null, ALP::DirCMD_ACK, false);    /// Temporary dummy message
     m_ackMsg      = new MPipe_ACK(true);
 #endif
     m_seqNum      = 0;
@@ -362,8 +362,10 @@ bool MPipe::sendMessage(MPipeMessage& message)
     }
     else
     {
-//        delete m_lastSentMsg;
-//        m_lastSentMsg = new MPipeMessage(message.toByteArray());    /// Super optimized code...
+#ifdef ACK_ON
+        delete m_lastSentMsg;
+        m_lastSentMsg = new MPipeMessage(message.toByteArray());    /// Super optimized code...
+#endif
         return true;
     }
 #endif
