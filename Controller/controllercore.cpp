@@ -576,8 +576,12 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
     if(parameters.contains("BackendQueryInterval"))
     {
         m_backendQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
-        m_backendTimer->setInterval(m_backendQueryInterval);
-        settingsChanged = true;
+        if(m_backendTimer->interval() != m_backendQueryInterval)
+        {
+            m_backendTimer->setInterval(m_backendQueryInterval);
+            m_backendTimer->start();
+            settingsChanged = true;
+        }
     }
 
     if(parameters.contains("MaxPendingQueries"))
