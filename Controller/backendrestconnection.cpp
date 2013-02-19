@@ -192,7 +192,8 @@ void BackendRESTConnection::requestToken(bool force)
     /// Forced request are done regardless of expiration time
     if(!force)
     {
-        if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
+        /// Check if the token will expire during the next minute
+        if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time().addSecs(60))
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token has not expired yet";
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Time Left: " <<
