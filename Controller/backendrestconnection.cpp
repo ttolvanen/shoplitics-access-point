@@ -457,9 +457,10 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
 {
     if(m_useOAuth)
     {
-        if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time())
+        /// Check if the token will expire during the next minute
+        if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time().addSecs(60))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired, requesting a new one";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired/expiring, requesting a new one";
             requestToken();
             return false;
         }
