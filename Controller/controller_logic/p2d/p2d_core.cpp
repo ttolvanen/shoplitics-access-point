@@ -550,8 +550,12 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
         if(rtlsParams.contains("QueryInterval"))
         {
             m_queryInterval = rtlsParams.value("QueryInterval").toInt();
-            m_queryTimer->setInterval(m_queryInterval);
-            settingsChanged = true;
+            if(m_queryTimer->interval() != m_queryInterval)
+            {
+                m_queryTimer->setInterval(m_queryInterval);
+                m_queryTimer->start();
+                settingsChanged = true;
+            }
         }
 
         if(rtlsParams.contains("SessionTimeout"))
@@ -589,6 +593,9 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
 
 //    if(m_backendRequests.count() < m_maxBackendRequests)
 //    {
+        /// Reset the counter variable
+        m_nmeaDataCounter = 0;
+
         RESTRequest *request = new RESTRequest(m_restRequestTimeout);
         m_backend->putGPSFix(m_apID, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
         QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
