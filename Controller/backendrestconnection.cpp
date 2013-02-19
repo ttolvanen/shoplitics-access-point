@@ -192,8 +192,7 @@ void BackendRESTConnection::requestToken(bool force)
     /// Forced request are done regardless of expiration time
     if(!force)
     {
-        /// Check if the token will expire during the next minute
-        if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time().addSecs(60))
+        if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token has not expired yet";
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Time Left: " <<
@@ -462,7 +461,7 @@ inline bool BackendRESTConnection::newRequest(QNetworkRequest &request, QUrl url
         if(m_tokenTimeStamp.time() < m_tokenTimeStamp.currentDateTime().time().addSecs(60))
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired/expiring, requesting a new one";
-            requestToken();
+            requestToken(true);
             return false;
         }
         request.setRawHeader("Authorization", m_token.toAscii());
