@@ -234,11 +234,21 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             break;
 
             case BackendRESTConnection::GetActions:
-                request->timer.stop();
-                m_backendRequests.removeAll(request);
-                delete request;
-                if(ok)
+                if(!ok)
                 {
+                    /// Check if we can just delete the request here and let the m_backendTimer do the "retrying"
+                    if(m_restRequestTimeout > m_backendQueryInterval)
+                    {
+                        request->timer.stop();
+                        m_backendRequests.removeAll(request);
+                        delete request;
+                    }
+                }
+                else
+                {
+                    request->timer.stop();
+                    m_backendRequests.removeAll(request);
+                    delete request;
                     this->newActions(responseData);
                 }
             break;
@@ -554,18 +564,24 @@ void ControllerCore::queryBackend()
     if(!getactions)
     {
         RESTRequest *request = new RESTRequest();
-        if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1), request))
-        {
-            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-            request->timer.start();
-            m_backendRequests.append(request);
+        m_backend->getActions(m_apID, QString::number(m_latestActionID + Q_UINT64_C(1)), request);
+        QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+        request->timer.start();
+        m_backendRequests.append(request);
 
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-        }
-        else
-        {
-            delete request;
-        }
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//        if(m_backend->getActions(m_apID, QString::number((quint64)m_latestActionID + 1), request))
+//        {
+//            QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+//            request->timer.start();
+//            m_backendRequests.append(request);
+
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//        }
+//        else
+//        {
+//            delete request;
+//        }
     }
 }
 
@@ -606,12 +622,12 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
         settingsChanged = true;
     }
 
-    if(parameters.contains("QueryTimeout"))
+/*    if(parameters.contains("QueryTimeout"))
     {
         m_restRequestTimeout = parameters.value("QueryTimeout").toInt() * 1000;
         settingsChanged = true;
     }
-    else if(parameters.contains("BackendQueryTimeout"))
+    else */if(parameters.contains("BackendQueryTimeout"))
     {
         m_restRequestTimeout = parameters.value("BackendQueryTimeout").toInt() * 1000;
         settingsChanged = true;
@@ -690,7 +706,7 @@ void ControllerCore::retryRequest(RESTRequest *request)
         switch(request->requestType)
         {
             case BackendRESTConnection::GetActions:
-            /// We can just delete this request, it will be automatically retried when m_backendTimer times out
+            queryBackend();
             break;
 
             case BackendRESTConnection::DeleteAPAction:
