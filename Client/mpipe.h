@@ -26,7 +26,7 @@ public:
 
 
 private:
-    bool m_stop;
+//    bool m_stop;
     QextSerialPort* m_serialPort;
     /// ALP sequence number
     quint16 m_seqNum;
