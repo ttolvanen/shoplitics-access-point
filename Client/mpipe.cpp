@@ -2,7 +2,6 @@
 
 #define FOOTERLENGTH 4
 #define HEADERLENGTH 6
-//#define ACK_ON
 
 MPipe::MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent):
         QObject(parent)

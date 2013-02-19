@@ -12,6 +12,7 @@
 #include "mpipemessage.h"
 
 //#define NEW_AP
+//#define ACK_ON
 
 /// @todo If the ACKs are chosen to be used in the final product, then a timeout should be added for resending the last message if no ACK is received
 
@@ -30,10 +31,12 @@ private:
     QextSerialPort* m_serialPort;
     /// ALP sequence number
     quint16 m_seqNum;
+#ifdef ACK_ON
     /// Last sent (non ACK) message
     MPipeMessage *m_lastSentMsg;
     /// ACK message
     MPipe_ACK *m_ackMsg;
+#endif
 
     int m_readTryCount;
 
