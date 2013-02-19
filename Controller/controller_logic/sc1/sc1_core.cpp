@@ -785,7 +785,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     quint8  areaNum   = (quint8)aofData.data()[nextRow * 4];
                     quint8  percent   = (quint8)aofData.data()[nextRow * 4+1];
                     quint8 onLocation = (percent & (quint8)0x80) >> 7;
-                    percent = percent & 0x7F;
+                    percent = percent & (quint8)0x7F;
                     QString beaconVID = aofData.mid(nextRow * 4+2, 2).toHex().toUpper();
 
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum << " onLocation:" << onLocation;
