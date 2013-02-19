@@ -1228,6 +1228,9 @@ bool BackendRESTConnection::putGPSFix(const QString &apID, const QString &latitu
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
 
+        /// Ignore the self signed certificate error
+        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
+
         /// Set Request ID property type for response
         if(request != 0)
         {
