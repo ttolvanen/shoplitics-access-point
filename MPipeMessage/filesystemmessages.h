@@ -17,7 +17,7 @@ public:
 
 protected:
     MPipe_FileSystem_Message(ALP::FileBlock fb, bool respond, ALP::DirectiveCMD dirCMD);
-    MPipe_FileSystem_Message(){};
+    MPipe_FileSystem_Message(){}
 };
 
 /// Read file permissions message
@@ -87,7 +87,7 @@ protected:
 class MPipe_FileSystem_ReturnData : public MPipe_FileSystem_WriteData
 {
 protected:
-    MPipe_FileSystem_ReturnData(){};
+    MPipe_FileSystem_ReturnData(){}
 };
 
 
@@ -101,7 +101,7 @@ public:
 //    void appendPayloadData(quint8 id);
 //    bool popPayloadData(quint8& id);
 protected:
-    MPipe_FileSystem_ReadHeader(){};
+    MPipe_FileSystem_ReadHeader(){}
 };
 
 /** Create file message
@@ -114,7 +114,7 @@ public:
     void appendPayloadData(quint8 id, quint8 permissions, quint16 length, quint16 alloc);
     bool popPayloadData(quint8& id, quint8& permissions, quint16& length, quint16& alloc);
 protected:
-    MPipe_FileSystem_CreateFile(){};
+    MPipe_FileSystem_CreateFile(){}
 };
 
 /** Return file headers message
@@ -122,7 +122,7 @@ protected:
 class MPipe_FileSystem_ReturnHeader : public MPipe_FileSystem_CreateFile
 {
 protected:
-    MPipe_FileSystem_ReturnHeader(){};
+    MPipe_FileSystem_ReturnHeader(){}
 };
 
 /** Delete file message
@@ -133,7 +133,7 @@ public:
     MPipe_FileSystem_DeleteFile(ALP::FileBlock fb, bool respond);
 
 protected:
-    MPipe_FileSystem_DeleteFile(){};
+    MPipe_FileSystem_DeleteFile(){}
 };
 
 /** Read file header & data message
@@ -144,7 +144,7 @@ public:
     MPipe_FileSystem_ReadHeaderAndData(ALP::FileBlock fb, bool respond);
 
 protected:
-    MPipe_FileSystem_ReadHeaderAndData(){};
+    MPipe_FileSystem_ReadHeaderAndData(){}
 };
 
 /** Return file header & data message
@@ -155,7 +155,7 @@ public:
     bool popPayloadData(quint8& id, quint8& permissions, quint16& length, quint16& alloc, quint16& offset, QByteArray& data);
 
 protected:
-    MPipe_FileSystem_ReturnHeaderAndData(){};
+    MPipe_FileSystem_ReturnHeaderAndData(){}
 
 };
 
@@ -167,7 +167,7 @@ public:
     bool popPayloadData(quint8 &id, ALP::FileError &errorCode);
 
 protected:
-    MPipe_FileSystem_Error(){};
+    MPipe_FileSystem_Error(){}
 };
 
 #endif // FILESYSTEMMESSAGES_H
