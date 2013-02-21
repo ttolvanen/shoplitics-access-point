@@ -100,7 +100,8 @@ public:
         if(!QObject::connect(this, SIGNAL(messageSent(bool)), caller,   SLOT(messageSent(bool)), Qt::UniqueConnection))
             QObject::connect(this, SIGNAL(messageSent(bool)), caller, SIGNAL(messageSent(bool)), Qt::UniqueConnection);
 
-        QObject::connect(this, SIGNAL(error(Client::ErrorCode)), caller, SLOT(error(Client::ErrorCode)), Qt::UniqueConnection);
+        if(!QObject::connect(this, SIGNAL(error(Client::ErrorCode)), caller, SLOT(error(Client::ErrorCode)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(error(Client::ErrorCode)), caller, SIGNAL(error(Client::ErrorCode)), Qt::UniqueConnection);
     }
 
     void inventoryCallback(QMap<QString, quint8> &tags)
