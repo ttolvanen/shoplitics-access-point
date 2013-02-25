@@ -285,13 +285,14 @@ void MPipe::onReadyRead()
             {
                 errorData.clear();
                 m_readTryCount = 0;
-//                QString msghex;
-//                for(int i = 0; i < msg.length() - 4; i++)
-//                {
-//                    msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
-//                }
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
-
+#ifdef VERBOSE_MODE
+                QString msghex;
+                for(int i = 0; i < msg.length() - 4; i++)
+                {
+                    msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
+                }
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
+#endif
 
                 emit messageReceived(msg);
             }
@@ -341,12 +342,14 @@ bool MPipe::sendMessage(MPipeMessage& message)
 //    /// @todo Do we need some sort of "ACKPending"-state to let the onReadyRead slot know if we are waiting for an ACK?
     message.setSequenceNumber(m_seqNum++);
     message.calculateCrc();
-//    QString msg;
-//    for(int i = 0; i < message.length() - 4; i++)
-//    {
-//        msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
-//    }
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
+#ifdef VERBOSE_MODE
+    QString msg;
+    for(int i = 0; i < message.length() - 4; i++)
+    {
+        msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
+    }
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
+#endif
 
 ///Looks like the QextSerialPort::write returns zero every time on Windows platforms so we can't check the return value
 #ifdef Q_OS_WIN32

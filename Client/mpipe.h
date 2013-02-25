@@ -13,6 +13,7 @@
 
 //#define NEW_AP
 //#define ACK_ON
+//#define VERBOSE_MODE
 
 /// @todo If the ACKs are chosen to be used in the final product, then a timeout should be added for resending the last message if no ACK is received
 
