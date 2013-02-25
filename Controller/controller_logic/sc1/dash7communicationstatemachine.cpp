@@ -192,6 +192,7 @@ void DASH7CommunicationStateMachine::exitedIdleState()
     /// Reset watchdog
     m_timeoutCount = 0;
     m_watchdog->start(20000);
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine exited idle state";
 
     m_outdatedDevices->clear();
     /// If a revision is requested for sending set the m_revisionToSend variable
@@ -371,6 +372,7 @@ void DASH7CommunicationStateMachine::watchdogTimeout()
     if(m_timeoutCount > 1)
     {
         /// Stop the timer for the duration of the reprogramming and reset the count variable
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine watchdog stopped for the duration of the reprogramming";
         m_watchdog->stop();
         m_timeoutCount = 0;
         emit commTimeout(m_timeoutCount);
