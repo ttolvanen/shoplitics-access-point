@@ -1,7 +1,7 @@
 #include "es_core.h"
 
 ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                   BackendRESTConnection *backend, QString apID, QObject *parent) :
+                   BackendRestConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_IDOfCurrentTarget = "";
@@ -9,7 +9,7 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
 }
 
 ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                 BackendRESTConnection *backend, const QVariantMap &data, QObject *parent) :
+                 BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("ES_Core").toMap(), parent)
 {
     m_IDOfCurrentTarget = "";
@@ -24,7 +24,7 @@ void ES_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, Q
     if(!m_backendRequests.isEmpty())
     {
         /// Find the corresponding RESTRequest struct from the list
-        RESTRequest *request = NULL;
+        RestRequest *request = NULL;
         int i;
         for (i = 0; i < m_backendRequests.length(); i++)
         {
@@ -46,7 +46,7 @@ void ES_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, Q
         ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
         switch(request->requestType)
         {
-            case BackendRESTConnection::GetAPTags:
+            case BackendRestConnection::GetAPTags:
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
                 delete request;
@@ -284,9 +284,9 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 if(m_backendRequests.count() < m_maxBackendRequests)
                 {
-                    RESTRequest *request = new RESTRequest();
+                    RestRequest *request = new RestRequest();
                     m_backend->putTag(uid, rssi, voltage, request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     request->timer.start();
                     m_backendRequests.append(request);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();

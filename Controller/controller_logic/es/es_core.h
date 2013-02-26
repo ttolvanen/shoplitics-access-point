@@ -10,10 +10,10 @@ class ES_Core : public ControllerCore
     Q_OBJECT
 public:
     explicit ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
+                      DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent = 0);
 
     explicit ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap &data, QObject *parent = 0);
+                      DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
 protected slots:
     void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);

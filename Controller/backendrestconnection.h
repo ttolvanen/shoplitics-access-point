@@ -22,16 +22,16 @@
 
 //#define MAX_PENDING_REQUESTS 5
 
-class RESTRequest;
+class RestRequest;
 
 
-class BackendRESTConnection : public QObject
+class BackendRestConnection : public QObject
 {
     Q_OBJECT
 public:
-    BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
-    BackendRESTConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
-    BackendRESTConnection(int serverID, QVariantMap map, QObject *parent = 0);
+    BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
+    BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
+    BackendRestConnection(int serverID, QVariantMap map, QObject *parent = 0);
 
     enum RESTRequestTypes
     {
@@ -116,50 +116,50 @@ signals:
 public slots:
 
     /// Put new AP
-    bool putAP(QString apID, RESTRequest *request = 0);
+    bool putAP(QString apID, RestRequest *request = 0);
     /// @obsolete Put AP parameters
-    bool putAPParameters(QString apID, const QByteArray &settings, RESTRequest *request = 0);
+    bool putAPParameters(QString apID, const QByteArray &settings, RestRequest *request = 0);
     /// Get AP parameters
-    bool getAPParameters(QString apID, RESTRequest *request = 0);
+    bool getAPParameters(QString apID, RestRequest *request = 0);
     /// Get a list of all action IDs for all the tags (in this APs area) from backend
-    bool getAPActionIDList(QString apID, RESTRequest *request = 0);
+    bool getAPActionIDList(QString apID, RestRequest *request = 0);
     /// Get an Action with the given ID
-    bool getAction(QString apID, const QString &actionID, RESTRequest *request = 0);
+    bool getAction(QString apID, const QString &actionID, RestRequest *request = 0);
     /// Get all Actions for this AP that are newer than the given ActionID
-    bool getActions(QString apID, const QString &minActionID, RESTRequest *request = 0);
+    bool getActions(QString apID, const QString &minActionID, RestRequest *request = 0);
     /// Get all Actions for this AP
-    bool getActions(QString apID, RESTRequest *request = 0);
+    bool getActions(QString apID, RestRequest *request = 0);
     /// Delete single Action
-    bool deleteAction(QString apID, const QString &actionID, RESTRequest *request = 0);
+    bool deleteAction(QString apID, const QString &actionID, RestRequest *request = 0);
     /// Get default tag parameters for tags in this AP's area
-    bool getDefaultTagParameters(QString apID, RESTRequest *request = 0);
+    bool getDefaultTagParameters(QString apID, RestRequest *request = 0);
     /// Put AP Alert
 //    bool postAPAlert(QString apID/* alert */, RESTRequest *request = 0);
     /// Get AP Meta (?)
 //    bool getAPMeta(QString apID, RESTRequest *request = 0);
 
-    bool putNewTag(const QString &tagID, RESTRequest *request);
-    bool putTag(const QString &tagID, qint8 rssi, double voltage, RESTRequest *request = 0);
-    bool putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RESTRequest *request = 0);
-    bool putTagVoltage(const QString &tagID, double voltage, RESTRequest *request = 0);
-    bool putTagRSSIValue(const QString &tagID, qint8 rssi, RESTRequest *request = 0);
-    bool getAPTags(const QString &apID, RESTRequest *request = 0);
+    bool putNewTag(const QString &tagID, RestRequest *request);
+    bool putTag(const QString &tagID, qint8 rssi, double voltage, RestRequest *request = 0);
+    bool putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RestRequest *request = 0);
+    bool putTagVoltage(const QString &tagID, double voltage, RestRequest *request = 0);
+    bool putTagRSSIValue(const QString &tagID, qint8 rssi, RestRequest *request = 0);
+    bool getAPTags(const QString &apID, RestRequest *request = 0);
 
-    bool getAllContent(QString apID, RESTRequest *request = 0);
-    bool getContent(QString apID, quint16 latestSerialNo, RESTRequest *request = 0);
+    bool getAllContent(QString apID, RestRequest *request = 0);
+    bool getContent(QString apID, quint16 latestSerialNo, RestRequest *request = 0);
 
-    bool postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RESTRequest *request = 0);
-    bool putGPSFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RESTRequest *request = 0);
+    bool postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RestRequest *request = 0);
+    bool putGPSFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RestRequest *request = 0);
 
     /// Log an event to the backend
 //    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
-    bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
-    bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RESTRequest *request = 0);
-    bool postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RESTRequest *request = 0);
+    bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
+    bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
+    bool postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RestRequest *request = 0);
 //    void queryBackend();
 
-    bool putAPRevision(const QString &apID, const quint16 latestRevision, RESTRequest *request = 0);
-    bool putSCAPStatus(const QString &apID, const QVariantList &aps, const QVariantList &beacons, const quint16 latestRevision, RESTRequest *request = 0);
+    bool putAPRevision(const QString &apID, const quint16 latestRevision, RestRequest *request = 0);
+    bool putSCAPStatus(const QString &apID, const QVariantList &aps, const QVariantList &beacons, const quint16 latestRevision, RestRequest *request = 0);
 
     void setMaxRunningRequests(const int maxRequests)
     {
@@ -197,11 +197,11 @@ private slots:
 };
 
 
-class RESTRequest : public QObject
+class RestRequest : public QObject
 {
     Q_OBJECT
 public:
-    RESTRequest(int timeout = 20000)
+    RestRequest(int timeout = 20000)
     {
         requestID = 0;
         pending = false;
@@ -212,18 +212,18 @@ public:
         QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
     }
 
-    RESTRequest(const QVariantMap map)
+    RestRequest(const QVariantMap map)
     {
         requestID = map.value("RequestID").toUInt();
         requestCounter = map.value("RequestCounter").toUInt();
 
         if(map.contains("RequestType"))
         {
-            requestType = (BackendRESTConnection::RESTRequestTypes)map.value("RequestType").toInt();
+            requestType = (BackendRestConnection::RESTRequestTypes)map.value("RequestType").toInt();
         }
         else
         {
-            requestType = BackendRESTConnection::InvalidType;
+            requestType = BackendRestConnection::InvalidType;
         }
 
          parameters = map.value("Parameters").toList();
@@ -260,7 +260,7 @@ public:
 //    }
 
 signals:
-    void requestTimedOut(RESTRequest *request);
+    void requestTimedOut(RestRequest *request);
 
 protected slots:
     void timeout()
@@ -282,7 +282,7 @@ protected slots:
     }
 
 public:
-    BackendRESTConnection::RESTRequestTypes requestType;
+    BackendRestConnection::RESTRequestTypes requestType;
     QList<QVariant>                         parameters;
     quint32                                 requestID;  /// This is used to identify the response
 //        QDateTime                               timestamp;

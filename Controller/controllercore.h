@@ -24,10 +24,10 @@ class ControllerCore : public QObject
 
 public:
     explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                            DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
+                            DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent = 0);
 
     explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                            DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap map, QObject *parent = 0);
+                            DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap map, QObject *parent = 0);
 
 signals:
     void exitEventLoop();    /// Used to quit the program when updating
@@ -73,7 +73,7 @@ protected slots:
     void updateRSSI(const QString &tagID, qint8 rssi);
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
-    virtual void retryRequest(RESTRequest *request);
+    virtual void retryRequest(RestRequest *request);
 
 //    virtual void newTags(const QVariant &actionsJSON) = 0;
 
@@ -97,7 +97,7 @@ protected:
     DASH7Server *m_server;
     DisplayDevice *m_display;
     /// Backend REST connection class
-    BackendRESTConnection *m_backend;
+    BackendRestConnection *m_backend;
 
 
     /// Latest ActionID/SerialNum
@@ -105,7 +105,7 @@ protected:
 
 
     /// A list of pending/unresolved REST requests
-    QList<QPointer<RESTRequest> > m_backendRequests;
+    QList<QPointer<RestRequest> > m_backendRequests;
     /// The maximum amount of backend requests allowed in the m_backendRequests list
     int m_maxBackendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)

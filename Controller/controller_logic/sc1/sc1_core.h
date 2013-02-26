@@ -18,10 +18,10 @@ class SC1_Core : public ControllerCore
     Q_OBJECT
 public:
     explicit SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, QString apID, QObject *parent = 0);
+                      DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent = 0);
 
     explicit SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                      DASH7Server *server, DisplayDevice *disp, BackendRESTConnection *backend, const QVariantMap &data, QObject *parent = 0);
+                      DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
 public slots:
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
@@ -56,7 +56,7 @@ protected slots:
 
     void resetContent();
 
-    void retryRequest(RESTRequest *request);
+    void retryRequest(RestRequest *request);
 
     void commTimeout(int timeoutCount);
 

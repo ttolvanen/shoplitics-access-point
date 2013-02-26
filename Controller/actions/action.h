@@ -17,7 +17,7 @@
 
 #define ACTION_TIMEOUT 5000
 
-class BackendRESTConnection;
+class BackendRestConnection;
 
 class Action : public QObject
 {

@@ -1,7 +1,7 @@
 #include "p2d_core.h"
 
 P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                    BackendRESTConnection *backend, BackendRESTConnection *rtlsBackend, QString apID, QObject *parent) :
+                    BackendRestConnection *backend, BackendRestConnection *rtlsBackend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
     m_beeper = new Beeper(7, 300, this);
@@ -54,7 +54,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 }
 
 P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
-                 BackendRESTConnection *backend, BackendRESTConnection *rtlsBackend, const QVariantMap &data, QObject *parent) :
+                 BackendRestConnection *backend, BackendRestConnection *rtlsBackend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("P2D_Core").toMap(), parent)
 {
     QVariantMap p2dSettings = data.value("P2D_Core").toMap();
@@ -181,7 +181,7 @@ void P2D_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
         if(!m_backendRequests.isEmpty())
         {
             /// Find the corresponding RESTRequest struct from the list
-            RESTRequest *request = NULL;
+            RestRequest *request = NULL;
             int i;
             for (i = 0; i < m_backendRequests.length(); i++)
             {
@@ -203,7 +203,7 @@ void P2D_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
             ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
             switch(request->requestType)
             {
-                case BackendRESTConnection::PutGPSFix:
+                case BackendRestConnection::PutGPSFix:
                     /// Check if the request was successful
                     if(ok)
                     {
@@ -229,7 +229,7 @@ void P2D_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
         if(!m_rtlsRequests.isEmpty())
         {
             /// Find the corresponding RESTRequest struct from the list
-            RESTRequest *request = NULL;
+            RestRequest *request = NULL;
             int i;
             for (i = 0; i < m_rtlsRequests.length(); i++)
             {
@@ -251,7 +251,7 @@ void P2D_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
             ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
             switch(request->requestType)
             {
-                case BackendRESTConnection::PostRTLS:
+                case BackendRestConnection::PostRTLS:
                 /// Check if the request was successful
                 if(ok)
                 {
@@ -308,11 +308,11 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
                 if(m_backendRequests.count() < m_maxBackendRequests)
                 {
                     /// The GetAPParametersAction is handled similarly to the GetContentAction
-                    RESTRequest *request = new RESTRequest();
+                    RestRequest *request = new RestRequest();
                     m_backend->getAPParameters(m_apID, request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
-                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     request->timer.start();
                     m_backendRequests.append(request);
                 }
@@ -516,9 +516,9 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
                 if(m_rtlsRequests.count() < m_maxBackendRequests)
                 {
-                    RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+                    RestRequest *request = new RestRequest(m_restRequestTimeout);
                     m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg, request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     request->timer.start();
                     m_rtlsRequests.append(request);
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
@@ -596,9 +596,9 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
         /// Reset the counter variable
         m_nmeaDataCounter = 0;
 
-        RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+        RestRequest *request = new RestRequest(m_restRequestTimeout);
         m_backend->putGPSFix(m_apID, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
-        QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+        QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
         request->timer.start();
         m_backendRequests.append(request);
 //    }
@@ -641,9 +641,9 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
 
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
-                RESTRequest *request = new RESTRequest(m_restRequestTimeout);
+                RestRequest *request = new RestRequest(m_restRequestTimeout);
                 m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
-                QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
             }
@@ -697,12 +697,12 @@ bool P2D_Core::isValidNMEA(const QVariantMap &nmea)
     return true;
 }
 
-void P2D_Core::retryRequest(RESTRequest *request)
+void P2D_Core::retryRequest(RestRequest *request)
 {
     /// Check the request type and then redo it
     switch(request->requestType)
     {
-        case BackendRESTConnection::PostRTLS:
+        case BackendRestConnection::PostRTLS:
         {
             /// Check if the request is still running
             if(request->pending)
@@ -719,7 +719,7 @@ void P2D_Core::retryRequest(RESTRequest *request)
                 }
             }
 
-            RESTRequest *test = 0;
+            RestRequest *test = 0;
             /// Remove the request from the m_rtlsRequests list
             for (int i = 0; i < m_rtlsRequests.length(); i++)
             {
@@ -737,10 +737,10 @@ void P2D_Core::retryRequest(RESTRequest *request)
 
             if(m_rtlsRequests.count() < m_maxBackendRequests)
             {
-                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                RestRequest *newreq = new RestRequest(m_restRequestTimeout);
                 m_rtlsBackend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
                                         request->parameters.at(3).toUInt(), request->parameters.at(4).toMap(), newreq);
-                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 newreq->timer.start();
                 m_rtlsRequests.append(newreq);
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
@@ -749,7 +749,7 @@ void P2D_Core::retryRequest(RESTRequest *request)
         break;
 
         /// Should this be moved to ControllerCore::retryRequest?
-        case BackendRESTConnection::PutGPSFix:
+        case BackendRestConnection::PutGPSFix:
         {
             /// Check if the request is still running
             if(request->pending)
@@ -766,7 +766,7 @@ void P2D_Core::retryRequest(RESTRequest *request)
                 }
             }
 
-            RESTRequest *test = 0;
+            RestRequest *test = 0;
             /// Remove the request from the m_backendRequests list
             for (int i = 0; i < m_backendRequests.length(); i++)
             {
@@ -784,10 +784,10 @@ void P2D_Core::retryRequest(RESTRequest *request)
 
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
-                RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
+                RestRequest *newreq = new RestRequest(m_restRequestTimeout);
                 m_backend->putGPSFix(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toString(),
                                      request->parameters.at(3).toInt(), request->parameters.at(4).toString(), newreq);
-                QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
+                QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 newreq->timer.start();
                 m_backendRequests.append(newreq);
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();

@@ -120,7 +120,7 @@ int main(int argc, char *argv[])
 
     /** Controller classes **/
     ControllerCore *core;
-    BackendRESTConnection *backend;
+    BackendRestConnection *backend;
 #if CONTROLLER_LOGIC == CL_P2D
     BackendRESTConnection *rtlsBackend;
     #if defined(Q_WS_QWS)
@@ -138,7 +138,7 @@ int main(int argc, char *argv[])
             goto noSavedData;
         }
 
-        backend = new BackendRESTConnection(0, data.value("BackendRESTConnection").toMap());
+        backend = new BackendRestConnection(0, data.value("BackendRESTConnection").toMap());
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
@@ -212,7 +212,7 @@ noSavedData:
 
 
 #if CONTROLLER_LOGIC == CL_SC1
-        backend = new BackendRESTConnection(0, "http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        backend = new BackendRestConnection(0, "http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
         core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
