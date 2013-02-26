@@ -17,19 +17,6 @@
    <layout class="QGridLayout" name="gridLayout">
     <item row="0" column="5">
      <layout class="QGridLayout" name="gridLayout_2">
-      <item row="3" column="4">
-       <widget class="QPushButton" name="clearOutputButton">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Maximum" vsizetype="Minimum">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="text">
-         <string>Clear output</string>
-        </property>
-       </widget>
-      </item>
       <item row="1" column="3" colspan="2">
        <widget class="QListWidget" name="newKeyTagList">
         <property name="sizePolicy">
@@ -65,19 +52,9 @@
       <item row="2" column="2" colspan="3">
        <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
-         <widget class="QPushButton" name="updateButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
+         <widget class="QLabel" name="label_6">
           <property name="text">
-           <string>Update selected tag</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="Line" name="line_4">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
+           <string>1.</string>
           </property>
          </widget>
         </item>
@@ -92,19 +69,16 @@
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="updateKeyButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="text">
-           <string>Update key</string>
+         <widget class="Line" name="line_5">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="Line" name="line_5">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
+         <widget class="QLabel" name="label_7">
+          <property name="text">
+           <string>2.</string>
           </property>
          </widget>
         </item>
@@ -128,6 +102,30 @@ sensor state</string>
         </item>
         <item>
          <widget class="Line" name="line_6">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="label_8">
+          <property name="text">
+           <string>3.</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="updateKeyButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update key</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="Line" name="line_4">
           <property name="orientation">
            <enum>Qt::Vertical</enum>
           </property>
@@ -474,6 +472,20 @@ sensor state</string>
         </property>
        </widget>
       </item>
+      <item row="3" column="4">
+       <widget class="QPushButton" name="clearOutputButton">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Maximum" vsizetype="Minimum">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Clear output
+&lt;------</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </item>
    </layout>
@@ -484,7 +496,7 @@ sensor state</string>
      <x>0</x>
      <y>0</y>
      <width>989</width>
-     <height>25</height>
+     <height>20</height>
     </rect>
    </property>
   </widget>
@@ -598,22 +610,6 @@ sensor state</string>
    </hints>
   </connection>
   <connection>
-   <sender>updateButton</sender>
-   <signal>clicked()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>updateSelectedTag()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>478</x>
-     <y>424</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>220</x>
-     <y>202</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>pushButton</sender>
    <signal>clicked()</signal>
    <receiver>MainWindow</receiver>
@@ -678,22 +674,6 @@ sensor state</string>
    </hints>
   </connection>
   <connection>
-   <sender>clearOutputButton</sender>
-   <signal>clicked()</signal>
-   <receiver>outputTextbox</receiver>
-   <slot>clear()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>978</x>
-     <y>525</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>670</x>
-     <y>494</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>motionSensorButton</sender>
    <signal>clicked()</signal>
    <receiver>MainWindow</receiver>
@@ -706,6 +686,22 @@ sensor state</string>
     <hint type="destinationlabel">
      <x>838</x>
      <y>390</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>clearOutputButton</sender>
+   <signal>clicked()</signal>
+   <receiver>outputTextbox</receiver>
+   <slot>clear()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>978</x>
+     <y>525</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>670</x>
+     <y>494</y>
     </hint>
    </hints>
   </connection>
