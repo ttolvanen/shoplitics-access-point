@@ -58,7 +58,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Query the backend for new content
     RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
+    m_backend->getContent(m_contentList.latestRevision() + 1, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -178,12 +178,12 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //        m_commStateMachine->setStatusReportFrequency(600);
 //    }
 
-    /// Report current revision number to backend (?)
-    reportLatestRevision();
+    /// Report current AP status to backend (?)
+    reportAPStatus();
 
     /// Query the backend for new content
     RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
+    m_backend->getContent(m_contentList.latestRevision() + 1, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -220,7 +220,7 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
             switch(request->requestType)
             {
 
-                case BackendRestConnection::PutSCTag:
+            case BackendRestConnection::PutTagStatus:
                 if(ok)
                 {
                     request->timer.stop();
@@ -229,16 +229,7 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                 }
                 break;
 
-                case BackendRestConnection::PutAPRevision:
-                if(ok)
-                {
-                    request->timer.stop();
-                    m_backendRequests.removeAll(request);
-                    delete request;
-                }
-                break;
-
-                case BackendRestConnection::GetContent:
+            case BackendRestConnection::GetContent:
                 if(ok)
                 {
                     /// @todo Don't stop the timer until you check that the response data is OK!
@@ -251,7 +242,7 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                         /// Delete GetContentAction from the backend
                         RestRequest *newreq = new RestRequest();
                         /// The Action's ID is stored in the request parameters
-                        m_backend->deleteAction(m_apId, request->parameters.at(2).toString(), newreq);
+                        m_backend->deleteAction(request->parameters.at(2).toString(), newreq);
                         QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                         newreq->timer.start();
                         m_backendRequests.append(newreq);
@@ -263,7 +254,7 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                 }
                 break;
 
-                case BackendRestConnection::PostRSSIRecords:
+            case BackendRestConnection::PostRssiRecords:
                 if(ok)
                 {
                     request->timer.stop();
@@ -272,13 +263,13 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                 }
                 break;
 
-                case BackendRestConnection::PutSCAPStatus:
+            case BackendRestConnection::PutApStatus:
                     request->timer.stop();
                     m_backendRequests.removeAll(request);
                     delete request;
                 break;
 
-                default:
+            default:
                     /// Call base class method
                     ControllerCore::backendResponseHandler(serverID, ok, requestID, responseData);
                 break;
@@ -405,7 +396,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
                     /// The Action is deleted from the backend in the response handler!
                     RestRequest *request = new RestRequest();
-                    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
+                    m_backend->getContent(m_contentList.latestRevision() + 1, request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
@@ -426,7 +417,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 
                     /// The GetAPParametersAction is handled similarly to the GetContentAction
                     RestRequest *request = new RestRequest();
-                    m_backend->getAPParameters(m_apId, request);
+                    m_backend->getAp(request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
@@ -703,7 +694,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Parsed" << rssiList.count() << "beacons from the RSSI record/Beacon list message";
                 RestRequest *request = new RestRequest(m_restRequestTimeout);
-                m_backend->postRSSIRecords(m_apId, rssiList, request);
+                m_backend->postRssiRecords(rssiList, request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
@@ -821,8 +812,19 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Send tag status to backend
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
+                QVariantMap status;
+                status.insert("Voltage", voltage);
+                status.insert("RSSI", rssi);
+                status.insert("AccessPointId", m_apId);
+                status.insert("Locations", locations);
+                status.insert("RevisionNumber", contentRevNo);
+                status.insert("CurrentDisplayedScreen", currentScreen);
+                status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+                status.insert("DeviceId", id);
+
                 RestRequest *request = new RestRequest();
-                m_backend->putSCTag(id, rssi, voltage, m_apId, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
+//                m_backend->putSCTag(id, rssi, voltage, m_apId, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
+                m_backend->putTagStatus(id, status, request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
@@ -1066,8 +1068,8 @@ bool SC1_Core::newContent(const QVariant &content)
         m_tempContentList.append(tempPair);
         retval = false;
     }
-    /// Report the latest revision number to the backend
-    reportLatestRevision();
+    /// Report current AP status to backend
+    reportAPStatus();
     return retval;
 }
 
@@ -1292,8 +1294,8 @@ void SC1_Core::resetContent()
     m_apRSSIList.clear();
     m_beaconRSSIList.clear();
 
-    /// Update current revision to backend
-    reportLatestRevision();
+    /// Report current AP status to backend
+    reportAPStatus();
 
     /// Save data to disk
     saveControllerData();
@@ -1326,56 +1328,56 @@ void SC1_Core::retryRequest(RestRequest *request)
     /// Check the request type and then redo it
     switch(request->requestType)
     {
-        case BackendRestConnection::PutSCTag:
-        {
-            /// Check if the request is still running
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
-
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-
-            RestRequest *test = 0;
-            /// Remove the request from the m_backendRequests list
-            for (int i = 0; i < m_backendRequests.length(); i++)
-            {
-                if(m_backendRequests.at(i)->requestID == request->requestID)
-                {
-                    /// Request found, jump out of the for loop
-                    test = m_backendRequests.takeAt(i);
-                    break;
-                }
-            }
-            if(test == 0)
-            {
-                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
-            }
-
-//            if(m_backendRequests.count() < m_maxBackendRequests)
+//    case BackendRestConnection::PutTagStatus:
+//        {
+//            /// Check if the request is still running
+//            if(request->pending)
 //            {
-                RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-                m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
-                                    request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
-                                    request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
-                QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                newreq->timer.start();
-                m_backendRequests.append(newreq);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+//                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
+//                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
+//                /// (plus some other reason(s)?)
+//                request->reply->setProperty("RequestID", QVariant());
+
+//                if(request->reply->isRunning())
+//                {
+//                    /// The request is running, abort it
+//                    request->reply->abort();
+//                }
 //            }
-        }
-        break;
+
+//            RestRequest *test = 0;
+//            /// Remove the request from the m_backendRequests list
+//            for (int i = 0; i < m_backendRequests.length(); i++)
+//            {
+//                if(m_backendRequests.at(i)->requestID == request->requestID)
+//                {
+//                    /// Request found, jump out of the for loop
+//                    test = m_backendRequests.takeAt(i);
+//                    break;
+//                }
+//            }
+//            if(test == 0)
+//            {
+//                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
+//            }
+
+////            if(m_backendRequests.count() < m_maxBackendRequests)
+////            {
+//                RestRequest *newreq = new RestRequest(m_restRequestTimeout);
+//                m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
+//                                    request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
+//                                    request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
+//                QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
+//                newreq->timer.start();
+//                m_backendRequests.append(newreq);
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+////            }
+//        }
+//        break;
 
 
 
-        case BackendRestConnection::GetContent:
+    case BackendRestConnection::GetContent:
         {
             /// Check if the request is still running
             if(request->pending)
@@ -1410,7 +1412,7 @@ void SC1_Core::retryRequest(RestRequest *request)
 
             /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
             RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-            m_backend->getContent(request->parameters.at(0).toString(), m_contentList.latestRevision() + 1 /*request->parameters.at(1).toUInt()*/, newreq);
+            m_backend->getContent(m_contentList.latestRevision() + 1, newreq);
             /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
             if(request->parameters.count() >= 3)
             {
@@ -1423,100 +1425,16 @@ void SC1_Core::retryRequest(RestRequest *request)
         }
         break;
 
-        case BackendRestConnection::PutAPRevision:
-        {
-            /// Check if the request is still running
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
+    case BackendRestConnection::PutApStatus:
+        /// Just call the reportAPStatus method, it will automatically delete all PutSCAPStatus requests and make a new one
+        reportAPStatus();
+        return;
 
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-
-            RestRequest *test = 0;
-            /// Remove the request from the m_backendRequests list
-            for (int i = 0; i < m_backendRequests.length(); i++)
-            {
-                if(m_backendRequests.at(i)->requestID == request->requestID)
-                {
-                    /// Request found, jump out of the for loop
-                    test = m_backendRequests.takeAt(i);
-                    break;
-                }
-            }
-            if(test == 0)
-            {
-                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
-            }
-
-            RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-            m_backend->putAPRevision(request->parameters.at(0).toString(), m_contentList.latestRevision()/*request->parameters.at(1).toUInt()*/, newreq);
-            QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-            newreq->timer.start();
-            m_backendRequests.append(newreq);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-        }
-        break;
-
-        case BackendRestConnection::PutSCAPStatus:
-        {
-            /// Just call the reportAPStatus method, it will automatically delete all PutSCAPStatus requests and make a new one
-            reportAPStatus();
-            return;
-//            /// Check if the request is still running
-//            if(request->pending)
-//            {
-//                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-//                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-//                /// (plus some other reason(s)?)
-//                request->reply->setProperty("RequestID", QVariant());
-
-//                if(request->reply->isRunning())
-//                {
-//                    /// The request is running, abort it
-//                    request->reply->abort();
-//                }
-//            }
-
-//            RESTRequest *test = 0;
-//            /// Remove the request from the m_backendRequests list
-//            for (int i = 0; i < m_backendRequests.length(); i++)
-//            {
-//                if(m_backendRequests.at(i)->requestID == request->requestID)
-//                {
-//                    /// Request found, jump out of the for loop
-//                    test = m_backendRequests.takeAt(i);
-//                    break;
-//                }
-//            }
-//            if(test == 0)
-//            {
-//                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
-//            }
-
-//            RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-//            m_backend->putSCAPStatus(request->parameters.at(0).toString(), request->parameters.at(1).toList(), request->parameters.at(2).toList(), m_contentList.latestRevision(), newreq);
-//    //        m_backend->putAPRevision(request->parameters.at(0).toString(), m_contentList.latestRevision()/*request->parameters.at(1).toUInt()*/, newreq);
-//            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//            newreq->timer.start();
-//            m_backendRequests.append(newreq);
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-        }
-        break;
-
-        default:
+    default:
         /// This request is not meant to be restarted here, call base class method
         ControllerCore::retryRequest(request);
         /// return here because the request object was deleted in the base class method and we don't want to do it again!
         return;
-        break;
     }
 
     /// Delete the old request object
@@ -1659,47 +1577,7 @@ void SC1_Core::commTimeout(int timeoutCount)
     }
 }
 
-void SC1_Core::reportLatestRevision()
-{
-    /// Remove all pending similar requests
-    /// @note This might be unsafe!
-    RestRequest *request = 0;
-    /// Remove the request from the m_backendRequests list
-    for (int i = 0; i < m_backendRequests.length(); i++)
-    {
-        if(m_backendRequests.at(i)->requestType == BackendRestConnection::PutAPRevision)
-        {
-            /// Request found, take it out of the list
-            request = m_backendRequests.takeAt(i);
 
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
-
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-            request->timer.stop();
-            delete request;
-            /// Decrement the i because we took one item out of the list
-            i--;
-        }
-    }
-
-    /// Create a new request
-    request = new RestRequest(m_restRequestTimeout);
-    m_backend->putAPRevision(m_apId, m_contentList.latestRevision(), request);
-    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-    request->timer.start();
-    m_backendRequests.append(request);
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-}
 
 void SC1_Core::reportAPStatus()
 {
@@ -1710,7 +1588,7 @@ void SC1_Core::reportAPStatus()
     /// Remove the request from the m_backendRequests list
     for (int i = 0; i < m_backendRequests.length(); i++)
     {
-        if(m_backendRequests.at(i)->requestType == BackendRestConnection::PutSCAPStatus)
+        if(m_backendRequests.at(i)->requestType == BackendRestConnection::PutApStatus)
         {
             /// Request found, take it out of the list
             request = m_backendRequests.takeAt(i);
@@ -1773,9 +1651,15 @@ void SC1_Core::reportAPStatus()
         }
     }
 
+    QVariantMap status;
+    status.insert("ContentRevision", m_contentList.latestRevision());
+    status.insert("BeaconRssi", beacons);
+    status.insert("AccessPointRssi", aps);
+
     /// Create a new request
     request = new RestRequest(m_restRequestTimeout);
-    m_backend->putSCAPStatus(m_apId, aps, beacons, m_contentList.latestRevision(), request);
+//    m_backend->putSCAPStatus(m_apId, aps, beacons, m_contentList.latestRevision(), request);
+    m_backend->putApStatus(status, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);

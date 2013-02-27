@@ -60,7 +60,6 @@ protected slots:
 
     void commTimeout(int timeoutCount);
 
-    void reportLatestRevision();
     void reportAPStatus();
 
 signals:

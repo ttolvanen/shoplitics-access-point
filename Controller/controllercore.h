@@ -73,8 +73,6 @@ protected slots:
     /// Queries the backend for more actions
     void queryBackend();
 
-
-    void updateRSSI(const QString &tagID, qint8 rssi);
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
     virtual void retryRequest(RestRequest *request);

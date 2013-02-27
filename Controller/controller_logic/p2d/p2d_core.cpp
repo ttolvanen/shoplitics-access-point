@@ -309,7 +309,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
                 {
                     /// The GetAPParametersAction is handled similarly to the GetContentAction
                     RestRequest *request = new RestRequest();
-                    m_backend->getAPParameters(m_apId, request);
+                    m_backend->getAp(request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
@@ -517,7 +517,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 if(m_rtlsRequests.count() < m_maxBackendRequests)
                 {
                     RestRequest *request = new RestRequest(m_restRequestTimeout);
-                    m_rtlsBackend->postRTLS(m_apId, tagID, rssi, voltage, nmeaMsg, request);
+                    m_rtlsBackend->postRtls(m_apId, tagID, rssi, voltage, nmeaMsg, request);
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     request->timer.start();
                     m_rtlsRequests.append(request);
@@ -597,7 +597,7 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
         m_nmeaDataCounter = 0;
 
         RestRequest *request = new RestRequest(m_restRequestTimeout);
-        m_backend->putGPSFix(m_apId, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
+        m_backend->putGpsFix(m_apId, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
         QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
         request->timer.start();
         m_backendRequests.append(request);
@@ -642,7 +642,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
                 RestRequest *request = new RestRequest(m_restRequestTimeout);
-                m_backend->putGPSFix(m_apId, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
+                m_backend->putGpsFix(m_apId, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
@@ -738,7 +738,7 @@ void P2D_Core::retryRequest(RestRequest *request)
             if(m_rtlsRequests.count() < m_maxBackendRequests)
             {
                 RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-                m_rtlsBackend->postRTLS(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
+                m_rtlsBackend->postRtls(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toUInt(),
                                         request->parameters.at(3).toUInt(), request->parameters.at(4).toMap(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 newreq->timer.start();
@@ -785,7 +785,7 @@ void P2D_Core::retryRequest(RestRequest *request)
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
                 RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-                m_backend->putGPSFix(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toString(),
+                m_backend->putGpsFix(request->parameters.at(0).toString(), request->parameters.at(1).toString(), request->parameters.at(2).toString(),
                                      request->parameters.at(3).toInt(), request->parameters.at(4).toString(), newreq);
                 QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 newreq->timer.start();

@@ -46,7 +46,7 @@ void ES_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, Q
         ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
         switch(request->requestType)
         {
-            case BackendRestConnection::GetAPTags:
+            case BackendRestConnection::GetApTags:
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
                 delete request;
@@ -248,7 +248,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
 
         /// Get tag id
-        QString uid = aof->getSenderID();
+        QString id = aof->getSenderID();
 
         /// Get AoF data
         QByteArray aofData;
@@ -257,7 +257,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(!aof->getPayloadData(fileID, offset, aofData))
         {
             /// Failed to extract AoF data from message (erroneous message?). Ignore message
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << id << "Ignoring";
             return;
         }
 
@@ -265,7 +265,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         qint8 rssi = aof->getRSSI();
 
         /// Check if we have this tag in the tag list
-        if(m_tags.contains(uid))
+        if(m_tags.contains(id))
         {
             /// Check what file was sent in AoF
             if(fileID == 0x20)  /// Normal AoF (flags & voltage)
@@ -273,19 +273,27 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                 /// Reset tag timer
                 foreach(QTimer *t, m_timerTable.keys())
                 {
-                    if(m_timerTable.value(t) == uid)
+                    if(m_timerTable.value(t) == id)
                     {
                         t->start();
                     }
                 }
 
                 /// Calculate voltage from received relative value
-                float voltage = m_tags.value(uid)->getVoltageBase() * (quint8)aofData.data()[1];
+                float voltage = m_tags.value(id)->getVoltageBase() * (quint8)aofData.data()[1];
 
                 if(m_backendRequests.count() < m_maxBackendRequests)
                 {
+                    QVariantMap status;
+                    status.insert("Voltage", voltage);
+                    status.insert("RSSI", rssi);
+                    status.insert("AccessPointId", m_apId);
+                    status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+                    status.insert("DeviceId", id);
+
                     RestRequest *request = new RestRequest();
-                    m_backend->putTag(uid, rssi, voltage, request);
+//                    m_backend->putTag(id, rssi, voltage, request);
+                    m_backend->putTagStatus(id, status, request);
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     request->timer.start();
                     m_backendRequests.append(request);
@@ -295,7 +303,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << uid << "Ignoring";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << id << "Ignoring";
         }
     }
     /// Check if this was a TX Done message
