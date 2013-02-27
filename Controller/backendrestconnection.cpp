@@ -296,7 +296,6 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     if(status == 401)
     {
         requestToken(true);
-//        return false;
     }
 
     /// If this was a delete operation and the status code was 404 (or 410?) we return true because there is nothing to delete
@@ -482,191 +481,13 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
     return true;
 }
 
-bool BackendRestConnection::putAP(QString apID, RestRequest *request)
+/******************************************************* Request methods *******************************************************/
+
+bool BackendRestConnection::getActions(const QString &minActionID, RestRequest *request)
 {
     if(request != 0)
     {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::PutAP;
-        request->parameters.append(QVariant(apID));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP")))
-    {
-
-        QByteArray json = ("{ \"AP\" : " + apID + "}").toAscii();
-
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response parsing
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::putAPParameters(QString apID, const QByteArray &settings, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::PutAPParameters;
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(settings));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Settings")))
-    {
-        reply = m_network->put(netreq, settings);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response parsing
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::getAPParameters(QString apID, RestRequest *request)
-{
-    if(request != 0)
-    {
-        request->requestType = BackendRestConnection::GetAPParameters;
-        request->parameters.append(QVariant(apID));
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Parameters")))
-    {
-        reply = m_network->get(netreq);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response parsing
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::getAPActionIDList(QString apID, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::GetAPActionIDList;
-        request->parameters.append(QVariant(apID));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue")))
-    {
-
-        reply = m_network->get(netreq);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response parsing
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::getAction(QString apID, const QString &actionID, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::GetAction;
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(actionID));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue/" + actionID), true))
-    {
-        reply = m_network->get(netreq);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response parsing
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::getActions(QString apID, const QString &minActionID, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::GetActions;
-        request->parameters.append(QVariant(apID));
+        request->requestType = BackendRestConnection::GetAPActions;
         request->parameters.append(QVariant(minActionID));
 //        request->timestamp = QDateTime::currentDateTime();
         request->requestID = m_requestIDCounter++;
@@ -675,7 +496,7 @@ bool BackendRestConnection::getActions(QString apID, const QString &minActionID,
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue?min=" + minActionID), true))
+    if(newRequest(netreq, QUrl(urlBase() + "/actionqueue?min=" + minActionID)), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -696,19 +517,18 @@ bool BackendRestConnection::getActions(QString apID, const QString &minActionID,
     else return false;
 }
 
-bool BackendRestConnection::getActions(QString apID, RestRequest *request)
+bool BackendRestConnection::getAllActions(RestRequest *request)
 {
     if(request != 0)
     {
-        request->requestType = BackendRestConnection::GetActions;
-        request->parameters.append(QVariant(apID));
+        request->requestType = BackendRestConnection::GetAllAPActions;
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue"), true))
+    if(newRequest(netreq, QUrl(urlBase() + "/actionqueue/")), true)
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -730,22 +550,20 @@ bool BackendRestConnection::getActions(QString apID, RestRequest *request)
 }
 
 
-bool BackendRestConnection::deleteAction(QString apID, const QString &actionID, RestRequest *request)
+bool BackendRestConnection::deleteAction(const QString &actionID, RestRequest *request)
 {
     if(request != 0)
     {
         request->requestType = BackendRestConnection::DeleteAPAction;
-        request->parameters.append(QVariant(apID));
         request->parameters.append(QVariant(actionID));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
 
-
     QNetworkRequest netreq;
     QNetworkReply *reply;
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue/" + actionID)))
+    if(newRequest(netreq, QUrl(urlBase() + "/actionqueue/" + actionID)))
     {
         reply = m_network->deleteResource(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(deleteRequestFinished()));
@@ -765,13 +583,12 @@ bool BackendRestConnection::deleteAction(QString apID, const QString &actionID, 
     else return false;
 }
 
-bool BackendRestConnection::getDefaultTagParameters(QString apID, RestRequest *request)
+bool BackendRestConnection::getContent(quint16 minRevisionNo, RestRequest *request)
 {
     if(request != 0)
     {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::GetDefaultTagParameters;
-        request->parameters.append(QVariant(apID));
+        request->requestType = BackendRestConnection::GetContent;
+        request->parameters.append(QVariant(minRevisionNo));
 //        request->timestamp = QDateTime::currentDateTime();
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
@@ -779,7 +596,7 @@ bool BackendRestConnection::getDefaultTagParameters(QString apID, RestRequest *r
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/DefaultTagParameters")))
+    if(newRequest(netreq, QUrl(urlBase() + "/content?min=" + QString::number(minRevisionNo))))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -800,15 +617,125 @@ bool BackendRestConnection::getDefaultTagParameters(QString apID, RestRequest *r
     else return false;
 }
 
+/// @note Should be renamed to getNewContent?
+bool BackendRestConnection::getAllContent(RestRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRestConnection::GetAllContent;
+//        request->timestamp = QDateTime::currentDateTime();
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
 
-bool BackendRestConnection::putNewTag(const QString &tagID, RestRequest *request)
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(urlBase() + "/content/")))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+        /// Ignore the self signed certificate error
+        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords, RestRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRestConnection::PostRssiRecords;
+        request->parameters.append(QVariant(rssiRecords));
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QJson::Serializer serializer;
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    QVariantMap temp;
+    temp.insert("RssiRecords", rssiRecords);
+
+    QByteArray json = serializer.serialize(temp);
+
+    if(newRequest(netreq, QUrl(urlBase() + "/rssirecord")))
+    {
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+        /// Ignore the self signed certificate error
+        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap &status, RestRequest *request)
+{
+    if(request != 0)
+    {
+        request->requestType = BackendRestConnection::PutTagStatus;
+        request->parameters.append(QVariant(tagID));
+        request->parameters.append(QVariant(status));
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QJson::Serializer serializer;
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+
+    QByteArray json = serializer.serialize(status);
+
+    if(newRequest(netreq, QUrl(urlBase() + "/tags/" + tagID + "/status")))
+    {
+        reply = m_network->put(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+        /// Ignore the self signed certificate error
+        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
+
+        /// Set Request ID property type for response
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request)
 {
     if(request != 0)
     {
 //        request = new RESTRequest;
-        request->requestType = BackendRestConnection::PutNewTag;
+        request->requestType = BackendRestConnection::PostTagEvent;
         request->parameters.append(QVariant(tagID));
-//        request->timestamp = QDateTime::currentDateTime();
+        request->parameters.append(QVariant(eventType));
+        request->parameters.append(QVariant(message));
+        request->parameters.append(QVariant(details));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
@@ -816,12 +743,18 @@ bool BackendRestConnection::putNewTag(const QString &tagID, RestRequest *request
     QNetworkRequest netreq;
     QNetworkReply *reply;
 
-    QByteArray json = ("{ \"ID\" : " + tagID.toUpper() + "}").toAscii();
+    QByteArray json = ( "{ \"AccessPointId\" : " + m_apId +
+                       ", \"EventType\" : " + QString::number((int)eventType) +
+                       ", \"Message\" : \"" + message).toAscii();
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag")))
+    if(details.isEmpty()) json.append("\"}");
+    else json.append(("\", \"DetailedMessage\" : \"" + details + "\"}").toAscii());
+
+    if(newRequest(netreq, QUrl(urlBase() + "/tags/" + tagID.toUpper() + "/log")))
     {
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
         /// Ignore the self signed certificate error
         connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
 
@@ -838,16 +771,82 @@ bool BackendRestConnection::putNewTag(const QString &tagID, RestRequest *request
     else return false;
 }
 
-bool BackendRestConnection::putTag(const QString &tagID, qint8 rssi, double voltage, RestRequest *request)
+///// @note Unused?
+//bool BackendRestConnection::getTag(const QString &tagId, RestRequest *request)
+//{
+//    if(request != 0)
+//    {
+//        request->requestType = BackendRestConnection::GetAP;
+//        request->parameters.append(QVariant(tagId));
+//        request->requestID = m_requestIDCounter++;
+//        request->pending   = false;
+//    }
+
+//    QNetworkRequest netreq;
+//    QNetworkReply *reply;
+//    if(newRequest(netreq, QUrl(urlBase() + )))
+//    {
+//        reply = m_network->get(netreq);
+//        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+//        /// Ignore the self signed certificate error
+//        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
+
+//        /// Set Request ID property type for response parsing
+//        if(request != 0)
+//        {
+//            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+//            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
+//            request->pending     = true;
+//            reply->setProperty("RequestID", QVariant(request->requestID));
+//            request->reply       = reply;
+//        }
+//        return true;
+//    }
+//    else return false;
+//}
+
+
+bool BackendRestConnection::getAp(RestRequest *request)
 {
     if(request != 0)
     {
-//        request  = new RESTRequest;
-        request->requestType = BackendRestConnection::PutTag;
-        request->parameters.append(QVariant(tagID));
-        request->parameters.append(QVariant(rssi));
-        request->parameters.append(QVariant(voltage));
-//        request->timestamp = QDateTime::currentDateTime();
+        request->requestType = BackendRestConnection::GetAp;
+        request->requestID = m_requestIDCounter++;
+        request->pending   = false;
+    }
+
+    QNetworkRequest netreq;
+    QNetworkReply *reply;
+    if(newRequest(netreq, QUrl(urlBase())))
+    {
+        reply = m_network->get(netreq);
+        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
+        /// Ignore the self signed certificate error
+        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
+
+        /// Set Request ID property type for response parsing
+        if(request != 0)
+        {
+            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
+            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
+            request->pending     = true;
+            reply->setProperty("RequestID", QVariant(request->requestID));
+            request->reply       = reply;
+        }
+        return true;
+    }
+    else return false;
+}
+
+bool BackendRestConnection::postApEvent(Client::EventType eventType, const QString &message, const QString &details, RestRequest *request)
+{
+    if(request != 0)
+    {
+//        request = new RESTRequest;
+        request->requestType = BackendRestConnection::PostAPEvent;
+        request->parameters.append(QVariant(eventType));
+        request->parameters.append(QVariant(message));
+        request->parameters.append(QVariant(details));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
@@ -855,14 +854,17 @@ bool BackendRestConnection::putTag(const QString &tagID, qint8 rssi, double volt
     QNetworkRequest netreq;
     QNetworkReply *reply;
 
-    QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) +
-                       ", \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
+    QByteArray json = ( "{ \"EventType\" : " + QString::number((int)eventType) +
+                       ", \"Message\" : \"" + message).toAscii();
 
+    if(details.isEmpty()) json.append("\"}");
+    else json.append(("\", \"DetailedMessage\" : \"" + details + "\"}").toAscii());
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper())))
+    if(newRequest(netreq, QUrl(urlBase() + "/log")))
     {
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
+        reply = m_network->post(netreq, json);
+        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
+
         /// Ignore the self signed certificate error
         connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
 
@@ -879,79 +881,28 @@ bool BackendRestConnection::putTag(const QString &tagID, qint8 rssi, double volt
     else return false;
 }
 
-bool BackendRestConnection::putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RestRequest *request)
+
+bool BackendRestConnection::putApStatus(const QVariantMap &status, RestRequest *request)
 {
     if(request != 0)
     {
-        request->requestType = BackendRestConnection::PutSCTag;
-        request->parameters.append(QVariant(tagID));
-        request->parameters.append(QVariant(rssi));
-        request->parameters.append(QVariant(voltage));
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(currentScreen));
-        request->parameters.append(QVariant(currentRevNum));
-        request->parameters.append(QVariant(unixtime));
-        request->parameters.append(QVariant(locations));
+        request->requestType = BackendRestConnection::PutApStatus;
+        request->parameters.append(QVariant(status));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
     }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-
 
     QJson::Serializer serializer;
-    QVariantMap temp;
-    temp.insert("AccessPointId", apID);
-    temp.insert("CurrentDisplayedScreen", currentScreen);
-    temp.insert("RevisionNumber", currentRevNum);
-    temp.insert("RSSI", rssi);
-    temp.insert("UnixTime", unixtime);
-    temp.insert("Voltage",voltage);
-    temp.insert("Locations",locations);
-
-    QByteArray json = serializer.serialize(temp);
-//    qDebug() << "putSCTag json data: " << json;
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper())))
-    {
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::putTagVoltage(const QString &tagID, double voltage, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request  = new RESTRequest;
-        request->requestType = BackendRestConnection::PutTagVoltage;
-        request->parameters.append(QVariant(tagID));
-        request->parameters.append(QVariant(voltage));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
     QNetworkRequest netreq;
     QNetworkReply *reply;
+//    QVariantMap temp;
+//    temp.insert("AccessPointRssi", aps);
+//    temp.insert("BeaconRssi", beacons);
+//    temp.insert("ContentRevision", latestRevision);
 
-    QByteArray json = ("{ \"Voltage\" : " + QString::number(voltage) + "}").toAscii();
+    QByteArray json = serializer.serialize(status);
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID + "/Voltage")))
+    if(newRequest(netreq, QUrl(urlBase() + "/status")))
     {
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
@@ -971,49 +922,13 @@ bool BackendRestConnection::putTagVoltage(const QString &tagID, double voltage, 
     else return false;
 }
 
-bool BackendRestConnection::putTagRSSIValue(const QString &tagID, qint8 rssi, RestRequest *request)
+/*** Old request methods. These are preserved for backwards compatibility ***/
+
+bool BackendRestConnection::getApTags(const QString &apID, RestRequest *request)
 {
     if(request != 0)
     {
-//         request  = new RESTRequest;
-         request->requestType = BackendRestConnection::PutTagRSSIValue;
-         request->parameters.append(QVariant(tagID));
-         request->parameters.append(QVariant(rssi));
-//        request->timestamp = QDateTime::currentDateTime();
-         request->requestID = m_requestIDCounter++;
-         request->pending   = false;
-    }
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-
-    QByteArray json = ( /*"{ \"Voltage\" : " + QString::number(voltage) +*/
-                    /*",*/ "{ \"RSSI\" : " + QString::number(rssi) + "}").toAscii();
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID)))
-    {
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::getAPTags(const QString &apID, RestRequest *request)
-{
-    if(request != 0)
-    {
-        request->requestType = BackendRestConnection::GetAPTags;
+        request->requestType = BackendRestConnection::GetApTags;
         request->parameters.append(QVariant(apID));
         request->requestID = m_requestIDCounter++;
         request->pending   = false;
@@ -1042,78 +957,9 @@ bool BackendRestConnection::getAPTags(const QString &apID, RestRequest *request)
     else return false;
 }
 
-bool BackendRestConnection::getAllContent(QString apID, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::GetAllContent;
-        request->parameters.append(QVariant(apID));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
 
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Content")))
-    {
-        reply = m_network->get(netreq);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
 
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::getContent(QString apID, quint16 minSerialNo, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::GetContent;
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(minSerialNo));
-//        request->timestamp = QDateTime::currentDateTime();
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/Content?min=" + QString::number(minSerialNo))))
-    {
-        reply = m_network->get(netreq);
-        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RestRequest *request)
+bool BackendRestConnection::postRtls(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RestRequest *request)
 {
     if(request != 0)
     {
@@ -1161,7 +1007,7 @@ bool BackendRestConnection::postRTLS(const QString &apID, const QString &tagID, 
     else return false;
 }
 
-bool BackendRestConnection::putGPSFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RestRequest *request)
+bool BackendRestConnection::putGpsFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RestRequest *request)
 {
     if(request != 0)
     {
@@ -1188,7 +1034,7 @@ bool BackendRestConnection::putGPSFix(const QString &apID, const QString &latitu
 
 //    qDebug() << "JSON DATA " << json;
 
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/GpsFix")))
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + apID + "/GpsFix")))
     {
         reply = m_network->put(netreq, json);
         connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
@@ -1210,217 +1056,9 @@ bool BackendRestConnection::putGPSFix(const QString &apID, const QString &latitu
 }
 
 
-bool BackendRestConnection::postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::PostAPEvent;
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(eventType));
-        request->parameters.append(QVariant(message));
-        request->parameters.append(QVariant(details));
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-
-    QByteArray json = ( "{ \"EventType\" : " + QString::number((int)eventType) +
-                       ", \"Message\" : \"" + message).toAscii();
-
-    if(details.isEmpty()) json.append("\"}");
-    else json.append(("\", \"DetailedMessage\" : \"" + details + "\"}").toAscii());
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/Log")))
-    {
-        reply = m_network->post(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
 
 
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
 
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request)
-{
-    if(request != 0)
-    {
-//        request = new RESTRequest;
-        request->requestType = BackendRestConnection::PostTagEvent;
-        request->parameters.append(QVariant(tagID));
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(eventType));
-        request->parameters.append(QVariant(message));
-        request->parameters.append(QVariant(details));
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-
-    QByteArray json = ( "{ \"AccessPointId\" : " + apID +
-                       ", \"EventType\" : " + QString::number((int)eventType) +
-                       ", \"Message\" : \"" + message).toAscii();
-
-    if(details.isEmpty()) json.append("\"}");
-    else json.append(("\", \"DetailedMessage\" : \"" + details + "\"}").toAscii());
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/" + tagID.toUpper() + "/Log")))
-    {
-        reply = m_network->post(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
-
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RestRequest *request)
-{
-    if(request != 0)
-    {
-        request->requestType = BackendRestConnection::PostRSSIRecords;
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(rssiRecords));
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QJson::Serializer serializer;
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    QVariantMap temp;
-    temp.insert("RssiRecords", rssiRecords);
-
-    QByteArray json = serializer.serialize(temp);
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/RssiRecord")))
-    {
-        reply = m_network->post(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(postRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::putAPRevision(const QString &apID, const quint16 latestRevision, RestRequest *request)
-{
-    if(request != 0)
-    {
-        request->requestType = BackendRestConnection::PutAPRevision;
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(latestRevision));
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QJson::Serializer serializer;
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    QVariantMap temp;
-    temp.insert("ContentRevision", latestRevision);
-
-    QByteArray json = serializer.serialize(temp);
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/Status")))
-    {
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
-
-bool BackendRestConnection::putSCAPStatus(const QString &apID, const QVariantList &aps, const QVariantList &beacons, const quint16 latestRevision, RestRequest *request)
-{
-    if(request != 0)
-    {
-        request->requestType = BackendRestConnection::PutSCAPStatus;
-        request->parameters.append(QVariant(apID));
-        request->parameters.append(QVariant(aps));
-        request->parameters.append(QVariant(beacons));
-        request->parameters.append(QVariant(latestRevision));
-        request->requestID = m_requestIDCounter++;
-        request->pending   = false;
-    }
-
-    QJson::Serializer serializer;
-    QNetworkRequest netreq;
-    QNetworkReply *reply;
-    QVariantMap temp;
-    temp.insert("AccessPointRssi", aps);
-    temp.insert("BeaconRssi", beacons);
-    temp.insert("ContentRevision", latestRevision);
-
-    QByteArray json = serializer.serialize(temp);
-
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID.toUpper() + "/Status")))
-    {
-        reply = m_network->put(netreq, json);
-        connect(reply,SIGNAL(finished()),this,SLOT(putRequestFinished()));
-        /// Ignore the self signed certificate error
-        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-        /// Set Request ID property type for response
-        if(request != 0)
-        {
-            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-            request->pending     = true;
-            reply->setProperty("RequestID", QVariant(request->requestID));
-            request->reply       = reply;
-        }
-        return true;
-    }
-    else return false;
-}
 
 
 void BackendRestConnection::requestError(QNetworkReply::NetworkError error)

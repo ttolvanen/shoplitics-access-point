@@ -18,9 +18,6 @@
 #include <parser.h>
 #include <serializer.h>
 #include "common.h"
-//#include "actions/action.h"
-
-//#define MAX_PENDING_REQUESTS 5
 
 class RestRequest;
 
@@ -35,47 +32,47 @@ public:
 
     enum RESTRequestTypes
     {
-        PutAP,
-
-        PutAPParameters,
-        GetAPParameters,
-
-        GetAPActionIDList,
-        GetAction,
-        GetActions,
-        DeleteAPActionQueue,
+        GetAPActions,
+        GetAllAPActions,
         DeleteAPAction,
 
-        GetDefaultTagParameters,
-
-        PostAPEvent,
-        PostTagEvent,
-        PostRSSIRecords,
-
-        PutNewTag,
-        PutTag,
-        PutSCTag,
-        PutTagVoltage,
-        PutTagRSSIValue,
-        GetTagLocation,
-        GetAPTags,
-
-        GetRules,
         GetContent,
         GetAllContent,
 
+        PostRssiRecords,
+
+        PutTagStatus,
+        PostTagEvent,
+//        GetTag,
+
+        GetAp,
+        PostAPEvent,
+        PutApStatus,
+        /// This is for ecoSign(?)
+        GetApTags,
+
+        /// These two are for p2d compatibility
         PostRTLS,
         PutGPSFix,
-
-        PutAPRevision,
-        PutSCAPStatus,
 
         InvalidType
     };
 
     QVariantMap toMap() const; /// Used when saving class data to disk
 
+    void setApId(const QString &apId)
+    {
+        m_apId = apId.toUpper();
+    }
+
+    QString apId() const
+    {
+        return m_apId;
+    }
+
 private:
+    QString m_apId;
+
     int m_serverID;
     quint32 m_requestIDCounter;
 
@@ -108,58 +105,47 @@ private:
         return m_maxRunningRequests;
     }
 
+    QString urlBase()
+    {
+        return m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId;
+    }
+
 signals:
 
     void response(int serverID, bool ok, quint32 requestID, QVariant responseData = 0);
 
 
 public slots:
-
-    /// Put new AP
-    bool putAP(QString apID, RestRequest *request = 0);
-    /// @obsolete Put AP parameters
-    bool putAPParameters(QString apID, const QByteArray &settings, RestRequest *request = 0);
-    /// Get AP parameters
-    bool getAPParameters(QString apID, RestRequest *request = 0);
-    /// Get a list of all action IDs for all the tags (in this APs area) from backend
-    bool getAPActionIDList(QString apID, RestRequest *request = 0);
-    /// Get an Action with the given ID
-    bool getAction(QString apID, const QString &actionID, RestRequest *request = 0);
     /// Get all Actions for this AP that are newer than the given ActionID
-    bool getActions(QString apID, const QString &minActionID, RestRequest *request = 0);
+    bool getActions(const QString &minActionID, RestRequest *request = 0);
     /// Get all Actions for this AP
-    bool getActions(QString apID, RestRequest *request = 0);
+    bool getAllActions(RestRequest *request = 0);
     /// Delete single Action
-    bool deleteAction(QString apID, const QString &actionID, RestRequest *request = 0);
-    /// Get default tag parameters for tags in this AP's area
-    bool getDefaultTagParameters(QString apID, RestRequest *request = 0);
-    /// Put AP Alert
-//    bool postAPAlert(QString apID/* alert */, RESTRequest *request = 0);
-    /// Get AP Meta (?)
-//    bool getAPMeta(QString apID, RESTRequest *request = 0);
+    bool deleteAction(const QString &actionID, RestRequest *request = 0);
 
-    bool putNewTag(const QString &tagID, RestRequest *request);
-    bool putTag(const QString &tagID, qint8 rssi, double voltage, RestRequest *request = 0);
-    bool putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RestRequest *request = 0);
-    bool putTagVoltage(const QString &tagID, double voltage, RestRequest *request = 0);
-    bool putTagRSSIValue(const QString &tagID, qint8 rssi, RestRequest *request = 0);
-    bool getAPTags(const QString &apID, RestRequest *request = 0);
+    bool getContent(quint16 latestSerialNo, RestRequest *request = 0);
+    bool getAllContent(RestRequest *request = 0);
 
-    bool getAllContent(QString apID, RestRequest *request = 0);
-    bool getContent(QString apID, quint16 latestSerialNo, RestRequest *request = 0);
+    bool postRssiRecords(const QVariantList &rssiRecords, RestRequest *request = 0);
 
-    bool postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RestRequest *request = 0);
-    bool putGPSFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RestRequest *request = 0);
+    bool putTagStatus(const QString &tagID, const QVariantMap &status, RestRequest *request = 0);
+    /// Log a Tag event to the backend
+    bool postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
+//    bool getTag(const QString &tagId, RestRequest *request);
 
-    /// Log an event to the backend
-//    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
-    bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
-    bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
-    bool postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RestRequest *request = 0);
-//    void queryBackend();
+    /// Get AP parameters & info
+    bool getAp(RestRequest *request = 0);
+    /// Log an AP event to the backend
+    bool postApEvent(Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
+    /// Send AP status update to backend
+    bool putApStatus(const QVariantMap &status, RestRequest *request = 0);
 
-    bool putAPRevision(const QString &apID, const quint16 latestRevision, RestRequest *request = 0);
-    bool putSCAPStatus(const QString &apID, const QVariantList &aps, const QVariantList &beacons, const quint16 latestRevision, RestRequest *request = 0);
+    /// Obsolete ecoSign request
+    bool getApTags(const QString &apID, RestRequest *request = 0);
+
+    /// P2D requests
+    bool postRtls(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RestRequest *request = 0);
+    bool putGpsFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RestRequest *request = 0);
 
     void setMaxRunningRequests(const int maxRequests)
     {
@@ -181,17 +167,6 @@ private slots:
     void authenticationRequiredError(QNetworkReply *reply, QAuthenticator *authenticator);
     void requestError(QNetworkReply::NetworkError error);
     void requestSslError(QList<QSslError> errorList);
-//    void downloadProgress(qint64, qint64);
-//    void resetAQRequestStatus();
-
-    /// These are generic REST request functions, they are mainly used to retry previously failed requests
-//    bool getRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
-//    bool postRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
-//    bool putRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
-//    bool deleteRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
-
-//    bool isRequestInList(RESTRequest *request, //QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
-//                              const QList<RESTRequest*> &requestList);
 
     bool unCompressResponse(QByteArray &data);
 };
