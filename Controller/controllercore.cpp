@@ -867,7 +867,11 @@ QVariantMap ControllerCore::toMap() const
     QVariantList tempList;
     foreach(RestRequest *req, m_backendRequests)
     {
-        tempList.append(req->toMap());
+        /// Don't insert get Action requests
+        if(req->requestType != BackendRestConnection::GetActions)
+        {
+            tempList.append(req->toMap());
+        }
     }
     map.insert("BackendRequests", tempList);
     map.insert("LatestActionID", m_latestActionID);
