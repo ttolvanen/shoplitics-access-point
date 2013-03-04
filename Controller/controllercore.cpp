@@ -59,12 +59,12 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
                                const QVariantMap data, QObject *parent) :
     QObject(parent)
 {
-    m_comm              = comm;
-    m_endpoint          = endpoint;
-    m_client            = client;
-    m_server            = server;
-    m_display           = disp;
-    m_backend           = backend;
+    m_comm      = comm;
+    m_endpoint  = endpoint;
+    m_client    = client;
+    m_server    = server;
+    m_display   = disp;
+    m_backend   = backend;
 
     if(data.contains("APID"))
     {
