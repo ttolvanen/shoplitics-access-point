@@ -374,8 +374,8 @@ void DASH7CommunicationStateMachine::watchdogTimeout()
         /// Stop the timer for the duration of the reprogramming and reset the count variable
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine watchdog stopped for the duration of the reprogramming";
         m_watchdog->stop();
-        m_timeoutCount = 0;
         emit commTimeout(m_timeoutCount);
+        m_timeoutCount = 0;
     }
     else
     {
