@@ -122,7 +122,7 @@ int main(int argc, char *argv[])
     ControllerCore *core;
     BackendRestConnection *backend;
 #if CONTROLLER_LOGIC == CL_P2D
-    BackendRESTConnection *rtlsBackend;
+    BackendRestConnection *rtlsBackend;
     #if defined(Q_WS_QWS)
         NMEAReader *nmeaReader;
     #endif
@@ -183,7 +183,7 @@ int main(int argc, char *argv[])
             }
         }
 
-        rtlsBackend = new BackendRESTConnection(1, data.value("RTLSBackendRESTConnection").toMap());
+        rtlsBackend = new BackendRestConnection(1, data.value("RTLSBackendRESTConnection").toMap());
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, data, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
@@ -221,7 +221,7 @@ noSavedData:
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
         apid = "0359628040161262";
-        backend = new BackendRESTConnection(0, "http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+        backend = new BackendRestConnection(0, "http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
         /// Read IMEI file
         if(QFile::exists("/root/imei"))
         {
@@ -240,7 +240,7 @@ noSavedData:
             }
         }
 
-        rtlsBackend = new BackendRESTConnection(1,"http://194.136.85.118", 442, "");
+        rtlsBackend = new BackendRestConnection(1,"http://194.136.85.118", 442, "");
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
