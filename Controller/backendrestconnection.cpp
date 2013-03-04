@@ -314,7 +314,7 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
         /// Don't print ActionQueue not found errors
 //        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue && status == 404)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error" << reply->errorString() << ", HTTP status code" << status;
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "REST Request error" << reply->errorString() << ", HTTP status code" << status;
         }
         return false;
     }
@@ -639,7 +639,7 @@ bool BackendRestConnection::getAction(QString apID, const QString &actionID, Res
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue/" + actionID)), true)
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue/" + actionID), true))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -675,7 +675,7 @@ bool BackendRestConnection::getActions(QString apID, const QString &minActionID,
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue?min=" + minActionID)), true)
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue?min=" + minActionID), true))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -708,7 +708,7 @@ bool BackendRestConnection::getActions(QString apID, RestRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue")), true)
+    if(newRequest(netreq, QUrl(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/AP/" + apID + "/ActionQueue"), true))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
