@@ -325,7 +325,7 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Request failed. HTTP Status code:" << status;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "REST Request error. Request failed. HTTP Status code:" << status;
         return false;
     }
 }
@@ -496,7 +496,7 @@ bool BackendRestConnection::getActions(const QString &minActionID, RestRequest *
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(urlBase() + "/actionqueue?min=" + minActionID)), true)
+    if(newRequest(netreq, QUrl(urlBase() + "/actionqueue?min=" + minActionID), true))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -528,7 +528,7 @@ bool BackendRestConnection::getAllActions(RestRequest *request)
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(urlBase() + "/actionqueue/")), true)
+    if(newRequest(netreq, QUrl(urlBase() + "/actionqueue/"), true))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
