@@ -59,6 +59,7 @@ int main(int argc, char *argv[])
     bool ok = true;
     bool useGPIO;
     QString serialport;
+
 #if defined(Q_WS_QWS)
     useGPIO = true;
 #if CONTROLLER_LOGIC == CL_P2D
@@ -128,15 +129,17 @@ int main(int argc, char *argv[])
     #endif
 #endif
 
-    if (conf.open(QIODevice::ReadOnly | QIODevice::Text))
+    if(conf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
         QVariantMap data = par.parse(conf.readAll(), &ok).toMap();
+        conf.close();
 
         if(!ok)
         {
             /// LE GASP! A GOTO! :O
             goto noSavedData;
         }
+
 
         backend = new BackendRestConnection(0, data.value("BackendRESTConnection").toMap());
 
