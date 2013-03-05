@@ -382,7 +382,7 @@ QVariantMap P2D_Core::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
 
-    /// @todo (Some of) these Client values should probably be saved in the ControllerCore::toMap-method rather than here!
+    /// @todo (Some of) these Client values should probably be saved in the ControllerCore::toMap-method rather than here?
     map.insert("DialogTimeout", m_comm->dialogResponseTimeout());
     map.insert("SessionTimeout", m_comm->sessionTimeout());
     map.insert("Subnet", m_comm->subnet());
@@ -399,7 +399,7 @@ QVariantMap P2D_Core::toMap() const
 
 void P2D_Core::queryForTags()
 {
-    /// @todo Check if there is already a pending query "job" in the BasicCommunication
+    /// Check if there is already a pending query "job" in the BasicCommunication
     if(m_comm->pendingJobCount() > 0)
     {
         if(++m_queryCounter >= 2)
