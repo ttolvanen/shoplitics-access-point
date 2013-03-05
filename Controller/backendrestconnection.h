@@ -201,7 +201,7 @@ public:
             requestType = BackendRestConnection::InvalidType;
         }
 
-         parameters = map.value("Parameters").toList();
+        parameters = map.value("Parameters").toList();
 
         reply = NULL;
         pending = false;

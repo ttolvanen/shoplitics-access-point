@@ -1230,7 +1230,7 @@ QVariantMap SC1_Core::toMap() const
     /// @todo We don't need to save this necessarily
     QVariantList tempContent;
 //    foreach(QPair<QList<quint16>, QMap<quint16, ContentPacket*> > dataPair, m_tempContentList)
-    for(int i = 0; i < m_tempContentList.count(); i++)              /// iterate through all temp data pairs in the list
+    for(int i = 0; i < m_tempContentList.count(); i++)                  /// iterate through all temp data pairs in the list
     {
         QVariantMap tempContentPair;
         QVariantList tempList;
@@ -1242,7 +1242,7 @@ QVariantMap SC1_Core::toMap() const
         tempContentPair.insert("ActiveContents", tempList);
 
         tempList.clear();
-        foreach(ContentPacket *packet, m_tempContentList.at(i).second)   /// iterate through all content packets in the the data pair
+        foreach(ContentPacket *packet, m_tempContentList.at(i).second)  /// iterate through all content packets in the the data pair
         {
             tempList.append(packet->toMap());
         }
