@@ -207,7 +207,8 @@ QVariantMap Action::toMap() const
     map.insert("ActionSerialNumber", m_actionID);
     map.insert("TargetDeviceID", m_targetID);
     map.insert("ActionType", m_type);
-    /// Parameters not in Action data received from backend
+
+    /// Parameters not in the Action data received from the backend
     map.insert("Done", m_done);
     map.insert("Local", m_local);
     map.insert("State", m_state);
@@ -304,11 +305,9 @@ ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID,
 
 ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 {
-//    m_fileID   = action["ISFBNumber"].toUInt();
-//    m_writeData = QByteArray::fromBase64(action["ISFBData"].toByteArray());
     m_isfbActionType = action.value("ReadWrite").toInt();
     QByteArray temp;
-    foreach (QVariant var, action.value("Payload").toList()/*.first().toList()*/)
+    foreach (QVariant var, action.value("Payload").toList())
     {
         temp.append(var.toUInt());
     }
@@ -336,10 +335,13 @@ QVariantMap ISFBAction::toMap() const
     map.insert("ReadWrite", m_isfbActionType);
     map.insert("FileId",m_data.begin().key());
     QVariantList tempList;
-    QByteArray tempArray = m_data.begin().value();
-    for(int i = 0; i < tempArray.count(); i++)
+    if(!m_data.isEmpty())
     {
-        tempList.append((uint)(tempArray.data()[i]));
+        QByteArray tempArray = m_data.begin().value();
+        for(int i = 0; i < tempArray.count(); i++)
+        {
+            tempList.append((uint)(tempArray.data()[i]));
+        }
     }
     map.insert("Payload", tempList);
     return map;
@@ -435,7 +437,7 @@ void ISFBAction::run()
     switch(m_state)
     {
         case 1:
-        /// @todo Should non-remote ISFB actions be made as their own separate Actions
+        /// @todo Should non-remote ISFB actions be made as their own separate Actions?
         if(m_remote)
         {
 //            m_comm->connectCallbacks(this);
@@ -488,13 +490,15 @@ void ISFBAction::run()
 
             if(m_isfbActionType == 1)
             {
-                while(!m_data.isEmpty())
+                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
+                while(ite != m_data.end())
                 {
                     /// write data
-                    if(m_server->writeToISF(m_data.begin().key(), 0, m_data.begin().value()))
+                    if(m_server->writeToISF(ite.key(), 0, ite.value()))
                     {
-                        /// remove written data from the list
-                        m_data.take(m_data.begin().key());
+//                        /// remove written data from the list
+//                        m_data.take(m_data.begin().key());
+                        ite++;
                     }
                 }
             }
