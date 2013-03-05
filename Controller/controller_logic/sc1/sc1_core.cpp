@@ -1070,12 +1070,7 @@ bool SC1_Core::setParameters(const QVariantMap &parameters)
 {
     /// Set common parameters
     bool settingsChanged = ControllerCore::setParameters(parameters);
-    if(parameters.contains("MaxPacketsPerCycle"))
-    {
-        m_maxPacketsPerCycle = parameters.value("MaxPacketsPerCycle").toUInt();
-        settingsChanged = true;
-    }
-    else if(parameters.contains("ShoppingCartParameters"))  /// New way of passing the Controller specific parameters
+    if(parameters.contains("ShoppingCartParameters"))  /// New way of passing the Controller specific parameters
     {
         if(parameters.value("ShoppingCartParameters").toMap().contains("MaxPacketsPerCycle"))
         {
@@ -1225,6 +1220,7 @@ QVariantMap SC1_Core::toMap() const
     map.insert("MaxPacketsPerCycle", m_maxPacketsPerCycle);
 
     /// Parse the m_tempContentList monster
+    /// @todo We don't need to save this necessarily
     QVariantList tempContent;
 //    foreach(QPair<QList<quint16>, QMap<quint16, ContentPacket*> > dataPair, m_tempContentList)
     for(int i = 0; i < m_tempContentList.count(); i++)              /// iterate through all temp data pairs in the list

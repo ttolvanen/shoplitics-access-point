@@ -103,15 +103,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
         m_backendRequests.append(request);
     }
 
-/*    if(data.contains("MaxPendingRequests"))
-    {
-        m_maxBackendRequests = data.value("MaxPendingRequests").toInt();
-    }
-    else if(data.contains("MaxPendingQueries"))
-    {
-        m_maxBackendRequests = data.value("MaxPendingQueries").toInt();
-    }
-    else */if(data.contains("MaxPendingBackendQueries"))
+    if(data.contains("MaxPendingBackendQueries"))
     {
         m_maxBackendRequests = data.value("MaxPendingBackendQueries").toInt();
     }
@@ -132,11 +124,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
         m_backendQueryInterval = 5000;
     }
 
-    /*if(data.contains("QueryTimeout"))
-    {
-        m_restRequestTimeout = data.value("QueryTimeout").toInt() * 1000;
-    }
-    else */if(data.contains("BackendQueryTimeout"))
+    if(data.contains("BackendQueryTimeout"))
     {
         m_restRequestTimeout = data.value("BackendQueryTimeout").toInt() * 1000;
     }
@@ -602,34 +590,19 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
         }
     }
 
-    if(parameters.contains("MaxPendingQueries"))
-    {
-        m_maxBackendRequests = parameters.value("MaxPendingQueries").toInt();
-        settingsChanged = true;
-    }
-    else if(parameters.contains("MaxPendingBackendQueries"))
+    if(parameters.contains("MaxPendingBackendQueries"))
     {
         m_maxBackendRequests = parameters.value("MaxPendingBackendQueries").toInt();
         settingsChanged = true;
     }
 
-    if(parameters.contains("MaxRunningQueries"))
-    {
-        m_backend->setMaxRunningRequests(parameters.value("MaxRunningQueries").toInt());
-        settingsChanged = true;
-    }
-    else if(parameters.contains("MaxRunningBackendQueries"))
+    if(parameters.contains("MaxRunningBackendQueries"))
     {
         m_backend->setMaxRunningRequests(parameters.value("MaxRunningBackendQueries").toInt());
         settingsChanged = true;
     }
 
-/*    if(parameters.contains("QueryTimeout"))
-    {
-        m_restRequestTimeout = parameters.value("QueryTimeout").toInt() * 1000;
-        settingsChanged = true;
-    }
-    else */if(parameters.contains("BackendQueryTimeout"))
+    if(parameters.contains("BackendQueryTimeout"))
     {
         m_restRequestTimeout = parameters.value("BackendQueryTimeout").toInt() * 1000;
         settingsChanged = true;
