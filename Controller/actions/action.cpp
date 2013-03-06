@@ -248,10 +248,10 @@ void Action::basicCommunicationError(Client::ErrorCode errorCode)
 }
 
 
-ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
+ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const quint8 fileId, const QByteArray &data, quint8 isfbActionType)
     : Action(local, apID, actionID, targetID, Action::ISFBActionType)
 {
-//    m_fileID   = fileID;
+    m_fileId         = fileId;
 //    m_writeData = data;
     m_isfbActionType = isfbActionType;
     m_data           = data;
@@ -268,9 +268,10 @@ ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID,
     }
 }
 
-ISFBAction::ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType) : Action(true, 0, actionID, targetID, Action::ISFBActionType)
+ISFBAction::ISFBAction(const QString &actionID, const QString &targetID, const quint8 fileId, const QByteArray &data, quint8 isfbActionType) : Action(true, 0, actionID, targetID, Action::ISFBActionType)
 {
     m_isfbActionType = isfbActionType;
+    m_fileId         = fileId;
     m_data           = data;
     m_state          = 1;
 
@@ -285,10 +286,11 @@ ISFBAction::ISFBAction(const QString &actionID, const QString &targetID, const Q
     }
 }
 
-ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType)
+ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID, const quint8 fileId, const QByteArray &data, quint8 isfbActionType)
     : Action(local, apID, actionID, Action::ISFBActionType)
 {
     m_isfbActionType = isfbActionType;
+    m_fileId         = fileId;
     m_data           = data;
     m_state          = 1;
 
@@ -306,12 +308,14 @@ ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID,
 ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     m_isfbActionType = action.value("ReadWrite").toInt();
-    QByteArray temp;
+//    QByteArray temp;
     foreach (QVariant var, action.value("Payload").toList())
     {
-        temp.append(var.toUInt());
+        m_data.append(var.toUInt());
+//        temp.append(var.toUInt());
     }
-    m_data.insert(action.value("FileId").toUInt(), temp);
+//    m_data.insert(action.value("FileId").toUInt(), temp);
+    m_fileId = action.value("FileId").toUInt();
 
     /// Check if this is a remote Action
     if(m_apID == m_targetID)
@@ -333,21 +337,27 @@ QVariantMap ISFBAction::toMap() const
 {
     QVariantMap map = Action::toMap();
     map.insert("ReadWrite", m_isfbActionType);
-    map.insert("FileId",m_data.begin().key());
+//    map.insert("FileId",m_data.begin().key());
+    map.insert("FileId", m_fileId);
     QVariantList tempList;
-    if(!m_data.isEmpty())
+    for(int i = 0; i < m_data.count(); i++)
     {
-        QByteArray tempArray = m_data.begin().value();
-        for(int i = 0; i < tempArray.count(); i++)
-        {
-            tempList.append((uint)(tempArray.data()[i]));
-        }
+        tempList.append((uint)(m_data.data()[i]));
     }
+
+//    if(!m_data.isEmpty())
+//    {
+//        QByteArray tempArray = m_data.begin().value();
+//        for(int i = 0; i < tempArray.count(); i++)
+//        {
+//            tempList.append((uint)(tempArray.data()[i]));
+//        }
+//    }
     map.insert("Payload", tempList);
     return map;
 }
 
-void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue)
+void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileId, int errorValue)
 {
     Q_UNUSED(rssi);
     m_actionTimer.stop();
@@ -356,22 +366,25 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
     QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
-    if(tagID == m_targetID.toULongLong(NULL, 16) && fileID == m_data.begin().key())
+//    if(tagID == m_targetID.toULongLong(NULL, 16) && fileId == m_data.begin().key())
+    if(tagID == m_targetID.toULongLong(NULL, 16) && fileId == m_fileId)
     {
         if((ALP::FileError)errorValue == ALP::FileError_NoError)
         {
-            /// Remove the data we just wrote
-            m_data.take(m_data.begin().key());
-            /// If there is no more data to write we are done
-            if(m_data.isEmpty())
-            {
-                this->stateDone();
-            }
-            else
-            {
-                /// There are still more data to write
-                this->run();
-            }
+            /// Write OK, change state
+            this->stateDone();
+//            /// Remove the data we just wrote
+//            m_data.take(m_data.begin().key());
+//            /// If there is no more data to write we are done
+//            if(m_data.isEmpty())
+//            {
+//                this->stateDone();
+//            }
+//            else
+//            {
+//                /// There are still more data to write
+//                this->run();
+//            }
         }
         else
         {
@@ -382,9 +395,13 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
             }
         }
     }
+    else
+    {
+        /// Wrong tag or file!
+    }
 }
 
-void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data)
+void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileId, uchar offset, const QByteArray &data)
 {
     Q_UNUSED(offset);
     m_actionTimer.stop();
@@ -393,11 +410,12 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, ucha
     QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     resetRadioFailCounter();
     /// Check tagID
-    if(QString::number(tagID, 16).toUpper() == m_targetID)
+    if(QString::number(tagID, 16).toUpper() == m_targetID && fileId == m_fileId)
     {
         /// Check if we read the Voltage ISFB, we report it to a different REST endpoint than the rest of the files
         /// @todo Should we have a separate Action for this with it's own basicCommunicationReadResult callback? We might need to upload this file through the normal endpoint in some case?
-        if(fileID == 0x20)  /// @todo Put all these different file ID's in an enum somewhere (steal the enum from the embedded code?)
+        /// @todo This is case specific functionality and should definetly be moved elsewhere
+        if(fileId == 0x20)  /// @todo Put all these different file ID's in an enum somewhere (steal the enum from the embedded code?)
         {
             /// Extract raw voltage data from read data
             qint16 voltageRaw = (quint8)data.data()[1];
@@ -413,21 +431,24 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, ucha
             /// Send RSSI data to backend
             emit uploadRSSI((qint8)rssi);
             /// Send read data to backend
-            emit readResult(fileID, data);
+            emit readResult(fileId, data);
         }
         m_waitingForResponse = false;
         m_running = false;
 
-        /// @todo Check if the read was successful somehow before removing the file ID from the QMap
-        /// Remove read fileID from m_data QMap
-        m_data.remove(fileID);
-        /// Check if there are more files to be read in m_data, if not decrement m_state
-        if(m_data.isEmpty()) m_state--;
-        this->run();
+        /// @todo How do we know that the read was successful?
+        this->stateDone();
+
+//        /// @todo Check if the read was successful somehow before removing the file ID from the QMap
+//        /// Remove read fileID from m_data QMap
+//        m_data.remove(fileID);
+//        /// Check if there are more files to be read in m_data, if not decrement m_state
+//        if(m_data.isEmpty()) m_state--;
+//        this->run();
     }
     else
     {
-        /// Wrong tag!
+        /// Wrong tag or file!
     }
 }
 
@@ -453,13 +474,13 @@ void ISFBAction::run()
                 {
                     QObject::connect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
                     QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
-                    m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), true);
+                    m_comm->write(m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, m_data, true);
                 }
                 else
                 {
                     QObject::connect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
                     QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
-                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, true);
+                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, true);
                 }
             }
             else
@@ -469,13 +490,13 @@ void ISFBAction::run()
                 {
                     QObject::connect(m_comm, SIGNAL(writeResult(qulonglong,uchar,uchar,int)), this, SLOT(basicCommunicationWriteResult(qulonglong,uchar,uchar,int)), Qt::UniqueConnection);
                     QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
-                    m_comm->write(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, m_data.begin().value(), false);
+                    m_comm->write(m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, m_data, false);
                 }
                 else
                 {
                     QObject::connect(m_comm, SIGNAL(readResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationReadResult(qulonglong,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
                     QObject::connect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)), Qt::UniqueConnection);
-                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_data.begin().key(), ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, false);
+                    m_comm->read(m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, false);
                 }
             }
 
@@ -487,41 +508,52 @@ void ISFBAction::run()
         {
             m_actionTimer.start(ACTION_TIMEOUT);
 //            m_waitingForResponse = true;
+            bool retval;
 
             if(m_isfbActionType == 1)
             {
-                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
-                while(ite != m_data.end())
-                {
-                    /// write data
-                    if(m_server->writeToISF(ite.key(), 0, ite.value()))
-                    {
-//                        /// remove written data from the list
-//                        m_data.take(m_data.begin().key());
-                        ite++;
-                    }
-                }
+                retval = m_server->writeToISF(m_fileId, 0, m_data);
+
+//                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
+//                while(ite != m_data.end())
+//                {
+//                    /// write data
+//                    if(m_server->writeToISF(ite.key(), 0, ite.value()))
+//                    {
+//                        ite++;
+//                    }
+//                }
             }
             else
             {
-                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
-                QByteArray temp;
-                while(ite != m_data.end())
+                retval = m_server->readFromISF(m_fileId, 0, 0, m_data);
+
+                if(retval)
                 {
-                    /// read data
-                    if(m_server->readFromISF(ite.key(), 0, 0, temp))
-                    {
-//                        /// store read data into m_data
-//                        ite.value() == temp;
-                        /// send read data to backend
-                        emit readResult(ite.key(), temp);
-                        ite++;
-                    }
+                    /// send read data to backend
+                    emit readResult(m_fileId, m_data);
                 }
+
+//                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
+//                QByteArray temp;
+//                while(ite != m_data.end())
+//                {
+//                    /// read data
+//                    if(m_server->readFromISF(ite.key(), 0, 0, temp))
+//                    {
+//                        /// send read data to backend
+//                        emit readResult(ite.key(), temp);
+//                        ite++;
+//                    }
+//                }
             }
 
             m_actionTimer.stop();
-            this->stateDone();
+            /// If the Action was successful, change the state
+            if(retval)
+            {
+                this->stateDone();
+            }
         }
         break;
 

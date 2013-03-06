@@ -567,10 +567,7 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A2Data.isEmpty())
                         {
-//                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
-                            QMap<quint8, QByteArray> dataMap;
-                            dataMap.insert(0xA2, m_A2Data);
-                            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+                            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA2, m_A2Data, 1);
                             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -599,10 +596,7 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A1Data.isEmpty())
                         {
-//                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
-                            QMap<quint8, QByteArray> dataMap;
-                            dataMap.insert(0xA1, m_A1Data);
-                            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+                            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA1, m_A1Data, 1);
                             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -1548,9 +1542,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A1Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
-            QMap<quint8, QByteArray> dataMap;
-            dataMap.insert(0xA1, m_A1Data);
-            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA1, m_A1Data, 1);
             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -1575,9 +1567,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A2Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
-            QMap<quint8, QByteArray> dataMap;
-            dataMap.insert(0xA2, m_A2Data);
-            action = new ISFBAction(true, m_apID, "-1", m_apID, dataMap, 1);
+            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA2, m_A2Data, 1);
             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));

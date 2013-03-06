@@ -388,10 +388,8 @@ void ES_Core::tagCommunicationTimeout()
     /// Get the corresponding Tag ID
     QString tagID = m_timerTable.value(timer);
 
-    /// Create new ISFBAction action
-    QMap<quint8, QByteArray> temp;
-    temp.insert(0x20, QByteArray());
-    ISFBAction *action = new ISFBAction("-1", tagID, temp, 0);
+    /// Create new read ISFBAction action
+    ISFBAction *action = new ISFBAction("-1", tagID, 0x20, QByteArray(), 0);
 
 //    /// Connect actionDone signal
 //    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));

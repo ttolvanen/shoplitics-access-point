@@ -231,9 +231,9 @@ class ISFBAction : public Action
     /// @todo remove the support for several writes/reads in one Action
 public:
     ISFBAction();
-    ISFBAction(const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
-    ISFBAction(bool local, const QString &apID, const QString &actionID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
-    ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const QMap<quint8, QByteArray> &data, quint8 isfbActionType);
+    ISFBAction(const QString &actionID, const QString &targetID, const quint8 fileId, const QByteArray &data, quint8 isfbActionType);
+    ISFBAction(bool local, const QString &apID, const QString &actionID, const quint8 fileId, const QByteArray &data, quint8 isfbActionType);
+    ISFBAction(bool local, const QString &apID, const QString &actionID, const QString &targetID, const quint8 fileId, const QByteArray &data, quint8 isfbActionType);
     ISFBAction(const QMap<QString, QVariant> &action);
 
     QVariantMap toMap() const;
@@ -242,7 +242,7 @@ public slots:
     /// BasicCommunication write callback
     virtual void basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uchar fileID, int errorValue);
     /// BasicCommunication read callback
-    virtual void basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray &data);
+    virtual void basicCommunicationReadResult(qulonglong tagID, uchar rssi, uchar fileId, uchar offset, const QByteArray &data);
     /// Action handler
     virtual void run();
 
@@ -277,8 +277,9 @@ public slots:
 
 protected:
 
-    QMap<quint8, QByteArray> m_data;
-//    quint8 m_fileID;
+//    QMap<quint8, QByteArray> m_data;
+    QByteArray m_data;
+    quint8 m_fileId;
     quint8 m_isfbActionType;
     bool m_remote;
 };
