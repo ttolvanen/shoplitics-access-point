@@ -97,9 +97,10 @@ bool MPipe_System_OpenRequest::setAnycastData(const quint8 hopCode, const quint8
     if(this->m_payload.data()[0] == (char)SystemAPI::ANYCAST)
     {
         /// Check if the id's are of a correct length
-        /// @todo: If both id lengths are over 0 they should be the same!
+        /// Id's should also be the same length
         if( (originID.length() == 0 || originID.length() == 2 || originID.length() == 8)
-                && (destID.length() == 0 || originID.length() == 2 || originID.length() == 8) )
+             && (destID.length() == 0 || destID.length() == 2 || destID.length() == 8)
+             &&  destID.length() == originID.length())
         {
             this->m_payload.truncate(1); /// Clear message (keep addressing option byte)
             this->m_payload.append(hopCode);
