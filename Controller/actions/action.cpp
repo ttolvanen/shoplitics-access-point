@@ -554,6 +554,19 @@ void ISFBAction::run()
             {
                 this->stateDone();
             }
+            else
+            {
+                if(m_isfbActionType == 1)
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ISFBAction, failed to write data to local file" << QString::number(m_fileId, 16);
+                    emit actionFailed(m_actionID, m_local, "ISFBAction, failed to write data to local file 0x" + QString::number(m_fileId, 16), m_actionDetails);
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ISFBAction, failed to read data from local file" << QString::number(m_fileId, 16);
+                    emit actionFailed(m_actionID, m_local, "ISFBAction, failed to read data from local file 0x" + QString::number(m_fileId, 16), m_actionDetails);
+                }
+            }
         }
         break;
 
