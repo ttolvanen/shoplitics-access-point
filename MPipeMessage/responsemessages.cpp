@@ -34,7 +34,7 @@ qint8 MPipe_Response_Message::getRSSI() const
 /*************************************************************************
   * Response API - ISF query response message
   ************************************************************************/
-bool MPipe_Response_ISFQuery::getPayloadData(quint8& fileID, quint8& offset, QByteArray& data)
+bool MPipe_Response_ISFQuery::getPayloadData(quint8& fileID, quint8& offset, QByteArray& data) const
 {
     int dataStart;
     if(this->m_payload.data()[0] & 0x01) dataStart = 4;
@@ -71,7 +71,7 @@ MPipeMessage* MPipe_Response_Datastream::getResponseALP() const
 /*************************************************************************
   * Response API - Shell command response
   ************************************************************************/
-bool MPipe_Response_ShellCommand::getShellResponseData(quint8& sourcePort, quint8& destinationPort, QByteArray& data)
+bool MPipe_Response_ShellCommand::getShellResponseData(quint8& sourcePort, quint8& destinationPort, QByteArray& data) const
 {
     int dataStart;
     if(this->m_payload.data()[0] & 0x01) dataStart = 4;

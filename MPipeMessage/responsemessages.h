@@ -23,7 +23,7 @@ protected:
 class MPipe_Response_ISFQuery : public MPipe_Response_Message
 {
 public:
-    bool getPayloadData(quint8& fileID, quint8& offset, QByteArray& data);
+    bool getPayloadData(quint8& fileID, quint8& offset, QByteArray& data) const;
 
 private:
     MPipe_Response_ISFQuery();
@@ -51,7 +51,7 @@ private:
 class MPipe_Response_ShellCommand : public MPipe_Response_Message
 {
 public:
-    bool getShellResponseData(quint8& sourcePort, quint8& destinationPort, QByteArray& data);
+    bool getShellResponseData(quint8& sourcePort, quint8& destinationPort, QByteArray& data) const;
 
 private:
     MPipe_Response_ShellCommand();

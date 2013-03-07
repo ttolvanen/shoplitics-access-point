@@ -708,8 +708,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         if(receivedMsg->DirectiveID() == ALP::DirID_Response)   /// Response API messages
                         {
                             /// Get tag data from the message
-                            QString id  = static_cast<MPipe_Response_Message *>(receivedMsg)->getSenderID();
-                            quint8 rssi = static_cast<MPipe_Response_Message *>(receivedMsg)->getRSSI();
+                            QString id  = static_cast<const MPipe_Response_Message *>(receivedMsg)->getSenderID();
+                            quint8 rssi = static_cast<const MPipe_Response_Message *>(receivedMsg)->getRSSI();
 
                             if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ISFQueryResponse &&
                                     m_pendingJobs.first()->m_type == Job::readJob)
@@ -725,7 +725,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 quint8 fileID;
                                 quint8 offset;
                                 QByteArray data;
-                                if(static_cast<MPipe_Response_ISFQuery *>(receivedMsg)->getPayloadData(fileID, offset, data))
+                                if(static_cast<const MPipe_Response_ISFQuery *>(receivedMsg)->getPayloadData(fileID, offset, data))
                                 {
                                     /// The response message contained a proper read response, send data back to controller
                                     emit releaseMPipe(this);
@@ -761,7 +761,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 //                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Get the embedded response message
-                                MPipeMessage *embeddedMsg = static_cast<MPipe_Response_Datastream *>(receivedMsg)->getResponseALP();
+                                MPipeMessage *embeddedMsg = static_cast<const MPipe_Response_Datastream *>(receivedMsg)->getResponseALP();
                                 /// Check if we got a correct response
                                 /// @todo Check the file block also
                                 switch(embeddedMsg->DirectiveCMD() & 0x0F)  /// Compare only the operand part of the opcode/DirCMD
@@ -867,7 +867,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 //                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Put tag data in the temporary list
-                                m_tempInventoryList.insert(static_cast<MPipe_Response_Inventory *>(receivedMsg)->getSenderID(), static_cast<MPipe_Response_Inventory *>(receivedMsg)->getRSSI());
+                                m_tempInventoryList.insert(static_cast<const MPipe_Response_Inventory *>(receivedMsg)->getSenderID(), static_cast<const MPipe_Response_Inventory *>(receivedMsg)->getRSSI());
                                 /// Exit state machine
                                 run = false;
                             }
@@ -884,7 +884,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 
                                 quint8 sourcePort, destPort;
                                 QByteArray data;
-                                if(static_cast<MPipe_Response_ShellCommand *>(receivedMsg)->getShellResponseData(sourcePort, destPort, data))
+                                if(static_cast<const MPipe_Response_ShellCommand *>(receivedMsg)->getShellResponseData(sourcePort, destPort, data))
                                 {
                                     m_pendingJobs.first()->shellCommandCallback(id, rssi, sourcePort, destPort, data);
                                 }
@@ -930,8 +930,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             {
                                 /// Check that the proper message was sent
                                 /// @todo Check MPipe_Agaidi_TXDone::commandData also?
-                                if(static_cast<MPipe_Agaidi_TXDone *>(receivedMsg)->opCode()      == QueryAPI::Opcode_ApplicationShell &&
-                                   static_cast<MPipe_Agaidi_TXDone *>(receivedMsg)->commandType() == QueryAPI::CmdType_NA2PRequest )
+                                if(static_cast<const MPipe_Agaidi_TXDone *>(receivedMsg)->opCode()      == QueryAPI::Opcode_ApplicationShell &&
+                                   static_cast<const MPipe_Agaidi_TXDone *>(receivedMsg)->commandType() == QueryAPI::CmdType_NA2PRequest )
                                 {
 //                                    emit logEvent("BasicCommunication: Broadcast Shell command successfully sent");
 
