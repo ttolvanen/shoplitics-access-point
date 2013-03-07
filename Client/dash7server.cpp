@@ -46,7 +46,7 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
         {
             quint8 tempFileID;
             quint16 tempOffset;
-            if(((MPipe_FileSystem_ReturnData*)m_responseMsg)->popPayloadData(tempFileID, tempOffset, data))
+            if(static_cast<MPipe_FileSystem_ReturnData *>(m_responseMsg)->popPayloadData(tempFileID, tempOffset, data))
             {
                 /// Check fileID, offset & data length (if length != 0)
                 if(length > 0)
@@ -64,7 +64,7 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
-            if(((MPipe_FileSystem_Error*)m_responseMsg)->popPayloadData(tempFileID, errorCode))
+            if(static_cast<MPipe_FileSystem_Error *>(m_responseMsg)->popPayloadData(tempFileID, errorCode))
             {
                 /// @todo Should return the error code somehow
             }
@@ -106,7 +106,7 @@ bool DASH7Server::writeData(quint8 fileID, quint16 offset, QByteArray &data) con
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
-            if(((MPipe_FileSystem_Error*)m_responseMsg)->popPayloadData(tempFileID, errorCode))
+            if(static_cast<MPipe_FileSystem_Error *>(m_responseMsg)->popPayloadData(tempFileID, errorCode))
             {
                 if(fileID == tempFileID && errorCode == ALP::FileError_NoError)
                 {
@@ -149,7 +149,7 @@ bool DASH7Server::readHeader(quint8 fileID, quint8& permissions, quint16& length
         if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_ReturnFileHeader)
         {
             quint8 tempFileID;
-            if(((MPipe_FileSystem_ReturnHeader*)m_responseMsg)->popPayloadData(tempFileID, permissions, length, alloc))
+            if(static_cast<MPipe_FileSystem_ReturnHeader *>(m_responseMsg)->popPayloadData(tempFileID, permissions, length, alloc))
             {
                 if(tempFileID == fileID)
                 {
@@ -161,7 +161,7 @@ bool DASH7Server::readHeader(quint8 fileID, quint8& permissions, quint16& length
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
-            if(((MPipe_FileSystem_Error*)m_responseMsg)->popPayloadData(tempFileID, errorCode))
+            if(static_cast<MPipe_FileSystem_Error *>(m_responseMsg)->popPayloadData(tempFileID, errorCode))
             {
                 /// @todo Should return the error code somehow
             }
@@ -1911,7 +1911,7 @@ bool DASH7Server::createISF(quint8 fileID, quint8 permissions, quint16 length, q
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
-            if(((MPipe_FileSystem_Error*)m_responseMsg)->popPayloadData(tempFileID, errorCode))
+            if(static_cast<MPipe_FileSystem_Error *>(m_responseMsg)->popPayloadData(tempFileID, errorCode))
             {
                 if(fileID == tempFileID && errorCode == ALP::FileError_NoError)
                 {
