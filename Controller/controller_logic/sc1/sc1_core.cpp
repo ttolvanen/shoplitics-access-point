@@ -1750,15 +1750,23 @@ void SC1_Core::reportAPStatus()
     }
 
     {
-        QHash<QString, QPair<qint8, qint64> >::const_iterator i = m_apRSSIList.constBegin();
-        while (i != m_apRSSIList.constEnd())
+        QHash<QString, QPair<qint8, qint64> >::iterator i = m_apRSSIList.begin();
+        while (i != m_apRSSIList.end())
         {
-            QVariantMap ap;
-            ap.insert("AccessPointId", i.key());
-            ap.insert("Rssi", i.value().first);
-            ap.insert("Timestamp", i.value().second);
-            aps.append(ap);
-            ++i;
+            /// Check if the data is obsolete (over 10 minutes old). If so, erase it from the hashtable.
+            if(QDateTime::fromMSecsSinceEpoch(i.value().second + Q_INT64_C(600000)) < QDateTime::currentDateTimeUtc())
+            {
+                i = m_apRSSIList.erase(i);
+            }
+            else
+            {
+                QVariantMap ap;
+                ap.insert("AccessPointId", i.key());
+                ap.insert("Rssi", i.value().first);
+                ap.insert("Timestamp", i.value().second);
+                aps.append(ap);
+                ++i;
+            }
         }
     }
 
