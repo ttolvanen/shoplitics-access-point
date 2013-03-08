@@ -246,6 +246,7 @@ protected:
 Q_DECLARE_METATYPE(MPipeMessage)
 
 /// Non instanceable convenience class that disables direct manipulation of the directive ID & CMD & payload
+/// @todo unnecessary?
 class ALPMessage : public MPipeMessage
 {
 protected:
