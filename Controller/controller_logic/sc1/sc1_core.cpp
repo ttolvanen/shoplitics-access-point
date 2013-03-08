@@ -640,7 +640,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 //            return;
 //        }
 
-        MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
+        const MPipe_AnnouncementOfFile *aof = static_cast<const MPipe_AnnouncementOfFile *>(&receivedMsg);
         /// Get sender id
         QString id = aof->getSenderID();
         /// Prepend zeroes to uid if needed
@@ -755,7 +755,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
             }
-            float voltage        = (quint8)aofData.data()[4] * m_tagVoltageBase;
+            float voltage = (quint8)aofData.data()[4] * m_tagVoltageBase;
             QVariantList locations;
             /// If there is any location data in the message, parse it
             if(locationCount)
@@ -828,7 +828,6 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 m_backendRequests.append(request);
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
             }
-//            }
 //            else
 //            {
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Received Tag location AOF in wrong state.";
@@ -859,20 +858,20 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
     {
         /// @todo Create an enum for all the different Agaidi ISF files
-        if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_AoF
-                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA0)     /// Sync message
+        if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_AoF
+           && static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->commandData() == 0xA0)     /// Sync message
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done Sync";
             emit syncSent();
         }
-        else if( ( ((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode()      == QueryAPI::Opcode_AoF
-                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == 0xA9 ))                      /// ATT
+        else if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_AoF
+                && static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->commandData() == 0xA9 )                      /// ATT
 
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done ATT";
         }
-        else if(((MPipe_Agaidi_TXDone*)(&receivedMsg))->opCode() == QueryAPI::Opcode_ApplicationShell
-                && ((MPipe_Agaidi_TXDone*)(&receivedMsg))->commandData() == Client::UploadDataPort)     /// UploadContentMessage
+        else if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_ApplicationShell
+                && static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->commandData() == Client::UploadDataPort)     /// UploadContentMessage
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done UploadContent";
         }
@@ -885,10 +884,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_LogISF)
     {
         /// Check if this was a Beacon listen done message
-        if( ((MPipe_Agaidi_LogISFFile*)&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
+        if(static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
             /// The parsing of this data is now useless according to Antti(?)
+            /// Beacon RSSI values are now parsed from the handshake message
 //            QByteArray beaconList = receivedMsg.payload();
 //            /// Parse the beacon list
 //            for(int i = 0; i + 7 < receivedMsg.payload().length(); i+=8)
@@ -952,12 +952,12 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellCommandResponse)
     {
         /// Get sender id
-        QString id = ((MPipe_Response_ShellCommand*)&receivedMsg)->getSenderID();
+        QString id = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getSenderID();
         /// Get rssi
-        qint8 rssi = ((MPipe_Response_ShellCommand*)&receivedMsg)->getRSSI();
+        qint8 rssi = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getRSSI();
         quint8 sPort = 0, dPort = 0;
         QByteArray data;
-        ((MPipe_Response_ShellCommand*)&receivedMsg)->getShellResponseData(sPort, dPort, data);
+        static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getShellResponseData(sPort, dPort, data);
         /// Beacon handshake
         if(sPort == 0x30 && dPort == 0x30)
         {
@@ -1097,22 +1097,22 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     if(tagListen && beaconListen)
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits on. Revision" << revision;
-        temp.append((char)(0x80 + 0x40));  /// flags, "beacon listen" & "tag listen"-bits on
+        temp.append(char(0x80 + 0x40));  /// flags, "beacon listen" & "tag listen"-bits on
     }
     else if(tagListen)
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen off Tag listen on. Revision" << revision;
-        temp.append((char)0x40);  /// flags, "tag listen"-bit on & "beacon listen"-bit off
+        temp.append(char(0x40));  /// flags, "tag listen"-bit on & "beacon listen"-bit off
     }
     else if(beaconListen)
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen on Tag listen off. Revision" << revision;
-        temp.append((char)0x80);  /// flags, "beacon listen"-bit on & "tag listen"-bit off
+        temp.append(char(0x80));  /// flags, "beacon listen"-bit on & "tag listen"-bit off
     }
     else
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits off. Revision" << revision;
-        temp.append((char)0);  /// flags, "beacon listen" & "tag listen"-bits off
+        temp.append(char(0));  /// flags, "beacon listen" & "tag listen"-bits off
     }
     temp.append(*((quint8*)(&revision)+1));
     temp.append(*(quint8*)&revision);
