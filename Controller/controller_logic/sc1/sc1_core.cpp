@@ -850,6 +850,17 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
         else if(fileID == 0xA9) /// ATT
         {
+            /// Check if this id was not the id of this AP (should never be in normal situations)
+            if(id.length() == 2 && Q_UNLIKELY(id == this->vid()))
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Received an ATT from an AP with the same VID! Ignoring.";
+                return;
+            }
+            else if(Q_UNLIKELY(id.length() == 8) && Q_UNLIKELY(id == m_apId))   ///< This is even more unlikely than the above, because ATT's are not sent with UID (actually none of the messages in the SC case are)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Received an ATT from an AP with the same UID! Ignoring.";
+                return;
+            }
             /// Store data to the rssi list
             m_apRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
         }
