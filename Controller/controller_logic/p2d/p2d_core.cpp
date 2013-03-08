@@ -61,12 +61,12 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Override APID set in ControllerCore
     if(p2dSettings.contains("APID"))
     {
-        m_apID = p2dSettings.value("APID").toString();
+        m_apId = p2dSettings.value("APID").toString();
     }
 
     m_beeper = new Beeper(7, 300, this);
 
-    m_server->setUID(m_apID.toULongLong(0, 16));
+    m_server->setUID(m_apId.toULongLong(0, 16));
 //    /// Check if read was ok
 //    quint64 uid;
 //    bool ok;
@@ -289,7 +289,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
         /// @todo Find out if AP id's are the same format as tag UID's
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"!
 //        if(targetID == m_apID)
-        if(a.toMap().value("AccessPoint").toString() == m_apID)
+        if(a.toMap().value("AccessPoint").toString() == m_apId)
         {
 
             foreach (Action *apAction, m_apActions)
@@ -309,7 +309,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
                 {
                     /// The GetAPParametersAction is handled similarly to the GetContentAction
                     RestRequest *request = new RestRequest();
-                    m_backend->getAPParameters(m_apID, request);
+                    m_backend->getAPParameters(m_apId, request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
@@ -517,7 +517,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 if(m_rtlsRequests.count() < m_maxBackendRequests)
                 {
                     RestRequest *request = new RestRequest(m_restRequestTimeout);
-                    m_rtlsBackend->postRTLS(m_apID, tagID, rssi, voltage, nmeaMsg, request);
+                    m_rtlsBackend->postRTLS(m_apId, tagID, rssi, voltage, nmeaMsg, request);
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     request->timer.start();
                     m_rtlsRequests.append(request);
@@ -597,7 +597,7 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
         m_nmeaDataCounter = 0;
 
         RestRequest *request = new RestRequest(m_restRequestTimeout);
-        m_backend->putGPSFix(m_apID, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
+        m_backend->putGPSFix(m_apId, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
         QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
         request->timer.start();
         m_backendRequests.append(request);
@@ -642,7 +642,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
                 RestRequest *request = new RestRequest(m_restRequestTimeout);
-                m_backend->putGPSFix(m_apID, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
+                m_backend->putGPSFix(m_apId, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate), request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);

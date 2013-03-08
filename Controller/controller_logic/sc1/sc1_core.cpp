@@ -6,7 +6,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 {
     /// Write UID to gateway
     int i = 0;
-    while(i < 10 && !m_server->setUID(m_apID.toULongLong(0, 16)))
+    while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
     {
         Client::SleeperThread::msleep(10);
         i++;
@@ -58,7 +58,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Query the backend for new content
     RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apID, m_contentList.latestRevision() + 1, request);
+    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -74,7 +74,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Write UID to gateway
     int i = 0;
-    while(i < 10 && !m_server->setUID(m_apID.toULongLong(0, 16)))
+    while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
     {
         Client::SleeperThread::msleep(10);
         i++;
@@ -183,7 +183,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Query the backend for new content
     RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apID, m_contentList.latestRevision() + 1, request);
+    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -251,7 +251,7 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                         /// Delete GetContentAction from the backend
                         RestRequest *newreq = new RestRequest();
                         /// The Action's ID is stored in the request parameters
-                        m_backend->deleteAction(m_apID, request->parameters.at(2).toString(), newreq);
+                        m_backend->deleteAction(m_apId, request->parameters.at(2).toString(), newreq);
                         QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                         newreq->timer.start();
                         m_backendRequests.append(newreq);
@@ -378,7 +378,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         /// Check if target is this AP
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"! (Or should they?)
 //        if(targetID.toULongLong(NULL, 16) == m_apID)
-        if(a.toMap().value("AccessPoint").toString() == m_apID)
+        if(a.toMap().value("AccessPoint").toString() == m_apId)
         {
             foreach (Action *apAction, m_apActions)
             {
@@ -405,7 +405,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
                     /// The Action is deleted from the backend in the response handler!
                     RestRequest *request = new RestRequest();
-                    m_backend->getContent(m_apID, m_contentList.latestRevision() + 1, request);
+                    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
@@ -426,7 +426,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 
                     /// The GetAPParametersAction is handled similarly to the GetContentAction
                     RestRequest *request = new RestRequest();
-                    m_backend->getAPParameters(m_apID, request);
+                    m_backend->getAPParameters(m_apId, request);
                     /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
                     request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
                     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
@@ -567,7 +567,7 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A2Data.isEmpty())
                         {
-                            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA2, m_A2Data, 1);
+                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA2, m_A2Data, 1);
                             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -596,7 +596,7 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A1Data.isEmpty())
                         {
-                            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA1, m_A1Data, 1);
+                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
                             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -703,7 +703,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Parsed" << rssiList.count() << "beacons from the RSSI record/Beacon list message";
                 RestRequest *request = new RestRequest(m_restRequestTimeout);
-                m_backend->postRSSIRecords(m_apID, rssiList, request);
+                m_backend->postRSSIRecords(m_apId, rssiList, request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
@@ -822,7 +822,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             if(m_backendRequests.count() < m_maxBackendRequests)
             {
                 RestRequest *request = new RestRequest();
-                m_backend->putSCTag(id, rssi, voltage, m_apID, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
+                m_backend->putSCTag(id, rssi, voltage, m_apId, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
                 QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
                 m_backendRequests.append(request);
@@ -1542,7 +1542,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A1Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
-            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA1, m_A1Data, 1);
+            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -1567,7 +1567,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A2Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
-            action = new ISFBAction(true, m_apID, "-1", m_apID, 0xA2, m_A2Data, 1);
+            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA2, m_A2Data, 1);
             action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -1680,7 +1680,7 @@ void SC1_Core::reportLatestRevision()
 
     /// Create a new request
     request = new RestRequest(m_restRequestTimeout);
-    m_backend->putAPRevision(m_apID, m_contentList.latestRevision(), request);
+    m_backend->putAPRevision(m_apId, m_contentList.latestRevision(), request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -1753,7 +1753,7 @@ void SC1_Core::reportAPStatus()
 
     /// Create a new request
     request = new RestRequest(m_restRequestTimeout);
-    m_backend->putSCAPStatus(m_apID, aps, beacons, m_contentList.latestRevision(), request);
+    m_backend->putSCAPStatus(m_apId, aps, beacons, m_contentList.latestRevision(), request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);

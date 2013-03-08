@@ -17,7 +17,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 //    m_apID              = QString::number(m_server->UID(), 16).toUpper();
 //    if(m_apID.length() < 16)
 //    {
-        m_apID          = apID;
+        m_apId          = apID;
 //    }
     m_latestActionID    = Q_UINT64_C(0 - 1);
 
@@ -32,7 +32,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
     /// Query the backend for parameters
     RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getAPParameters(m_apID, request);
+    m_backend->getAPParameters(m_apId, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -67,17 +67,17 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
     if(data.contains("APID"))
     {
-        m_apID = data.value("APID").toString();
+        m_apId = data.value("APID").toString();
     }
     else
     {
         /// Try to read APID from gateway ISFB 0x01
         bool ok;
-        m_apID = QString::number(m_server->UID(ok), 16).toUpper();
-        if(ok && m_apID.length() < 16)
+        m_apId = QString::number(m_server->UID(ok), 16).toUpper();
+        if(ok && m_apId.length() < 16)
         {
             /// @note This default value is used only because of testing purposes. It should be removed in the final version!
-            m_apID = "00000000000000A1";
+            m_apId = "00000000000000A1";
             /// The Controller cannot operate properly without a proper AP ID so we call qFatal here
     //        /// @todo maybe we should save the APID in a separate conf file as well, or keep the original conf file somewhere safe?
     //        qFatal("ERROR, no APID found in controllerconf-file and couldn't read the ID from the gateway memory");
@@ -153,7 +153,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
     /// Query the backend for parameters
     RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getAPParameters(m_apID, request);
+    m_backend->getAPParameters(m_apId, request);
     QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
     request->timer.start();
     m_backendRequests.append(request);
@@ -274,7 +274,7 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                     /// Delete GetAPParametersAction from the backend
                     RestRequest *newreq = new RestRequest();
                     /// The Action's ID is stored in the request parameters
-                    m_backend->deleteAction(m_apID, request->parameters.at(1).toString(), newreq);
+                    m_backend->deleteAction(m_apId, request->parameters.at(1).toString(), newreq);
                     QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);
@@ -378,7 +378,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
                 /// Send logger message to backend
                 RestRequest *request = new RestRequest();
 
-                m_backend->postAPEvent(m_apID, eventType, message, "Event code: 0x" + QString::number(eventCode, 16), request);
+                m_backend->postAPEvent(m_apId, eventType, message, "Event code: 0x" + QString::number(eventCode, 16), request);
 
                 QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                 request->timer.start();
@@ -413,7 +413,7 @@ void ControllerCore::actionDone(const QString &actionID)
 //    if(m_backendRequests.count() < m_maxBackendRequests)
 //    {
         RestRequest *request = new RestRequest();
-        m_backend->deleteAction(m_apID, actionID, request);
+        m_backend->deleteAction(m_apId, actionID, request);
         QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
         request->timer.start();
         m_backendRequests.append(request);
@@ -463,7 +463,7 @@ void ControllerCore::logTagEvent(const QString &targetID, Client::EventType even
     if(m_backendRequests.count() < m_maxBackendRequests)
     {
         RestRequest *request = new RestRequest();
-        m_backend->postTagEvent(targetID, m_apID, eventType, message, details, request);
+        m_backend->postTagEvent(targetID, m_apId, eventType, message, details, request);
 
         QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
         request->timer.start();
@@ -477,7 +477,7 @@ void ControllerCore::logAPEvent(Client::EventType eventType, const QString &mess
 //    if(m_backendRequests.count() < m_maxBackendRequests)
 //    {
         RestRequest *request = new RestRequest();
-        m_backend->postAPEvent(m_apID, eventType, message, details, request);
+        m_backend->postAPEvent(m_apId, eventType, message, details, request);
 
         QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
         request->timer.start();
@@ -554,7 +554,7 @@ void ControllerCore::queryBackend()
     if(!getactions)
     {
         RestRequest *request = new RestRequest();
-        m_backend->getActions(m_apID, QString::number(m_latestActionID + Q_UINT64_C(1)), request);
+        m_backend->getActions(m_apId, QString::number(m_latestActionID + Q_UINT64_C(1)), request);
         QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
         request->timer.start();
         m_backendRequests.append(request);
@@ -848,7 +848,7 @@ QVariantMap ControllerCore::toMap() const
     }
     map.insert("BackendRequests", tempList);
     map.insert("LatestActionID", m_latestActionID);
-    map.insert("APID", m_apID);
+    map.insert("APID", m_apId);
     tempList.clear();
     foreach(Action *a, m_apActions)
     {

@@ -81,7 +81,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
 
         /// Check if target is this AP
         /// @todo Find out if AP id's are the same format as tag UID's
-        if(targetID == m_apID)
+        if(targetID == m_apId)
         {
             bool newAction = true;
             foreach (Action *apAction, m_apActions)
@@ -344,7 +344,7 @@ void ES_Core::startHandler()
                 if(!a->isDone())
                 {
                     /// Set m_IDOfCurrentTarget variable
-                    m_IDOfCurrentTarget = m_apID;
+                    m_IDOfCurrentTarget = m_apId;
                     /// Start action handler
                     this->actionHandler();
                     /// Get out of the foreach-loop
