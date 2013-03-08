@@ -29,6 +29,10 @@ public:
     explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap map, QObject *parent = 0);
 
+    const QString vid() const
+    {
+        return m_apId.left(2) + m_apId.right(2);
+    }
 signals:
     void exitEventLoop();    /// Used to quit the program when updating
 
@@ -81,7 +85,7 @@ protected slots:
     virtual QVariantMap toMap() const;
 
 protected:
-    QString m_apID;
+    QString m_apId;
     /// Used to store AP related actions
     QList<Action*> m_apActions;
     /// Currently pending AP Action
