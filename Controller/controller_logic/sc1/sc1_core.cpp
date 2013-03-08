@@ -1757,7 +1757,7 @@ void SC1_Core::reportAPStatus()
         while (i != m_apRSSIList.end())
         {
             /// Check if the data is obsolete (over 10 minutes old). If so, erase it from the hashtable.
-            if(QDateTime::fromMSecsSinceEpoch(i.value().second + Q_INT64_C(600000)) < QDateTime::currentDateTimeUtc())
+            if(QDateTime::fromMSecsSinceEpoch((i.value().second + Q_INT64_C(600)) * Q_INT64_C(1000)) < QDateTime::currentDateTimeUtc())
             {
                 i = m_apRSSIList.erase(i);
             }
