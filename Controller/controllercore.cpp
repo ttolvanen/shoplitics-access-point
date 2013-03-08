@@ -228,7 +228,7 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             {
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
-                this->actionDeletedFromBackend(request->parameters.at(1).toString());
+                this->actionDeletedFromBackend(request->parameters.at(0).toString());
                 delete request;
             }
             break;
@@ -239,12 +239,12 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
                 /// @todo Don't stop the timer until you check that the response data is OK!
                 request->timer.stop();
                 m_backendRequests.removeAll(request);
-                if(request->parameters.count() >= 2)
+                if(request->parameters.count() >= 1)
                 {
                     /// Delete GetAPParametersAction from the backend
                     RestRequest *newreq = new RestRequest();
                     /// The Action's ID is stored in the request parameters
-                    m_backend->deleteAction(request->parameters.at(1).toString(), newreq);
+                    m_backend->deleteAction(request->parameters.at(0).toString(), newreq);
                     QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                     newreq->timer.start();
                     m_backendRequests.append(newreq);

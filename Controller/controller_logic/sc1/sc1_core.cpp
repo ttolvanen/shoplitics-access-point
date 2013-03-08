@@ -237,12 +237,12 @@ void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, 
                     m_backendRequests.removeAll(request);
     //                if(m_backendRequests.count() < m_maxBackendRequests)
     //                {
-                    if(request->parameters.count() >= 3)
+                    if(request->parameters.count() >= 2)
                     {
                         /// Delete GetContentAction from the backend
                         RestRequest *newreq = new RestRequest();
                         /// The Action's ID is stored in the request parameters
-                        m_backend->deleteAction(request->parameters.at(2).toString(), newreq);
+                        m_backend->deleteAction(request->parameters.at(1).toString(), newreq);
                         QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
                         newreq->timer.start();
                         m_backendRequests.append(newreq);
