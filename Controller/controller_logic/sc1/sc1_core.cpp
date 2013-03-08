@@ -1289,6 +1289,9 @@ void SC1_Core::resetContent()
 
     m_latestActionID = Q_UINT64_C(0-1);
 
+    m_apRSSIList.clear();
+    m_beaconRSSIList.clear();
+
     /// Update current revision to backend
     reportLatestRevision();
 
