@@ -1581,6 +1581,7 @@ void BackendRestConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
         }
         reply->ignoreSslErrors(errlist);
     }
+    else qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Unignorable ssl error found in list, don't call ignoreSslErrors";
 }
 
 
