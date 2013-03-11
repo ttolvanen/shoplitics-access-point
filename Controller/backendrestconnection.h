@@ -32,7 +32,7 @@ public:
 
     enum RESTRequestTypes
     {
-        GetAPActions,
+        GetAPActions = 0,
         GetAllAPActions,
         DeleteAPAction,
 
