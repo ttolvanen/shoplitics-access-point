@@ -233,7 +233,7 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             }
             break;
 
-            case BackendRestConnection::GetAp:
+        case BackendRestConnection::GetAp:
             if(ok)
             {
                 /// @todo Don't stop the timer until you check that the response data is OK!
@@ -255,8 +255,8 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             }
             break;
 
-            case BackendRestConnection::PostAPEvent:
-            case BackendRestConnection::PostTagEvent:
+        case BackendRestConnection::PostAPEvent:
+        case BackendRestConnection::PostTagEvent:
             if(ok)
             {
                 request->timer.stop();
@@ -265,9 +265,9 @@ void ControllerCore::backendResponseHandler(int serverID, bool ok, quint32 reque
             }
             break;
 
-            default:
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list";
-                /// @todo Do we delete this request or not?
+        default:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported or unknown request type found in m_backendRequests list. RequestType:" << static_cast<int>(request->requestType);
+            /// @todo Do we delete this request or not?
             break;
         }
     }
