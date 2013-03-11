@@ -1205,21 +1205,21 @@ void BackendRestConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
 //    }
 
     /// Check if the errors are ignorable
-    if(errlist.count() == 3)
-    {
-        foreach(QSslError error, errlist)
-        {
-            if(error.error() != QSslError::UnableToGetLocalIssuerCertificate &&
-               error.error() != QSslError::UnableToVerifyFirstCertificate    &&
-               error.error() != QSslError::HostNameMismatch)
-            {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Unignorable ssl error found in list, don't call ignoreSslErrors";
-                return;    /// Unignorable ssl error found in list, don't call ignoreSslErrors
-            }
-        }
+//    if(errlist.count() == 3)
+//    {
+//        foreach(QSslError error, errlist)
+//        {
+//            if(error.error() != QSslError::UnableToGetLocalIssuerCertificate &&
+//               error.error() != QSslError::UnableToVerifyFirstCertificate    &&
+//               error.error() != QSslError::HostNameMismatch)
+//            {
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Unignorable ssl error found in list, don't call ignoreSslErrors";
+//                return;    /// Unignorable ssl error found in list, don't call ignoreSslErrors
+//            }
+//        }
         reply->ignoreSslErrors(errlist);
-    }
-    else qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Unignorable ssl error found in list, don't call ignoreSslErrors";
+//    }
+//    else qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Unignorable ssl error found in list, don't call ignoreSslErrors";
 }
 
 
