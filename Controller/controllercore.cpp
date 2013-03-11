@@ -723,7 +723,7 @@ QVariantMap ControllerCore::toMap() const
     foreach(RestRequest *req, m_backendRequests)
     {
         /// Don't insert get Action requests
-        if(req->requestType != BackendRestConnection::GetActions)
+        if(req->requestType != BackendRestConnection::GetAPActions)
         {
             tempList.append(req->toMap());
         }
