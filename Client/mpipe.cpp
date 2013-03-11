@@ -366,7 +366,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 #endif
 
-///Looks like the QextSerialPort::write returns zero every time on Windows platforms so we can't check the return value
+/// Looks like the QextSerialPort::write returns zero every time on Windows platforms so we can't check the return value
 #ifdef Q_OS_WIN32
     m_serialPort->write(message.toByteArray());
     return true;
