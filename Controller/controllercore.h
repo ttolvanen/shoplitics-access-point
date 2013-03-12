@@ -71,7 +71,7 @@ protected slots:
     bool removeDoneAPAction(const QString &actionID);
 
     /// Queries the backend for more actions
-    void queryBackend();
+    virtual void queryBackend();
 
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 

@@ -62,6 +62,8 @@ protected slots:
 
     void reportAPStatus();
 
+    void queryBackend();
+
 signals:
     void syncWritten();
     void syncSent();
