@@ -596,7 +596,7 @@ bool BackendRestConnection::getContent(quint16 minRevisionNo, RestRequest *reque
 
     QNetworkRequest netreq;
     QNetworkReply *reply;
-    if(newRequest(netreq, QUrl(urlBase() + "/content?min=" + QString::number(minRevisionNo))))
+    if(newRequest(netreq, QUrl(urlBase() + "/content?minimumRevision=" + QString::number(minRevisionNo))))
     {
         reply = m_network->get(netreq);
         connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
@@ -771,40 +771,6 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
     else return false;
 }
 
-///// @note Unused?
-//bool BackendRestConnection::getTag(const QString &tagId, RestRequest *request)
-//{
-//    if(request != 0)
-//    {
-//        request->requestType = BackendRestConnection::GetAP;
-//        request->parameters.append(QVariant(tagId));
-//        request->requestID = m_requestIDCounter++;
-//        request->pending   = false;
-//    }
-
-//    QNetworkRequest netreq;
-//    QNetworkReply *reply;
-//    if(newRequest(netreq, QUrl(urlBase() + )))
-//    {
-//        reply = m_network->get(netreq);
-//        connect(reply,SIGNAL(finished()),this,SLOT(getRequestFinished()));
-//        /// Ignore the self signed certificate error
-//        connect(reply, SIGNAL(sslErrors(QList<QSslError>)), this, SLOT(sslErrorHandler(QList<QSslError>)));
-
-//        /// Set Request ID property type for response parsing
-//        if(request != 0)
-//        {
-//            QObject::connect(reply, SIGNAL(finished()), request, SLOT(finished()));
-//            QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64, qint64)));
-//            request->pending     = true;
-//            reply->setProperty("RequestID", QVariant(request->requestID));
-//            request->reply       = reply;
-//        }
-//        return true;
-//    }
-//    else return false;
-//}
-
 
 bool BackendRestConnection::getAp(RestRequest *request)
 {
@@ -842,7 +808,6 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 {
     if(request != 0)
     {
-//        request = new RESTRequest;
         request->requestType = BackendRestConnection::PostAPEvent;
         request->parameters.append(QVariant(eventType));
         request->parameters.append(QVariant(message));
@@ -895,10 +860,6 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status, RestRequest *
     QJson::Serializer serializer;
     QNetworkRequest netreq;
     QNetworkReply *reply;
-//    QVariantMap temp;
-//    temp.insert("AccessPointRssi", aps);
-//    temp.insert("BeaconRssi", beacons);
-//    temp.insert("ContentRevision", latestRevision);
 
     QByteArray json = serializer.serialize(status);
 
@@ -1065,7 +1026,7 @@ void BackendRestConnection::requestError(QNetworkReply::NetworkError error)
 {
     switch(error)
     {
-        case QNetworkReply::NoError:
+    case QNetworkReply::NoError:
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: NoError";
         break;
 
@@ -1085,67 +1046,67 @@ void BackendRestConnection::requestError(QNetworkReply::NetworkError error)
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: OperationCanceledError";
         break;
     case QNetworkReply::SslHandshakeFailedError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: SslHandshakeFailedError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: SslHandshakeFailedError";
+        break;
 #if QT_VERSION >= 0x040700
     case QNetworkReply::TemporaryNetworkFailureError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: TemporaryNetworkFailureError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: TemporaryNetworkFailureError";
+        break;
 #endif
     case QNetworkReply::UnknownNetworkError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownNetworkError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownNetworkError";
+        break;
 
     // proxy errors (101-199):
     case QNetworkReply::ProxyConnectionRefusedError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionRefusedError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionRefusedError";
+        break;
     case QNetworkReply::ProxyConnectionClosedError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionClosedError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionClosedError";
+        break;
     case QNetworkReply::ProxyNotFoundError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyNotFoundError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyNotFoundError";
+        break;
     case QNetworkReply::ProxyTimeoutError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyTimeoutError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyTimeoutError";
+        break;
     case QNetworkReply::ProxyAuthenticationRequiredError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyAuthenticationRequiredError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyAuthenticationRequiredError";
+        break;
     case QNetworkReply::UnknownProxyError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownProxyError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownProxyError";
+        break;
 
     // content errors (201-299):
     case QNetworkReply::ContentAccessDenied:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentAccessDenied";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentAccessDenied";
+        break;
     case QNetworkReply::ContentOperationNotPermittedError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentOperationNotPermittedError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentOperationNotPermittedError";
+        break;
     case QNetworkReply::ContentNotFoundError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentNotFoundError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentNotFoundError";
+        break;
     case QNetworkReply::AuthenticationRequiredError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: AuthenticationRequiredError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: AuthenticationRequiredError";
+        break;
     case QNetworkReply::ContentReSendError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentReSendError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentReSendError";
+        break;
     case QNetworkReply::UnknownContentError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownContentError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownContentError";
+        break;
 
     // protocol errors
     case QNetworkReply::ProtocolUnknownError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolUnknownError";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolUnknownError";
+        break;
     case QNetworkReply::ProtocolInvalidOperationError:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolInvalidOperationError";
-            break;
-            case QNetworkReply::ProtocolFailure:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolFailure";
-            break;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolInvalidOperationError";
+        break;
+    case QNetworkReply::ProtocolFailure:
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolFailure";
+        break;
     }
 }
 

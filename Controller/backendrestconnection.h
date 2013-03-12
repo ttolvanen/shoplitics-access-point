@@ -43,7 +43,6 @@ public:
 
         PutTagStatus,
         PostTagEvent,
-//        GetTag,
 
         GetAp,
         PostAPEvent,
