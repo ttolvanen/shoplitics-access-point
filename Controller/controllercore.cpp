@@ -508,6 +508,16 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 
 void ControllerCore::queryBackend()
 {
+    /// Check there are undone (AP) Actions. If so don't get new ones.
+    foreach(Action *a, m_apActions)
+    {
+        if(!a->isDone())
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Undone AP Action found. Not querying for more Actions.";
+            return;
+        }
+    }
+
     bool getactions = false;
     bool gettags    = false;
 
