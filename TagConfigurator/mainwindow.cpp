@@ -420,7 +420,7 @@ void MainWindow::messageHandler(const MPipeMessage &receivedMsg)
     /// Check if this was an ISF Query Response
     if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ISFQueryResponse)
     {
-        MPipe_Response_ISFQuery *responseMsg = (MPipe_Response_ISFQuery*)&receivedMsg;
+        const MPipe_Response_ISFQuery *responseMsg = static_cast<const MPipe_Response_ISFQuery *>(&receivedMsg);
 
         QString tagID = responseMsg->getSenderID();
         quint8 fileID, offset;
