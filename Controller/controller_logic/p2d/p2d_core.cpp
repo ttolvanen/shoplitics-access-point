@@ -340,6 +340,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             {
                 /// ERROR
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+                continue;
             }
 
             /// Update m_latestActionID

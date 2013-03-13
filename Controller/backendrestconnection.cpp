@@ -755,7 +755,6 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
     return true;
 }
 
-
 bool BackendRestConnection::getAp()
 {
     /// Check if the m_requestQueue is full
