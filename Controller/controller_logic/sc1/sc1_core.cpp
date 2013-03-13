@@ -386,12 +386,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
 //                if(m_backendRequests.count() < m_maxBackendRequests)
 //                {
-                    /// Update m_latestActionID
-                    /// @todo HANDLE INT OVERFLOW!
-                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                    {
-                        m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                    }
 
                     /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
                     /// The Action is deleted from the backend in the response handler!
@@ -408,12 +402,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
 //                if(m_backendRequests.count() < m_maxBackendRequests)
 //                {
-                    /// Update m_latestActionID
-                    /// @todo HANDLE INT OVERFLOW!
-                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                    {
-                        m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                    }
 
                     /// The GetAPParametersAction is handled similarly to the GetContentAction
                     RestRequest *request = new RestRequest();
@@ -427,13 +415,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                }
-
                 Action *action = new APFirmwareAction(a.toMap());
                 /// Set interface objects
                 action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
@@ -445,13 +426,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                }
-
                 Action *action = new ISFBAction(a.toMap());
                 action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
@@ -479,12 +453,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                }
 
                 /// Reset the content here and delete the Action immediately
                 this->resetContent();
@@ -492,13 +460,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                }
-
                 Action *action = new ResetBeaconAction(a.toMap());
                 /// Set interface objects
                 action->setInterfaceObjects(m_comm, NULL, NULL, NULL, NULL);
@@ -512,6 +473,14 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 /// ERROR
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+                continue;
+            }
+
+            /// Update m_latestActionID
+            /// @todo HANDLE INT OVERFLOW!
+            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+            {
+                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
             }
         }
         else
