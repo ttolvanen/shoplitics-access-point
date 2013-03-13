@@ -1073,8 +1073,9 @@ bool BackendRestConnection::startNextRequest()
         }
         /// Set RequestID property so we can identify the response
         reply->setProperty("RequestID", QVariant(request->id()));
-        /// Connect timer signal and start the timer
+        /// Connect timer signals and slots and start the timer
         QObject::connect(timer, SIGNAL(timeout()), reply, SLOT(abort()));
+        QObject::connect(reply, SIGNAL(finished()), timer, SLOT(stop()));
         request->startTimer();
         /// Insert request to the m_runningRequestsList
         m_runningRequestsList.append(request);
