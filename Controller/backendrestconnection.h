@@ -12,7 +12,7 @@
 #include <QNetworkReply>
 #include <QVariantList>
 #include <QVariantMap>
-//#include <QDateTime>
+#include <QDateTime>
 #include <QStringList>
 #include <QTimer>
 #include <QQueue>
@@ -103,7 +103,7 @@ private:
     int m_restRequestTimeout;
 
     /// Prepares a QNetworkRequest object for a request
-    bool newRequest(QNetworkRequest &request, QUrl url);
+    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck);
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 
@@ -126,10 +126,10 @@ public slots:
     /// Get all Actions for this AP
     bool getAllActions();
     /// Delete single Action
-    bool deleteAction(const QString &actionID, RestRequest *request = 0);
+    bool deleteAction(const QString &actionID);
 
     bool getContent(quint16 latestSerialNo);
-    bool getAllContent(RestRequest *request = 0);
+    bool getAllContent();
 
     bool postRssiRecords(const QVariantList &rssiRecords);
 
@@ -223,7 +223,7 @@ public:
             m_requestType = BackendRestConnection::InvalidType;
         }
 
-        m_requestType = static_cast<QNetworkAccessManager::Operation>(map.value("Operation").toInt());
+        m_operation = static_cast<QNetworkAccessManager::Operation>(map.value("Operation").toInt());
         m_data = map.value("RequestData").toByteArray();
         m_url = map.value("Url").toString();
 //        m_pending = false;
@@ -324,7 +324,7 @@ private slots:
         /// Refresh timer
         if(m_timer)
         {
-            m_timer.start();
+            m_timer->start();
         }
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
                  << bytesReceived << "bytes out of" << bytesTotal;
@@ -335,7 +335,7 @@ private slots:
         /// Refresh timer
         if(m_timer)
         {
-            m_timer.start();
+            m_timer->start();
         }
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Upload progress, sent"
                  << bytesSent << "bytes out of" << bytesTotal;

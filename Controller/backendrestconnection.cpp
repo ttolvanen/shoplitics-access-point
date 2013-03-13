@@ -18,7 +18,7 @@ BackendRestConnection::BackendRestConnection(int serverID, QString serverAddress
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-    m_runningRequestCount = 0;
+//    m_runningRequestCount = 0;
     m_maxRunningRequests = 5;
 
     m_authServerUrl     = authServerUrl;
@@ -41,7 +41,7 @@ BackendRestConnection::BackendRestConnection(int serverID, QString serverAddress
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-    m_runningRequestCount = 0;
+//    m_runningRequestCount = 0;
     m_maxRunningRequests = 5;
 }
 
@@ -159,7 +159,7 @@ BackendRestConnection::BackendRestConnection(int serverID, QVariantMap map, QObj
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-    m_runningRequestCount = 0;
+//    m_runningRequestCount = 0;
 }
 
 
@@ -533,15 +533,6 @@ void BackendRestConnection::postRequestFinished()
 
 void BackendRestConnection::deleteRequestFinished()
 {
-    /// Check if there is a RequestID dynamic property set. If not then the user doesn't want a response
-    if(reply->dynamicPropertyNames().contains("RequestID"))
-    {
-        /// Check if the request was successful
-        bool replyOK = isReplyOK(reply, QNetworkAccessManager::DeleteOperation);
-        emit response(m_serverID, replyOK, reply->property("RequestID").toUInt());
-    }
-
-
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
@@ -598,7 +589,7 @@ void BackendRestConnection::authenticationRequiredError(QNetworkReply */*reply*/
     /// @todo requestToken() ?
 }
 
-inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url/*, bool bypassRequestCountCheck*/)
+inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck)
 {
     if(m_useOAuth)
     {
@@ -1035,10 +1026,10 @@ void BackendRestConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
 bool BackendRestConnection::startNextRequest()
 {
     /// Check if there are any requests in the queue
-    if(m_requestQueue.isEmpty()) return;
+    if(m_requestQueue.isEmpty()) return false;
     QNetworkRequest netreq;
     /// Check if we can make a new request
-    if(newRequest(netreq, m_requestQueue.first()->url))
+    if(newRequest(netreq, m_requestQueue.first()->url(), false))
     {
         QNetworkReply *reply;
         /// Create and initialize a timer object
@@ -1048,7 +1039,7 @@ bool BackendRestConnection::startNextRequest()
         /// Get the first RestRequest object pointer from the queue
         RestRequest *request = m_requestQueue.dequeue();
         /// Attach the timer to the
-        request->attachTimer(request);
+        request->attachTimer(timer);
         switch(request->operation())
         {
         case QNetworkAccessManager::GetOperation:
@@ -1079,15 +1070,16 @@ bool BackendRestConnection::startNextRequest()
             /// Unknown/unsupported request operation, delete it and return
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Unknown/unsupported request operation, deleting request";
             delete request;
-            return;
+            return false;
         }
         /// Set RequestID property so we can identify the response
-        reply->setProperty("RequestID", QVariant(request->requestID));
+        reply->setProperty("RequestID", QVariant(request->id()));
         /// Connect timer signal and start the timer
         QObject::connect(timer, SIGNAL(timeout()), reply, SLOT(abort()));
         request->startTimer();
         /// Insert request to the m_runningRequestsList
         m_runningRequestsList.append(request);
+        return true;
     }
     else return false;
 }
