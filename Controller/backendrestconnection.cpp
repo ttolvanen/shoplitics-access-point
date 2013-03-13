@@ -668,7 +668,7 @@ bool BackendRestConnection::getAllActions()
 bool BackendRestConnection::deleteAction(const QString &actionID)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/actionqueue/" + actionID);
     RestRequest *request = new RestRequest(QNetworkAccessManager::DeleteOperation, BackendRestConnection::DeleteAPAction, url, m_requestIDCounter++);
     request->setResponseData(QVariant(actionID));   /// Set responseData parameter so the Core knows what Actions was deleted
@@ -680,7 +680,7 @@ bool BackendRestConnection::deleteAction(const QString &actionID)
 bool BackendRestConnection::getContent(quint16 minRevisionNo)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/content?minimumRevision=" + QString::number(minRevisionNo));
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetContent, url, m_requestIDCounter++);
     m_requestQueue.enqueue(request);
@@ -692,7 +692,7 @@ bool BackendRestConnection::getContent(quint16 minRevisionNo)
 bool BackendRestConnection::getAllContent()
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/content");
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url, m_requestIDCounter++);
     m_requestQueue.enqueue(request);
@@ -703,7 +703,7 @@ bool BackendRestConnection::getAllContent()
 bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
     QVariantMap temp;
@@ -720,7 +720,7 @@ bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords)
 bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap &status)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
 
@@ -735,7 +735,7 @@ bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap
 bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
     QVariantMap temp;
@@ -758,7 +758,7 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
 bool BackendRestConnection::getAp()
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase());
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url, m_requestIDCounter++);
     m_requestQueue.enqueue(request);
@@ -769,7 +769,7 @@ bool BackendRestConnection::getAp()
 bool BackendRestConnection::postApEvent(Client::EventType eventType, const QString &message, const QString &details)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
     QVariantMap temp;
@@ -792,7 +792,7 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 bool BackendRestConnection::putApStatus(const QVariantMap &status)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
 
@@ -809,7 +809,7 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
 bool BackendRestConnection::getApTags(const QString &apID)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/?AP=" + apID);
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetApTags, url, m_requestIDCounter++);
     m_requestQueue.enqueue(request);
@@ -820,7 +820,7 @@ bool BackendRestConnection::getApTags(const QString &apID)
 bool BackendRestConnection::postRtls(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
     QVariantMap temp;
@@ -841,7 +841,7 @@ bool BackendRestConnection::postRtls(const QString &apID, const QString &tagID, 
 bool BackendRestConnection::putGpsFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
     QVariantMap temp;

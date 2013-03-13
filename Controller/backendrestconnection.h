@@ -99,7 +99,7 @@ private:
     /// Contains all the running RestRequests
     QList<RestRequest *> m_runningRequestsList;
     /// The maximum amount of backend requests allowed in the m_requestQueue
-    int m_maxBackendRequests;
+    int m_maxPendingBackendRequests;
     int m_restRequestTimeout;
 
     /// Prepares a QNetworkRequest object for a request
@@ -155,6 +155,16 @@ public slots:
     {
         /// Change the value only if the new one is OK
         if(maxRequests > 0) m_maxRunningRequests = maxRequests;
+    }
+
+    void setMaxPendingBackendRequests(const int maxPendingRequests)
+    {
+        if(maxPendingRequests > 0) m_maxPendingBackendRequests = maxPendingRequests;
+    }
+
+    void setRestRequestTimeout(const int timeout)
+    {
+        if(timeout > -1) m_restRequestTimeout = timeout;
     }
 
     /// Token fetching functions
