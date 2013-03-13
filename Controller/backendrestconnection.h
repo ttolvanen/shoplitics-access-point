@@ -28,9 +28,9 @@ class BackendRestConnection : public QObject
 {
     Q_OBJECT
 public:
-    BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
-    BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
-    BackendRestConnection(int serverID, QVariantMap map, QObject *parent = 0);
+    BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
+    BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
+    BackendRestConnection(QVariantMap map, QObject *parent = 0);
 
     enum RESTRequestTypes
     {
@@ -74,7 +74,6 @@ public:
 private:
     QString m_apId;
 
-    int m_serverID;
     quint32 m_requestIDCounter;
 
     QNetworkAccessManager *m_network;
@@ -118,7 +117,7 @@ private:
     }
 
 signals:
-    void response(int serverID, /*bool ok,*/ RESTRequestTypes requestType, QVariant responseData = 0);
+    void response(RESTRequestTypes requestType, QVariant responseData = 0);
 
 public slots:
     /// Get all Actions for this AP that are newer than the given ActionID

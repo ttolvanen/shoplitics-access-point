@@ -141,7 +141,7 @@ int main(int argc, char *argv[])
         }
 
 
-        backend = new BackendRestConnection(0, data.value("BackendRESTConnection").toMap());
+        backend = new BackendRestConnection(data.value("BackendRESTConnection").toMap());
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
@@ -186,7 +186,7 @@ int main(int argc, char *argv[])
             }
         }
 
-        rtlsBackend = new BackendRestConnection(1, data.value("RTLSBackendRESTConnection").toMap());
+        rtlsBackend = new BackendRestConnection(data.value("RTLSBackendRESTConnection").toMap());
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, data, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
@@ -215,16 +215,16 @@ noSavedData:
 
 
 #if CONTROLLER_LOGIC == CL_SC1
-        backend = new BackendRestConnection(0, "http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
         core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-        backend = new BackendRESTConnection(0, "http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
         apid = "0359628040161262";
-        backend = new BackendRestConnection(0, "http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+        backend = new BackendRestConnection("http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
         /// Read IMEI file
         if(QFile::exists("/root/imei"))
         {
@@ -243,7 +243,7 @@ noSavedData:
             }
         }
 
-        rtlsBackend = new BackendRestConnection(1,"http://194.136.85.118", 442, "");
+        rtlsBackend = new BackendRestConnection("http://194.136.85.118", 442, "");
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));

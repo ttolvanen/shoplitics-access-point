@@ -1,11 +1,10 @@
 #include "backendrestconnection.h"
 
 
-BackendRestConnection::BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath,
+BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPort, QString serverPath,
                                              QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent) :
     QObject(parent)
 {
-    m_serverID = serverID;
     m_requestIDCounter = 1;
     m_useOAuth = true;
     m_tokenRequestPending = false;
@@ -26,10 +25,9 @@ BackendRestConnection::BackendRestConnection(int serverID, QString serverAddress
     m_authClientSecret  = authClientSecret;
 }
 
-BackendRestConnection::BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
+BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
     QObject(parent)
 {
-    m_serverID = serverID;
     m_requestIDCounter = 1;
     m_useOAuth = false;
     m_tokenRequestPending = false;
@@ -45,18 +43,9 @@ BackendRestConnection::BackendRestConnection(int serverID, QString serverAddress
     m_maxRunningRequests = 5;
 }
 
-BackendRestConnection::BackendRestConnection(int serverID, QVariantMap map, QObject *parent) :
+BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     QObject(parent)
 {
-    if(map.contains("ServerID"))
-    {
-        m_serverID = map.value("ServerID").toInt();
-    }
-    else
-    {
-        m_serverID = serverID;
-    }
-
     if(map.contains("RequestIDCounter"))
     {
         m_requestIDCounter = map.value("RequestIDCounter").toUInt();
@@ -193,7 +182,6 @@ BackendRestConnection::BackendRestConnection(int serverID, QVariantMap map, QObj
 QVariantMap BackendRestConnection::toMap() const
 {
     QVariantMap map;
-    map.insert("ServerID", m_serverID);
     map.insert("ServerPath",m_serverPath);
     map.insert("ServerAddress",m_serverAddress);
     map.insert("ServerPort", m_serverPort);
@@ -422,11 +410,11 @@ void BackendRestConnection::getRequestFinished()
 
             if(ok)
             {
-                emit response(m_serverID, request->type(), responseData);
+                emit response(request->type(), responseData);
             }
             else
             {
-                emit response(m_serverID, request->type());
+//                emit response(request->type());
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
                                                                                     << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
             }
@@ -481,7 +469,7 @@ void BackendRestConnection::putRequestFinished()
         /// Check if the request was successful
         if(isReplyOK(reply, request->operation()))
         {
-            emit response(m_serverID, request->type());
+            emit response(request->type());
             delete request;
         }
         else
@@ -558,7 +546,7 @@ void BackendRestConnection::postRequestFinished()
         /// Check if the request was successful
         if(isReplyOK(reply, request->operation()))
         {
-            emit response(m_serverID, request->type());
+            emit response(request->type());
             delete request;
         }
         else
@@ -609,7 +597,7 @@ void BackendRestConnection::deleteRequestFinished()
         /// Check if the request was successful
         if(isReplyOK(reply, request->operation()))
         {
-            emit response(m_serverID, request->type(), request->responseData());
+            emit response(request->type(), request->responseData());
             delete request;
         }
         else
