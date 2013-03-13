@@ -125,6 +125,26 @@ BackendRestConnection::BackendRestConnection(int serverID, QVariantMap map, QObj
         m_maxRunningRequests = 5;
     }
 
+    if(map.contains("MaxPendingBackendQueries"))
+    {
+        m_maxPendingBackendRequests = map.value("MaxPendingBackendQueries").toInt();
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxPendingBackendQueries\" parameter not found in the parameter file, using default value";
+        m_maxPendingBackendRequests = 20;
+    }
+
+    if(map.contains("BackendQueryTimeout"))
+    {
+        m_restRequestTimeout = map.value("BackendQueryTimeout").toInt() * 1000;
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"BackendQueryTimeout\" parameter not found in the parameter file, using default value";
+        m_restRequestTimeout = 20000;
+    }
+
     if(map.contains("AuthServerUrl"))
     {
         m_authServerUrl = map.value("AuthServerUrl").toString();
@@ -159,7 +179,14 @@ BackendRestConnection::BackendRestConnection(int serverID, QVariantMap map, QObj
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-//    m_runningRequestCount = 0;
+
+    foreach(QVariant var, map.value("BackendRequests").toList())
+    {
+        RestRequest *request = new RestRequest(var.toMap());
+        m_requestQueue.enqueue(request);
+    }
+
+    startNextRequest();
 }
 
 
@@ -172,10 +199,31 @@ QVariantMap BackendRestConnection::toMap() const
     map.insert("ServerPort", m_serverPort);
     map.insert("UseOAuth", m_useOAuth);
     map.insert("RequestIDCounter", m_requestIDCounter);
+    map.insert("MaxPendingBackendQueries", m_maxPendingBackendRequests);
     map.insert("MaxRunningBackendQueries", m_maxRunningRequests);
+    map.insert("BackendQueryTimeout", m_restRequestTimeout/1000);
     map.insert("AuthServerUrl", m_authServerUrl.toString());
-//    QJson::Serializer ser;
-//    qDebug() << ser.serialize(json);
+
+    QVariantList tempList;
+    foreach(RestRequest *req, m_requestQueue)
+    {
+        /// Don't insert get Action requests
+        if(req->type() != GetAPActions)
+        {
+            tempList.append(req->toMap());
+        }
+    }
+    /// We need to add the requests in the m_runningRequestsList as well
+    foreach(RestRequest *req, m_runningRequestsList)
+    {
+        /// Don't insert get Action requests
+        if(req->type() != GetAPActions)
+        {
+            tempList.append(req->toMap());
+        }
+    }
+
+    map.insert("BackendRequests", tempList);
     return map;
 }
 
