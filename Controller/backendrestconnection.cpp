@@ -651,7 +651,7 @@ bool BackendRestConnection::getActions(const QString &minActionID)
     }
 
     QUrl url(urlBase() + "/actionqueue?min=" + minActionID);
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAPActions, url, m_requestIDCounter++);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAPActions, url);
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
 //    m_requestQueue.enqueue(request);
@@ -673,7 +673,7 @@ bool BackendRestConnection::getAllActions()
     }
 
     QUrl url(urlBase() + "/actionqueue");
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url, m_requestIDCounter++);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url);
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
 //    m_requestQueue.enqueue(request);
@@ -687,7 +687,7 @@ bool BackendRestConnection::deleteAction(const QString &actionID)
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/actionqueue/" + actionID);
-    RestRequest *request = new RestRequest(QNetworkAccessManager::DeleteOperation, BackendRestConnection::DeleteAPAction, url, m_requestIDCounter++);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::DeleteOperation, BackendRestConnection::DeleteAPAction, url);
     request->setResponseData(QVariant(actionID));   /// Set responseData parameter so the Core knows what Actions was deleted
     m_requestQueue.enqueue(request);
     startNextRequest();
@@ -699,7 +699,7 @@ bool BackendRestConnection::getContent(quint16 minRevisionNo)
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/content?minimumRevision=" + QString::number(minRevisionNo));
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetContent, url, m_requestIDCounter++);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetContent, url);
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -711,7 +711,7 @@ bool BackendRestConnection::getAllContent()
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/content");
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url, m_requestIDCounter++);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url);
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -728,7 +728,7 @@ bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords)
 
     QUrl url(urlBase() + "/rssirecord");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRssiRecords, url, m_requestIDCounter++, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRssiRecords, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -743,7 +743,7 @@ bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap
 
     QUrl url(urlBase() + "/tags/" + tagID.toUpper() + "/status");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutTagStatus, url, m_requestIDCounter++, serializer.serialize(status));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutTagStatus, url, serializer.serialize(status));
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -766,7 +766,7 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
 
     QUrl url(urlBase() + "/tags/" + tagID.toUpper() + "/log");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostTagEvent, url, m_requestIDCounter++, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostTagEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -777,7 +777,7 @@ bool BackendRestConnection::getAp()
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase());
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url, m_requestIDCounter++);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url);
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -799,7 +799,7 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 
     QUrl url(urlBase() + "/log");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, m_requestIDCounter++, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -815,7 +815,7 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
 
     QUrl url(urlBase() + "/status");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, m_requestIDCounter++, serializer.serialize(status));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, serializer.serialize(status));
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -828,7 +828,7 @@ bool BackendRestConnection::getApTags(const QString &apID)
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/?AP=" + apID);
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetApTags, url, m_requestIDCounter++);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetApTags, url);
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -849,7 +849,7 @@ bool BackendRestConnection::postRtls(const QString &apID, const QString &tagID, 
 
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + "/api/rtls");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, m_requestIDCounter++, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -869,7 +869,7 @@ bool BackendRestConnection::putGpsFix(const QString &apID, const QString &latitu
 
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + apID + "/GpsFix");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, m_requestIDCounter++, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;

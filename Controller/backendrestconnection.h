@@ -198,9 +198,9 @@ class RestRequest : public QObject
 {
     Q_OBJECT
 public:
-    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, int id, const QByteArray &requestData)
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QByteArray &requestData)
     {
-        m_requestId = id;
+//        m_requestId = id;
 //        m_pending = false;
         m_requestCounter = 0;
         m_operation = operation;
@@ -209,10 +209,8 @@ public:
         m_data = requestData;
     }
 
-    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, int id)
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url)
     {
-        m_requestId = id;
-//        m_pending = false;
         m_requestCounter = 0;
         m_operation = operation;
         m_requestType = requestType;
@@ -221,7 +219,6 @@ public:
 
     RestRequest(const QVariantMap map)
     {
-        m_requestId = map.value("RequestID").toUInt();
         m_requestCounter = map.value("RequestCounter").toUInt();
 
         if(map.contains("RequestType"))
@@ -236,25 +233,20 @@ public:
         m_operation = static_cast<QNetworkAccessManager::Operation>(map.value("Operation").toInt());
         m_data = map.value("RequestData").toByteArray();
         m_url = map.value("Url").toString();
-//        m_pending = false;
+        m_responseData = map.value("ResponseData");
     }
 
     QVariantMap toMap() const
     {
         QVariantMap map;
-        map.insert("RequestID", m_requestId);
         map.insert("RequestCounter", m_requestCounter);
         map.insert("RequestType", m_requestType);
         map.insert("Operation", m_operation);
         map.insert("RequestData", m_data);
         map.insert("Url", m_url);
+        map.insert("ResponseData", m_responseData);
         return map;
     }
-
-//    void finished()
-//    {
-//        m_pending = false;
-//    }
 
     void setResponseData(const QVariant &data)
     {
@@ -319,16 +311,6 @@ public:
         }
     }
 
-    void setId(const int id)
-    {
-        m_requestId = id;
-    }
-
-    int id() const
-    {
-        return m_requestId;
-    }
-
     void attachQNetworkReply(QNetworkReply *reply)
     {
         if(m_reply)
@@ -384,13 +366,11 @@ private slots:
     }
 
 private:
-    BackendRestConnection::RestRequestType m_requestType;
+    BackendRestConnection::RestRequestType  m_requestType;
     QNetworkAccessManager::Operation        m_operation;
     QByteArray                              m_data;
-    quint32                                 m_requestId;  /// This is used to identify the response
 //        QDateTime                               timestamp;
     QUrl                                    m_url;
-//    bool                                    m_pending;
     QPointer<QNetworkReply>                 m_reply;
     quint8                                  m_requestCounter;
     QPointer<QTimer>                        m_timer;
