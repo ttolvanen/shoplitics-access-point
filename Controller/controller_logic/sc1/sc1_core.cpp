@@ -1015,33 +1015,33 @@ QVariantMap SC1_Core::toMap() const
     map.insert("ContentList", m_contentList.toMap());
     map.insert("MaxPacketsPerCycle", m_maxPacketsPerCycle);
 
-    /// Parse the m_tempContentList monster
-    /// @todo We don't need to save this necessarily
-    QVariantList tempContent;
-//    foreach(QPair<QList<quint16>, QMap<quint16, ContentPacket*> > dataPair, m_tempContentList)
-    for(int i = 0; i < m_tempContentList.count(); i++)                  /// iterate through all temp data pairs in the list
-    {
-        QVariantMap tempContentPair;
-        QVariantList tempList;
+//    /// Parse the m_tempContentList monster
+//    /// @todo We don't need to save this necessarily
+//    QVariantList tempContent;
+////    foreach(QPair<QList<quint16>, QMap<quint16, ContentPacket*> > dataPair, m_tempContentList)
+//    for(int i = 0; i < m_tempContentList.count(); i++)                  /// iterate through all temp data pairs in the list
+//    {
+//        QVariantMap tempContentPair;
+//        QVariantList tempList;
 
-        foreach(quint16 revnum, m_tempContentList.at(i).first)          /// iterate through all revision numbers in the the data pair
-        {
-            tempList.append(revnum);
-        }
-        tempContentPair.insert("ActiveContents", tempList);
+//        foreach(quint16 revnum, m_tempContentList.at(i).first)          /// iterate through all revision numbers in the the data pair
+//        {
+//            tempList.append(revnum);
+//        }
+//        tempContentPair.insert("ActiveContents", tempList);
 
-        tempList.clear();
-        foreach(ContentPacket *packet, m_tempContentList.at(i).second)  /// iterate through all content packets in the the data pair
-        {
-            tempList.append(packet->toMap());
-        }
-        tempContentPair.insert("ContentPackets", tempList);
+//        tempList.clear();
+//        foreach(ContentPacket *packet, m_tempContentList.at(i).second)  /// iterate through all content packets in the the data pair
+//        {
+//            tempList.append(packet->toMap());
+//        }
+//        tempContentPair.insert("ContentPackets", tempList);
 
-        /// Append parsed content data pair into the QVariantList
-        tempContent.append(tempContentPair);
-    }
+//        /// Append parsed content data pair into the QVariantList
+//        tempContent.append(tempContentPair);
+//    }
 
-    map.insert("TempContentList", tempContent);
+//    map.insert("TempContentList", tempContent);
 
     map.insert("StatusReportFrequency", m_commStateMachine->statusReportFrequency());
 
