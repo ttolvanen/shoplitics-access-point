@@ -351,7 +351,7 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     /// @todo Should we check if reply->error() == QNetworkReply::ContentNotFoundError ?
     /// @note What happens if the backend is down or something else? This seems a bit dangerous.
     /// @note We check status code 400 here at the moment as well, because the current REST interface cannot give proper status codes. This check should be removed when the cloud people have refactored the REST.
-    if(operation == QNetworkAccessManager::DeleteOperation && (status == 400 || status == 404 || status == 410))
+    if(operation == QNetworkAccessManager::DeleteOperation && (/*status == 400 ||*/ status == 404 || status == 410))
     {
         return true;
     }
@@ -412,7 +412,7 @@ void BackendRestConnection::getRequestFinished()
         /// @note unCompressResponse only returns true at the moment
 //            if(!unCompressResponse(temp)) return;
 //            qDebug() << temp;
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET request done.    URL:" << request->url().toString();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET    request done.    URL:" << request->url().toString();
         /// Parse response data into a QVariant object
         bool ok;
         QJson::Parser jsonParser;
@@ -470,20 +470,29 @@ void BackendRestConnection::putRequestFinished()
     /// Check if the request was successful
     if(isReplyOK(reply, request->operation()))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT request done.    URL:" << request->url().toString();
-        emit response(request->type());
-        delete request;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT    request done OK.  URL:" << request->url().toString();
+//        emit response(request->type());
+//        delete request;
     }
     else
     {
         QByteArray temp = reply->readAll();
         /// Error occurred
-        qDebug() << temp;
+//        qDebug() << temp;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT    request failed.   URL:" << request->url().toString() << temp;
 
-        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-        /// @todo Should we check if the queue is full?
-        m_requestQueue.prepend(request);
+        /// Retry only if status code was 0
+        if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
+        {
+            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            /// @todo Should we check if the queue is full?
+            m_requestQueue.prepend(request);
+            startNextRequest();
+            return;
+        }
     }
+    emit response(request->type());
+    delete request;
     startNextRequest();
 }
 
@@ -539,20 +548,29 @@ void BackendRestConnection::postRequestFinished()
     /// Check if the request was successful
     if(isReplyOK(reply, request->operation()))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST request done.    URL:" << request->url().toString();
-        emit response(request->type());
-        delete request;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST   request done.    URL:" << request->url().toString();
+//        emit response(request->type());
+//        delete request;
     }
     else
     {
         QByteArray temp = reply->readAll();
         /// Error occurred
-        qDebug() << temp;
+//        qDebug() << temp;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST   request failed.  URL:" << request->url().toString() << temp;
 
-        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-        /// @todo Should we check if the queue is full?
-        m_requestQueue.prepend(request);
+        /// Retry only if status code was 0
+        if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
+        {
+            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            /// @todo Should we check if the queue is full?
+            m_requestQueue.prepend(request);
+            startNextRequest();
+            return;
+        }
     }
+    emit response(request->type());
+    delete request;
     startNextRequest();
 }
 
@@ -1065,21 +1083,21 @@ bool BackendRestConnection::startNextRequest()
         switch(request->operation())
         {
         case QNetworkAccessManager::GetOperation:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET request started. URL:" << request->url().toString();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET    request started. URL:" << request->url().toString();
             reply = m_network->get(netreq);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(getRequestFinished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::PutOperation:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT request started. URL:" << request->url().toString();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT    request started. URL:" << request->url().toString();
             reply = m_network->put(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(putRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::PostOperation:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST request started. URL:" << request->url().toString();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST   request started. URL:" << request->url().toString();
             reply = m_network->post(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(postRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
