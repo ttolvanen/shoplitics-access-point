@@ -136,6 +136,16 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
         m_restRequestTimeout = 20000;
     }
 
+    if(map.contains("MaxBackendRequestTries"))
+    {
+        m_maxRequestTries = map.value("MaxBackendRequestTries").toInt();
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxBackendRequestTries\" parameter not found in the parameter file, using default value";
+        m_maxRequestTries = 30;
+    }
+
     if(map.contains("AuthServerUrl"))
     {
         m_authServerUrl = map.value("AuthServerUrl").toString();
@@ -193,6 +203,7 @@ QVariantMap BackendRestConnection::toMap() const
     map.insert("MaxRunningBackendQueries", m_maxRunningRequests);
     map.insert("BackendQueryTimeout", m_restRequestTimeout/1000);
     map.insert("AuthServerUrl", m_authServerUrl.toString());
+    map.insert("MaxBackendRequestTries", m_maxRequestTries);
 
     QVariantList tempList;
     foreach(RestRequest *req, m_requestQueue)
