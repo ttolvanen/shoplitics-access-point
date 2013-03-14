@@ -352,6 +352,8 @@ void ControllerCore::queryBackend()
         if(!a->isDone())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Undone AP Action found. Not querying for more Actions.";
+            /// Call actionHandler
+            this->actionHandler();
             return;
         }
     }
