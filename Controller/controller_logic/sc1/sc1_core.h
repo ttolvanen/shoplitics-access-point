@@ -43,7 +43,7 @@ protected slots:
 
     virtual bool setParameters(const QVariantMap &parameters);
 
-    void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);
+    void backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData);
 
 //    void apActionDone(const QString &actionID, bool local);
     void beaconActionDone(const QString &actionID, bool local);
@@ -55,8 +55,6 @@ protected slots:
     void actionHandler();
 
     void resetContent();
-
-    void retryRequest(RestRequest *request);
 
     void commTimeout(int timeoutCount);
 

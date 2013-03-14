@@ -257,10 +257,10 @@ noSavedData:
 //    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
     /// Client logging signals
-    QObject::connect(mpipe,  SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
-    QObject::connect(client, SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
-    QObject::connect(comm,   SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
-    QObject::connect(server, SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
+    QObject::connect(mpipe,  SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+    QObject::connect(client, SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+    QObject::connect(comm,   SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+    QObject::connect(server, SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
 
     /// Default client callback signals
@@ -271,7 +271,7 @@ noSavedData:
 
 
     /// Backend response signal
-    QObject::connect(backend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
+    QObject::connect(backend, SIGNAL(response(BackendRestConnection::RESTRequestTypes,QVariant)), core, SLOT(backendResponseHandler(BackendRestConnection::RESTRequestTypes,QVariant)));
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
 

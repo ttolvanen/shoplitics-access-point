@@ -16,15 +16,11 @@ public:
 
 protected slots:
     void newActions(const QVariant &actionsJSON);
-//    bool newContent(const QVariant&) {return false;}
-//    void newTags(const QVariant&) {}
     void saveControllerData() const;
     QVariantMap toMap() const;
     void messageHandler(const MPipeMessage &receivedMsg);
     bool setParameters(const QVariantMap &parameters);
-    void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData = 0);
-    void retryRequest(RestRequest *request);
-//    void apActionDone(const QString &actionID, bool local);
+    void backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData = 0);
 
     void queryForTags();
 
@@ -37,7 +33,6 @@ private:
 
     QTimer *m_queryTimer;
     BackendRestConnection *m_rtlsBackend;
-    QList<RestRequest *> m_rtlsRequests;
 
     /// NMEA data
     QString m_timestamp;

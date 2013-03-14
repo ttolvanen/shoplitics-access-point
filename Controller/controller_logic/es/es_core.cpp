@@ -18,53 +18,19 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
     /// @todo Parse data
 }
 
-void ES_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
+void ES_Core::backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData)
 {
-    Q_UNUSED(serverID)
-    if(!m_backendRequests.isEmpty())
+    /// Check the request type and handle the response accordingly
+    switch(requestType)
     {
-        /// Find the corresponding RESTRequest struct from the list
-        RestRequest *request = NULL;
-        int i;
-        for (i = 0; i < m_backendRequests.length(); i++)
-        {
-            if(m_backendRequests.at(i)->requestID == requestID)
-            {
-                /// Request found, jump out of the for loop
-                request = m_backendRequests.at(i);
-                break;
-            }
-        }
-        if(request == NULL)
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
-            return;
-        }
+    case BackendRestConnection::GetApTags:
+        this->newTags(responseData);
+        break;
 
-        /// Check the request type and handle the response accordingly
-        /// @note Failed requests are not handled here, they are handled in the request timeout handler.
-        ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
-        switch(request->requestType)
-        {
-            case BackendRestConnection::GetApTags:
-                request->timer.stop();
-                m_backendRequests.removeAll(request);
-                delete request;
-                if(ok)
-                {
-                    this->newTags(responseData);
-                }
-            break;
-
-            default:
-                /// Call base class method
-                ControllerCore::backendResponseHandler(serverID, ok, requestID, responseData);
-            break;
-        }
-    }
-    else
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
+    default:
+        /// Call base class method
+        ControllerCore::backendResponseHandler(requestType, responseData);
+        break;
     }
 }
 
@@ -282,23 +248,14 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                 /// Calculate voltage from received relative value
                 float voltage = m_tags.value(id)->getVoltageBase() * (quint8)aofData.data()[1];
 
-                if(m_backendRequests.count() < m_maxBackendRequests)
-                {
-                    QVariantMap status;
-                    status.insert("Voltage", voltage);
-                    status.insert("RSSI", rssi);
-                    status.insert("AccessPointId", m_apId);
-                    status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
-                    status.insert("DeviceId", id);
+                QVariantMap status;
+                status.insert("Voltage", voltage);
+                status.insert("RSSI", rssi);
+                status.insert("AccessPointId", m_apId);
+                status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+                status.insert("DeviceId", id);
 
-                    RestRequest *request = new RestRequest();
-//                    m_backend->putTag(id, rssi, voltage, request);
-                    m_backend->putTagStatus(id, status, request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                    request->timer.start();
-                    m_backendRequests.append(request);
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-                }
+                m_backend->putTagStatus(id, status);
             }
         }
         else
@@ -363,11 +320,11 @@ void ES_Core::startHandler()
     }
 }
 
-void ES_Core::actionDone(const QString &actionID)
+void ES_Core::actionDone(const QString &actionId)
 {
     /// @todo We MUST forward the target ID to this function for checking in the future!
 //    m_IDOfCurrentTarget.clear();
-    ControllerCore::actionDone(actionID);
+    m_backend->deleteAction(actionId);
 }
 
 void ES_Core::clearCurrentTarget(const QString &targetID)
@@ -415,7 +372,7 @@ void ES_Core::tagCommunicationTimeout()
     {
         if(m_tags.value(tagID)->addNewPriorityAction(action))
         {
-            this->logTagEvent(tagID, Client::NormalEvent, "No voltage data received from Tag in the set timeframe. Starting a query.", "");
+            m_backend->postTagEvent(tagID, Client::NormalEvent, "No voltage data received from Tag in the set timeframe. Starting a query.", "");
         //    this->actionHandler();
             /// @todo We might need to move the Tag in front of the m_tagList
             this->startHandler();
