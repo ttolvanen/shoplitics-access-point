@@ -16,7 +16,7 @@ public:
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
 protected slots:
-    void backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData);
+    void backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData);
     /// Handles messages sent from Client
     void messageHandler(const MPipeMessage &receivedMsg);
 

@@ -20,7 +20,7 @@ protected slots:
     QVariantMap toMap() const;
     void messageHandler(const MPipeMessage &receivedMsg);
     bool setParameters(const QVariantMap &parameters);
-    void backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData = 0);
+    void backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 
     void queryForTags();
 

@@ -42,7 +42,7 @@ protected slots:
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
     /// Handles backend responses
-    virtual void backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData = 0);
+    virtual void backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 
     /// Removes done and deleted Actions from the owner's action queue
     virtual void actionDeletedFromBackend(const QString &actionID);

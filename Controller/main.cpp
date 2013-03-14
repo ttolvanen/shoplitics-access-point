@@ -271,7 +271,7 @@ noSavedData:
 
 
     /// Backend response signal
-    QObject::connect(backend, SIGNAL(response(BackendRestConnection::RESTRequestTypes,QVariant)), core, SLOT(backendResponseHandler(BackendRestConnection::RESTRequestTypes,QVariant)));
+    QObject::connect(backend, SIGNAL(response(BackendRestConnection::RestRequestType,QVariant)), core, SLOT(backendResponseHandler(BackendRestConnection::RestRequestType,QVariant)));
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
 

@@ -174,7 +174,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     this->actionHandler();
 }
 
-void P2D_Core::backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData)
+void P2D_Core::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
 {
     /// Check the request type and handle the response accordingly
     switch(requestType)

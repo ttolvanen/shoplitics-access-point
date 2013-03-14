@@ -135,7 +135,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backupTimer->start();
 }
 
-void ControllerCore::backendResponseHandler(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData)
+void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
 {
     /// Check the request type and handle the response accordingly
     switch(requestType)
