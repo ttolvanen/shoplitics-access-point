@@ -147,6 +147,20 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
         }
     }
 
+    if(coreData.contains("BeaconRSSIList"))
+    {
+        QVariantList tempList = coreData.value("BeaconRSSIList").toList();
+
+        foreach(QVariant b, tempList)
+        {
+            QVariantMap beacon = b.toMap();
+            if(beacon.contains("BeaconId") && beacon.contains("Rssi") && beacon.contains("Timestamp"))
+            {
+                m_beaconRSSIList.insert(beacon.value("BeaconId").toString(), qMakePair(qint8(beacon.value("Rssi").toInt()), beacon.value("Timestamp").toLongLong()));
+            }
+        }
+    }
+
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
     /// and since this class isn't constructed yet it can't call this class' newActions
     this->newActions(coreData.value("APActions"));
@@ -1042,6 +1056,20 @@ QVariantMap SC1_Core::toMap() const
 //    }
 
 //    map.insert("TempContentList", tempContent);
+
+    QVariantList tempList;
+
+    QHash<QString, QPair<qint8, qint64> >::const_iterator i = m_beaconRSSIList.constBegin();
+    while (i != m_beaconRSSIList.constEnd())
+    {
+        QVariantMap beacon;
+        beacon.insert("BeaconId", i.key());
+        beacon.insert("Rssi", i.value().first);
+        beacon.insert("Timestamp", i.value().second);
+        tempList.append(beacon);
+        ++i;
+    }
+    map.insert("BeaconRSSIList", tempList);
 
     map.insert("StatusReportFrequency", m_commStateMachine->statusReportFrequency());
 
