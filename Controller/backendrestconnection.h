@@ -100,6 +100,7 @@ private:
     /// The maximum amount of backend requests allowed in the m_requestQueue
     int m_maxPendingBackendRequests;
     int m_restRequestTimeout;
+    int m_maxRequestTries;
 
     /// Prepares a QNetworkRequest object for a request
     bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck);
@@ -290,6 +291,7 @@ public:
         delete m_timer;
         m_timer = timer;
         m_timer->setParent(this);
+        QObject::connect(m_timer, SIGNAL(timeout()), this, SLOT(timeout()));
     }
 
     void setTimerInterval(int timeout)
@@ -327,6 +329,32 @@ public:
         return m_requestId;
     }
 
+    void attachQNetworkReply(QNetworkReply *reply)
+    {
+        if(m_reply)
+        {
+            if(m_reply->isRunning()) m_reply->abort();
+            m_reply->deleteLater();     ///< Do we have to call deleteLater here or can we just delete the QNetworkReply?
+        }
+
+        m_reply = reply;
+    }
+
+    QNetworkReply *qNetworkReply() const
+    {
+        return m_reply;
+    }
+
+    void incrementRequestCount()
+    {
+        m_requestCounter++;
+    }
+
+    quint8 requestCount() const
+    {
+        return m_requestCounter;
+    }
+
 private slots:
     void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
     {
@@ -350,6 +378,11 @@ private slots:
                  << bytesSent << "bytes out of" << bytesTotal;
     }
 
+    void timeout()
+    {
+        m_reply->abort();
+    }
+
 private:
     BackendRestConnection::RestRequestType m_requestType;
     QNetworkAccessManager::Operation        m_operation;
@@ -358,6 +391,7 @@ private:
 //        QDateTime                               timestamp;
     QUrl                                    m_url;
 //    bool                                    m_pending;
+    QPointer<QNetworkReply>                 m_reply;
     quint8                                  m_requestCounter;
     QPointer<QTimer>                        m_timer;
     QVariant                                m_responseData;

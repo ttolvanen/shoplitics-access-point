@@ -19,6 +19,9 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 
 //    m_runningRequestCount = 0;
     m_maxRunningRequests = 5;
+    m_maxPendingBackendRequests = 40;
+    m_restRequestTimeout = 20000;
+    m_maxRequestTries = 30;
 
     m_authServerUrl     = authServerUrl;
     m_authClientID      = authClientID;
@@ -41,6 +44,9 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 
 //    m_runningRequestCount = 0;
     m_maxRunningRequests = 5;
+    m_maxPendingBackendRequests = 40;
+    m_restRequestTimeout = 20000;
+    m_maxRequestTries = 30;
 }
 
 BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
@@ -101,11 +107,7 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
         m_useOAuth = true;
     }
 
-    if(map.contains("MaxRunningQueries"))
-    {
-        m_maxRunningRequests = map.value("MaxRunningQueries").toInt();
-    }
-    else if(map.contains("MaxRunningBackendQueries"))
+    if(map.contains("MaxRunningBackendQueries"))
     {
         m_maxRunningRequests = map.value("MaxRunningBackendQueries").toInt();
     }
@@ -372,71 +374,63 @@ void BackendRestConnection::getRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the RequestID property is set
-    if(reply->dynamicPropertyNames().contains("RequestID"))
+    /// Find the corresponding RestRequest object and remove it from the list
+    RestRequest *request = 0;
+    for(int i = 0; i < m_runningRequestsList.size(); i++)
     {
-        int requestId = reply->property("RequestID").toUInt();
-        /// Remove the request from the m_runningRequestsList
-        RestRequest *request = 0;
-        for(int i = 0; i < m_runningRequestsList.size(); i++)
+        if(m_runningRequestsList.at(i)->qNetworkReply() == reply)
         {
-            if(m_runningRequestsList.at(i)->id() == requestId)
-            {
-                /// Request found, remove it fom the list
-                request = m_runningRequestsList.takeAt(i);
-                break;  ///< Get out of the loop
-            }
+            /// Request found, remove it fom the list
+            request = m_runningRequestsList.takeAt(i);
+            break;  ///< Get out of the loop
         }
+    }
 
-        if(request == 0)
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
-            return;
-        }
+    if(request == 0)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        return;
+    }
 
-        QByteArray temp = reply->readAll();
+    QByteArray temp = reply->readAll();
 
-        /// Check if the request was successful
-        if(isReplyOK(reply, request->operation()))
-        {
-    //        temp = reply->readAll();
-            /// @note unCompressResponse only returns true at the moment
+    /// Check if the request was successful
+    if(isReplyOK(reply, request->operation()))
+    {
+//        temp = reply->readAll();
+        /// @note unCompressResponse only returns true at the moment
 //            if(!unCompressResponse(temp)) return;
 //            qDebug() << temp;
-            /// Parse response data into a QVariant object
-            bool ok;
-            QJson::Parser jsonParser;
-            QVariant responseData = jsonParser.parse(temp, &ok);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET request done. URL:" << request->url().toString();
+        /// Parse response data into a QVariant object
+        bool ok;
+        QJson::Parser jsonParser;
+        QVariant responseData = jsonParser.parse(temp, &ok);
 
-            if(ok)
-            {
-                emit response(request->type(), responseData);
-            }
-            else
-            {
-//                emit response(request->type());
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
-                                                                                    << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
-            }
-
-            /// Delete the request object
-            delete request;
+        if(ok)
+        {
+            emit response(request->type(), responseData);
         }
         else
         {
-            /// Error occurred
-            qDebug() << temp;
-
-            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-            /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
+//                emit response(request->type());
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
+                                                                                << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
         }
-        startNextRequest();
+
+        /// Delete the request object
+        delete request;
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the RequestID property in the QNetworkReply object!";
+        /// Error occurred
+        qDebug() << temp;
+
+        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+        /// @todo Should we check if the queue is full?
+        m_requestQueue.prepend(request);
     }
+    startNextRequest();
 }
 
 void BackendRestConnection::putRequestFinished()
@@ -444,50 +438,42 @@ void BackendRestConnection::putRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the RequestID property is set
-    if(reply->dynamicPropertyNames().contains("RequestID"))
+    /// Find the corresponding RestRequest object and remove it from the list
+    RestRequest *request = 0;
+    for(int i = 0; i < m_runningRequestsList.size(); i++)
     {
-        int requestId = reply->property("RequestID").toUInt();
-        /// Remove the request from the m_runningRequestsList
-        RestRequest *request = 0;
-        for(int i = 0; i < m_runningRequestsList.size(); i++)
+        if(m_runningRequestsList.at(i)->qNetworkReply() == reply)
         {
-            if(m_runningRequestsList.at(i)->id() == requestId)
-            {
-                /// Request found, remove it fom the list
-                request = m_runningRequestsList.takeAt(i);
-                break;  ///< Get out of the loop
-            }
+            /// Request found, remove it fom the list
+            request = m_runningRequestsList.takeAt(i);
+            break;  ///< Get out of the loop
         }
+    }
 
-        if(request == 0)
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
-            return;
-        }
+    if(request == 0)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        return;
+    }
 
-        /// Check if the request was successful
-        if(isReplyOK(reply, request->operation()))
-        {
-            emit response(request->type());
-            delete request;
-        }
-        else
-        {
-            QByteArray temp = reply->readAll();
-            /// Error occurred
-            qDebug() << temp;
-
-            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-            /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-        }
-        startNextRequest();
+    /// Check if the request was successful
+    if(isReplyOK(reply, request->operation()))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT request done. URL:" << request->url().toString();
+        emit response(request->type());
+        delete request;
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the RequestID property in the QNetworkReply object!";
+        QByteArray temp = reply->readAll();
+        /// Error occurred
+        qDebug() << temp;
+
+        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+        /// @todo Should we check if the queue is full?
+        m_requestQueue.prepend(request);
     }
+    startNextRequest();
 }
 
 void BackendRestConnection::postRequestFinished()
@@ -521,50 +507,42 @@ void BackendRestConnection::postRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the RequestID property is set
-    if(reply->dynamicPropertyNames().contains("RequestID"))
+    /// Find the corresponding RestRequest object and remove it from the list
+    RestRequest *request = 0;
+    for(int i = 0; i < m_runningRequestsList.size(); i++)
     {
-        int requestId = reply->property("RequestID").toUInt();
-        /// Remove the request from the m_runningRequestsList
-        RestRequest *request = 0;
-        for(int i = 0; i < m_runningRequestsList.size(); i++)
+        if(m_runningRequestsList.at(i)->qNetworkReply() == reply)
         {
-            if(m_runningRequestsList.at(i)->id() == requestId)
-            {
-                /// Request found, remove it fom the list
-                request = m_runningRequestsList.takeAt(i);
-                break;  ///< Get out of the loop
-            }
+            /// Request found, remove it fom the list
+            request = m_runningRequestsList.takeAt(i);
+            break;  ///< Get out of the loop
         }
+    }
 
-        if(request == 0)
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
-            return;
-        }
+    if(request == 0)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        return;
+    }
 
-        /// Check if the request was successful
-        if(isReplyOK(reply, request->operation()))
-        {
-            emit response(request->type());
-            delete request;
-        }
-        else
-        {
-            QByteArray temp = reply->readAll();
-            /// Error occurred
-            qDebug() << temp;
-
-            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-            /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-        }
-        startNextRequest();
+    /// Check if the request was successful
+    if(isReplyOK(reply, request->operation()))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST request done. URL:" << request->url().toString();
+        emit response(request->type());
+        delete request;
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the RequestID property in the QNetworkReply object!";
+        QByteArray temp = reply->readAll();
+        /// Error occurred
+        qDebug() << temp;
+
+        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+        /// @todo Should we check if the queue is full?
+        m_requestQueue.prepend(request);
     }
+    startNextRequest();
 }
 
 void BackendRestConnection::deleteRequestFinished()
@@ -572,50 +550,42 @@ void BackendRestConnection::deleteRequestFinished()
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
-    /// Check if the RequestID property is set
-    if(reply->dynamicPropertyNames().contains("RequestID"))
+    /// Find the corresponding RestRequest object and remove it from the list
+    RestRequest *request = 0;
+    for(int i = 0; i < m_runningRequestsList.size(); i++)
     {
-        int requestId = reply->property("RequestID").toUInt();
-        /// Remove the request from the m_runningRequestsList
-        RestRequest *request = 0;
-        for(int i = 0; i < m_runningRequestsList.size(); i++)
+        if(m_runningRequestsList.at(i)->qNetworkReply() == reply)
         {
-            if(m_runningRequestsList.at(i)->id() == requestId)
-            {
-                /// Request found, remove it fom the list
-                request = m_runningRequestsList.takeAt(i);
-                break;  ///< Get out of the loop
-            }
+            /// Request found, remove it fom the list
+            request = m_runningRequestsList.takeAt(i);
+            break;  ///< Get out of the loop
         }
+    }
 
-        if(request == 0)
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
-            return;
-        }
+    if(request == 0)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        return;
+    }
 
-        /// Check if the request was successful
-        if(isReplyOK(reply, request->operation()))
-        {
-            emit response(request->type(), request->responseData());
-            delete request;
-        }
-        else
-        {
-            QByteArray temp = reply->readAll();
-            /// Error occurred
-            qDebug() << temp;
-
-            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-            /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-        }
-        startNextRequest();
+    /// Check if the request was successful
+    if(isReplyOK(reply, request->operation()))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DELETE request done. URL:" << request->url().toString();
+        emit response(request->type(), request->responseData());
+        delete request;
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the RequestID property in the QNetworkReply object!";
+        QByteArray temp = reply->readAll();
+        /// Error occurred
+        qDebug() << temp;
+
+        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+        /// @todo Should we check if the queue is full?
+        m_requestQueue.prepend(request);
     }
+    startNextRequest();
 }
 
 
@@ -1067,35 +1037,45 @@ bool BackendRestConnection::startNextRequest()
     if(newRequest(netreq, m_requestQueue.first()->url(), false))
     {
         QNetworkReply *reply;
+        /// Get the first RestRequest object pointer from the queue
+        RestRequest *request = m_requestQueue.dequeue();
+        /// Check if we have tried this request too many times
+        if(request->requestCount() > m_maxRequestTries)
+        {
+            delete request;
+            return startNextRequest(); ///< OOOH, Recursion!
+        }
         /// Create and initialize a timer object
         QTimer *timer = new QTimer;
         timer->setInterval(m_restRequestTimeout);
         timer->setSingleShot(true);
-        /// Get the first RestRequest object pointer from the queue
-        RestRequest *request = m_requestQueue.dequeue();
-        /// Attach the timer to the
+        /// Attach the timer to the RestRequest object
         request->attachTimer(timer);
         switch(request->operation())
         {
         case QNetworkAccessManager::GetOperation:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend GET request. URL:" << request->url().toString();
             reply = m_network->get(netreq);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(getRequestFinished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::PutOperation:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend PUT request. URL:" << request->url().toString();
             reply = m_network->put(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(putRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::PostOperation:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend POST request. URL:" << request->url().toString();
             reply = m_network->post(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(postRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::DeleteOperation:
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend DELETE request. URL:" << request->url().toString();
             reply = m_network->deleteResource(netreq);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(deleteRequestFinished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64,qint64)));
@@ -1107,10 +1087,12 @@ bool BackendRestConnection::startNextRequest()
             delete request;
             return false;
         }
-        /// Set RequestID property so we can identify the response
-        reply->setProperty("RequestID", QVariant(request->id()));
+        request->attachQNetworkReply(reply);
+        request->incrementRequestCount();
+//        /// Set RequestID property so we can identify the response
+//        reply->setProperty("RequestID", QVariant(request->id()));
         /// Connect timer signals and slots and start the timer
-        QObject::connect(timer, SIGNAL(timeout()), reply, SLOT(abort()));
+//        QObject::connect(timer, SIGNAL(timeout()), reply, SLOT(abort()));
         QObject::connect(reply, SIGNAL(finished()), timer, SLOT(stop()));
         request->startTimer();
         /// Insert request to the m_runningRequestsList
