@@ -117,7 +117,7 @@ private:
     }
 
 signals:
-    void response(RESTRequestTypes requestType, QVariant responseData = 0);
+    void response(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData = 0);
 
 public slots:
     /// Get all Actions for this AP that are newer than the given ActionID
