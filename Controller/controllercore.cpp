@@ -270,6 +270,8 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
     {
         m_backend->deleteAction(actionID);
     }
+    /// Run next Action
+    this->actionHandler();
 }
 
 void ControllerCore::apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
@@ -354,7 +356,7 @@ void ControllerCore::queryBackend()
         }
     }
 
-    m_backend->getActions(QString::number(m_latestActionID + Q_UINT64_C(1)));
+//    m_backend->getActions(QString::number(m_latestActionID + Q_UINT64_C(1)));
     m_backend->getAllActions();
 }
 

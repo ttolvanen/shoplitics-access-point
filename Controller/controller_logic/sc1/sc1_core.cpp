@@ -336,7 +336,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         }
     }
 
-    /// Call action handler(?)
+    /// Call action handler
     this->actionHandler();
 }
 
