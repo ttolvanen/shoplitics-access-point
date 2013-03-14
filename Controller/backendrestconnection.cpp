@@ -688,7 +688,7 @@ bool BackendRestConnection::deleteAction(const QString &actionID)
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/actionqueue/" + actionID);
     RestRequest *request = new RestRequest(QNetworkAccessManager::DeleteOperation, BackendRestConnection::DeleteAPAction, url);
-    request->setResponseData(QVariant(actionID));   /// Set responseData parameter so the Core knows what Actions was deleted
+    request->setResponseData(QVariant(actionID));   ///< Set responseData parameter so the Core knows what Actions was deleted
     m_requestQueue.enqueue(request);
     startNextRequest();
     return true;
@@ -1098,12 +1098,10 @@ bool BackendRestConnection::startNextRequest()
             delete request;
             return false;
         }
+        /// Attach the QNetworkReply object to the RestRequest object and increment request counter
         request->attachQNetworkReply(reply);
         request->incrementRequestCount();
-//        /// Set RequestID property so we can identify the response
-//        reply->setProperty("RequestID", QVariant(request->id()));
         /// Connect timer signals and slots and start the timer
-//        QObject::connect(timer, SIGNAL(timeout()), reply, SLOT(abort()));
         QObject::connect(reply, SIGNAL(finished()), timer, SLOT(stop()));
         request->startTimer();
         /// Insert request to the m_runningRequestsList
