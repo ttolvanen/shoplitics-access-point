@@ -412,7 +412,7 @@ void BackendRestConnection::getRequestFinished()
         /// @note unCompressResponse only returns true at the moment
 //            if(!unCompressResponse(temp)) return;
 //            qDebug() << temp;
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET request done. URL:" << request->url().toString();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET request done.    URL:" << request->url().toString();
         /// Parse response data into a QVariant object
         bool ok;
         QJson::Parser jsonParser;
@@ -470,7 +470,7 @@ void BackendRestConnection::putRequestFinished()
     /// Check if the request was successful
     if(isReplyOK(reply, request->operation()))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT request done. URL:" << request->url().toString();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT request done.    URL:" << request->url().toString();
         emit response(request->type());
         delete request;
     }
@@ -539,7 +539,7 @@ void BackendRestConnection::postRequestFinished()
     /// Check if the request was successful
     if(isReplyOK(reply, request->operation()))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST request done. URL:" << request->url().toString();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST request done.    URL:" << request->url().toString();
         emit response(request->type());
         delete request;
     }
@@ -582,7 +582,7 @@ void BackendRestConnection::deleteRequestFinished()
     /// Check if the request was successful
     if(isReplyOK(reply, request->operation()))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DELETE request done. URL:" << request->url().toString();
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DELETE request done.    URL:" << request->url().toString();
         emit response(request->type(), request->responseData());
         delete request;
     }
@@ -1065,28 +1065,28 @@ bool BackendRestConnection::startNextRequest()
         switch(request->operation())
         {
         case QNetworkAccessManager::GetOperation:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend GET request. URL:" << request->url().toString();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "GET request started. URL:" << request->url().toString();
             reply = m_network->get(netreq);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(getRequestFinished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::PutOperation:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend PUT request. URL:" << request->url().toString();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "PUT request started. URL:" << request->url().toString();
             reply = m_network->put(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(putRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::PostOperation:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend POST request. URL:" << request->url().toString();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "POST request started. URL:" << request->url().toString();
             reply = m_network->post(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(postRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::DeleteOperation:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend DELETE request. URL:" << request->url().toString();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DELETE request started. URL:" << request->url().toString();
             reply = m_network->deleteResource(netreq);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(deleteRequestFinished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64,qint64)));
