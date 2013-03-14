@@ -32,7 +32,7 @@ public:
     BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
     BackendRestConnection(QVariantMap map, QObject *parent = 0);
 
-    enum RESTRequestTypes
+    enum RestRequestType
     {
         GetAPActions = 0,
         GetAllAPActions,
@@ -117,7 +117,7 @@ private:
     }
 
 signals:
-    void response(BackendRestConnection::RESTRequestTypes requestType, QVariant responseData = 0);
+    void response(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 
 public slots:
     /// Get all Actions for this AP that are newer than the given ActionID
@@ -197,7 +197,7 @@ class RestRequest : public QObject
 {
     Q_OBJECT
 public:
-    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RESTRequestTypes requestType, const QUrl &url, int id, const QByteArray &requestData)
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, int id, const QByteArray &requestData)
     {
         m_requestId = id;
 //        m_pending = false;
@@ -208,7 +208,7 @@ public:
         m_data = requestData;
     }
 
-    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RESTRequestTypes requestType, const QUrl &url, int id)
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, int id)
     {
         m_requestId = id;
 //        m_pending = false;
@@ -225,7 +225,7 @@ public:
 
         if(map.contains("RequestType"))
         {
-            m_requestType = static_cast<BackendRestConnection::RESTRequestTypes>(map.value("RequestType").toInt());
+            m_requestType = static_cast<BackendRestConnection::RestRequestType>(map.value("RequestType").toInt());
         }
         else
         {
@@ -270,7 +270,7 @@ public:
         return m_operation;
     }
 
-    BackendRestConnection::RESTRequestTypes type() const
+    BackendRestConnection::RestRequestType type() const
     {
         return m_requestType;
     }
@@ -351,7 +351,7 @@ private slots:
     }
 
 private:
-    BackendRestConnection::RESTRequestTypes m_requestType;
+    BackendRestConnection::RestRequestType m_requestType;
     QNetworkAccessManager::Operation        m_operation;
     QByteArray                              m_data;
     quint32                                 m_requestId;  /// This is used to identify the response
