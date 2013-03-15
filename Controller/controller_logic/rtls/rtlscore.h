@@ -17,6 +17,8 @@ protected slots:
 
     void newActions(const QVariant &actionsJSON);
 
+    void actionHandler();
+
     void saveControllerData() const;
 
     QVariantMap toMap() const;
@@ -26,10 +28,9 @@ protected slots:
     bool parseRssiList(const char *data, int rowCount);
 
     bool setParameters(const QVariantMap &parameters);
-signals:
-    
-public slots:
-    
+
+private:
+    QByteArray m_d0Data;
 };
 
 #endif // RTLSCORE_H

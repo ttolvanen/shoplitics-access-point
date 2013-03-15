@@ -4,13 +4,24 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
                     BackendRestConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
-
+    /// Try to read the ISFB file 0xD0
+    m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 }
 
 RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
 {
+    QVariantMap coreData = data.value("SC1_Core").toMap();
+    if(coreData.contains("D0Data"))
+    {
+        m_d0Data = coreData.value("D0Data").toByteArray();
+    }
+    else
+    {
+        /// Try to read data from the gateway itself
+        m_server->readFromISF(0xD0, 0, 0, m_d0Data);
+    }
 
 }
 
@@ -86,6 +97,16 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
+
+                /// If this was a write ISFB 0xD0 Action, then we need to store the data
+                if(a.toMap().value("FileId").toInt() == 0xD0)
+                {
+                    m_d0Data.clear();
+                    foreach (QVariant var, a.toMap().value("Payload").toList())
+                    {
+                        m_d0Data.append(var.toUInt());
+                    }
+                }
             }
             else
             {
@@ -110,6 +131,61 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
     this->actionHandler();
 }
 
+void RtlsCore::actionHandler()
+{
+    /// Check if there is already a running Action
+    if(m_pendingAction == NULL)
+    {
+        foreach (Action *a, m_apActions)
+        {
+            /// Get the next undone action
+            if(!a->isDone())
+            {
+                /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog and read the file 0xD0 (if needed) so we can rewrite it after the reprogramming
+                if(a->type() == Action::APFirmwareActionType)
+                {
+                    if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+                    {
+                        /// @todo Stop watchdog (first actually implement the watchdog!)
+                        ISFBAction *action;
+                        int i = 0;
+                        /// Check if there is stored data, if not then try to read the current data
+                        if(m_d0Data.isEmpty())
+                        {
+                            while(!m_server->readFromISF(0xD0, 0, 0, m_d0Data) && ++i < 5)
+                            {
+    //                            Client::SleeperThread
+                            }
+                        }
+                        /// Check if we have ok data for the 0xD0 file
+                        /// @note The file size is subject to change!
+                        if(i < 5 && m_d0Data.size() == 15)
+                        {
+                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xD0, m_d0Data, 1);
+                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+
+                            m_apActions.append(action);
+                        }
+                        else
+                        {
+                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xD0";
+                        }
+                    }
+                }
+                m_pendingAction = a;
+                a->run();
+                return;
+            }
+        }
+    }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+    }
+}
+
 
 void RtlsCore::saveControllerData() const
 {
@@ -132,6 +208,11 @@ void RtlsCore::saveControllerData() const
 QVariantMap RtlsCore::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
+
+    if(!m_d0Data.isEmpty())
+    {
+        map.insert("D0Data", m_d0Data);
+    }
 
     return map;
 }
