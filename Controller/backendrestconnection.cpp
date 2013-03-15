@@ -1056,7 +1056,7 @@ void BackendRestConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
 //        qDebug() << i << ":" << error.errorString();
 //    }
 
-    /// Check if the errors are ignorable
+//    /// Check if the errors are ignorable
 //    if(errlist.count() == 3)
 //    {
 //        foreach(QSslError error, errlist)
