@@ -5,7 +5,6 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
                                              QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent) :
     QObject(parent)
 {
-    m_requestIDCounter = 1;
     m_useOAuth = true;
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
@@ -31,7 +30,6 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
     QObject(parent)
 {
-    m_requestIDCounter = 1;
     m_useOAuth = false;
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
@@ -52,15 +50,6 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     QObject(parent)
 {
-    if(map.contains("RequestIDCounter"))
-    {
-        m_requestIDCounter = map.value("RequestIDCounter").toUInt();
-    }
-    else
-    {
-        m_requestIDCounter = 1;
-    }
-
     if(map.contains("ServerAddress"))
     {
         m_serverAddress = map.value("ServerAddress").toString();
@@ -198,7 +187,6 @@ QVariantMap BackendRestConnection::toMap() const
     map.insert("ServerAddress",m_serverAddress);
     map.insert("ServerPort", m_serverPort);
     map.insert("UseOAuth", m_useOAuth);
-    map.insert("RequestIDCounter", m_requestIDCounter);
     map.insert("MaxPendingBackendQueries", m_maxPendingBackendRequests);
     map.insert("MaxRunningBackendQueries", m_maxRunningRequests);
     map.insert("BackendQueryTimeout", m_restRequestTimeout/1000);
