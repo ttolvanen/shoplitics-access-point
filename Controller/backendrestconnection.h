@@ -72,7 +72,7 @@ public:
 
     void setbackendQueryIntervalPointer(int *pInterval)
     {
-        m_backendQueyInterval = pInterval;
+        m_backendQueryInterval = pInterval;
     }
 
 private:
