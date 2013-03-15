@@ -291,7 +291,7 @@ quint8 MPipe_Agaidi_TXDone::commandData() const
 
 
 
-quint8 MPipe_Agaidi_LogISFFile::isfID() const
+quint8 MPipe_Agaidi_LogISFFile::isfId() const
 {
     return (quint8)m_payload.data()[0];
 }

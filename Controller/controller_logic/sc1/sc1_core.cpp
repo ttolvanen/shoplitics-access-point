@@ -693,7 +693,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_LogISF)
     {
         /// Check if this was a Beacon listen done message
-        if(static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
+        if(static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg)->isfId() == 0xB0)   /// 0xB0 == List of received beacons
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
             /// The parsing of this data is now useless according to Antti(?)
