@@ -259,13 +259,36 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Parse the (possible) tag data from the message
             int tagRowCount = (aofData.length() - 2) / 5;
 
-            parseRssiList(aofData.data() + 2, tagRowCount);
+            if(tagRowCount)
+            {
+                QVariantList list = parseRssiList(aofData.data() + 2, tagRowCount);
+            }
+        }
+    }
+    /// Check if this was an announcement of file message
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_LogISF)
+    {
+        const MPipe_Agaidi_LogISFFile *logISF = static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg);
+
+        /// Check if this is the tag rssi list file
+        if(logISF->isfId() == 0xC2 && logISF->offset() = 0)
+        {
+            QByteArray data = logISF->fileData();
+
+            /// Parse the (possible) tag data from the message
+            int tagRowCount = (data.length() /*- 2*/) / 5;
+
+            if(tagRowCount)
+            {
+                QVariantList list = parseRssiList(aofData.data() /*+ 2*/, tagRowCount);
+            }
         }
     }
 }
 
-bool RtlsCore::parseRssiList(const char* data, int rowCount)
+QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
 {
+    QVariantList list;
     for(int i = 0; i < rowCount; i++)
     {
         QString tagVid    = QByteArray(data + (i * 5), 2).toHex().toUpper();
@@ -275,6 +298,7 @@ bool RtlsCore::parseRssiList(const char* data, int rowCount)
         quint8 tagVoltage = quint8(data[4 + (i * 5)]);
         /// @todo Add parsed data to temporary list, or return it as a return variable (QVariantList?)
     }
+    return list;
 }
 
 bool RtlsCore::setParameters(const QVariantMap &parameters)
