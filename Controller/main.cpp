@@ -29,6 +29,8 @@
     #if defined(Q_WS_QWS)
     #include "nmeareader.h"
     #endif
+#elif CONTROLLER_LOGIC == CL_RTLS
+#include "rtls/rtlscore.h"
 #endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
@@ -193,6 +195,8 @@ int main(int argc, char *argv[])
     #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
     #endif
+#elif CONTROLLER_LOGIC == CL_RTLS
+        core = new RtlsCore(commAdaptor, endpoint, client, server, display, backend, data, &a);
 #endif
     }
     else
@@ -250,6 +254,9 @@ noSavedData:
     #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
     #endif
+#elif CONTROLLER_LOGIC == CL_RTLS
+        backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        core = new RtlsCore(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #endif
     }
 
