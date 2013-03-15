@@ -23,7 +23,6 @@
 
 class RestRequest;
 
-
 class BackendRestConnection : public QObject
 {
     Q_OBJECT
@@ -71,7 +70,16 @@ public:
         return m_apId;
     }
 
+    void setbackendQueryIntervalPointer(int *pInterval)
+    {
+        m_backendQueryInterval = pInterval;
+    }
+
 private:
+    /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when an GetAction(s) request has failed
+    /// A hack, yes, but this was the simplest way to do this :/
+    int *m_backendQueryInterval;
+
     QString m_apId;
 
     quint32 m_requestIDCounter;
@@ -176,7 +184,7 @@ private slots:
     void sslErrorHandler(/*QNetworkReply* qnr, */const QList<QSslError> & );
 
     /// Takes the first request from the m_requestQueue and starts it if it can
-    bool startNextRequest();
+    bool startNextRequest(bool bypassRequestCountCheck = false);
 
     void getRequestFinished();
     void putRequestFinished();
@@ -233,7 +241,7 @@ public:
         m_operation = static_cast<QNetworkAccessManager::Operation>(map.value("Operation").toInt());
         m_data = map.value("RequestData").toByteArray();
         m_url = map.value("Url").toString();
-        m_responseData = map.value("ResponseData");
+        m_metaData = map.value("MetaData");
     }
 
     QVariantMap toMap() const
@@ -244,18 +252,18 @@ public:
         map.insert("Operation", m_operation);
         map.insert("RequestData", m_data);
         map.insert("Url", m_url);
-        map.insert("ResponseData", m_responseData);
+        map.insert("MetaData", m_metaData);
         return map;
     }
 
-    void setResponseData(const QVariant &data)
+    void setMetaData(const QVariant &data)
     {
-        m_responseData = data;
+        m_metaData = data;
     }
 
-    QVariant responseData() const
+    QVariant metaData() const
     {
-        return m_responseData;
+        return m_metaData;
     }
 
     QNetworkAccessManager::Operation operation() const
@@ -374,7 +382,7 @@ private:
     QPointer<QNetworkReply>                 m_reply;
     quint8                                  m_requestCounter;
     QPointer<QTimer>                        m_timer;
-    QVariant                                m_responseData;
+    QVariant                                m_metaData;     ///< Used to store important request specific data. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
 };
 
 #endif // BACKENDRESTCONNECTION_H

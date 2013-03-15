@@ -33,6 +33,7 @@ public:
     {
         return m_apId.left(2) + m_apId.right(2);
     }
+
 signals:
     void exitEventLoop();    /// Used to quit the program when updating
 

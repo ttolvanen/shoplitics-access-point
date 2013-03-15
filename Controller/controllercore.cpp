@@ -10,6 +10,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_server            = server;
     m_display           = disp;
     m_backend           = backend;
+    m_backend->setbackendQueryIntervalPointer(&m_backendQueryInterval);
 
     m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
@@ -58,6 +59,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_server    = server;
     m_display   = disp;
     m_backend   = backend;
+    m_backend->setbackendQueryIntervalPointer(&m_backendQueryInterval);
 
     if(data.contains("APID"))
     {
@@ -87,7 +89,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     else
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"LatestActionID\" parameter not found in the parameter file, using default value";
-        m_latestActionID = Q_UINT64_C(0 - 1);;
+        m_latestActionID = Q_UINT64_C(0 - 1);
     }
 
     if(data.contains("BackendQueryInterval"))
