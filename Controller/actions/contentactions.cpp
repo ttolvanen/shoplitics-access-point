@@ -262,7 +262,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
     {
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&message;
         /// Get tag id
-        QString uid = aof->getSenderID();//QString::number(aof->getID(), 16).toUpper();
+        QString uid = aof->getSenderId();//QString::number(aof->getID(), 16).toUpper();
         /// Check uid
         if(m_targetID == uid)
         {

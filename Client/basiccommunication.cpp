@@ -544,27 +544,27 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         else
                         {
                             /// Check if the received message is a response to the previously sent message
-                            if(receivedMsg->DirectiveID() == m_pendingJobs.first()->m_commMessages.first()->DirectiveID())
+                            if(receivedMsg->directiveId() == m_pendingJobs.first()->m_commMessages.first()->directiveId())
                             {
-                                if(receivedMsg->DirectiveID() == ALP::DirID_FileSystem)     /// Filesystem messages
+                                if(receivedMsg->directiveId() == ALP::DirID_FileSystem)     /// Filesystem messages
                                 {
                                     /// Error. We send these messages from this class only inside Propose datastream messages. Not by themselves
                                     qDebug() << "BasicCommunication error. Received a Filesystem API message. These messages are not used by BasicCommunication";
                                     /// @todo Relay message to controller(?)
                                     run = false;
                                 }
-                                else if(receivedMsg->DirectiveID() == ALP::DirID_Session)    /// Session API messages
+                                else if(receivedMsg->directiveId() == ALP::DirID_Session)    /// Session API messages
                                 {
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
+                                    if((receivedMsg->directiveCmd() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->directiveCmd())
                                     {
                                         /// Not used
                                         qDebug() << "BasicCommunication error. Received a Session API message. These messages are not used by BasicCommunication";
                                     }
                                     run = false;
                                 }
-                                else if(receivedMsg->DirectiveID() == ALP::DirID_System)     /// System API messages
+                                else if(receivedMsg->directiveId() == ALP::DirID_System)     /// System API messages
                                 {
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
+                                    if((receivedMsg->directiveCmd() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->directiveCmd())
                                     {
                                         /// Check if message was handled successfully
                                         if(static_cast<const MPipe_System_Response *>(receivedMsg)->retVal() != 0)   /// 0 == (should be) error
@@ -572,8 +572,8 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                             /// Obsolete?
                                             /// Response OK. Check if this was a response to a begin dialog/flood message.
                                             /// In which case we DON'T want to send more messages through the MPipe before a response has been received
-                                            if(m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartDialog ||
-                                               m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartFlood)
+                                            if(m_pendingJobs.first()->m_commMessages.first()->directiveCmd() == ALP::DirCMD_StartDialog ||
+                                               m_pendingJobs.first()->m_commMessages.first()->directiveCmd() == ALP::DirCMD_StartFlood)
                                             {
 
 
@@ -617,10 +617,10 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         run = false;
                                     }
                                 }
-                                else if(receivedMsg->DirectiveID() == ALP::DirID_Query)      /// Query API messages
+                                else if(receivedMsg->directiveId() == ALP::DirID_Query)      /// Query API messages
                                 {
                                     /// Mask the response bit (0x40) out
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
+                                    if((receivedMsg->directiveCmd() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->directiveCmd())
                                     {
                                         /// Check if message was handled successfully
                                         if(static_cast<const MPipe_Query_Response *>(receivedMsg)->status() != 0)   /// 0 == error
@@ -656,10 +656,10 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         run = false;
                                     }
                                 }
-                                else if(receivedMsg->DirectiveID() == ALP::DirID_Agaidi)    /// Agaidi API messages
+                                else if(receivedMsg->directiveId() == ALP::DirID_Agaidi)    /// Agaidi API messages
                                 {
                                     /// Mask the response bit (0x40) out
-                                    if((receivedMsg->DirectiveCMD() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD())
+                                    if((receivedMsg->directiveCmd() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->directiveCmd())
                                     {
                                         /// @todo Actually check the status
                                         /// Response OK. Remove the last sent message from the queue and change state to send pending message
@@ -681,7 +681,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         run = false;
                                     }
                                 }
-                                else if(receivedMsg->DirectiveID() == ALP::DirID_Response)  /// Response API messages
+                                else if(receivedMsg->directiveId() == ALP::DirID_Response)  /// Response API messages
                                 {
                                     /// @note The program should never enter this branch because we check if the DirIDs
                                     /// match and because we NEVER send response messages the above if should never be true
@@ -705,13 +705,13 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                     }
                     else if(m_pendingJobs.first()->m_state == Job::waitingForResponse)
                     {
-                        if(receivedMsg->DirectiveID() == ALP::DirID_Response)   /// Response API messages
+                        if(receivedMsg->directiveId() == ALP::DirID_Response)   /// Response API messages
                         {
                             /// Get tag data from the message
-                            QString id  = static_cast<const MPipe_Response_Message *>(receivedMsg)->getSenderID();
+                            QString id  = static_cast<const MPipe_Response_Message *>(receivedMsg)->getSenderId();
                             quint8 rssi = static_cast<const MPipe_Response_Message *>(receivedMsg)->getRSSI();
 
-                            if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ISFQueryResponse &&
+                            if(receivedMsg->directiveCmd() == ALP::DirCMD_ISFQueryResponse &&
                                     m_pendingJobs.first()->m_type == Job::readJob)
                             {
                                 /// Log RSSI & ID
@@ -754,7 +754,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     emit releaseMPipe(this);
                                 }
                             }
-                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_DatastreamResponse && m_pendingJobs.first()->m_type == Job::writeJob)
+                            else if(receivedMsg->directiveCmd() == ALP::DirCMD_DatastreamResponse && m_pendingJobs.first()->m_type == Job::writeJob)
                             {
 //                                emit logEvent("BasicCommunication: Datastream response message received from tag ID: "
 //                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
@@ -764,7 +764,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 MPipeMessage *embeddedMsg = static_cast<const MPipe_Response_Datastream *>(receivedMsg)->getResponseALP();
                                 /// Check if we got a correct response
                                 /// @todo Check the file block also
-                                switch(embeddedMsg->DirectiveCMD() & 0x0F)  /// Compare only the operand part of the opcode/DirCMD
+                                switch(embeddedMsg->directiveCmd() & 0x0F)  /// Compare only the operand part of the opcode/DirCMD
                                 {
                                     /// File error is the response to write messages. If all is OK then error value is "no error"
                                     case ALP::DirCMD_FileError:
@@ -860,23 +860,23 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 /// Delete the "embedded" ALP message
                                 delete embeddedMsg;
                             }
-                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_InventoryResponse && m_pendingJobs.first()->m_type == Job::inventoryJob)
+                            else if(receivedMsg->directiveCmd() == ALP::DirCMD_InventoryResponse && m_pendingJobs.first()->m_type == Job::inventoryJob)
                             {
 //                                emit logEvent("BasicCommunication: Inventory response message received from tag ID: "
 //                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
 //                                              + " RSSI: " + QString::number(((MPipe_Response_Message*)receivedMsg)->getRSSI()));
 
                                 /// Put tag data in the temporary list
-                                m_tempInventoryList.insert(static_cast<const MPipe_Response_Inventory *>(receivedMsg)->getSenderID(), static_cast<const MPipe_Response_Inventory *>(receivedMsg)->getRSSI());
+                                m_tempInventoryList.insert(static_cast<const MPipe_Response_Inventory *>(receivedMsg)->getSenderId(), static_cast<const MPipe_Response_Inventory *>(receivedMsg)->getRSSI());
                                 /// Exit state machine
                                 run = false;
                             }
-                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ACKResponse)   /// What was this used for again?
+                            else if(receivedMsg->directiveCmd() == ALP::DirCMD_ACKResponse)   /// What was this used for again?
                             {
                                 run = false;
     //                            emit releaseMPipe(this);
                             }
-                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::unicastShellcommandJob)
+                            else if(receivedMsg->directiveCmd() == ALP::DirCMD_ShellCommandResponse && m_pendingJobs.first()->m_type == Job::unicastShellcommandJob)
                             {
 //                                emit logEvent("BasicCommunication: Shell command response message received from tag ID: "
 //                                              + ((MPipe_Response_Message*)receivedMsg)->getSenderID()
@@ -923,10 +923,10 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 run = false;
                             }
                         }
-                        else if(receivedMsg->DirectiveID() == ALP::DirID_Agaidi)    /// Agaidi API messages
+                        else if(receivedMsg->directiveId() == ALP::DirID_Agaidi)    /// Agaidi API messages
                         {
                             /// Since we don't receive response message(s) for broadcast messages, we wait for a TX done message from the server (gateway)
-                            if(receivedMsg->DirectiveCMD() == ALP::DirCMD_TXDone && m_pendingJobs.first()->m_type == Job::broadcastShellcommandJob)
+                            if(receivedMsg->directiveCmd() == ALP::DirCMD_TXDone && m_pendingJobs.first()->m_type == Job::broadcastShellcommandJob)
                             {
                                 /// Check that the proper message was sent
                                 /// @todo Check MPipe_Agaidi_TXDone::commandData also?
@@ -954,7 +954,7 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     run = false;
                                 }
                             }
-                            else if(receivedMsg->DirectiveCMD() == ALP::DirCMD_TXDone)
+                            else if(receivedMsg->directiveCmd() == ALP::DirCMD_TXDone)
                             {
                                 /// Relay rest of the TX Done messages to Controller
                                 emit messageToController(*receivedMsg);
@@ -1035,9 +1035,9 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         /// Special case! If we just sent a begin dialog/flood message then DON'T wait for a MPipe response to it
                         /// because those response messages screw up the crc in the radio message and are therefore not used!
                         /// (This might get changed in the future but for now we do it this way. The old way was to do this in the response handler)
-                        if(m_pendingJobs.first()->m_commMessages.first()->DirectiveID() == ALP::DirID_System &&
-                           (m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartDialog ||
-                            m_pendingJobs.first()->m_commMessages.first()->DirectiveCMD() == ALP::DirCMD_StartFlood))
+                        if(m_pendingJobs.first()->m_commMessages.first()->directiveId() == ALP::DirID_System &&
+                           (m_pendingJobs.first()->m_commMessages.first()->directiveCmd() == ALP::DirCMD_StartDialog ||
+                            m_pendingJobs.first()->m_commMessages.first()->directiveCmd() == ALP::DirCMD_StartFlood))
                         {
 //                            Client::SleeperThread::msleep(10);
 //                            emit sendMessage(this, m_pendingJobs.first()->m_commMessages.first());

@@ -171,11 +171,11 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
 
 void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 {
-    if(receivedMsg.DirectiveID() == ALP::DirID_Logger)
+    if(receivedMsg.directiveId() == ALP::DirID_Logger)
     {
         /// Temporary fix to parse the actual log string from the message
         /// @todo Create separate Logger Message classes for different Logger messages
-        if(receivedMsg.DirectiveCMD() == 2)
+        if(receivedMsg.directiveCmd() == 2)
         {
 //            /// Parse the actual data out of the payload
 //            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
@@ -223,7 +223,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 //                }
 //            }
         }
-        else if(receivedMsg.DirectiveCMD() == ALP::DirCMD_LogApEvent)
+        else if(receivedMsg.directiveCmd() == ALP::DirCMD_LogApEvent)
         {
             MPipe_Logger_APEvent *apEventMsg = (MPipe_Logger_APEvent*)&receivedMsg;
 

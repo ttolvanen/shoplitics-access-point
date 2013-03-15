@@ -42,7 +42,7 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
         }
 
         /// Parse response data
-        if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_ReturnFileData)
+        if((m_responseMsg->directiveCmd() & 0x0F) == ALP::DirCMD_ReturnFileData)
         {
             quint8 tempFileID;
             quint16 tempOffset;
@@ -60,7 +60,7 @@ bool DASH7Server::readData(quint8 fileID, quint16 offset, quint16 length, QByteA
                 }
             }
         }
-        else if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_FileError) /// Error situation
+        else if((m_responseMsg->directiveCmd() & 0x0F) == ALP::DirCMD_FileError) /// Error situation
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
@@ -102,7 +102,7 @@ bool DASH7Server::writeData(quint8 fileID, quint16 offset, QByteArray &data) con
 
         }
         /// Parse response data
-        if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_FileError)
+        if((m_responseMsg->directiveCmd() & 0x0F) == ALP::DirCMD_FileError)
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
@@ -146,7 +146,7 @@ bool DASH7Server::readHeader(quint8 fileID, quint8& permissions, quint16& length
         }
 
         /// Parse response data
-        if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_ReturnFileHeader)
+        if((m_responseMsg->directiveCmd() & 0x0F) == ALP::DirCMD_ReturnFileHeader)
         {
             quint8 tempFileID;
             if(static_cast<MPipe_FileSystem_ReturnHeader *>(m_responseMsg)->popPayloadData(tempFileID, permissions, length, alloc))
@@ -157,7 +157,7 @@ bool DASH7Server::readHeader(quint8 fileID, quint8& permissions, quint16& length
                 }
             }
         }
-        else if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_FileError) /// Error situation
+        else if((m_responseMsg->directiveCmd() & 0x0F) == ALP::DirCMD_FileError) /// Error situation
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
@@ -1827,8 +1827,8 @@ bool DASH7Server::removeBeaconTransmitChannel(int /*index*/)
 void DASH7Server::messageHandler(const MPipeMessage& receivedMsg)
 {
     /// Check if this is an accepted message type (all file system messages & Agaidi API Shell data to SRAM slot responses
-    if( (receivedMsg.DirectiveID() == ALP::DirID_FileSystem) ||
-            (receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == (ALP::DirCMD_ShellDataToSRAM | 0x40) )
+    if( (receivedMsg.directiveId() == ALP::DirID_FileSystem) ||
+            (receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == (ALP::DirCMD_ShellDataToSRAM | 0x40) )
       )
     {
         /// @todo Check if null/set!
@@ -1839,7 +1839,7 @@ void DASH7Server::messageHandler(const MPipeMessage& receivedMsg)
 //            if(m_responseSemaphore->available() == 0) m_responseSemaphore->release(1);    /// Wake up the sending function
         m_responseMutex->unlock();
     }
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == (ALP::DirCMD_ShellDataToSRAM | 0x40) )
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == (ALP::DirCMD_ShellDataToSRAM | 0x40) )
     {
         /// @todo Check if null/set!
         delete m_responseMsg;
@@ -1907,7 +1907,7 @@ bool DASH7Server::createISF(quint8 fileID, quint8 permissions, quint16 length, q
         emit releaseMPipe(this);
 
         /// Parse response data
-        if((m_responseMsg->DirectiveCMD() & 0x0F) == ALP::DirCMD_FileError)
+        if((m_responseMsg->directiveCmd() & 0x0F) == ALP::DirCMD_FileError)
         {
             quint8 tempFileID;
             ALP::FileError errorCode;
@@ -1954,7 +1954,7 @@ bool DASH7Server::shellDataToSRAM(quint8 slot, quint8 sourcePort, quint8 destina
         emit releaseMPipe(this);
 
         /// Parse response data
-        if(m_responseMsg->DirectiveID() == ALP::DirID_Agaidi && m_responseMsg->DirectiveCMD() == (ALP::DirCMD_ShellDataToSRAM | 0x40))
+        if(m_responseMsg->directiveId() == ALP::DirID_Agaidi && m_responseMsg->directiveCmd() == (ALP::DirCMD_ShellDataToSRAM | 0x40))
         {
             /// check if successful
             if(m_responseMsg->payload().data()[0] == 1) return true;    /// 1 == OK, 0 == fail

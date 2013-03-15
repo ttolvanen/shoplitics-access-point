@@ -341,11 +341,11 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
     ControllerCore::messageHandler(receivedMsg);
 
     /// Check if this was an ISF Query Response
-    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ISFQueryResponse)
+    if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_ISFQueryResponse)
     {
         MPipe_Response_ISFQuery *responseMsg = (MPipe_Response_ISFQuery*)&receivedMsg;
 
-        QString tagID = responseMsg->getSenderID();
+        QString tagID = responseMsg->getSenderId();
         qint8 rssi = responseMsg->getRSSI();
         quint8 fileID, offset;
         QByteArray data;
@@ -426,7 +426,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                     nmeaMsg.insert("Checksum", checksum);
                 }
 
-                m_rtlsBackend->postRtls(m_apId, tagID, rssi, voltage, nmeaMsg);
+                m_rtlsBackend->postRtls(tagID, rssi, voltage, nmeaMsg);
             }
         }
     }
@@ -498,7 +498,7 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
     /// Reset the counter variable
     m_nmeaDataCounter = 0;
 
-    m_backend->putGpsFix(m_apId, m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    m_backend->putGpsFix(m_latitude, m_longitude, status, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
 
     return settingsChanged;
 }
@@ -536,7 +536,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
             m_status = nmea.value("Validity").toString();
             /// Send GPS Fix message to backend
             m_nmeaDataCounter = 0;
-            m_backend->putGpsFix(m_apId, m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+            m_backend->putGpsFix(m_latitude, m_longitude, tempStatus, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
         }
     }
 }

@@ -178,7 +178,7 @@ public:
 
 
 
-    ALP::DirectiveID DirectiveID() const ;
+    ALP::DirectiveID directiveId() const ;
 
     /** Overwrites the directive ID
       */
@@ -187,7 +187,7 @@ public:
     /** @return Message's Directive CMD. Does not contain the respond bit!
       * @see MPipeMessage::respondState() if you want to get the respond bit state
       */
-    ALP::DirectiveCMD DirectiveCMD() const ;
+    ALP::DirectiveCMD directiveCmd() const ;
     /** Overwrites the directive CMD
       * @note Does not modify the respond bit.
       * @see MPipeMessage::setRespondState(bool) if you want to change the respond bit state

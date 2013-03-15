@@ -452,18 +452,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     ControllerCore::messageHandler(receivedMsg);
 
     /// Check if this was an announcement of file message
-    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
+    if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_AnnouncementOfFile)
     {
-        /// Check if there is already a pending AP action
-//        if(m_pendingAction != NULL)
-//        {
-//            /// @todo Something?
-//            return;
-//        }
-
         const MPipe_AnnouncementOfFile *aof = static_cast<const MPipe_AnnouncementOfFile *>(&receivedMsg);
         /// Get sender id
-        QString id = aof->getSenderID();
+        QString id = aof->getSenderId();
         /// Prepend zeroes to uid if needed
 //        while(id.length() < 8) id.prepend("0");
         qint8 rssi  = aof->getRSSI();
@@ -671,7 +664,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
     }
     /// Check if this was a TX Done message
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_TXDone)
     {
         /// @todo Create an enum for all the different Agaidi ISF files
         if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_AoF
@@ -693,11 +686,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
     }
     /// Check if this was a ATT Request message
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ATTRequest)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_ATTRequest)
     {
         emit attRequestReceived();
     }
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_LogISF)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_LogISF)
     {
         /// Check if this was a Beacon listen done message
         if(static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
@@ -765,10 +758,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
         }
     }
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellCommandResponse)
+    else if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_ShellCommandResponse)
     {
         /// Get sender id
-        QString id = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getSenderID();
+        QString id = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getSenderId();
         /// Get rssi
         qint8 rssi = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getRSSI();
         quint8 sPort = 0, dPort = 0;
@@ -789,8 +782,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.DirectiveID(), 16)
-                 << " DirCMD:" << QString::number(receivedMsg.DirectiveCMD(), 16);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
+                 << " DirCMD:" << QString::number(receivedMsg.directiveCmd(), 16);
     }
 }
 

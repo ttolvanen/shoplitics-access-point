@@ -112,7 +112,7 @@ void MPipeMessage::setTNF(const ALP::TypeNameFormat tnf)
     m_flags = (m_flags & 0xF8) | tnf;
 }
 
-ALP::DirectiveID MPipeMessage::DirectiveID() const
+ALP::DirectiveID MPipeMessage::directiveId() const
 {
     return this->m_dirID;
 }
@@ -123,7 +123,7 @@ void MPipeMessage::setDirectiveID(ALP::DirectiveID id)
 }
 
 
-ALP::DirectiveCMD MPipeMessage::DirectiveCMD() const
+ALP::DirectiveCMD MPipeMessage::directiveCmd() const
 {
     return (ALP::DirectiveCMD)(this->m_dirCMD & 0x7F);
 }
@@ -281,7 +281,7 @@ MPipe_ACK::MPipe_ACK(bool ack) : ALPMessage(ALP::DirID_Null, (ALP::DirectiveCMD)
 /// Return ACK state
 bool MPipe_ACK::ackState() const
 {
-    if(this->DirectiveCMD() == ALP::DirCMD_ACK) return true;
+    if(this->directiveCmd() == ALP::DirCMD_ACK) return true;
     else return false;
 }
 
