@@ -282,6 +282,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             {
                 QVariantList list = parseRssiList(aofData.data() /*+ 2*/, tagRowCount);
             }
+
+            /// @todo Send gathered data to backend
         }
     }
 }
