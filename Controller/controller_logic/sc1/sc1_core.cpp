@@ -39,7 +39,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
-    this->writeATT(0, 0, 0xFF);
+    this->writeATT(0, 0, NoCommand);
 
     m_maxPacketsPerCycle = 5;
     m_appStateMachine  = new ApplicationStateMachine(this);
@@ -85,7 +85,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
-    this->writeATT(0, 0, 0xFF);
+    this->writeATT(0, 0, NoCommand);
 
 //    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
 //    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
@@ -952,7 +952,7 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     }
 }
 
-bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data)
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > *data)
 {
     /// Create a local ISFB Write AP Action to write ATT file
     QByteArray attData;
@@ -968,7 +968,7 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
     /// The amount of content packets we are sending
     attData.append(packetCount);
     /// Possible command byte
-    attData.append(command);
+    attData.append(quint8(command));
     /// Data related to the command
     if(data)
     {
