@@ -55,6 +55,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_commStateMachine, SIGNAL(commTimeout(int)), this, SLOT(commTimeout(int)));
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
+    /// Connect the D7CommStateMachine action done signal
+    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
 
     /// Query the backend for new content
     m_backend->getContent(m_contentList.latestRevision() + 1);
@@ -172,6 +174,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_commStateMachine, SIGNAL(commTimeout(int)), this, SLOT(commTimeout(int)));
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
+    /// Connect the D7CommStateMachine action done signal
+    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
 
     m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine").toMap());
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
@@ -329,6 +333,11 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(beaconActionFailed(QString,bool,QString,QString)));
                 m_beaconActionList.append(action);
                 m_commStateMachine->requestBeaconListenOn();
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetTagActionType)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetSCAction received from backend";
+                m_commStateMachine->resetTag(a.toMap().value("TargetDeviceID").toString(), a.toMap().value("ActionSerialNumber").toString());
             }
             else
             {
@@ -1322,7 +1331,7 @@ void SC1_Core::reportAPStatus()
 
 bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
 {
-    if(m_beaconActionList.isEmpty()) return true; /// or false?
+    if(m_beaconActionList.isEmpty()) return false;
     else
     {
         /// Find the right Action object in the queue
@@ -1379,6 +1388,12 @@ void SC1_Core::queryBackend()
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Undone Beacon Action found. Not querying for more Actions.";
             return;
         }
+    }
+    /// Check for ResetTagActions
+    if(m_commStateMachine->hasUndoneResetTagActions())
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Undone ResetTagAction(s) found. Not querying for more Actions.";
+        return;
     }
     /// No undone Beacon Actions found, call base class method.
     ControllerCore::queryBackend();
