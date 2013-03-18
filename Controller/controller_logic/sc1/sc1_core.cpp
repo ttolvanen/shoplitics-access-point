@@ -1383,3 +1383,17 @@ void SC1_Core::queryBackend()
     /// No undone Beacon Actions found, call base class method.
     ControllerCore::queryBackend();
 }
+
+void SC1_Core::actionDeletedFromBackend(const QString &actionId)
+{
+    /// Check if this was a beacon action
+    if(!removeDoneBeaconAction(actionId))
+    {
+        /// Check if this was a reset tag action
+        if(!m_commStateMachine->deleteAction(actionId))
+        {
+            /// Call base class method
+            ControllerCore::actionDeletedFromBackend(actionId);
+        }
+    }
+}

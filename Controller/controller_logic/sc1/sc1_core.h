@@ -73,6 +73,8 @@ protected slots:
 
     void queryBackend();
 
+    void actionDeletedFromBackend(const QString &actionId);
+
 signals:
     void syncWritten();
     void syncSent();
