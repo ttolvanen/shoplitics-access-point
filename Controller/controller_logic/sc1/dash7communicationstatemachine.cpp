@@ -28,8 +28,8 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
     m_requestedRevision      = -1;
     m_revisionToSend         = -1;
 
-    m_tagListenBitState     = false;
-    m_beaconListenBitState  = false;
+    m_tagListenBitState      = false;
+    m_beaconListenBitState   = false;
 
     m_tagListenOnRequested     = false;
     m_tagListenOffRequested    = false;
@@ -52,6 +52,7 @@ void DASH7CommunicationStateMachine::setup(ApplicationStateMachine *appStateMach
 
     m_commStateMachine->setInitialState(m_idleState);
 }
+
 
 void DASH7CommunicationStateMachine::enteredIdleState()
 {
@@ -230,8 +231,52 @@ void DASH7CommunicationStateMachine::exitedAofState()
     /// Reset watchdog
     m_timeoutCount = 0;
     m_watchdog->start(20000);
+
+    /// First we check if there are any resetTagActions, they take precedence
+    if(this->hasUndoneResetTagActions())
+    {
+        /// Create the ATT data list
+        /// @note ATT data can only have a maximum of 10 data "rows"
+        QList<QPair<QString, quint16> > attData;
+        QList<QString> actionIds;   ///< used to temporarily store the Ids of the Actions that are run
+        QMapIterator<QString, ResetTagAction *> i(m_resetTagActions);
+        int j = 0;
+//        for(int i = 0; i < m_resetTagActions.count() && i < 10; i++)
+        while(i.hasNext() && j < 10)
+        {
+            i.next();
+            /// Only "run" Actions that have been tried under 3 times
+            if(i.value()->resetCount < 3)
+            {
+                /// Also, if there are several reset actions for one tag, run only one
+                if(!attData.contains(qMakePair(i.value()->tagVid, quint16(0))))
+                {
+                    attData.append(qMakePair(i.value()->tagVid,quint16(0)));
+                    actionIds.append(i.value()->actionId);  ///< Store the ActionId for later use
+                }
+            }
+            j++;
+        }
+
+        /// Just in case
+        if(attData.isEmpty()) return;
+
+        /// (Try to) write the ATT
+        if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::ResetTagCommand, &attData))
+        {
+            /// If we managed to write the ATT we must increment the resetCounter in the Actions and if an Action has been "run" enough times, delete it
+            foreach(QString actionId, actionIds)
+            {
+                if(++m_resetTagActions.value(actionId)->resetCount >= 3)
+                {
+                    /// Action done, emit signal
+                    emit actionDone(actionId, false);
+                }
+            }
+        }
+    }
     /// Write ATT, check if we need to send data
-    if(m_revisionToSend >= 0 && m_revisionToSend <= m_contentList->latestRevision())
+    else if(m_revisionToSend >= 0 && m_revisionToSend <= m_contentList->latestRevision())
     {
         QList<ContentPacket> dataToSend;
         bool skip = false;
@@ -249,7 +294,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         if(Q_UNLIKELY(dataToSend.isEmpty()))
         {
             /// No data to send
-            if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, 0xFF))
+            if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::NoCommand))
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send even though m_revisionToSend < highestRevision";
             }
@@ -282,7 +327,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
             /// Check if the attData is empty
             if(!attData.isEmpty())
             {
-                if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
+                if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::SkipRevisionCommand, &attData))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
                              << "packet count:" << dataToSend.count() << "Skip on";
@@ -297,7 +342,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
             {
 //                /// @test We write skip to all tags here for testing purposes. NEVER DO THIS IN PRODUCTION VERSION!!!!
 //                attData.append(QPair<QString,quint16> ("FFFF",skipto));
-                if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
+                if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::NoCommand))
 //                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
@@ -312,7 +357,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         }
         else
         {
-            if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0xFF))
+            if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::NoCommand))
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
                          << "packet count:" << dataToSend.count() << "Skip off";
@@ -347,7 +392,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
     else
     {
         /// No data to send
-        if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, 0xFF))
+        if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::NoCommand))
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send";
         }
@@ -393,5 +438,46 @@ void DASH7CommunicationStateMachine::reset()
     m_tagListenOffRequested    = true;
     m_beaconListenOnRequested  = false;
     m_beaconListenOffRequested = true;
+
+    QList<QString> actionIds = m_resetTagActions.keys();
+    foreach(QString actionId, actionIds)
+    {
+        delete m_resetTagActions.take(actionId);
+    }
+
+    return false;
 }
 
+
+void DASH7CommunicationStateMachine::resetTag(const QString &tagId, const QString &actionId)
+{
+    ResetTagAction *resetTag = new ResetTagAction;
+    resetTag->tagVid = tagId;
+    /// Parse the id to VID if necessary
+    if(resetTag->tagVid.length() > 4) resetTag->tagVid = resetTag->tagVid.left(2) + resetTag->tagVid.right(2);
+    else while(resetTag->tagVid.length() < 4) resetTag->tagVid.prepend('0');
+    resetTag->actionId = actionId;
+    resetTag->resetCount = 0;
+    m_resetTagActions.insert(actionId, resetTag);
+}
+
+bool DASH7CommunicationStateMachine::hasUndoneResetTagActions() const
+{
+    QMapIterator<QString, ResetTagAction *> i(m_resetTagActions);
+    while(i.hasNext())
+    {
+        if(i.value()->resetCount < 3) return true;
+    }
+    return false;
+}
+
+
+bool DASH7CommunicationStateMachine::deleteAction(const QString &actionId)
+{
+    if(m_resetTagActions.contains(actionId))
+    {
+        delete m_resetTagActions.take(actionId);
+        return true;
+    }
+    return false;   ///< Action not found
+}
