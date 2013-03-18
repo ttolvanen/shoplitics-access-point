@@ -32,6 +32,7 @@ public:
         APFirmwareActionType      = 4,
         ResetAPContentActionType  = 5,
         ResetBeaconActionType     = 6,
+        ResetTagActionType        = 7,
 
         InvalidType
     };
