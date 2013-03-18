@@ -464,6 +464,7 @@ bool DASH7CommunicationStateMachine::hasUndoneResetTagActions() const
     QMapIterator<QString, ResetTagAction *> i(m_resetTagActions);
     while(i.hasNext())
     {
+        i.next();
         if(i.value()->resetCount < 3) return true;
     }
     return false;
