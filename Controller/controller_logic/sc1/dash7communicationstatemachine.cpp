@@ -444,8 +444,6 @@ void DASH7CommunicationStateMachine::reset()
     {
         delete m_resetTagActions.take(actionId);
     }
-
-    return false;
 }
 
 
