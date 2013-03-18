@@ -23,9 +23,20 @@ public:
     explicit SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
+    enum ATTCommand
+    {
+        ShowScreenCommand   = 0x01,
+        LeaveSync           = 0x02,
+        GotoTestMode        = 0x03,
+        SkipRevisionCommand = 0x04,
+        ResetTagCommand     = 0x05,
+
+        NoCommand           = 0xFF
+    };
+
 public slots:
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
-    bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
+    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > *data = 0);
     bool writeContentToSend(const QList<ContentPacket> &data);
 
     quint8 maxPacketCount() const { return m_maxPacketsPerCycle; }
