@@ -1154,13 +1154,19 @@ void SC1_Core::commTimeout(int timeoutCount)
     if(timeoutCount == 1)
     {
         QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
-        m_backend->postApEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        if(!currentCommState.isEmpty())
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        }
         m_client->reset();
     }
     else if(timeoutCount == 2)
     {
         QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
-        m_backend->postApEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        if(!currentCommState.isEmpty())
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        }
 
         ISFBAction *action;
 //        QByteArray fileData;
