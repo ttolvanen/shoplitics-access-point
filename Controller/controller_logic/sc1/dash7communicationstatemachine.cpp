@@ -239,12 +239,10 @@ void DASH7CommunicationStateMachine::exitedAofState()
         /// @note ATT data can only have a maximum of 10 data "rows"
         QList<QPair<QString, quint16> > attData;
         QList<QString> actionIds;   ///< used to temporarily store the Ids of the Actions that are run
-        QMapIterator<QString, ResetTagAction *> i(m_resetTagActions);
+        QMap<QString, ResetTagAction *>::ConstIterator i = m_resetTagActions.constBegin();
         int j = 0;
-//        for(int i = 0; i < m_resetTagActions.count() && i < 10; i++)
-        while(i.hasNext() && j < 10)
+        while(i != m_resetTagActions.constEnd() && j < 10)
         {
-            i.next();
             /// Only "run" Actions that have been tried under 3 times
             if(i.value()->resetCount < 3)
             {
@@ -255,15 +253,18 @@ void DASH7CommunicationStateMachine::exitedAofState()
                     actionIds.append(i.value()->actionId);  ///< Store the ActionId for later use
                 }
             }
+            i++;
             j++;
         }
 
         /// Just in case
-        if(attData.isEmpty()) return;
+        if(Q_UNLIKELY(attData.isEmpty())) return;
 
         /// (Try to) write the ATT
         if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::ResetTagCommand, &attData))
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, reset tag command for " << attData.count() << "tags";
+
             /// If we managed to write the ATT we must increment the resetCounter in the Actions and if an Action has been "run" enough times, delete it
             foreach(QString actionId, actionIds)
             {
@@ -273,6 +274,10 @@ void DASH7CommunicationStateMachine::exitedAofState()
                     emit actionDone(actionId, false);
                 }
             }
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, reset tag command for " << attData.count() << "tags";
         }
     }
     /// Write ATT, check if we need to send data
@@ -461,10 +466,10 @@ void DASH7CommunicationStateMachine::resetTag(const QString &tagId, const QStrin
 
 bool DASH7CommunicationStateMachine::hasUndoneResetTagActions() const
 {
-    QMapIterator<QString, ResetTagAction *> i(m_resetTagActions);
-    while(i.hasNext())
+    QMap<QString, ResetTagAction *>::ConstIterator i = m_resetTagActions.constBegin();
+    while(i != m_resetTagActions.constEnd())
     {
-        i.next();
+        i++;
         if(i.value()->resetCount < 3) return true;
     }
     return false;
