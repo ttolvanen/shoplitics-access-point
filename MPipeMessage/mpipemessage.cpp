@@ -267,16 +267,10 @@ ALPMessage::ALPMessage(const ALP::DirectiveID dirID, const ALP::DirectiveCMD dir
 /// Set ACK state (ACK or NACK)
 MPipe_ACK::MPipe_ACK(bool ack) : ALPMessage(ALP::DirID_Null, (ALP::DirectiveCMD)NULL, false)
 {
-//    MPipeMessage::setDirectiveID(ALP::DirID_null);
     if(ack) MPipeMessage::setDirectiveCMD(ALP::DirCMD_ACK);
     else    MPipeMessage::setDirectiveCMD(ALP::DirCMD_NACK);
-//    this->_flags = 0x18;     /// Short record & ID length field bit are always on
-//    this->setMessageBegin(true);
-//    this->setMessageEnd(true);
-//    this->setTNF(ALP::TNF_UNKNOWN);
 }
 
-//MPipe_ACK::MPipe_ACK(const QByteArray& data) : MPipeMessage(data) {}
 
 /// Return ACK state
 bool MPipe_ACK::ackState() const
