@@ -81,7 +81,7 @@ protected:
     /// Used to store AP related actions
     QList<Action*> m_apActions;
     /// Currently pending AP Action
-    Action *m_pendingAction;
+    QPointer<Action> m_pendingAction;
 
     /// Default Tag parameters
     QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
