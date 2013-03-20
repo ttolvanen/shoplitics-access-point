@@ -36,7 +36,9 @@ public:
 
 public slots:
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
-    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > *data = 0);
+    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > &data);
+    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QString> &data);
+    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command);
     bool writeContentToSend(const QList<ContentPacket> &data);
 
     quint8 maxPacketCount() const { return m_maxPacketsPerCycle; }

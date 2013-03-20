@@ -237,7 +237,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
     {
         /// Create the ATT data list
         /// @note ATT data can only have a maximum of 10 data "rows"
-        QList<QPair<QString, quint16> > attData;
+        QList<QString> attData;     ///< Tag Vids
         QList<QString> actionIds;   ///< used to temporarily store the Ids of the Actions that are run
         QMap<QString, ResetTagAction *>::ConstIterator i = m_resetTagActions.constBegin();
         int j = 0;
@@ -247,9 +247,9 @@ void DASH7CommunicationStateMachine::exitedAofState()
             if(i.value()->resetCount < 3)
             {
                 /// Also, if there are several reset actions for one tag, run only one
-                if(!attData.contains(qMakePair(i.value()->tagVid, quint16(0))))
+                if(!attData.contains(i.value()->tagVid))
                 {
-                    attData.append(qMakePair(i.value()->tagVid,quint16(0)));
+                    attData.append(i.value()->tagVid);
                     actionIds.append(i.value()->actionId);  ///< Store the ActionId for later use
                 }
             }
@@ -261,7 +261,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         if(Q_UNLIKELY(attData.isEmpty())) return;
 
         /// (Try to) write the ATT
-        if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::ResetTagCommand, &attData))
+        if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::ResetTagCommand, attData))
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, reset tag command for " << attData.count() << "tags";
 
@@ -332,7 +332,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
             /// Check if the attData is empty
             if(!attData.isEmpty())
             {
-                if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::SkipRevisionCommand, &attData))
+                if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::SkipRevisionCommand, attData))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
                              << "packet count:" << dataToSend.count() << "Skip on";

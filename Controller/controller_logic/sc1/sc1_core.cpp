@@ -968,29 +968,27 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     }
 }
 
-bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > *data)
+
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > &data)
 {
     /// Create a local ISFB Write AP Action to write ATT file
     QByteArray attData;
     /// First sent revision number
     attData.append(*((quint8*)(&revnum)+1));
     attData.append(*(quint8*)&revnum);
+
     /// Get the number of data "rows" and "OR" it to the packetCount variable
-    if(data)
-    {
-        quint8 temp = data->count();
-        packetCount |= temp << 3;
-    }
+    quint8 temp = data.count();
+    packetCount |= temp << 3;
+
     /// The amount of content packets we are sending
     attData.append(packetCount);
-    /// Possible command byte
+    /// Command byte
     attData.append(quint8(command));
-    /// Data related to the command
-    if(data)
+    /// Append the command related data
+    for(int i = 0; i < data.count(); i++)
     {
-        for(int i = 0; i < data->count(); i++)
-        {
-            /// Make sure that the VID is 4 characters long (in hexadecimal)
+        /// Make sure that the VID is 4 characters long (in hexadecimal)
 //            QByteArray temp = data->at(i).first.toAscii();
 //            while(temp.length() < 4) temp.prepend("0");
 //            for(int i = 0; i < temp.length(); i++)
@@ -998,12 +996,11 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, 
 //                attData.append(QByteArray::fromHex(temp.data()[i]); /// VID
 //            }
 
-            attData.append(QByteArray::fromHex(data->at(i).first.toAscii()));
+        attData.append(QByteArray::fromHex(data.at(i).first.toAscii()));
 
-            quint16 tempData = data->at(i).second;
-            attData.append(*((quint8*)(&tempData)+1));  /// Add the actual data
-            attData.append(*(quint8*)&tempData);
-        }
+        quint16 tempData = data.at(i).second;
+        attData.append(*((quint8*)(&tempData)+1));  /// Add the actual data
+        attData.append(*(quint8*)&tempData);
     }
     /// Write ISF
     bool retval = m_server->writeToISF(0xA9, 0, attData);
@@ -1013,6 +1010,59 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, 
     }
     return retval;
 }
+
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, SC1_Core::ATTCommand command, const QList<QString> &data)
+{
+    /// Create a local ISFB Write AP Action to write ATT file
+    QByteArray attData;
+    /// First sent revision number
+    attData.append(*((quint8*)(&revnum)+1));
+    attData.append(*(quint8*)&revnum);
+
+    /// Get the number of data "rows" and "OR" it to the packetCount variable
+    quint8 temp = data.count();
+    packetCount |= temp << 3;
+
+    /// The amount of content packets we are sending
+    attData.append(packetCount);
+    /// Command byte
+    attData.append(quint8(command));
+    /// Append the command related data
+    for(int i = 0; i < data.count(); i++)
+    {
+        attData.append(QByteArray::fromHex(data.at(i).toAscii()));
+    }
+    /// Write ISF
+    bool retval = m_server->writeToISF(0xA9, 0, attData);
+    if(!retval)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+    }
+    return retval;
+}
+
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command)
+{
+    /// Create a local ISFB Write AP Action to write ATT file
+    QByteArray attData;
+    /// First sent revision number
+    attData.append(*((quint8*)(&revnum)+1));
+    attData.append(*(quint8*)&revnum);
+
+    /// The amount of content packets we are sending
+    attData.append(packetCount);
+    /// Command byte
+    attData.append(quint8(command));
+
+    /// Write ISF
+    bool retval = m_server->writeToISF(0xA9, 0, attData);
+    if(!retval)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+    }
+    return retval;
+}
+
 
 
 bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo Add support for other shell command ports than data send! (Separate methods for those, most likely)
