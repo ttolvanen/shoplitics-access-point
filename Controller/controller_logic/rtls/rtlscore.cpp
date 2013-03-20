@@ -6,6 +6,18 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 {
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
+
+    m_heartbeatTimer = new QTimer(this);
+    m_heartbeatTimer->setInterval(60000);   ///< 1 minute
+    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
+    m_heartbeatTimer->start();
+
+    m_watchdog = new QTimer(this);
+    m_watchdog->setInterval(20000);   ///< 20 seconds
+    QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
+    m_watchdogTimeoutCount = 0;
+    m_watchdog->start();
+
 }
 
 RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
@@ -23,6 +35,30 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
         m_server->readFromISF(0xD0, 0, 0, m_d0Data);
     }
 
+    m_heartbeatTimer = new QTimer(this);
+    if(coreData.contains("HeartbeatInterval"))
+    {
+        m_heartbeatTimer->setInterval(coreData.value("HeartbeatInterval").toInt());
+    }
+    else
+    {
+        m_heartbeatTimer->setInterval(60000);   ///< 1 minute
+    }
+    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
+    m_heartbeatTimer->start();
+
+    m_watchdog = new QTimer(this);
+    if(coreData.contains("WatchdogInterval"))
+    {
+        m_watchdog->setInterval(coreData.value("WatchdogInterval").toInt());
+    }
+    else
+    {
+        m_watchdog->setInterval(20000);   ///< 20 seconds
+    }
+    QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
+    m_watchdogTimeoutCount = 0;
+    m_watchdog->start();
 }
 
 void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
@@ -146,7 +182,9 @@ void RtlsCore::actionHandler()
                 {
                     if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
                     {
-                        /// @todo Stop watchdog (first actually implement the watchdog!)
+                        /// Stop watchdog
+                        /// @todo Restart the watchdog when done!
+                        m_watchdog->stop();
                         ISFBAction *action;
                         int i = 0;
                         /// Check if there is stored data, if not then try to read the current data
@@ -214,6 +252,9 @@ QVariantMap RtlsCore::toMap() const
         map.insert("D0Data", m_d0Data);
     }
 
+    map.insert("HeartbeatInterval", m_heartbeatTimer->interval());
+    map.insert("WatchdogInterval", m_watchdog->interval());
+
     return map;
 }
 
@@ -243,6 +284,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         /// Check the file ID
         if(fileId == 0xC2)
         {
+            /// Reset watchdog
+            m_watchdog->start();
             if(aofData.length() < 2)
             {
                 /// Not enough data in the aof message
@@ -273,6 +316,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         /// Check if this is the tag rssi list file
         if(logISF->isfId() == 0xC2 && logISF->offset() = 0)
         {
+            /// Reset watchdog
+            m_watchdog->start();
             QByteArray data = logISF->fileData();
 
             /// Parse the (possible) tag data from the message
@@ -320,5 +365,157 @@ bool RtlsCore::setParameters(const QVariantMap &parameters)
 
     return settingsChanged;
 }
+
+void RtlsCore::sendHeartbeat() const
+{
+    /// Send ACK as a heartbeat message
+    MPipe_ACK ack(true);
+    bool ok;
+    m_client->reserveMPipe(this, 100, ok);
+
+    if(ok)
+    {
+        m_client->sendMessage(this, ack);
+        m_client->releaseMPipe(this);
+    }
+}
+
+void RtlsCore::watchdogTimeout()
+{
+    if(++m_watchdogTimeoutCount == 1)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds");
+        m_client->reset();
+    }
+    else if(++m_watchdogTimeoutCount == 2)
+    {
+        /// Reset timeout counter
+        m_watchdogTimeoutCount = 0;
+        m_backend->postApEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset.");
+
+        /// Stop watchdog
+        m_watchdog->stop();
+        ISFBAction *action;
+        int i = 0;
+        /// Check if there is stored data, if not then try to read the current data
+        if(m_d0Data.isEmpty())
+        {
+            while(!m_server->readFromISF(0xD0, 0, 0, m_d0Data) && ++i < 5)
+            {
+//                            Client::SleeperThread
+            }
+        }
+        /// Check if we have ok data for the 0xD0 file
+        /// @note The file size is subject to change!
+        if(i < 5 && m_d0Data.size() == 15)
+        {
+            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xD0, m_d0Data, 1);
+            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+
+            m_apActions.append(action);
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xD0";
+        }
+
+        /// Reprogram the CC430
+        m_client->closeSerialport();
+        QString arguments = "./CC430Programmer -f CC430FW -s ";
+#ifdef Q_WS_QWS
+
+#if CONTROLLER_LOGIC == CL_P2D
+        arguments.append("/dev/ttySP1 -e");
+#else
+        arguments.append("/dev/ttyO0 -e");
+#endif
+
+#else
+        arguments.append("/dev/ttyUSB0 -d");
+#endif
+        QProcess *programmer = new QProcess();
+        int retval = 0;
+        i = 0;
+        QProcess::ExitStatus status = QProcess::NormalExit;
+        do
+        {
+            programmer->start(arguments);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming started";
+            /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
+            if(!programmer->waitForFinished(100000))
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming timed out, retrying";
+                /// Programmer hanged, call terminate
+                programmer->terminate();
+                if(!programmer->waitForFinished(5000))
+                {
+                    /// Still no response, call kill
+                    programmer->kill();
+                }
+//                        retval == -1;
+            }
+            /// Check program output
+            retval = programmer->exitCode();
+            status = programmer->exitStatus();
+        } while(((retval != 0) || (status != QProcess::NormalExit)) && (++i < 5));
+
+        delete programmer;
+
+        /// Check if the update was successful
+        if(retval == 0 && status == QProcess::NormalExit)
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming successful";
+            m_backend->postApEvent(Client::ErrorEvent, "CC430 firmware reprogramming successful", "");
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming failed";
+            m_backend->postApEvent(Client::ErrorEvent, "FATAL ERROR. No firmware in CC430", "CC430 reprogramming failed");
+        }
+        /// Reconnect MPipe connection
+        m_client->openSerialport();
+
+        /// Wait for a while so the uC boots up
+        /// @todo Wait for the "START" logger message that the uC sends after it has booted up
+        Client::SleeperThread::msleep(4000);
+
+        /// Restart watchdog
+        m_watchdog->start();
+    }
+}
+
+void RtlsCore::apActionDone(const QString &actionId, bool local)
+{
+    /// We have to (re)start the watchdog if the action was a CC430 Firmware Action
+    if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction->actionID() == actionId) && m_pendingAction->type() == Action::APFirmwareActionType)
+    {
+        if(qobject_cast<APFirmwareAction* >(a)->firmwareType() == "Cc430")
+        {
+            /// (Re)start watchdog
+            m_watchdog->start();
+        }
+    }
+    else
+    {
+        /// The done Action was not the m_pendingAction. This should never happen, but we do this just in case.
+        foreach(Action *a, m_apActions)
+        {
+            if(a->actionID() == actionId && m_pendingAction->type() == Action::APFirmwareActionType)
+            {
+                if(qobject_cast<APFirmwareAction* >(a)->firmwareType() == "Cc430")
+                {
+                    /// (Re)start watchdog
+                    m_watchdog->start();
+                }
+            }
+        }
+    }
+
+    /// Call base class method
+    ControllerCore::apActionDone(actionId, local);
+}
+
 
 
