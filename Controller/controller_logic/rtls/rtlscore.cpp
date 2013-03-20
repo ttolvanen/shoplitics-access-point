@@ -302,10 +302,21 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Parse the (possible) tag data from the message
             int tagRowCount = (aofData.length() - 2) / 5;
 
+            QVariantMap beaconMap;
+            beaconMap.insert("DeviceId", senderId);
+            beaconMap.insert("RSSI", aofRssi);
+            beaconMap.insert("Voltage", beaconVoltage);
+            beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+
+            QVariantList tagList;
             if(tagRowCount)
             {
-                QVariantList list = parseRssiList(aofData.data() + 2, tagRowCount);
+                tagList = parseRssiList(aofData.data() + 2, tagRowCount);
             }
+
+            beaconMap.insert("Tags", tagList);
+
+            m_rtlsDataList.append(beaconMap);
         }
     }
     /// Check if this was an announcement of file message
@@ -314,7 +325,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         const MPipe_Agaidi_LogISFFile *logISF = static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg);
 
         /// Check if this is the tag rssi list file
-        if(logISF->isfId() == 0xC2 && logISF->offset() = 0)
+        if(logISF->isfId() == 0xC2 && logISF->offset() == 0)
         {
             /// Reset watchdog
             m_watchdog->start();
@@ -323,12 +334,20 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Parse the (possible) tag data from the message
             int tagRowCount = (data.length() /*- 2*/) / 5;
 
+            QVariantMap apMap;
+            apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+
+            QVariantList tagList;
             if(tagRowCount)
             {
-                QVariantList list = parseRssiList(aofData.data() /*+ 2*/, tagRowCount);
+                tagList = parseRssiList(data.data() /*+ 2*/, tagRowCount);
             }
 
-            /// @todo Send gathered data to backend
+            apMap.insert("Tags", tagList);
+            m_rtlsDataList.append(apMap);
+            /// @todo Send gathered data to backend and clear the list
+//            m_backend->postRtls();
+            m_rtlsDataList.clear();
         }
     }
 }
@@ -338,12 +357,19 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
     QVariantList list;
     for(int i = 0; i < rowCount; i++)
     {
+        QVariantMap map;
         QString tagVid    = QByteArray(data + (i * 5), 2).toHex().toUpper();
         while(tagVid.size() < 4) tagVid.prepend('0');
         qint8 tagToBRssi  = data[2 + (i * 5)];
         qint8 apToTagRssi = data[3 + (i * 5)];
         quint8 tagVoltage = quint8(data[4 + (i * 5)]);
-        /// @todo Add parsed data to temporary list, or return it as a return variable (QVariantList?)
+
+        map.insert("TagId", tagVid);
+        map.insert("ApToTagRSSI", apToTagRssi);
+        map.insert("TagToBeaconRSSI", tagToBRssi);
+        map.insert("TagVoltage", tagVoltage);
+
+        list.append(map);
     }
     return list;
 }
