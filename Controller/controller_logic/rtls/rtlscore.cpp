@@ -24,7 +24,7 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
 {
-    QVariantMap coreData = data.value("SC1_Core").toMap();
+    QVariantMap coreData = data.value("RtlsCore").toMap();
     if(coreData.contains("D0Data"))
     {
         m_d0Data = coreData.value("D0Data").toByteArray();
