@@ -404,16 +404,21 @@ void RtlsCore::sendHeartbeat() const
         m_client->sendMessage(this, ack);
         m_client->releaseMPipe(this);
     }
+    else
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not reserve MPipe to send the hearbeat message";
+    }
 }
 
 void RtlsCore::watchdogTimeout()
 {
-    if(++m_watchdogTimeoutCount == 1)
+    m_watchdogTimeoutCount++;
+    if(m_watchdogTimeoutCount == 1)
     {
         m_backend->postApEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds");
         m_client->reset();
     }
-    else if(++m_watchdogTimeoutCount == 2)
+    else if(m_watchdogTimeoutCount == 2)
     {
         /// Reset timeout counter
         m_watchdogTimeoutCount = 0;
@@ -485,7 +490,7 @@ void RtlsCore::watchdogTimeout()
             /// Check program output
             retval = programmer->exitCode();
             status = programmer->exitStatus();
-        } while(((retval != 0) || (status != QProcess::NormalExit)) && (++i < 5));
+        } while(((retval != 0) || (status != QProcess::NormalExit)) && (++i < 5));  ///< Check if the program exited normally, or if we have tried enough times
 
         delete programmer;
 
