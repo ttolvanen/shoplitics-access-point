@@ -517,7 +517,7 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
     /// We have to (re)start the watchdog if the action was a CC430 Firmware Action
     if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction->actionID() == actionId) && m_pendingAction->type() == Action::APFirmwareActionType)
     {
-        if(qobject_cast<APFirmwareAction* >(a)->firmwareType() == "Cc430")
+        if(qobject_cast<APFirmwareAction* >(m_pendingAction)->firmwareType() == "Cc430")
         {
             /// (Re)start watchdog
             m_watchdog->start();
