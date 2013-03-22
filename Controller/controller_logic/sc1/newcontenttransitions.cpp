@@ -9,8 +9,8 @@ NewContentSentTransition::NewContentSentTransition(ApplicationStateMachine *app,
 
 bool NewContentSentTransition::eventTest(QEvent *e)
 {
-    if (!QSignalTransition::eventTest(e))
-        return false;
+    if (!QSignalTransition::eventTest(e)) return false;
+
     QStateMachine::SignalEvent *se = static_cast<QStateMachine::SignalEvent*>(e);
     /// Check if all the new data has been sent but not yet 2 times
     return ((se->arguments().at(0).toUInt() >= m_appStateMachine->m_contentList->latestRevision()) &&
@@ -37,8 +37,8 @@ AllNewContentSentTransition::AllNewContentSentTransition(ApplicationStateMachine
 
 bool AllNewContentSentTransition::eventTest(QEvent *e)
 {
-    if (!QSignalTransition::eventTest(e))
-        return false;
+    if (!QSignalTransition::eventTest(e)) return false;
+
     QStateMachine::SignalEvent *se = static_cast<QStateMachine::SignalEvent*>(e);
     /// Check if all the new data has been sent 2 times
     return ((se->arguments().at(0).toUInt() >= m_appStateMachine->m_contentList->latestRevision()) &&
@@ -57,4 +57,34 @@ void AllNewContentSentTransition::onTransition(QEvent *event)
     m_commStateMachine->requestTagListenOff();
     /// Reset the revision to send variable to -1
     m_commStateMachine->resetRevisionToSend();
+}
+
+
+TagResetToNewContentTransition::TagResetToNewContentTransition(ApplicationStateMachine *app, DASH7CommunicationStateMachine *comm)
+    : QSignalTransition(comm, SIGNAL(noTagsToReset()))
+{
+    m_appStateMachine = app;
+}
+
+bool TagResetToNewContentTransition::eventTest(QEvent *e)
+{
+    if (!QSignalTransition::eventTest(e)) return false;
+
+    /// Check if there is new content to send
+    return m_appStateMachine->m_uploadedRevision < m_appStateMachine->m_contentList->latestRevision();
+}
+
+
+TagResetToNormalStateTransition::TagResetToNormalStateTransition(ApplicationStateMachine *app, DASH7CommunicationStateMachine *comm)
+    : QSignalTransition(comm, SIGNAL(noTagsToReset()))
+{
+    m_appStateMachine = app;
+}
+
+bool TagResetToNormalStateTransition::eventTest(QEvent *e)
+{
+    if (!QSignalTransition::eventTest(e)) return false;
+
+    /// Check if there is no new content to send
+    return m_appStateMachine->m_uploadedRevision >= m_appStateMachine->m_contentList->latestRevision();
 }

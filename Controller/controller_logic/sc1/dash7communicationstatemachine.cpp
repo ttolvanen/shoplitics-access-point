@@ -196,6 +196,9 @@ void DASH7CommunicationStateMachine::exitedIdleState()
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine exited idle state";
 
     m_outdatedDevices->clear();
+    /// Check if there are any undone ResetTagActions and emit the corresponding signal
+    if(this->hasUndoneResetTagActions()) emit tagsToReset();
+    else                                 emit noTagsToReset();
     /// If a revision is requested for sending set the m_revisionToSend variable
     /// @todo should we check that if the AppStateMachine state is sendNewContentState as well?
     if(m_requestedRevision > -1)
@@ -232,8 +235,8 @@ void DASH7CommunicationStateMachine::exitedAofState()
     m_timeoutCount = 0;
     m_watchdog->start(20000);
 
-    /// First we check if there are any resetTagActions, they take precedence
-    if(this->hasUndoneResetTagActions())
+    /// If the appStateMachine is in TagResetState, we send the reset command
+    if(currentAppState.contains(m_appStateMachine->m_resetTagState))
     {
         /// Create the ATT data list
         /// @note ATT data can only have a maximum of 10 data "rows"
@@ -377,7 +380,6 @@ void DASH7CommunicationStateMachine::exitedAofState()
         /// Write the actual data packets in the Gateway's SRAM for sending
         qobject_cast<SC1_Core *>(parent())->writeContentToSend(dataToSend);
         /// Set the m_revisionToSend accoring to the app state machine state
-        QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
         if(currentAppState.contains(m_appStateMachine->m_sendNewContentState))
         {
             /// update revision to send

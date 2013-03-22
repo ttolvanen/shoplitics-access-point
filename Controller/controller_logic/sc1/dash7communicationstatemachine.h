@@ -45,6 +45,8 @@ signals:
     void actionDone(const QString &actionID, bool local);
     void commTimeout(int timeoutCount);
     void reportStatus();
+    void tagsToReset();
+    void noTagsToReset();
 
 public slots:
     void requestTagListenOn()
