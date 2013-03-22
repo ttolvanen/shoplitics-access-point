@@ -246,6 +246,9 @@ void ApplicationStateMachine::enteredNormalOperationState()
     }
     else m_start = false;
 
+    /// request tag listen bit off
+    m_commStateMachine->requestTagListenOff();
+
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered normal operation state";
     /// Check if there is any content in the m_tempContentList, and if there is put it in the m_contentList and go to waitSyncState
     if(!m_tempContentList->isEmpty())

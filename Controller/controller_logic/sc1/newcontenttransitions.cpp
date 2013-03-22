@@ -53,8 +53,8 @@ void AllNewContentSentTransition::onTransition(QEvent *event)
     m_appStateMachine->m_uploadedRevision = m_appStateMachine->m_contentList->latestRevision();
     /// Clear the transmission count variable
     m_appStateMachine->m_contentTransmissionCount = 0;
-    /// Reset the tag listen bit in the sync message
-    m_commStateMachine->requestTagListenOff();
+//    /// Reset the tag listen bit in the sync message
+//    m_commStateMachine->requestTagListenOff();
     /// Reset the revision to send variable to -1
     m_commStateMachine->resetRevisionToSend();
 }
