@@ -477,7 +477,7 @@ void RtlsCore::watchdogTimeout()
             /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
             if(!programmer->waitForFinished(100000))
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming timed out, retrying";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming timed out";
                 /// Programmer hanged, call terminate
                 programmer->terminate();
                 if(!programmer->waitForFinished(5000))
@@ -485,7 +485,6 @@ void RtlsCore::watchdogTimeout()
                     /// Still no response, call kill
                     programmer->kill();
                 }
-//                        retval == -1;
             }
             /// Check program output
             retval = programmer->exitCode();

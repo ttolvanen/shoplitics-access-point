@@ -308,7 +308,6 @@ QVariantMap P2D_Core::toMap() const
 }
 
 
-
 void P2D_Core::queryForTags()
 {
     /// Check if there is already a pending query "job" in the BasicCommunication
