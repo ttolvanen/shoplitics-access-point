@@ -17,7 +17,6 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
-
 }
 
 RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
@@ -286,6 +285,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         {
             /// Reset watchdog
             m_watchdog->start();
+            m_watchdogTimeoutCount = 0;
+
             if(aofData.length() < 2)
             {
                 /// Not enough data in the aof message
@@ -329,10 +330,12 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         {
             /// Reset watchdog
             m_watchdog->start();
+            m_watchdogTimeoutCount = 0;
+
             QByteArray data = logISF->fileData();
 
             /// Parse the (possible) tag data from the message
-            int tagRowCount = (data.length() /*- 2*/) / 5;
+            int tagRowCount = (data.length() - 2) / 5;
 
             QVariantMap apMap;
             apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
@@ -340,7 +343,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             QVariantList tagList;
             if(tagRowCount)
             {
-                tagList = parseRssiList(data.data() /*+ 2*/, tagRowCount);
+                tagList = parseRssiList(data.data() + 2, tagRowCount);
             }
 
             apMap.insert("Tags", tagList);
@@ -361,8 +364,8 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
         QString tagVid    = QByteArray(data + (i * 5), 2).toHex().toUpper();
         while(tagVid.size() < 4) tagVid.prepend('0');
         qint8 tagToBRssi  = data[2 + (i * 5)];
-        qint8 apToTagRssi = data[3 + (i * 5)];
-        quint8 tagVoltage = quint8(data[4 + (i * 5)]);
+        qint8 apToTagRssi = data[4 + (i * 5)];
+        quint8 tagVoltage = quint8(data[5 + (i * 5)]);
 
         map.insert("TagId", tagVid);
         map.insert("ApToTagRSSI", apToTagRssi);
@@ -401,7 +404,14 @@ void RtlsCore::sendHeartbeat() const
 
     if(ok)
     {
-        m_client->sendMessage(this, ack);
+        if(m_client->sendMessage(this, ack))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Heartbeat message sent to MPipe";
+        }
+        else
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not send the hearbeat message to MPipe";
+        }
         m_client->releaseMPipe(this);
     }
     else
