@@ -338,6 +338,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             int tagRowCount = (data.length() - 2) / 5;
 
             QVariantMap apMap;
+            apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
             apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
             QVariantList tagList;
@@ -349,7 +350,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             apMap.insert("Tags", tagList);
             m_rtlsDataList.append(apMap);
             /// @todo Send gathered data to backend and clear the list
-//            m_backend->postRtls();
+            m_backend->postRtls(m_rtlsDataList);
             m_rtlsDataList.clear();
         }
     }

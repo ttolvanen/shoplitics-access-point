@@ -152,6 +152,8 @@ public slots:
     /// Send AP status update to backend
     bool putApStatus(const QVariantMap &status);
 
+    bool postRtls(QVariantList &rtlsData);
+
     /// Obsolete ecoSign request
     bool getApTags();
 

@@ -841,6 +841,25 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
     return true;
 }
 
+bool BackendRestConnection::postRtls(QVariantList &rtlsData)
+{
+    /// Check if the m_requestQueue is full
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+
+    QJson::Serializer serializer;
+    QVariantMap temp;
+    temp.insert("AccessPointId", m_apId);
+    temp.insert("Beacons", rtlsData);
+
+    QUrl url(urlBase() + "/rtls");
+
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
+    m_requestQueue.enqueue(request);
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    startNextRequest();
+    return true;
+}
+
 /*** Old request methods. These are preserved for backwards compatibility ***/
 
 bool BackendRestConnection::getApTags()
