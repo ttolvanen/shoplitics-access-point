@@ -12,7 +12,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backend           = backend;
     m_backend->setbackendQueryIntervalPointer(&m_backendQueryInterval);
 
-    m_pendingAction     = NULL;
+//    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     /// Try to read APID from radio ISFB 0x01
 //    m_apID              = QString::number(m_server->UID(), 16).toUpper();
@@ -113,7 +113,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
         m_defaultSyncTrainLength = 112;
     }
 
-    m_pendingAction     = NULL;
+//    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
 
     /// Inform the backend that the software has started
