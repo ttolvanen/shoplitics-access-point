@@ -144,7 +144,7 @@ void BasicCommunicationAdaptor::setSynctrainLength(ushort value)
 const QByteArray &BasicCommunicationAdaptor::dllsHeader() const
 {
 //    return qvariant_cast< const QByteArray & >(parent()->property("dllsHeader"));
-    return qvariant_cast<BasicCommunication *>(parent())->dllsHeader();
+    return qobject_cast<BasicCommunication *>(parent())->dllsHeader();
 }
 
 void BasicCommunicationAdaptor::setDllsHeader(const QByteArray &value)
@@ -154,12 +154,12 @@ void BasicCommunicationAdaptor::setDllsHeader(const QByteArray &value)
 
 int BasicCommunicationAdaptor::maxJobRetryCount() const
 {
-    return qvariant_cast<BasicCommunication *>(parent())->maxJobRetryCount();
+    return qobject_cast<BasicCommunication *>(parent())->maxJobRetryCount();
 }
 
 void BasicCommunicationAdaptor::setMaxJobRetryCount(int value)
 {
-    qvariant_cast<BasicCommunication *>(parent())->setMaxJobRetryCount(value);
+    qobject_cast<BasicCommunication *>(parent())->setMaxJobRetryCount(value);
 }
 
 uint BasicCommunicationAdaptor::addJob(int jobType, bool waitForRadioResponse)
