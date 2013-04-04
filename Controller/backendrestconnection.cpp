@@ -323,6 +323,8 @@ void BackendRestConnection::receivedToken()
 //                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
         }
+
+        startNextRequest();
     }
     else
     {
