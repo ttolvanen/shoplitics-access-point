@@ -308,13 +308,13 @@ ISFBAction::ISFBAction(bool local, const QString &apID, const QString &actionID,
 ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
 {
     m_isfbActionType = action.value("ReadWrite").toInt();
-//    QByteArray temp;
-    foreach (QVariant var, action.value("Payload").toList())
-    {
-        m_data.append(var.toUInt());
-//        temp.append(var.toUInt());
-    }
-//    m_data.insert(action.value("FileId").toUInt(), temp);
+
+    m_data = QByteArray::fromBase64(action.value("Payload").toString().toAscii());
+//    foreach (QVariant var, action.value("Payload").toList())
+//    {
+//        m_data.append(var.toUInt());
+//    }
+
     m_fileId = action.value("FileId").toUInt();
 
     /// Check if this is a remote Action
