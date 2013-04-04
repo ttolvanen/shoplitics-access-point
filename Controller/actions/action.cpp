@@ -339,21 +339,13 @@ QVariantMap ISFBAction::toMap() const
     map.insert("ReadWrite", m_isfbActionType);
 //    map.insert("FileId",m_data.begin().key());
     map.insert("FileId", m_fileId);
-    QVariantList tempList;
-    for(int i = 0; i < m_data.count(); i++)
-    {
-        tempList.append((uint)(m_data.data()[i]));
-    }
-
-//    if(!m_data.isEmpty())
+//    QVariantList tempList;
+//    for(int i = 0; i < m_data.count(); i++)
 //    {
-//        QByteArray tempArray = m_data.begin().value();
-//        for(int i = 0; i < tempArray.count(); i++)
-//        {
-//            tempList.append((uint)(tempArray.data()[i]));
-//        }
+//        tempList.append((uint)(m_data.data()[i]));
 //    }
-    map.insert("Payload", tempList);
+
+    map.insert("Payload", m_data.toBase64());
     return map;
 }
 
@@ -514,15 +506,10 @@ void ISFBAction::run()
             {
                 retval = m_server->writeToISF(m_fileId, 0, m_data);
 
-//                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
-//                while(ite != m_data.end())
-//                {
-//                    /// write data
-//                    if(m_server->writeToISF(ite.key(), 0, ite.value()))
-//                    {
-//                        ite++;
-//                    }
-//                }
+                if(retval)
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ISFBAction, successfully wrote data to file" << QString::number(m_fileId, 16).toUpper();
+                }
             }
             else
             {
@@ -532,20 +519,9 @@ void ISFBAction::run()
                 {
                     /// send read data to backend
                     emit readResult(m_fileId, m_data);
-                }
 
-//                QMap<quint8, QByteArray>::Iterator ite = m_data.begin();
-//                QByteArray temp;
-//                while(ite != m_data.end())
-//                {
-//                    /// read data
-//                    if(m_server->readFromISF(ite.key(), 0, 0, temp))
-//                    {
-//                        /// send read data to backend
-//                        emit readResult(ite.key(), temp);
-//                        ite++;
-//                    }
-//                }
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ISFBAction, successfully read data from file" << QString::number(m_fileId, 16).toUpper();
+                }
             }
 
             m_actionTimer.stop();
