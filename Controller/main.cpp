@@ -64,7 +64,7 @@ int main(int argc, char *argv[])
 
 #if defined(Q_WS_QWS)
     useGPIO = true;
-#if CONTROLLER_LOGIC == CL_P2D
+#if (CONTROLLER_LOGIC == CL_P2D || CONTROLLER_LOGIC == CL_RTLS)
     serialport = "/dev/ttySP1";
 #else
     serialport = "/dev/ttyO0";
