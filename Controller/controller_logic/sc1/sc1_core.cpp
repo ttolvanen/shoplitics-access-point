@@ -127,6 +127,11 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     if(coreData.contains("A1Data"))
     {
         m_A1Data = coreData.value("A1Data").toByteArray();
+
+        if(m_server->writeToISF(0xA1, 0, m_A1Data))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA1";
+        }
     }
     else
     {
@@ -137,6 +142,11 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     if(coreData.contains("A2Data"))
     {
         m_A2Data = coreData.value("A2Data").toByteArray();
+
+        if(m_server->writeToISF(0xA2, 0, m_A2Data))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA2";
+        }
     }
     else
     {
