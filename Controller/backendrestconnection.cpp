@@ -140,8 +140,8 @@ BackendRestConnection::BackendRestConnection(int serverID, QVariantMap map, QObj
 //    }
 //    else
 //    {
-//        m_authClientID = "ap";
-        m_authClientID = "APClient";
+        m_authClientID = "ap";
+//        m_authClientID = "APClient";
 //    }
 
 //    if(map.contains("AuthClientSecret"))
@@ -150,8 +150,8 @@ BackendRestConnection::BackendRestConnection(int serverID, QVariantMap map, QObj
 //    }
 //    else
 //    {
-//        m_authClientSecret = "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51";
-        m_authClientSecret = "APPassword";
+        m_authClientSecret = "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51";
+//        m_authClientSecret = "APPassword";
 //    }
 
     m_tokenRequestPending = false;
