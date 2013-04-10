@@ -36,6 +36,7 @@ public:
     void resetTag(const QString &tagId, const QString &actionId);
 
     bool hasUndoneResetTagActions() const;
+    bool hasResetTagActions() const;
 
     bool deleteAction(const QString &actionId);
 

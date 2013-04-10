@@ -477,6 +477,11 @@ bool DASH7CommunicationStateMachine::hasUndoneResetTagActions() const
     return false;
 }
 
+bool DASH7CommunicationStateMachine::hasResetTagActions() const
+{
+    return !m_resetTagActions.isEmpty();
+}
+
 
 bool DASH7CommunicationStateMachine::deleteAction(const QString &actionId)
 {

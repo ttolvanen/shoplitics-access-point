@@ -1447,18 +1447,19 @@ void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QSt
 void SC1_Core::queryBackend()
 {
     /// Check for undone Beacon Actions
-    foreach (Action *a, m_beaconActionList)
+//    foreach (Action *a, m_beaconActionList)
+    if(!m_beaconActionList.isEmpty())
     {
-        if(!a->isDone())
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Undone Beacon Action found. Not querying for more Actions.";
+//        if(!a->isDone())
+//        {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon Action(s) found. Not querying for more Actions.";
             return;
-        }
+//        }
     }
     /// Check for ResetTagActions
-    if(m_commStateMachine->hasUndoneResetTagActions())
+    if(m_commStateMachine->hasResetTagActions())
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Undone ResetTagAction(s) found. Not querying for more Actions.";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ResetTagAction(s) found. Not querying for more Actions.";
         return;
     }
     /// No undone Beacon Actions found, call base class method.
