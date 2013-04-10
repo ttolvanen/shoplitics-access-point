@@ -278,6 +278,9 @@ void P2D_Core::saveControllerData() const
     data.insert("RTLSBackendRESTConnection", m_rtlsBackend->toMap());
     data.insert("P2D_Core", this->toMap());
     QJson::Serializer ser;
+#if defined(Q_WS_QWS)
+    ser.setIndentMode(QJson::IndentFull);
+#endif
 
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))

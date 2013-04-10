@@ -230,6 +230,9 @@ void RtlsCore::saveControllerData() const
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("RtlsCore", this->toMap());
     QJson::Serializer ser;
+#if defined(Q_WS_QWS)
+    ser.setIndentMode(QJson::IndentFull);
+#endif
 
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))

@@ -21,8 +21,12 @@ INCLUDEPATH += ../Common/ \
                ../CRC16 \
                ../Client \
                ../NMEAReader \
-               /usr/include/qjson/ \
                controller_logic
+linux-arm-angstrom-gnueabi-g++ {
+INCLUDEPATH += /home/agaidi/Code/qjson-master/src
+} else {
+INCLUDEPATH += /usr/include/qjson/
+}
 
 SOURCES  += main.cpp \
     lzg/version.c \

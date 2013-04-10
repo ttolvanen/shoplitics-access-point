@@ -1188,6 +1188,9 @@ void SC1_Core::saveControllerData() const
     data.insert("SC1_Core", this->toMap());
     data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
     QJson::Serializer ser;
+#if defined(Q_WS_QWS)
+    ser.setIndentMode(QJson::IndentFull);
+#endif
 
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
