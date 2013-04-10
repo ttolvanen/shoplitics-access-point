@@ -54,7 +54,8 @@ SOURCES  += main.cpp \
     controller_logic/p2d/p2d_core.cpp \
     controller_logic/sc1/temporarycontentlist.cpp \
     actions/beaconactions.cpp \
-    controller_logic/p2d/beeper.cpp
+    controller_logic/p2d/beeper.cpp \
+    controller_logic/rtls/rtlscore.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -77,7 +78,8 @@ HEADERS  += \
     controller_logic/p2d/p2d_core.h \
     controller_logic/sc1/temporarycontentlist.h \
     actions/beaconactions.h \
-    controller_logic/p2d/beeper.h
+    controller_logic/p2d/beeper.h \
+    controller_logic/rtls/rtlscore.h
 
 LIBS  += -lqjson\
          -L../Client -lClient

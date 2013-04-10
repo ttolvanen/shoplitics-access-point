@@ -1,7 +1,7 @@
 #include "controllercore.h"
 
 ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
-                                                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apId, QObject *parent) :
+                               DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apId, QObject *parent) :
     QObject(parent)
 {
     m_comm              = comm;
@@ -12,7 +12,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
     m_backend           = backend;
     m_backend->setbackendQueryIntervalPointer(&m_backendQueryInterval);
 
-    m_pendingAction     = NULL;
+//    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     /// Try to read APID from radio ISFB 0x01
 //    m_apID              = QString::number(m_server->UID(), 16).toUpper();
@@ -113,7 +113,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
         m_defaultSyncTrainLength = 112;
     }
 
-    m_pendingAction     = NULL;
+//    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
 
     /// Inform the backend that the software has started
@@ -171,11 +171,11 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
 
 void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 {
-    if(receivedMsg.DirectiveID() == ALP::DirID_Logger)
+    if(receivedMsg.directiveId() == ALP::DirID_Logger)
     {
         /// Temporary fix to parse the actual log string from the message
         /// @todo Create separate Logger Message classes for different Logger messages
-        if(receivedMsg.DirectiveCMD() == 2)
+        if(receivedMsg.directiveCmd() == 2)
         {
 //            /// Parse the actual data out of the payload
 //            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
@@ -223,7 +223,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 //                }
 //            }
         }
-        else if(receivedMsg.DirectiveCMD() == ALP::DirCMD_LogApEvent)
+        else if(receivedMsg.directiveCmd() == ALP::DirCMD_LogApEvent)
         {
             MPipe_Logger_APEvent *apEventMsg = (MPipe_Logger_APEvent*)&receivedMsg;
 
@@ -261,7 +261,7 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
 {
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+    if(m_pendingAction && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
 
     /// Local Actions should be deleted immediately
     if(local)
@@ -282,7 +282,7 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
 
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+    if(m_pendingAction && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
 
     if(local)
     {

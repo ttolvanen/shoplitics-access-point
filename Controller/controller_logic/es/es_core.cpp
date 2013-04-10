@@ -209,12 +209,12 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     ControllerCore::messageHandler(receivedMsg);
 
     /// Check if this was an announcement of file message
-    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
+    if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_AnnouncementOfFile)
     {
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
 
         /// Get tag id
-        QString id = aof->getSenderID();
+        QString id = aof->getSenderId();
 
         /// Get AoF data
         QByteArray aofData;
@@ -264,14 +264,14 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
     }
     /// Check if this was a TX Done message
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_TXDone)
     {
 
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.DirectiveID(), 16)
-                 << " DirCMD:" << QString::number(receivedMsg.DirectiveCMD(), 16);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
+                 << " DirCMD:" << QString::number(receivedMsg.directiveCmd(), 16);
     }
 }
 

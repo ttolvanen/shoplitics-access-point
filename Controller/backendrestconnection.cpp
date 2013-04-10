@@ -5,7 +5,6 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
                                              QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent) :
     QObject(parent)
 {
-    m_requestIDCounter = 1;
     m_useOAuth = true;
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
@@ -31,7 +30,6 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
     QObject(parent)
 {
-    m_requestIDCounter = 1;
     m_useOAuth = false;
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
@@ -52,15 +50,6 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     QObject(parent)
 {
-    if(map.contains("RequestIDCounter"))
-    {
-        m_requestIDCounter = map.value("RequestIDCounter").toUInt();
-    }
-    else
-    {
-        m_requestIDCounter = 1;
-    }
-
     if(map.contains("ServerAddress"))
     {
         m_serverAddress = map.value("ServerAddress").toString();
@@ -198,7 +187,6 @@ QVariantMap BackendRestConnection::toMap() const
     map.insert("ServerAddress",m_serverAddress);
     map.insert("ServerPort", m_serverPort);
     map.insert("UseOAuth", m_useOAuth);
-    map.insert("RequestIDCounter", m_requestIDCounter);
     map.insert("MaxPendingBackendQueries", m_maxPendingBackendRequests);
     map.insert("MaxRunningBackendQueries", m_maxRunningRequests);
     map.insert("BackendQueryTimeout", m_restRequestTimeout/1000);
@@ -855,13 +843,32 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
     return true;
 }
 
-/*** Old request methods. These are preserved for backwards compatibility ***/
-
-bool BackendRestConnection::getApTags(const QString &apID)
+bool BackendRestConnection::postRtls(QVariantList &rtlsData)
 {
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
-    QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/?AP=" + apID);
+
+    QJson::Serializer serializer;
+    QVariantMap temp;
+    temp.insert("AccessPointId", m_apId);
+    temp.insert("Beacons", rtlsData);
+
+    QUrl url(urlBase() + "/rtls");
+
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
+    m_requestQueue.enqueue(request);
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    startNextRequest();
+    return true;
+}
+
+/*** Old request methods. These are preserved for backwards compatibility ***/
+
+bool BackendRestConnection::getApTags()
+{
+    /// Check if the m_requestQueue is full
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+    QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/?AP=" + m_apId);
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetApTags, url);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
@@ -869,14 +876,14 @@ bool BackendRestConnection::getApTags(const QString &apID)
     return true;
 }
 
-bool BackendRestConnection::postRtls(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData)
+bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData)
 {
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QJson::Serializer serializer;
     QVariantMap temp;
-    temp.insert("AccessPointId", apID);
+    temp.insert("AccessPointId", m_apId);
     temp.insert("TagId", tagID);
     temp.insert("Voltage", voltage);
     temp.insert("Rssi", rssi);
@@ -891,7 +898,7 @@ bool BackendRestConnection::postRtls(const QString &apID, const QString &tagID, 
     return true;
 }
 
-bool BackendRestConnection::putGpsFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp)
+bool BackendRestConnection::putGpsFix(const QString &latitude, const QString &longitude, int fix, const QString &timestamp)
 {
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
@@ -903,7 +910,7 @@ bool BackendRestConnection::putGpsFix(const QString &apID, const QString &latitu
     temp.insert("GpsFixStatus", fix);
     temp.insert("Timestamp", timestamp);
 
-    QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + apID + "/GpsFix");
+    QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId + "/GpsFix");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);

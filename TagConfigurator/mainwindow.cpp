@@ -418,11 +418,11 @@ void MainWindow::disconnectMPipe()
 void MainWindow::messageHandler(const MPipeMessage &receivedMsg)
 {
     /// Check if this was an ISF Query Response
-    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ISFQueryResponse)
+    if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_ISFQueryResponse)
     {
         const MPipe_Response_ISFQuery *responseMsg = static_cast<const MPipe_Response_ISFQuery *>(&receivedMsg);
 
-        QString tagID = responseMsg->getSenderID();
+        QString tagID = responseMsg->getSenderId();
         quint8 fileID, offset;
         QByteArray data;
 

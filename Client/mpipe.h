@@ -11,7 +11,7 @@
 #include "common.h"
 #include "mpipemessage.h"
 
-//#define NEW_AP
+#define NEW_AP
 //#define ACK_ON
 //#define VERBOSE_MODE
 

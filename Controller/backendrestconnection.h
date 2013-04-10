@@ -65,10 +65,10 @@ public:
         m_apId = apId.toUpper();
     }
 
-    QString apId() const
-    {
-        return m_apId;
-    }
+//    QString apId() const
+//    {
+//        return m_apId;
+//    }
 
     void setbackendQueryIntervalPointer(int *pInterval)
     {
@@ -82,7 +82,7 @@ private:
 
     QString m_apId;
 
-    quint32 m_requestIDCounter;
+//    quint32 m_requestIDCounter;
 
     QNetworkAccessManager *m_network;
     QString m_serverAddress;
@@ -152,12 +152,14 @@ public slots:
     /// Send AP status update to backend
     bool putApStatus(const QVariantMap &status);
 
+    bool postRtls(QVariantList &rtlsData);
+
     /// Obsolete ecoSign request
-    bool getApTags(const QString &apID);
+    bool getApTags();
 
     /// P2D requests
-    bool postRtls(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData);
-    bool putGpsFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp);
+    bool postRtls(const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData);
+    bool putGpsFix(const QString &latitude, const QString &longitude, int fix, const QString &timestamp);
 
     void setMaxRunningRequests(const int maxRequests)
     {
