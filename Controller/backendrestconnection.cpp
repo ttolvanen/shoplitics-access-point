@@ -1097,6 +1097,11 @@ bool BackendRestConnection::startNextRequest(bool bypassRequestCountCheck)
         /// Check if we have tried this request too many times
         if(request->requestCount() > m_maxRequestTries)
         {
+            if(request->type() == DeleteAPAction)   ///< Assume that the Action has been deleted and inform the Core
+            {
+                emit response(request->type(), request->metaData());    ///< metaData (should) contain the value that was deleted (ActionID)
+            }
+
             delete request;
             return startNextRequest(); ///< OOOH, Recursion!
         }
