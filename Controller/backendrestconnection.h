@@ -75,6 +75,22 @@ public:
         m_backendQueryInterval = pInterval;
     }
 
+
+    int maxRunningRequests() const
+    {
+        return m_maxRunningRequests;
+    }
+
+    int maxPendingRequests() const
+    {
+        return m_maxPendingBackendRequests;
+    }
+
+    int pendingRequestCount() const
+    {
+        return m_requestQueue.size();
+    }
+
 private:
     /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when an GetAction(s) request has failed
     /// A hack, yes, but this was the simplest way to do this :/
@@ -114,11 +130,6 @@ private:
     bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck);
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
-
-    int maxRunningRequests() const
-    {
-        return m_maxRunningRequests;
-    }
 
     QString urlBase()
     {
