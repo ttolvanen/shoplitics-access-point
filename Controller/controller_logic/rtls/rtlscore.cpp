@@ -306,6 +306,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Parse the (possible) tag data from the message
             int tagRowCount = (aofData.length() - 2) / 5;
 
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
+
             QVariantMap beaconMap;
             beaconMap.insert("DeviceId", senderId);
             beaconMap.insert("RSSI", aofRssi);
@@ -323,7 +325,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             m_rtlsDataList.append(beaconMap);
         }
     }
-    /// Check if this was an announcement of file message
+    /// Check if this was a LogISF message
     else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_LogISF)
     {
         const MPipe_Agaidi_LogISFFile *logISF = static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg);
@@ -343,6 +345,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             QVariantMap apMap;
             apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
             apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
 
             QVariantList tagList;
             if(tagRowCount)
@@ -372,6 +376,7 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
         qint8 apToTagRssi = data[4 + (i * offset)];
         quint8 tagVoltage = quint8(data[5 + (i * offset)]);
 
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid;
         map.insert("TagId", tagVid);
         map.insert("ApToTagRSSI", apToTagRssi);
         map.insert("TagToBeaconRSSI", tagToBRssi);
