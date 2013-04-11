@@ -444,6 +444,16 @@ QVariantMap ControllerCore::toMap() const
         tempList.append(temp);
     }
     map.insert("APActions", tempList);
+
+//    tempList.clear();
+//    foreach(QString id, m_dummyActions.keys())
+//    {
+//        QVariantMap temp;
+//        temp.insert(id, m_dummyActions.value(id).first);
+//        tempList.append(temp);
+//    }
+//    map.insert("DummyActions", tempList);
+
     map.insert("BackendQueryInterval", m_backendQueryInterval/1000);
     map.insert("SyncTrainLength", m_defaultSyncTrainLength);
 
