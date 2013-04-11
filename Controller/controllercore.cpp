@@ -244,7 +244,13 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 
 void ControllerCore::actionDeletedFromBackend(const QString &actionID)
 {
-    /// This apparently was not a Tag action, search AP Actions
+    /// This apparently was not a Tag action, check "dummy" Actions
+    if(m_dummyActions.keys().contains(actionID))
+    {
+        m_dummyActions.remove(actionID);
+        return;
+    }
+    /// Not a Dummy Action, search AP Actions
     this->removeDoneAPAction(actionID);
 }
 
@@ -359,6 +365,12 @@ void ControllerCore::queryBackend()
             this->actionHandler();
             return;
 //        }
+    }
+
+    if(!m_dummyActions.isEmpty())
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Action(s) found. Not querying for more Actions.";
+        return;
     }
 
 //    m_backend->getActions(QString::number(m_latestActionID + Q_UINT64_C(1)));

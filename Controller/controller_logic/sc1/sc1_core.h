@@ -114,6 +114,7 @@ private:
     /// @todo Then again, this way makes updating the values easier (or does it?)
     QHash<QString, QPair<qint8, qint64> > m_apRSSIList;
     QHash<QString, QPair<qint8, qint64> > m_beaconRSSIList;
+
 };
 
 

@@ -257,6 +257,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         QVariant a = var.toMap().begin().value();
 
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
+        QString actionID = a.toMap().value("ActionSerialNumber").toString().toUpper();
 
         /// Check if target is this AP
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"! (Or should they?)
@@ -266,27 +267,50 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
+                if(actionID == apAction->actionID())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;
                 }
             }
 
+            if(m_dummyActions.keys().contains(actionID)) continue;
+
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::ContentActionType && a.toMap().value("ContentActionType") == ContentAction::GetContentActionType)  /// GetContentAction
             {
-                /// @todo We delete the GetContentAction right away here
+                /// @todo We delete the GetContentAction right after doing the query succesfully,
                 ///       until I can figure out a way to do it properly after the content have been loaded, with this new backend logic
-                m_backend->getContent(m_contentList.latestRevision() + 1);
-                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+                /// Check if we can do both requests here
+                if(m_backend->maxPendingRequests() - m_backend->pendingRequestCount() >= 3)
+                {
+                    if(m_backend->getContent(m_contentList.latestRevision() + 1))   /// Just in case
+                    {
+                        if(m_backend->deleteAction(actionID))   /// Just in case
+                        {
+                            /// @todo We should somehow replace the Action::ContentActionType with ContentAction::GetContentActionType
+                            m_dummyActions.insert(actionID, qMakePair(Action::ContentActionType, true));
+                        }
+                    }
+                }
+                else continue;
             }
             else if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
-                /// @todo We delete the GetAPParametersActionType right away here
+                /// @todo We delete the GetAPParametersActionType right after doing the query succesfully,
                 ///       until I can figure out a way to do it properly after the parameters have been loaded, with this new backend logic
-                m_backend->getAp();
-                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+                /// Check if we can do both requests here
+                if(m_backend->maxPendingRequests() - m_backend->pendingRequestCount() >= 3)
+                {
+                    if(m_backend->getAp())  /// Just in case
+                    {
+                        if(m_backend->deleteAction(actionID))   /// Just in case
+                        {
+                            m_dummyActions.insert(actionID, qMakePair(Action::GetAPParametersActionType, true));
+                        }
+                    }
+                }
+                else continue;
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
@@ -330,11 +354,26 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
 
                 /// Reset the content here and delete the Action immediately
-                this->resetContent();
-                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+                if(m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString()))
+                {
+                    this->resetContent();
+                    /// Should we not add this to the dummy list?
+                    m_dummyActions.insert(actionID, qMakePair(Action::ResetAPContentActionType, true));
+                }
+                else continue;
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
             {
+                /// Check if we have this Action already
+                foreach(Action *ac, m_beaconActionList)
+                {
+                    /// Check if we already have this action in the list
+                    if(actionID == ac->actionID())
+                    {
+                        /// Action was already in the list, start next loop iteration
+                        continue;
+                    }
+                }
                 Action *action = new ResetBeaconAction(a.toMap());
                 /// Set interface objects
                 action->setInterfaceObjects(m_comm, NULL, NULL, NULL, NULL);
