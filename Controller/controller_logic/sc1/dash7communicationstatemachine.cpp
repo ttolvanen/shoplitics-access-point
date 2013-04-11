@@ -456,6 +456,8 @@ void DASH7CommunicationStateMachine::reset()
 
 void DASH7CommunicationStateMachine::resetTag(const QString &tagId, const QString &actionId)
 {
+    /// Check if we already have this Action
+    if(m_resetTagActions.keys().contains(actionId)) return;
     ResetTagAction *resetTag = new ResetTagAction;
     resetTag->tagVid = tagId;
     /// Parse the id to VID if necessary
