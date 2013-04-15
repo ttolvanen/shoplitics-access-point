@@ -654,12 +654,12 @@ bool BackendRestConnection::getActions(const QString &minActionID)
     }
 
     QUrl url(urlBase() + "/actionqueue?min=" + minActionID);
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAPActions, url);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAPActions, url, true);
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
 //    m_requestQueue.enqueue(request);
-    startNextRequest(true);
+    startNextRequest();
     return true;
 }
 
@@ -685,12 +685,12 @@ bool BackendRestConnection::getAllActions()
 
 
     QUrl url(urlBase() + "/actionqueue");
-    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url, true);
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
 //    m_requestQueue.enqueue(request);
-    startNextRequest(true);
+    startNextRequest();
     return true;
 }
 
@@ -1083,13 +1083,13 @@ void BackendRestConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
         //    else qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Unignorable ssl error found in list, don't call ignoreSslErrors";
 }
 
-bool BackendRestConnection::startNextRequest(bool bypassRequestCountCheck)
+bool BackendRestConnection::startNextRequest()
 {
     /// Check if there are any requests in the queue
     if(m_requestQueue.isEmpty()) return false;
     QNetworkRequest netreq;
     /// Check if we can make a new request
-    if(newRequest(netreq, m_requestQueue.first()->url(), bypassRequestCountCheck))
+    if(newRequest(netreq, m_requestQueue.first()->url(), m_requestQueue.first()->bypassRequestCountCheck()))
     {
         QNetworkReply *reply;
         /// Get the first RestRequest object pointer from the queue
