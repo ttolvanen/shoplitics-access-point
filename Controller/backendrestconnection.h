@@ -98,7 +98,7 @@ private:
 
     QString m_apId;
 
-//    quint32 m_requestIDCounter;
+    QTimer *m_requestTimer;     /// Used to periodically send rest requests
 
     QNetworkAccessManager *m_network;
     QString m_serverAddress;
@@ -197,7 +197,7 @@ private slots:
     void sslErrorHandler(/*QNetworkReply* qnr, */const QList<QSslError> & );
 
     /// Takes the first request from the m_requestQueue and starts it if it can
-    bool startNextRequest(bool bypassRequestCountCheck = false);
+    bool startNextRequest();
 
     void getRequestFinished();
     void putRequestFinished();
@@ -221,14 +221,24 @@ class RestRequest : public QObject
 public:
     RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QByteArray &requestData)
     {
-//        m_requestId = id;
-//        m_pending = false;
         m_requestCounter = 0;
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
         m_data = requestData;
+        m_bypassRequestCountCheck = false;
     }
+
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QByteArray &requestData, bool bypassRequestCountCheck)
+    {
+        m_requestCounter = 0;
+        m_operation = operation;
+        m_requestType = requestType;
+        m_url = url;
+        m_data = requestData;
+        m_bypassRequestCountCheck = bypassRequestCountCheck;
+    }
+
 
     RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url)
     {
@@ -236,6 +246,16 @@ public:
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
+        m_bypassRequestCountCheck = false;
+    }
+
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, bool bypassRequestCountCheck)
+    {
+        m_requestCounter = 0;
+        m_operation = operation;
+        m_requestType = requestType;
+        m_url = url;
+        m_bypassRequestCountCheck = bypassRequestCountCheck;
     }
 
     RestRequest(const QVariantMap map)
@@ -255,6 +275,7 @@ public:
         m_data = map.value("RequestData").toByteArray();
         m_url = map.value("Url").toString();
         m_metaData = map.value("MetaData");
+        m_bypassRequestCountCheck = map.value("BypassRequestCountCheck").toBool();
     }
 
     QVariantMap toMap() const
@@ -266,6 +287,7 @@ public:
         map.insert("RequestData", m_data);
         map.insert("Url", m_url);
         map.insert("MetaData", m_metaData);
+        map.insert("BypassRequestCountCheck", m_bypassRequestCountCheck);
         return map;
     }
 
@@ -297,6 +319,11 @@ public:
     const QByteArray &data() const
     {
         return m_data;
+    }
+
+    bool bypassRequestCountCheck() const
+    {
+        return m_bypassRequestCountCheck;
     }
 
     void attachTimer(QTimer *timer)
@@ -396,6 +423,7 @@ private:
     quint8                                  m_requestCounter;
     QPointer<QTimer>                        m_timer;
     QVariant                                m_metaData;     ///< Used to store important request specific data. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
+    bool                                    m_bypassRequestCountCheck;
 };
 
 #endif // BACKENDRESTCONNECTION_H
