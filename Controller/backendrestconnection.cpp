@@ -197,7 +197,7 @@ QVariantMap BackendRestConnection::toMap() const
     foreach(RestRequest *req, m_requestQueue)
     {
         /// Don't insert get Action requests
-        if(req->type() != GetAPActions)
+        if(req->type() != GetAPActions && req->type() != GetAllAPActions)
         {
             tempList.append(req->toMap());
         }
@@ -206,7 +206,7 @@ QVariantMap BackendRestConnection::toMap() const
     foreach(RestRequest *req, m_runningRequestsList)
     {
         /// Don't insert get Action requests
-        if(req->type() != GetAPActions)
+        if(req->type() != GetAPActions && req->type() != GetAllAPActions)
         {
             tempList.append(req->toMap());
         }
