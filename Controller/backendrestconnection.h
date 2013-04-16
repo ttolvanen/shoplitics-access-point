@@ -190,6 +190,12 @@ public slots:
 
     /// Token fetching functions
     void requestToken(bool force = false);
+
+    void setRestRequestInterval(const int interval)
+    {
+        m_requestTimer->setInterval(interval);
+    }
+
 private slots:
     void receivedToken();
 

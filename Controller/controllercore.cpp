@@ -381,7 +381,7 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
 {
     /// @todo remove obsolete parameter name checks
     bool settingsChanged = false;
-    if(parameters.contains("BackendQueryInterval"))
+    if(parameters.contains("BackendQueryInterval")) /// @todo change the name of this parameter to ActionqueueQueryInterval (or something)
     {
         m_backendQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
         if(m_backendTimer->interval() != m_backendQueryInterval)
@@ -413,6 +413,12 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
     if(parameters.contains("SyncTrainLength"))
     {
         m_defaultSyncTrainLength = parameters.value("SyncTrainLength").toInt();
+        settingsChanged = true;
+    }
+
+    if(parameters.contains("RestRequestInterval"))
+    {
+        m_backend->setRestRequestInterval(parameters.value("RestRequestInterval").toInt() * 1000);
         settingsChanged = true;
     }
 
