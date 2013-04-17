@@ -855,6 +855,16 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
+    /// Remove older similar requests from the request queue, we only need the request with the most current info
+    for(int i = 0; i < m_requestQueue.size(); i++)
+    {
+        if(m_requestQueue.at(i)->type() == BackendRestConnection::PutApStatus)
+        {
+            delete m_requestQueue.takeAt(i);    /// Delete obsolete request object
+            i--;    /// Decrement because we removed one request from the queue
+        }
+    }
+
     QJson::Serializer serializer;
 
     QUrl url(urlBase() + "/status");
