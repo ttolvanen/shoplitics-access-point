@@ -23,7 +23,7 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     m_maxRequestTries = 30;
 
     m_requestTimer = new QTimer(this);
-    m_requestTimer->setInterval(2000);
+    m_requestTimer->setInterval(1000);
     QObject::connect(m_requestTimer, SIGNAL(timeout()), this, SLOT(startNextRequest()));
     m_requestTimer->start();
 
@@ -46,7 +46,7 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
     m_requestTimer = new QTimer(this);
-    m_requestTimer->setInterval(2000);
+    m_requestTimer->setInterval(1000);
     QObject::connect(m_requestTimer, SIGNAL(timeout()), this, SLOT(startNextRequest()));
     m_requestTimer->start();
 
@@ -181,7 +181,7 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     }
     else
     {
-        m_requestTimer->setInterval(2000);
+        m_requestTimer->setInterval(1000);
     }
     QObject::connect(m_requestTimer, SIGNAL(timeout()), this, SLOT(startNextRequest()));
     m_requestTimer->start();
