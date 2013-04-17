@@ -923,7 +923,7 @@ bool SC1_Core::newContent(const QVariant &content)
         retval = false;
     }
     /// Report current AP status to backend
-    reportAPStatus();
+//    reportAPStatus();
     return retval;
 }
 
