@@ -21,7 +21,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
         m_apId          = apId;
 //    }
     m_backend->setApId(m_apId);
-    m_latestActionID    = Q_UINT64_C(0 - 1);
+//    m_latestActionID    = Q_UINT64_C(0 - 1);
 
     m_defaultSyncTrainLength = 112;
 
@@ -82,15 +82,15 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
     m_backend->setApId(m_apId);
 
-    if(data.contains("LatestActionID"))
-    {
-        m_latestActionID = data.value("LatestActionID").toULongLong();
-    }
-    else
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"LatestActionID\" parameter not found in the parameter file, using default value";
-        m_latestActionID = Q_UINT64_C(0 - 1);
-    }
+//    if(data.contains("LatestActionID"))
+//    {
+//        m_latestActionID = data.value("LatestActionID").toULongLong();
+//    }
+//    else
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"LatestActionID\" parameter not found in the parameter file, using default value";
+//        m_latestActionID = Q_UINT64_C(0 - 1);
+//    }
 
     if(data.contains("BackendQueryInterval"))
     {
@@ -439,7 +439,7 @@ QVariantMap ControllerCore::toMap() const
 {
     QVariantMap map;
     QVariantList tempList;
-    map.insert("LatestActionID", m_latestActionID);
+//    map.insert("LatestActionID", m_latestActionID);
     map.insert("APID", m_apId);
     tempList.clear();
     foreach(Action *a, m_apActions)

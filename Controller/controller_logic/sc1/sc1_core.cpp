@@ -395,12 +395,12 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 continue;
             }
 
-            /// Update m_latestActionID
-            /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-            {
-                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-            }
+//            /// Update m_latestActionID
+//            /// @todo HANDLE INT OVERFLOW!
+//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+//            {
+//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+//            }
         }
         else
         {
@@ -1207,7 +1207,7 @@ void SC1_Core::resetContent()
         delete m_beaconActionList.takeFirst();
     }
 
-    m_latestActionID = Q_UINT64_C(0-1);
+//    m_latestActionID = Q_UINT64_C(0-1);
 
     m_apRSSIList.clear();
     m_beaconRSSIList.clear();

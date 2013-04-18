@@ -67,12 +67,12 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling is not yet implemented in ES_Core";
 
-            /// Update m_latestActionID
-            /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
-            {
-                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-            }
+//            /// Update m_latestActionID
+//            /// @todo HANDLE INT OVERFLOW!
+//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+//            {
+//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+//            }
         }
         else
         {
@@ -151,12 +151,12 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             /// Return value specifies if it was added successfully
             if(m_tags.value(targetID)->addNewAction(action))
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(action->actionID().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = (quint64)action->actionID().toULongLong();
-                }
+//                /// Update m_latestActionID
+//                /// @todo HANDLE INT OVERFLOW!
+//                if(action->actionID().toULongLong() >= m_latestActionID + 1)
+//                {
+//                    m_latestActionID = (quint64)action->actionID().toULongLong();
+//                }
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
             }

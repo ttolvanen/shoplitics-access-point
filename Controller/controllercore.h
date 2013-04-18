@@ -96,8 +96,8 @@ protected:
     BackendRestConnection *m_backend;
 
 
-    /// Latest ActionID/SerialNum
-    quint64 m_latestActionID;
+//    /// Latest ActionID/SerialNum
+//    quint64 m_latestActionID;
 
 
 //    /// A list of pending/unresolved REST requests
