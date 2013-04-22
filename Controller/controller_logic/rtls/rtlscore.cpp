@@ -150,12 +150,12 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 continue;
             }
 
-            /// Update m_latestActionID
-            /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-            {
-                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-            }
+//            /// Update m_latestActionID
+//            /// @todo HANDLE INT OVERFLOW!
+//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+//            {
+//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+//            }
         }
         else
         {
@@ -290,6 +290,17 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             m_watchdog->start();
             m_watchdogTimeoutCount = 0;
 
+            /// Check if there already is data from this beacon in the map
+            foreach(QVariant map, m_rtlsDataList)
+            {
+                if(map.toMap().value("DeviceId") == senderId)
+                {
+                    /// A beacon send its data twice, ignore
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
+                    return;
+                }
+            }
+
             if(aofData.length() < 2)
             {
                 /// Not enough data in the aof message
@@ -312,7 +323,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             beaconMap.insert("DeviceId", senderId);
             beaconMap.insert("RSSI", aofRssi);
             beaconMap.insert("Voltage", beaconVoltage);
-            beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+            //beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
             QVariantList tagList;
             if(tagRowCount)
@@ -344,7 +355,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 
             QVariantMap apMap;
             apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
-            apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+            //apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
 

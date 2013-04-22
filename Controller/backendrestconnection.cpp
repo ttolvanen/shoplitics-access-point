@@ -458,16 +458,18 @@ void BackendRestConnection::getRequestFinished()
             }
             else
             {
-                /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+                // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
                 /// @todo Should we check if the queue is full?
-                m_requestQueue.prepend(request);
+//                m_requestQueue.prepend(request);
             }
         }
         else
         {
-            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
+//            m_requestQueue.prepend(request);
+            /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            m_requestQueue.append(request);
         }
     }
 //    startNextRequest();
@@ -512,10 +514,11 @@ void BackendRestConnection::putRequestFinished()
         /// Retry only if status code was 0
         if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
         {
-            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-//            startNextRequest();
+//            m_requestQueue.prepend(request);
+            /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            m_requestQueue.append(request);
             return;
         }
     }
@@ -562,9 +565,11 @@ void BackendRestConnection::postRequestFinished()
         /// Retry only if status code was 0
         if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
         {
-            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
+//            m_requestQueue.prepend(request);
+            /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            m_requestQueue.append(request);
 //            startNextRequest();
             return;
         }
@@ -611,9 +616,11 @@ void BackendRestConnection::deleteRequestFinished()
         /// Error occurred
         qDebug() << temp;
 
-        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+        // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
         /// @todo Should we check if the queue is full?
-        m_requestQueue.prepend(request);
+//        m_requestQueue.prepend(request);
+        /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+        m_requestQueue.append(request);
     }
 //    startNextRequest();
 }
@@ -886,9 +893,11 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
+    temp.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
     QUrl url(urlBase() + "/rtls");
 
+//    qDebug() << serializer.serialize(temp);
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
