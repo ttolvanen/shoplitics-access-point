@@ -312,7 +312,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             beaconMap.insert("DeviceId", senderId);
             beaconMap.insert("RSSI", aofRssi);
             beaconMap.insert("Voltage", beaconVoltage);
-            beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+            //beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
             QVariantList tagList;
             if(tagRowCount)
@@ -344,7 +344,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 
             QVariantMap apMap;
             apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
-            apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+            //apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
 

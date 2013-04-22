@@ -892,9 +892,11 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
+    temp.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
     QUrl url(urlBase() + "/rtls");
 
+//    qDebug() << serializer.serialize(temp);
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
