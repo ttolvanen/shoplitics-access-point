@@ -853,6 +853,7 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 bool BackendRestConnection::putApStatus(const QVariantMap &status)
 {
     /// Check if the m_requestQueue is full
+    /// @todo Should this check be after the for-loop?
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     /// Remove older similar requests from the request queue, we only need the request with the most current info
