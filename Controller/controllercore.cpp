@@ -182,47 +182,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
 
-//            /// Parse the errorCode from the message
-//            quint16 errorCode;
-//            /// PURKKAA!
-//            if(message == "PRE")
-//            {
-//                /// Parse error code
-//                errorCode = qFromBigEndian<quint16>((uchar*)receivedMsg.payload().data());
-//            }
-//            else
-//            {
-//                errorCode = receivedMsg.payload().data()[0];
-//            }
-
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error code: 0x" << QString::number(errorCode, 16);
-
-//            /// Check if we need to send this to the backend
-//            if(!(receivedMsg.payload().data()[0] & 0x80))
-//            {
-//    //                /// @todo We must create out own logger message type/structure so we can get the tagID from the message. Also we need to send the event type in the logger message
-//        //        m_backend->postTagEvent()
-
-//                if(m_backendRequests.count() < m_maxBackendRequests)
-//                {
-//                    /// Send logger message to backend
-//                    RESTRequest *request = new RESTRequest();
-
-//                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "Error code: 0x" + QString::number(errorCode, 16), request);
-
-//    //                else
-//    //                {
-//    //                    m_backend->postAPEvent(m_apID, Client::NormalEvent, message, "", request);
-//    //                }
-
-
-//                    QObject::connect(request, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//                    request->timer.start();
-//                    m_backendRequests.append(request);
-//                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-//                }
-//            }
-        }
+       }
         else if(receivedMsg.directiveCmd() == ALP::DirCMD_LogApEvent)
         {
             MPipe_Logger_APEvent *apEventMsg = (MPipe_Logger_APEvent*)&receivedMsg;
@@ -238,7 +198,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
-        }        
+        }
     }
 }
 
@@ -355,16 +315,12 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
 void ControllerCore::queryBackend()
 {
     /// Check there are undone (AP) Actions. If so don't get new ones.
-//    foreach(Action *a, m_apActions)
     if(!m_apActions.isEmpty())
     {
-//        if(!a->isDone())
-//        {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: AP Action(s) found. Not querying for more Actions.";
             /// Call actionHandler
             this->actionHandler();
             return;
-//        }
     }
 
     if(!m_dummyActions.isEmpty())
@@ -373,7 +329,6 @@ void ControllerCore::queryBackend()
         return;
     }
 
-//    m_backend->getActions(QString::number(m_latestActionID + Q_UINT64_C(1)));
     m_backend->getAllActions();
 }
 
@@ -450,15 +405,6 @@ QVariantMap ControllerCore::toMap() const
         tempList.append(temp);
     }
     map.insert("APActions", tempList);
-
-//    tempList.clear();
-//    foreach(QString id, m_dummyActions.keys())
-//    {
-//        QVariantMap temp;
-//        temp.insert(id, m_dummyActions.value(id).first);
-//        tempList.append(temp);
-//    }
-//    map.insert("DummyActions", tempList);
 
     map.insert("BackendQueryInterval", m_backendQueryInterval/1000);
     map.insert("SyncTrainLength", m_defaultSyncTrainLength);

@@ -52,6 +52,7 @@ protected slots:
     /// Used to parse the Get AP Parameters response
     virtual bool setParameters(const QVariantMap &parameters);
 
+
     /// @todo These two methods should probably be combined somehow
     /// Connected to a Tag Action's actionDone signal
 //    virtual void actionDone(const QString &actionID);
