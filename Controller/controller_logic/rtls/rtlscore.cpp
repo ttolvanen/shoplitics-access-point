@@ -290,6 +290,17 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             m_watchdog->start();
             m_watchdogTimeoutCount = 0;
 
+            /// Check if there already is data from this beacon in the map
+            foreach(QVariant map, m_rtlsDataList)
+            {
+                if(map.toMap().value("DeviceId") == senderId)
+                {
+                    /// A beacon send its data twice, ignore
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
+                    return;
+                }
+            }
+
             if(aofData.length() < 2)
             {
                 /// Not enough data in the aof message
