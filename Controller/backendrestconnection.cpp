@@ -319,7 +319,15 @@ void BackendRestConnection::receivedToken()
     {
         m_token = str;
 
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << m_token;
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << m_token;
+
+        /// Just in case (?)
+        str = QUrl::fromPercentEncoding(str.toAscii());
+        str.replace("\\u0026", "&");
+
+//        m_token = str;
+
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << str;
 
         /// split string to get other data out (epoch time, etc..)
         QStringList list = str.split("&");
@@ -330,7 +338,9 @@ void BackendRestConnection::receivedToken()
             {
                 /// get epoch time of when Token expires
 //                m_tokenEpochStamp = s.remove("ExpiresOn=");
-                m_tokenTimeStamp.setTime_t((s.remove("ExpiresOn=")).toInt());
+                m_tokenTimeStamp.setTime_t((s.remove("ExpiresOn=")).toUInt());
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New token expiration datetime" << m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss");
+
 //                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
         }
@@ -639,6 +649,7 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
         /// Check if the token will expire during the next minute
         if(m_tokenTimeStamp < m_tokenTimeStamp.currentDateTime().addSecs(60))
         {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current token expiration datetime" << m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss.zzz");
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired/expiring, requesting a new one";
             requestToken(true);
             return false;
