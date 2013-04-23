@@ -5,7 +5,7 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
                                              QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent) :
     QObject(parent)
 {
-    m_useOAuth = true;
+    m_useOAuth = false;
     m_tokenRequestPending = false;
     m_network = new QNetworkAccessManager(this);
 
@@ -96,15 +96,17 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
 //        qFatal("ERROR, no server port found in controllerconf-file");
     }
 
-    if(map.contains("UseOAuth"))
-    {
-        m_useOAuth = map.value("UseOAuth").toBool();
-    }
-    else
-    {
-        /// Because OAuth is only disabled in testing cases, we can pretty safely assume here that it should be enabled
-        m_useOAuth = true;
-    }
+//    if(map.contains("UseOAuth"))
+//    {
+//        m_useOAuth = map.value("UseOAuth").toBool();
+//    }
+//    else
+//    {
+//        /// Because OAuth is only disabled in testing cases, we can pretty safely assume here that it should be enabled
+//        m_useOAuth = true;
+//    }
+    /// Try without authentication at first, only turn it on if the backend responds with auth required
+    m_useOAuth = false;
 
     if(map.contains("MaxRunningBackendQueries"))
     {
@@ -367,6 +369,8 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     /// Check if there was something wrong with the authentication (OAuth token expired)
     if(status == 401)
     {
+        /// We apparently need authentication, turn it on
+        m_useOAuth = true;
         requestToken(true);
     }
 
