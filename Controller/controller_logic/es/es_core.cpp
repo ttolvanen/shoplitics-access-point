@@ -252,7 +252,8 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                 status.insert("Voltage", voltage);
                 status.insert("RSSI", rssi);
                 status.insert("AccessPointId", m_apId);
-                status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+//                status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+                status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
                 status.insert("DeviceId", id);
 
                 m_backend->putTagStatus(id, status);

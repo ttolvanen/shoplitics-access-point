@@ -112,8 +112,8 @@ private:
 
     /// @todo Should these be QVariantLists/-Maps right from the getgo? Right now we have to make a conversion everytime we send this data to the backend.
     /// @todo Then again, this way makes updating the values easier (or does it?)
-    QHash<QString, QPair<qint8, qint64> > m_apRSSIList;
-    QHash<QString, QPair<qint8, qint64> > m_beaconRSSIList;
+    QHash<QString, QPair<qint8, uint> > m_apRSSIList;
+    QHash<QString, QPair<qint8, uint> > m_beaconRSSIList;
 
 };
 

@@ -168,7 +168,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
             QVariantMap beacon = b.toMap();
             if(beacon.contains("BeaconId") && beacon.contains("Rssi") && beacon.contains("Timestamp"))
             {
-                m_beaconRSSIList.insert(beacon.value("BeaconId").toString(), qMakePair(qint8(beacon.value("Rssi").toInt()), beacon.value("Timestamp").toLongLong()));
+                m_beaconRSSIList.insert(beacon.value("BeaconId").toString(), qMakePair(qint8(beacon.value("Rssi").toInt()), beacon.value("Timestamp").toUInt()));
             }
         }
     }
@@ -540,7 +540,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
 
             QVariantList rssiList;
-            qint64 currentTime = QDateTime::currentMSecsSinceEpoch() / 1000;
+//            qint64 currentTime = QDateTime::currentMSecsSinceEpoch() / 1000;
+            uint currentTime = QDateTime::currentDateTimeUtc().toTime_t();
 
             for(int i = 0; i < aofData.length(); i+=8)
             {
@@ -694,7 +695,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             status.insert("Locations", locations);
             status.insert("RevisionNumber", contentRevNo);
             status.insert("CurrentDisplayedScreen", currentScreen);
-            status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+//            status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+            status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
             status.insert("DeviceId", id);
 
             m_backend->putTagStatus(id, status);
@@ -718,7 +720,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 return;
             }
             /// Store data to the rssi list
-            m_apRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+//            m_apRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+            m_apRSSIList.insert(id, qMakePair(rssi, QDateTime::currentDateTimeUtc().toTime_t()));
         }
     }
     /// Check if this was a TX Done message
@@ -830,7 +833,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A beacon handshake received from beacon:" << id;
             /// Store data to the rssi list
-            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+//            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentDateTimeUtc().toTime_t()));
         }
         else
         {
@@ -1160,7 +1164,7 @@ QVariantMap SC1_Core::toMap() const
 
     QVariantList tempList;
 
-    QHash<QString, QPair<qint8, qint64> >::const_iterator i = m_beaconRSSIList.constBegin();
+    QHash<QString, QPair<qint8, uint> >::const_iterator i = m_beaconRSSIList.constBegin();
     while (i != m_beaconRSSIList.constEnd())
     {
         QVariantMap beacon;
@@ -1394,7 +1398,7 @@ void SC1_Core::reportAPStatus()
     QVariantList aps;
 
     {
-        QHash<QString, QPair<qint8, qint64> >::const_iterator i = m_beaconRSSIList.constBegin();
+        QHash<QString, QPair<qint8, uint> >::const_iterator i = m_beaconRSSIList.constBegin();
         while (i != m_beaconRSSIList.constEnd())
         {
             QVariantMap beacon;
@@ -1407,11 +1411,12 @@ void SC1_Core::reportAPStatus()
     }
 
     {
-        QHash<QString, QPair<qint8, qint64> >::iterator i = m_apRSSIList.begin();
+        QHash<QString, QPair<qint8, uint> >::iterator i = m_apRSSIList.begin();
         while (i != m_apRSSIList.end())
         {
             /// Check if the data is obsolete (over 10 minutes old). If so, erase it from the hashtable.
-            if(QDateTime::fromMSecsSinceEpoch((i.value().second + Q_INT64_C(600)) * Q_INT64_C(1000)) < QDateTime::currentDateTimeUtc())
+            if(QDateTime::fromTime_t(i.value().second + 60) < QDateTime::currentDateTimeUtc())
+//            if(QDateTime::fromMSecsSinceEpoch((i.value().second + Q_INT64_C(600)) * Q_INT64_C(1000)) < QDateTime::currentDateTimeUtc())
             {
                 i = m_apRSSIList.erase(i);
             }

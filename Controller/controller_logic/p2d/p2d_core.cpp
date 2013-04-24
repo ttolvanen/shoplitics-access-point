@@ -326,7 +326,8 @@ void P2D_Core::queryForTags()
     }
     m_queryCounter = 0;
 
-    qint32 currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toMSecsSinceEpoch() / 1000;
+//    qint32 currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toMSecsSinceEpoch() / 1000;
+    uint currentTime = QDateTime::currentDateTimeUtc().addSecs(600).toTime_t();
     QByteArray time;
     time.append(*((quint8*)(&currentTime)+3));
     time.append(*((quint8*)(&currentTime)+2));
