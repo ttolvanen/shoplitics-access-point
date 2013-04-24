@@ -664,23 +664,6 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     /// increment latestLocationRow
                     nextRow++;
                 }
-
-//                    /// Extract the (possible) beacon data from the message
-//                    for(int i = 6 + latestLocationRow * 4; i < aofData.length(); i+=4)
-//                    {
-//                        QVariantMap tempMap;
-//                        quint8  areaNum   = (quint8)aofData.data()[i];
-//                        quint8  percent   = (quint8)aofData.data()[i+1];
-//                        QString beaconVID = aofData.mid(i+2, 2).toHex().toUpper();
-//    //                    quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
-//                        tempMap.insert("AreaNumber", areaNum);
-//                        tempMap.insert("Percent", percent);
-//    //                    tempMap.insert("BeaconId", QString::number(beaconVID, 16));
-//                        tempMap.insert("BeaconId", beaconVID);
-//                        locations << tempMap;
-//                        locationCount--;
-//    //                    qint8 rssi = aofData.data()[i+2];
-//                    }
             }
             else
             {
@@ -696,6 +679,75 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             status.insert("RevisionNumber", contentRevNo);
             status.insert("CurrentDisplayedScreen", currentScreen);
 //            status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+            status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
+            status.insert("DeviceId", id);
+
+            m_backend->putTagStatus(id, status);
+        }
+        else if(fileID == 0xB4) /// New Tag status ISFB file
+        {
+            /// Check if there is enough data in the message to parse from
+            if(aofData.length() < 6)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
+                return;
+            }
+            /// Get the tag's current content serial number from the message data
+            quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
+
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
+
+            /// Check states
+            QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
+            QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
+            if(currentCommState.contains(m_commStateMachine->m_aofReceiveState) && currentAppState.contains(m_appStateMachine->m_normalOperationState))
+            {
+                if(contentRevNo < m_contentList.latestRevision())
+                {
+                    QString vid = id.left(2) + id.right(2);
+                    m_outDatedDevicesList.insertTag(vid, contentRevNo);
+
+                    /// Update m_commStateMachine::m_revisionToSend if this is the lowest received rev num
+                    int lowestRev = m_outDatedDevicesList.getLowestRevision();
+                    if(lowestRev == -1 || contentRevNo <= lowestRev)
+                    {
+                        m_commStateMachine->m_revisionToSend = contentRevNo + 1;
+                    }
+                }
+            }
+
+            /// Parse tag data from message
+            quint8 currentScreen = aofData.data()[2];
+            quint8 currentArea   = aofData.data()[3];
+            quint8 areaPercent   = aofData.data()[4];
+            quint8 voltage       = aofData.data()[5];
+
+            QVariantList beacons;       /// Subject to change!
+            aofData = aofData.mid(6);   /// Remove already parsed data
+            int dataRowCount = aofData.length() / 3;
+
+            for (int i = 0; i < dataRowCount; i++)
+            {
+                QVariantMap tempMap;
+                QString bVid = aofData.mid(i*3, 2).toHex().toUpper();
+                qint8 bRssi  = aofData.data()[i*3 + 2];
+
+                tempMap.insert("Vid", bVid);
+                tempMap.insert("Rssi", bRssi);
+
+                beacons << tempMap;
+            }
+
+            /// Send tag status to backend
+            QVariantMap status;
+            status.insert("Voltage", voltage);
+            status.insert("RSSI", rssi);
+            status.insert("AccessPointId", m_apId);
+            status.insert("Beacons", beacons);
+            status.insert("RevisionNumber", contentRevNo);
+            status.insert("CurrentDisplayedScreen", currentScreen);
+            status.insert("CurrentArea", currentArea);
+            status.insert("AreaPercent", areaPercent);
             status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
             status.insert("DeviceId", id);
 
