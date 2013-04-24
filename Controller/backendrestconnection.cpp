@@ -340,9 +340,17 @@ void BackendRestConnection::receivedToken()
             {
                 /// get epoch time of when Token expires
 //                m_tokenEpochStamp = s.remove("ExpiresOn=");
-                m_tokenTimeStamp.setTime_t((s.remove("ExpiresOn=")).toUInt());
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New token expiration datetime" << m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss");
-
+                uint temptime = (s.remove("ExpiresOn=")).toUInt();
+                /// Check if parsing was successful
+                if(temptime > 0)
+                {
+                    m_tokenTimeStamp.setTime_t(temptime);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New token expiration datetime" << m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss");
+                }
+                else
+                {
+                    /// @todo WAT
+                }
 //                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
         }
