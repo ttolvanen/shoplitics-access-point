@@ -316,21 +316,29 @@ void BackendRestConnection::receivedToken()
         /// @todo try again?
         return;
     }
-    QString str(reply->readAll());
+    QByteArray temp(reply->readAll());
 
-    if(str.contains("access_token\":", Qt::CaseSensitive))
+    QJson::Parser parser;
+    bool ok;
+    QVariantMap tokenJson = parser.parse(temp, &ok).toMap();
+
+    if(!ok)
     {
-        m_token = str;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << temp;
+        return;
+    }
 
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << m_token;
+    if(tokenJson.contains("access_token"))
+    {
+        m_token = temp;
+
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << m_token;
+
+        /// Parse expiration time
+        QString str = tokenJson.value("access_token").toString();
 
         /// Just in case (?)
         str = QUrl::fromPercentEncoding(str.toAscii());
-        str.replace("\\u0026", "&");
-
-//        m_token = str;
-
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << str;
 
         /// split string to get other data out (epoch time, etc..)
         QStringList list = str.split("&");
@@ -340,7 +348,6 @@ void BackendRestConnection::receivedToken()
             if(s.contains("ExpiresOn=",Qt::CaseSensitive))
             {
                 /// get epoch time of when Token expires
-//                m_tokenEpochStamp = s.remove("ExpiresOn=");
                 uint temptime = (s.remove("ExpiresOn=")).toUInt();
                 /// Check if parsing was successful
                 if(temptime > 0)
@@ -352,15 +359,12 @@ void BackendRestConnection::receivedToken()
                 {
                     /// @todo WAT
                 }
-//                timeStampLabel->setText("Token expires on: "+m_tokenTimeStamp.time().toString());
             }
         }
-
-//        startNextRequest();
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << str;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << m_token;
     }
 }
 
@@ -667,7 +671,7 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
             requestToken(true);
             return false;
         }
-        request.setRawHeader("Authorization", m_token.toAscii());
+        request.setRawHeader("Authorization", m_token);
     }
 
     /// Check if there are already enough requests running

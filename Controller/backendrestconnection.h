@@ -107,7 +107,7 @@ private:
 
     /// Used to disable/enable OAuth
     bool m_useOAuth;
-    QString m_token;
+    QByteArray m_token;
     QDateTime m_tokenTimeStamp;
     /// Used to check if there is already a pending token request
     bool m_tokenRequestPending;
