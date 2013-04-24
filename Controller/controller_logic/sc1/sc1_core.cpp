@@ -35,7 +35,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Set the default communication channel in the Client layer
     m_comm->setChannelID(0x10);
 
-    m_tagVoltageBase = 74.0 / 935.0;
+//    m_tagVoltageBase = 74.0 / 935.0;
+    m_tagVoltageBase = 255 / 4;
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
@@ -68,7 +69,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_contentList(data.value("SC1_Core").toMap().value("ContentList").toMap())
 {
     QVariantMap coreData = data.value("SC1_Core").toMap();
-    m_tagVoltageBase = 74.0 / 935.0;
+//    m_tagVoltageBase = 74.0 / 935.0;
+    m_tagVoltageBase = 255 / 4;
 
     /// Write UID to gateway
     int i = 0;
@@ -720,7 +722,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             quint8 currentScreen = aofData.data()[2];
             quint8 currentArea   = aofData.data()[3];
             quint8 areaPercent   = aofData.data()[4];
-            quint8 voltage       = aofData.data()[5];
+            float  voltage       = aofData.data()[5] * m_tagVoltageBase;
 
             QVariantList beacons;       /// Subject to change!
             aofData = aofData.mid(6);   /// Remove already parsed data
@@ -732,8 +734,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 QString bVid = aofData.mid(i*3, 2).toHex().toUpper();
                 qint8 bRssi  = aofData.data()[i*3 + 2];
 
-                tempMap.insert("Vid", bVid);
-                tempMap.insert("Rssi", bRssi);
+                tempMap.insert("DeviceId", bVid);
+                tempMap.insert("RSSI", bRssi);
 
                 beacons << tempMap;
             }
@@ -743,11 +745,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             status.insert("Voltage", voltage);
             status.insert("RSSI", rssi);
             status.insert("AccessPointId", m_apId);
-            status.insert("Beacons", beacons);
+            status.insert("RssiValues", beacons);
             status.insert("RevisionNumber", contentRevNo);
             status.insert("CurrentDisplayedScreen", currentScreen);
-            status.insert("CurrentArea", currentArea);
-            status.insert("AreaPercent", areaPercent);
+            status.insert("CurrentAreaNumber", currentArea);
+            status.insert("CurrentAreaPercent", areaPercent);
             status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
             status.insert("DeviceId", id);
 
