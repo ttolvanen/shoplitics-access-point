@@ -244,7 +244,8 @@ QVariantMap BackendRestConnection::toMap() const
 
 void BackendRestConnection::requestToken(bool force)
 {
-    if(!m_useOAuth) return;
+    if(!force && !m_useOAuth) return;
+    m_useOAuth = true;  /// This is done so that if the requestToken is called with force == true && m_useOAuth == false, m_useOAuth is set to true
     /// Check if there is already a pending token request
     if(m_tokenRequestPending)
     {
