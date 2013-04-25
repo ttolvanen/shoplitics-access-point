@@ -313,7 +313,7 @@ void BackendRestConnection::receivedToken()
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error while requesting new OAuth token:" << reply->errorString() << "HTTP Status Code: " <<
                     reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toString();
-        /// @todo try again?
+        m_useOAuth = false; /// Try once without the token
         return;
     }
     QByteArray temp(reply->readAll());
@@ -325,6 +325,7 @@ void BackendRestConnection::receivedToken()
     if(!ok)
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << temp;
+        m_useOAuth = false; /// Try once without the token
         return;
     }
 
@@ -357,7 +358,8 @@ void BackendRestConnection::receivedToken()
                 }
                 else
                 {
-                    /// @todo WAT
+                    m_useOAuth = false; /// Try once without the token
+                    return;
                 }
             }
         }
@@ -365,6 +367,7 @@ void BackendRestConnection::receivedToken()
     else
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << m_token;
+        m_useOAuth = false; /// Try once without the token
     }
 }
 
