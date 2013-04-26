@@ -137,13 +137,15 @@ public slots:
 
 protected slots:
     void basicCommunicationError(Client::ErrorCode errorCode);
-    bool incrementFailCounter()
+    bool incrementFailCounter(QString failReason)
     {
         if(++m_failCounter > 5)
         {
             /// inform owning object (Tag/Core) of failure and reset the counter
-            emit actionFailed(m_actionID, m_local, "", m_actionDetails);
-            resetFailCounter();
+            emit actionFailed(m_actionID, m_local, failReason, m_actionDetails);
+            //resetFailCounter();
+            /// Failed Actions are now logged & the deleted from the backend. Therefore we set m_done to true here.
+            m_done = true;
             return false;
         }
         else
@@ -171,7 +173,7 @@ protected slots:
         /// Also on every third radio fail we increment the main fail counter
         if(m_radioFailCounter % 3 == 0)
         {
-            return incrementFailCounter();
+            return incrementFailCounter("Radio communication fail");
         }
         else return true;
     }

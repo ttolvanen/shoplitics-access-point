@@ -72,7 +72,7 @@ void ResetBeaconAction::basicCommunicationShellCommandResult(const QString &tagI
     }
     else
     {
-        if(incrementFailCounter())
+        if(incrementFailCounter(""))
         {
 //            this->run();
         }

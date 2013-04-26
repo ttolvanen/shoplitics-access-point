@@ -26,7 +26,7 @@ void ContentAction::displayDeviceResult(bool status)
     }
     else
     {
-        if(incrementFailCounter())
+        if(incrementFailCounter(""))
         {
             this->run();
         }
@@ -47,7 +47,7 @@ void ContentAction::basicCommunicationMessageSent(bool status)
     }
     else
     {
-        if(incrementFailCounter())
+        if(incrementFailCounter(""))
         {
             this->run();
         }
@@ -198,7 +198,7 @@ void UploadContentAction::basicCommunicationShellCommandResult(qulonglong tagID,
     }
     else
     {
-        if(incrementFailCounter())
+        if(incrementFailCounter(""))
         {
             this->run();
         }
@@ -313,7 +313,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
                     /// Restart Action(?)
                     m_state = 2;
                     m_currentPacketIndex = 0;
-                    if(incrementFailCounter())
+                    if(incrementFailCounter(""))
                     {
                         this->run();
                     }
@@ -322,7 +322,7 @@ void UploadContentAction::announcementOfFile(const MPipeMessage &message)
             else
             {
                 /// Wrong AoF, wat happen? O_o
-                if(incrementFailCounter())
+                if(incrementFailCounter(""))
                 {
                     this->run();
                 }
