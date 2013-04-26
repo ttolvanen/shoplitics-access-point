@@ -732,7 +732,7 @@ bool BackendRestConnection::getAllActions()
 bool BackendRestConnection::deleteAction(const QString &actionID)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+//    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/actionqueue/" + actionID);
     RestRequest *request = new RestRequest(QNetworkAccessManager::DeleteOperation, BackendRestConnection::DeleteAPAction, url);
     request->setMetaData(QVariant(actionID));   ///< Set metaData parameter so the Core knows what Actions was deleted when response signal is emitted
