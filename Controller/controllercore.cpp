@@ -259,6 +259,7 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
     else
     {
         m_backend->postApEvent(Client::ErrorEvent, "An AP Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
+        m_backend->deleteAction(actionID);
     }
 }
 

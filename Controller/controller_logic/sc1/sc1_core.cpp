@@ -387,7 +387,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetTagActionType)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetSCAction received from backend";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetTagAction received from backend";
                 m_commStateMachine->resetTag(a.toMap().value("TargetDeviceID").toString(), a.toMap().value("ActionSerialNumber").toString());
             }
             else
@@ -1529,10 +1529,6 @@ void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QSt
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An Beacon Action has failed!";
 
-//    /// Reset m_pendingAction
-//    /// @todo What if the ActionID's don't match?! :O
-//    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
-
     if(local)
     {
         /// @note Can we just delete locally created Beacon Actions like this when they fail?
@@ -1542,6 +1538,7 @@ void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QSt
     else
     {
         m_backend->postApEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
+        m_backend->deleteAction(actionID);
     }
 }
 
