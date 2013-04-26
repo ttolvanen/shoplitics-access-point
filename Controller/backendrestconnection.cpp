@@ -199,8 +199,6 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
         RestRequest *request = new RestRequest(var.toMap());
         m_requestQueue.enqueue(request);
     }
-
-//    startNextRequest();
 }
 
 
@@ -264,34 +262,16 @@ void BackendRestConnection::requestToken(bool force)
         }
     }
 
-//    QNetworkRequest request(QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"));
-//    QNetworkRequest request(QUrl("http://194.136.85.118:81/WrapAuthenticate.ashx"));
     QNetworkRequest request(m_authServerUrl);
     request.setHeader(QNetworkRequest::ContentTypeHeader,"application/x-www-form-urlencoded");
-//    QSslConfiguration config;
-//    config.setProtocol(QSsl::SslV3);
     QByteArray data;
     QUrl values;
 
 
     values.addQueryItem("grant_type","client_credentials");
-//    values.addQueryItem("client_id","APClient");
-//    values.addQueryItem("client_secret","APPassword");
-//    values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
-
-
-//    values.addQueryItem("client_id","ap");
-//    values.addQueryItem("client_secret","073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
-//    values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
     values.addQueryItem("client_id", m_authClientID);
     values.addQueryItem("client_secret", m_authClientSecret);
     values.addQueryItem("scope", m_serverAddress + m_serverPath); /// Don't use the port number here
-
-//    values.addQueryItem("SelfSignedSWTModule.WrapUsername", "ap");
-//    values.addQueryItem("SelfSignedSWTModule.WrapPassword", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
-//    values.addQueryItem("SelfSignedSWTModule.ServiceNamespace", "");
-//    values.addQueryItem("SelfSignedSWTModule.ACSHostName", m_serverAddress.remove("http://", Qt::CaseInsensitive));
-//    values.addQueryItem("SelfSignedSWTModule.TrustedAudience", m_serverAddress + m_serverPath);
 
     data = values.encodedQuery();
     m_tokenRequestPending = true;
@@ -491,6 +471,8 @@ void BackendRestConnection::getRequestFinished()
                 // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
                 /// @todo Should we check if the queue is full?
 //                m_requestQueue.prepend(request);
+                /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+                m_requestQueue.append(request);
             }
         }
         else
@@ -502,7 +484,6 @@ void BackendRestConnection::getRequestFinished()
             m_requestQueue.append(request);
         }
     }
-//    startNextRequest();
 }
 
 void BackendRestConnection::putRequestFinished()
@@ -554,7 +535,6 @@ void BackendRestConnection::putRequestFinished()
     }
     emit response(request->type());
     delete request;
-//    startNextRequest();
 }
 
 void BackendRestConnection::postRequestFinished()
@@ -600,13 +580,11 @@ void BackendRestConnection::postRequestFinished()
 //            m_requestQueue.prepend(request);
             /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
             m_requestQueue.append(request);
-//            startNextRequest();
             return;
         }
     }
     emit response(request->type());
     delete request;
-//    startNextRequest();
 }
 
 void BackendRestConnection::deleteRequestFinished()
@@ -652,7 +630,6 @@ void BackendRestConnection::deleteRequestFinished()
         /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
         m_requestQueue.append(request);
     }
-//    startNextRequest();
 }
 
 
@@ -719,8 +696,6 @@ bool BackendRestConnection::getActions(const QString &minActionID)
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    m_requestQueue.enqueue(request);
-//    startNextRequest();
     return true;
 }
 
@@ -750,8 +725,6 @@ bool BackendRestConnection::getAllActions()
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    m_requestQueue.enqueue(request);
-//    startNextRequest();
     return true;
 }
 
@@ -765,7 +738,6 @@ bool BackendRestConnection::deleteAction(const QString &actionID)
     request->setMetaData(QVariant(actionID));   ///< Set metaData parameter so the Core knows what Actions was deleted when response signal is emitted
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -777,7 +749,6 @@ bool BackendRestConnection::getContent(quint16 minRevisionNo)
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetContent, url);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -790,7 +761,6 @@ bool BackendRestConnection::getAllContent()
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -808,7 +778,6 @@ bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords)
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRssiRecords, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -824,7 +793,6 @@ bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap
     RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutTagStatus, url, serializer.serialize(status));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -848,7 +816,6 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostTagEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -860,7 +827,6 @@ bool BackendRestConnection::getAp()
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -883,7 +849,6 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -911,7 +876,6 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
     RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, serializer.serialize(status));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -924,16 +888,13 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
-//    temp.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
     temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
 
     QUrl url(urlBase() + "/rtls");
 
-//    qDebug() << serializer.serialize(temp);
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -947,7 +908,6 @@ bool BackendRestConnection::getApTags()
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetApTags, url);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -969,7 +929,6 @@ bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, con
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
@@ -990,7 +949,6 @@ bool BackendRestConnection::putGpsFix(const QString &latitude, const QString &lo
     RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-//    startNextRequest();
     return true;
 }
 
