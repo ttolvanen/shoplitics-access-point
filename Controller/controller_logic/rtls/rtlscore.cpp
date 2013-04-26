@@ -90,7 +90,6 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
 
         /// Check if target is this AP
-        /// @todo Find out if AP id's are the same format as tag UID's
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"!
 //        if(targetID == m_apID)
         if(a.toMap().value("AccessPoint").toString() == m_apId)
@@ -149,13 +148,6 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
                 continue;
             }
-
-//            /// Update m_latestActionID
-//            /// @todo HANDLE INT OVERFLOW!
-//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-//            {
-//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-//            }
         }
         else
         {
@@ -367,7 +359,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 
             apMap.insert("Tags", tagList);
             m_rtlsDataList.append(apMap);
-            /// @todo Send gathered data to backend and clear the list
+            /// Send gathered data to backend and clear the list
             m_backend->postRtls(m_rtlsDataList);
             m_rtlsDataList.clear();
         }
