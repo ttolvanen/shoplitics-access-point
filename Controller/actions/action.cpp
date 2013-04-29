@@ -380,7 +380,7 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
         }
         else
         {
-            if(incrementFailCounter(""))
+            if(incrementFailCounter("Failed to write data to tag" + QString::number(tagID, 16) + " file 0x" + QString::number(fileId, 16)))
             {
                 /// Try again
                 this->run();
