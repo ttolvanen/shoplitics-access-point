@@ -396,7 +396,6 @@ QVariantMap ControllerCore::toMap() const
     QVariantMap map;
     QVariantList tempList;
 //    map.insert("LatestActionID", m_latestActionID);
-    map.insert("Serialport", m_client->serialportName());
     map.insert("APID", m_apId);
     tempList.clear();
     foreach(Action *a, m_apActions)

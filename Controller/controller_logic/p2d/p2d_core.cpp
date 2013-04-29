@@ -274,6 +274,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
 void P2D_Core::saveControllerData() const
 {
     QVariantMap data;
+    data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("RTLSBackendRESTConnection", m_rtlsBackend->toMap());
     data.insert("P2D_Core", this->toMap());

@@ -219,6 +219,7 @@ void RtlsCore::actionHandler()
 void RtlsCore::saveControllerData() const
 {
     QVariantMap data;
+    data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("RtlsCore", this->toMap());
     QJson::Serializer ser;

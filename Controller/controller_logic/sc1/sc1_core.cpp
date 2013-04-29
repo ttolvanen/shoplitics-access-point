@@ -1281,6 +1281,7 @@ void SC1_Core::saveControllerData() const
 {
     /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
     QVariantMap data;
+    data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("SC1_Core", this->toMap());
     data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
