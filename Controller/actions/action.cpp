@@ -223,9 +223,6 @@ void Action::basicCommunicationError(Client::ErrorCode errorCode)
 {
     m_actionTimer.stop();
 
-//    m_comm->disconnectCallbacks(this);
-//    m_comm->disconnect(this, SLOT(basicCommunicationError(int)));
-//    m_comm->disconnect(this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     QObject::disconnect(m_comm, SIGNAL(shellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)), this, SLOT(basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,QByteArray)));
     m_waitingForResponse = false;
@@ -234,10 +231,7 @@ void Action::basicCommunicationError(Client::ErrorCode errorCode)
     /// check errorCode
     if(errorCode == Client::Timeout)
     {
-        /// We need to send the synctrain again if there was an error
-        /// @obsolete this is now done in the incrementFailCounter method when needed
-//        if(m_syncTrain) m_running = false;
-//        m_currentPktNum = 0;
+
     }
 
     qDebug() << "basicCommunicationError Error code:" << errorCode;
@@ -310,10 +304,6 @@ ISFBAction::ISFBAction(const QMap<QString, QVariant> &action) : Action(action)
     m_isfbActionType = action.value("ReadWrite").toInt();
 
     m_data = QByteArray::fromBase64(action.value("Payload").toString().toAscii());
-//    foreach (QVariant var, action.value("Payload").toList())
-//    {
-//        m_data.append(var.toUInt());
-//    }
 
     m_fileId = action.value("FileId").toUInt();
 
@@ -337,13 +327,7 @@ QVariantMap ISFBAction::toMap() const
 {
     QVariantMap map = Action::toMap();
     map.insert("ReadWrite", m_isfbActionType);
-//    map.insert("FileId",m_data.begin().key());
     map.insert("FileId", m_fileId);
-//    QVariantList tempList;
-//    for(int i = 0; i < m_data.count(); i++)
-//    {
-//        tempList.append((uint)(m_data.data()[i]));
-//    }
 
     map.insert("Payload", m_data.toBase64());
     return map;
@@ -358,25 +342,12 @@ void ISFBAction::basicCommunicationWriteResult(qulonglong tagID, uchar rssi, uch
     QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(basicCommunicationError(Client::ErrorCode)));
     m_waitingForResponse = false;
     resetRadioFailCounter();
-//    if(tagID == m_targetID.toULongLong(NULL, 16) && fileId == m_data.begin().key())
     if(tagID == m_targetID.toULongLong(NULL, 16) && fileId == m_fileId)
     {
         if((ALP::FileError)errorValue == ALP::FileError_NoError)
         {
             /// Write OK, change state
             this->stateDone();
-//            /// Remove the data we just wrote
-//            m_data.take(m_data.begin().key());
-//            /// If there is no more data to write we are done
-//            if(m_data.isEmpty())
-//            {
-//                this->stateDone();
-//            }
-//            else
-//            {
-//                /// There are still more data to write
-//                this->run();
-//            }
         }
         else
         {
@@ -430,13 +401,6 @@ void ISFBAction::basicCommunicationReadResult(qulonglong tagID, uchar rssi, ucha
 
         /// @todo How do we know that the read was successful?
         this->stateDone();
-
-//        /// @todo Check if the read was successful somehow before removing the file ID from the QMap
-//        /// Remove read fileID from m_data QMap
-//        m_data.remove(fileID);
-//        /// Check if there are more files to be read in m_data, if not decrement m_state
-//        if(m_data.isEmpty()) m_state--;
-//        this->run();
     }
     else
     {
@@ -574,12 +538,6 @@ APFirmwareAction::APFirmwareAction(const QMap<QString, QVariant> &action) : Acti
 
     m_firmwareData      = QByteArray::fromBase64(action.value("FirmwareData").toByteArray());
 
-//    foreach(QVariant var, action.value("FirmwareData").toList())
-//    {
-//        /// @todo Check if the conversion succeeds
-//        m_firmwareData.append(var.toUInt());
-//    }
-
     /// If the map doesn't have a "State" value, set m_state to default
     /// If it has "State" value, then it was already set in the base class constructor and we don't set it here
     if(!action.contains("State"))
@@ -593,12 +551,6 @@ QVariantMap APFirmwareAction::toMap() const
     QVariantMap map = Action::toMap();
     map.insert("FirmwareType", m_firmwareType);
     map.insert("FirmwareVersion", m_firmwareVersion);
-//    QVariantList firmwareData;
-//    for(int i = 0; i < m_firmwareData.count(); i++)
-//    {
-//        firmwareData.append((uint)(m_firmwareData.data()[i]));
-//    }
-//    map.insert("FirmwareData", firmwareData);
     map.insert("FirmwareData", m_firmwareData.toBase64());
     return map;
 }
@@ -702,7 +654,6 @@ void APFirmwareAction::run()
                 QProcess *programmer = new QProcess();
                 int retval = 0, i = 0;
                 QProcess::ExitStatus status = QProcess::NormalExit;
-//                programmer->setStandardOutputFile("test");
                 do
                 {
                     programmer->start(/*"CC430Programmer", */arguments);
@@ -718,14 +669,11 @@ void APFirmwareAction::run()
                             /// Still no response, call kill
                             programmer->kill();
                         }
-//                        retval == -1;
                     }
                     /// Check program output
                     retval = programmer->exitCode();
                     status = programmer->exitStatus();
                 } while(((retval != 0) || (status != QProcess::NormalExit)) && (++i < 5));
-
-//                qDebug() << status;
 
                 delete programmer;
                 /// Check if the update was successful
@@ -821,8 +769,6 @@ void APFirmwareAction::run()
                     }
                     /// Reconnect MPipe connection
                     m_client->openSerialport();
-    //                m_client->closeSerialport();
-    //                m_client->openSerialport();
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
                     /// Wait for a while so the uC boots up
                     /// @todo Wait for the "START" logger message that the uC sends after it has booted up
