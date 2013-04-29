@@ -479,17 +479,19 @@ void RtlsCore::watchdogTimeout()
         /// Reprogram the CC430
         m_client->closeSerialport();
         QString arguments = "./CC430Programmer -f CC430FW -s ";
+        arguments.append(m_client->serialportName());
 #ifdef Q_WS_QWS
-
-#if CONTROLLER_LOGIC == CL_P2D
-        arguments.append("/dev/ttySP1 -e");
+//#if CONTROLLER_LOGIC == CL_P2D
+        //arguments.append("/dev/ttySP1 -e");
+//#else
+        //arguments.append("/dev/ttyO0 -e");
+//#endif
+        arguments.append(" -e");
 #else
-        arguments.append("/dev/ttyO0 -e");
+        //arguments.append("/dev/ttyUSB0 -d");
+        arguments.append(" -d");
 #endif
 
-#else
-        arguments.append("/dev/ttyUSB0 -d");
-#endif
         QProcess *programmer = new QProcess();
         int retval = 0;
         i = 0;
