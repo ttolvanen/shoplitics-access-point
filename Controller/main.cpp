@@ -77,13 +77,6 @@ int main(int argc, char *argv[])
     /** Client classes **/
     MPipe *mpipe = new MPipe(QextSerialPort::EventDriven, useGPIO, &a);
 
-    /// Connect serialport
-    mpipe->setPortName(serialport);
-    if(!mpipe->open())
-    {
-        serialport.prepend("Failed to open serial port: ");
-        qFatal("%s", serialport.toAscii().data());
-    }
 
 #if QT_VERSION >= 0x040700
     QElapsedTimer uptime;
@@ -142,6 +135,19 @@ int main(int argc, char *argv[])
             goto noSavedData;
         }
 
+        /// Read serialport name from conf file
+        if(data.contains("Serialport"))
+        {
+            serialport = data.value("Serialport").toString();
+        }
+
+        /// Connect serialport
+        mpipe->setPortName(serialport);
+        if(!mpipe->open())
+        {
+            serialport.prepend("Failed to open serial port: ");
+            qFatal("%s", serialport.toAscii().data());
+        }
 
         backend = new BackendRestConnection(data.value("BackendRESTConnection").toMap());
 
@@ -202,6 +208,14 @@ int main(int argc, char *argv[])
     else
     {
 noSavedData:
+        /// Connect serialport
+        mpipe->setPortName(serialport);
+        if(!mpipe->open())
+        {
+            serialport.prepend("Failed to open serial port: ");
+            qFatal("%s", serialport.toAscii().data());
+        }
+
         /// Default APID
         QString apid;
 //        apid = "1122334455667788";
