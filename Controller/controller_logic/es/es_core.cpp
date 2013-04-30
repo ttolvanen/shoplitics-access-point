@@ -18,53 +18,19 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
     /// @todo Parse data
 }
 
-void ES_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
+void ES_Core::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
 {
-    Q_UNUSED(serverID)
-    if(!m_backendRequests.isEmpty())
+    /// Check the request type and handle the response accordingly
+    switch(requestType)
     {
-        /// Find the corresponding RESTRequest struct from the list
-        RestRequest *request = NULL;
-        int i;
-        for (i = 0; i < m_backendRequests.length(); i++)
-        {
-            if(m_backendRequests.at(i)->requestID == requestID)
-            {
-                /// Request found, jump out of the for loop
-                request = m_backendRequests.at(i);
-                break;
-            }
-        }
-        if(request == NULL)
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for a REST response";
-            return;
-        }
+    case BackendRestConnection::GetApTags:
+        this->newTags(responseData);
+        break;
 
-        /// Check the request type and handle the response accordingly
-        /// @note Failed requests are not handled here, they are handled in the request timeout handler.
-        ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
-        switch(request->requestType)
-        {
-            case BackendRestConnection::GetAPTags:
-                request->timer.stop();
-                m_backendRequests.removeAll(request);
-                delete request;
-                if(ok)
-                {
-                    this->newTags(responseData);
-                }
-            break;
-
-            default:
-                /// Call base class method
-                ControllerCore::backendResponseHandler(serverID, ok, requestID, responseData);
-            break;
-        }
-    }
-    else
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
+    default:
+        /// Call base class method
+        ControllerCore::backendResponseHandler(requestType, responseData);
+        break;
     }
 }
 
@@ -101,12 +67,12 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling is not yet implemented in ES_Core";
 
-            /// Update m_latestActionID
-            /// @todo HANDLE INT OVERFLOW!
-            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
-            {
-                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-            }
+//            /// Update m_latestActionID
+//            /// @todo HANDLE INT OVERFLOW!
+//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
+//            {
+//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+//            }
         }
         else
         {
@@ -185,12 +151,12 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             /// Return value specifies if it was added successfully
             if(m_tags.value(targetID)->addNewAction(action))
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(action->actionID().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = (quint64)action->actionID().toULongLong();
-                }
+//                /// Update m_latestActionID
+//                /// @todo HANDLE INT OVERFLOW!
+//                if(action->actionID().toULongLong() >= m_latestActionID + 1)
+//                {
+//                    m_latestActionID = (quint64)action->actionID().toULongLong();
+//                }
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
             }
@@ -243,12 +209,12 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     ControllerCore::messageHandler(receivedMsg);
 
     /// Check if this was an announcement of file message
-    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
+    if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_AnnouncementOfFile)
     {
         MPipe_AnnouncementOfFile *aof = (MPipe_AnnouncementOfFile*)&receivedMsg;
 
         /// Get tag id
-        QString uid = aof->getSenderID();
+        QString id = aof->getSenderId();
 
         /// Get AoF data
         QByteArray aofData;
@@ -257,7 +223,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(!aof->getPayloadData(fileID, offset, aofData))
         {
             /// Failed to extract AoF data from message (erroneous message?). Ignore message
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << uid << "Ignoring";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << id << "Ignoring";
             return;
         }
 
@@ -265,7 +231,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         qint8 rssi = aof->getRSSI();
 
         /// Check if we have this tag in the tag list
-        if(m_tags.contains(uid))
+        if(m_tags.contains(id))
         {
             /// Check what file was sent in AoF
             if(fileID == 0x20)  /// Normal AoF (flags & voltage)
@@ -273,40 +239,40 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
                 /// Reset tag timer
                 foreach(QTimer *t, m_timerTable.keys())
                 {
-                    if(m_timerTable.value(t) == uid)
+                    if(m_timerTable.value(t) == id)
                     {
                         t->start();
                     }
                 }
 
                 /// Calculate voltage from received relative value
-                float voltage = m_tags.value(uid)->getVoltageBase() * (quint8)aofData.data()[1];
+                float voltage = m_tags.value(id)->getVoltageBase() * (quint8)aofData.data()[1];
 
-                if(m_backendRequests.count() < m_maxBackendRequests)
-                {
-                    RestRequest *request = new RestRequest();
-                    m_backend->putTag(uid, rssi, voltage, request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                    request->timer.start();
-                    m_backendRequests.append(request);
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-                }
+                QVariantMap status;
+                status.insert("Voltage", voltage);
+                status.insert("RSSI", rssi);
+                status.insert("AccessPointId", m_apId);
+//                status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+                status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
+                status.insert("DeviceId", id);
+
+                m_backend->putTagStatus(id, status);
             }
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << uid << "Ignoring";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << id << "Ignoring";
         }
     }
     /// Check if this was a TX Done message
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_TXDone)
     {
 
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.DirectiveID(), 16)
-                 << " DirCMD:" << QString::number(receivedMsg.DirectiveCMD(), 16);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
+                 << " DirCMD:" << QString::number(receivedMsg.directiveCmd(), 16);
     }
 }
 
@@ -355,11 +321,11 @@ void ES_Core::startHandler()
     }
 }
 
-void ES_Core::actionDone(const QString &actionID)
+void ES_Core::actionDone(const QString &actionId)
 {
     /// @todo We MUST forward the target ID to this function for checking in the future!
 //    m_IDOfCurrentTarget.clear();
-    ControllerCore::actionDone(actionID);
+    m_backend->deleteAction(actionId);
 }
 
 void ES_Core::clearCurrentTarget(const QString &targetID)
@@ -407,7 +373,7 @@ void ES_Core::tagCommunicationTimeout()
     {
         if(m_tags.value(tagID)->addNewPriorityAction(action))
         {
-            this->logTagEvent(tagID, Client::NormalEvent, "No voltage data received from Tag in the set timeframe. Starting a query.", "");
+            m_backend->postTagEvent(tagID, Client::NormalEvent, "No voltage data received from Tag in the set timeframe. Starting a query.", "");
         //    this->actionHandler();
             /// @todo We might need to move the Tag in front of the m_tagList
             this->startHandler();

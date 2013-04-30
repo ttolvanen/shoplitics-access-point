@@ -29,6 +29,8 @@
     #if defined(Q_WS_QWS)
     #include "nmeareader.h"
     #endif
+#elif CONTROLLER_LOGIC == CL_RTLS
+#include "rtls/rtlscore.h"
 #endif
 
 #define CLIENT_SERVICE "com.agaidi.Client"
@@ -62,7 +64,7 @@ int main(int argc, char *argv[])
 
 #if defined(Q_WS_QWS)
     useGPIO = true;
-#if CONTROLLER_LOGIC == CL_P2D
+#if (CONTROLLER_LOGIC == CL_P2D || CONTROLLER_LOGIC == CL_RTLS)
     serialport = "/dev/ttySP1";
 #else
     serialport = "/dev/ttyO0";
@@ -75,13 +77,6 @@ int main(int argc, char *argv[])
     /** Client classes **/
     MPipe *mpipe = new MPipe(QextSerialPort::EventDriven, useGPIO, &a);
 
-    /// Connect serialport
-    mpipe->setPortName(serialport);
-    if(!mpipe->open())
-    {
-        serialport.prepend("Failed to open serial port: ");
-        qFatal("%s", serialport.toAscii().data());
-    }
 
 #if QT_VERSION >= 0x040700
     QElapsedTimer uptime;
@@ -140,8 +135,21 @@ int main(int argc, char *argv[])
             goto noSavedData;
         }
 
+        /// Read serialport name from conf file
+        if(data.contains("Serialport"))
+        {
+            serialport = data.value("Serialport").toString();
+        }
 
-        backend = new BackendRestConnection(0, data.value("BackendRESTConnection").toMap());
+        /// Connect serialport
+        mpipe->setPortName(serialport);
+        if(!mpipe->open())
+        {
+            serialport.prepend("Failed to open serial port: ");
+            qFatal("%s", serialport.toAscii().data());
+        }
+
+        backend = new BackendRestConnection(data.value("BackendRESTConnection").toMap());
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
@@ -186,18 +194,28 @@ int main(int argc, char *argv[])
             }
         }
 
-        rtlsBackend = new BackendRestConnection(1, data.value("RTLSBackendRESTConnection").toMap());
+        rtlsBackend = new BackendRestConnection(data.value("RTLSBackendRESTConnection").toMap());
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, data, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
     #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
     #endif
+#elif CONTROLLER_LOGIC == CL_RTLS
+        core = new RtlsCore(commAdaptor, endpoint, client, server, display, backend, data, &a);
 #endif
     }
     else
     {
 noSavedData:
+        /// Connect serialport
+        mpipe->setPortName(serialport);
+        if(!mpipe->open())
+        {
+            serialport.prepend("Failed to open serial port: ");
+            qFatal("%s", serialport.toAscii().data());
+        }
+
         /// Default APID
         QString apid;
 //        apid = "1122334455667788";
@@ -215,16 +233,16 @@ noSavedData:
 
 
 #if CONTROLLER_LOGIC == CL_SC1
-        backend = new BackendRestConnection(0, "http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
         core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-        backend = new BackendRESTConnection(0, "http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
         apid = "0359628040161262";
-        backend = new BackendRestConnection(0, "http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
+        backend = new BackendRestConnection("http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
         /// Read IMEI file
         if(QFile::exists("/root/imei"))
         {
@@ -243,13 +261,16 @@ noSavedData:
             }
         }
 
-        rtlsBackend = new BackendRestConnection(1,"http://194.136.85.118", 442, "");
+        rtlsBackend = new BackendRestConnection("http://194.136.85.118", 442, "");
         core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
     #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
     #endif
+#elif CONTROLLER_LOGIC == CL_RTLS
+        backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
+        core = new RtlsCore(commAdaptor, endpoint, client, server, display, backend, apid, &a);
 #endif
     }
 
@@ -257,10 +278,10 @@ noSavedData:
 //    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
     /// Client logging signals
-    QObject::connect(mpipe,  SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
-    QObject::connect(client, SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
-    QObject::connect(comm,   SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
-    QObject::connect(server, SIGNAL(logEvent(Client::EventType,QString,QString)), core, SLOT(logAPEvent(Client::EventType,QString,QString)));
+    QObject::connect(mpipe,  SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+    QObject::connect(client, SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+    QObject::connect(comm,   SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+    QObject::connect(server, SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
 
     /// Default client callback signals
@@ -271,7 +292,7 @@ noSavedData:
 
 
     /// Backend response signal
-    QObject::connect(backend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
+    QObject::connect(backend, SIGNAL(response(BackendRestConnection::RestRequestType,QVariant)), core, SLOT(backendResponseHandler(BackendRestConnection::RestRequestType,QVariant)));
 //    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
 //                     Qt::QueuedConnection);
 

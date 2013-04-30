@@ -3,10 +3,10 @@
 
 #include "controller_conf.h"
 #include <QSslConfiguration>
-#include <QRegExp>
+//#include <QRegExp>
 #include <QObject>
 #include <QDebug>
-#include <QHash>
+//#include <QHash>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QNetworkReply>
@@ -15,69 +15,90 @@
 #include <QDateTime>
 #include <QStringList>
 #include <QTimer>
+#include <QQueue>
+#include <QPointer>
 #include <parser.h>
 #include <serializer.h>
 #include "common.h"
-//#include "actions/action.h"
-
-//#define MAX_PENDING_REQUESTS 5
 
 class RestRequest;
-
 
 class BackendRestConnection : public QObject
 {
     Q_OBJECT
 public:
-    BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
-    BackendRestConnection(int serverID, QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
-    BackendRestConnection(int serverID, QVariantMap map, QObject *parent = 0);
+    BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
+    BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
+    BackendRestConnection(QVariantMap map, QObject *parent = 0);
 
-    enum RESTRequestTypes
+    enum RestRequestType
     {
-        PutAP,
-
-        PutAPParameters,
-        GetAPParameters,
-
-        GetAPActionIDList,
-        GetAction,
-        GetActions,
-        DeleteAPActionQueue,
+        GetAPActions = 0,
+        GetAllAPActions,
         DeleteAPAction,
 
-        GetDefaultTagParameters,
-
-        PostAPEvent,
-        PostTagEvent,
-        PostRSSIRecords,
-
-        PutNewTag,
-        PutTag,
-        PutSCTag,
-        PutTagVoltage,
-        PutTagRSSIValue,
-        GetTagLocation,
-        GetAPTags,
-
-        GetRules,
         GetContent,
         GetAllContent,
 
-        PostRTLS,
-        PutGPSFix,
+        PostRssiRecords,
 
-        PutAPRevision,
-        PutSCAPStatus,
+        PutTagStatus,
+        PostTagEvent,
+
+        GetAp,
+        PostApEvent,
+        PutApStatus,
+        /// This is for ecoSign(?)
+        GetApTags,
+
+        /// These two are for p2d compatibility
+        PostRtls,
+        PutGPSFix,
 
         InvalidType
     };
 
     QVariantMap toMap() const; /// Used when saving class data to disk
 
+    void setApId(const QString &apId)
+    {
+        m_apId = apId.toUpper();
+    }
+
+//    QString apId() const
+//    {
+//        return m_apId;
+//    }
+
+    void setbackendQueryIntervalPointer(int *pInterval)
+    {
+        m_backendQueryInterval = pInterval;
+    }
+
+
+    int maxRunningRequests() const
+    {
+        return m_maxRunningRequests;
+    }
+
+    int maxPendingRequests() const
+    {
+        return m_maxPendingBackendRequests;
+    }
+
+    int pendingRequestCount() const
+    {
+        return m_requestQueue.size();
+    }
+
 private:
-    int m_serverID;
-    quint32 m_requestIDCounter;
+    /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when an GetAction(s) request has failed
+    /// A hack, yes, but this was the simplest way to do this :/
+    int *m_backendQueryInterval;
+
+    QString m_apId;
+
+    QTimer *m_requestTimer;     /// Used to periodically send rest requests
 
     QNetworkAccessManager *m_network;
     QString m_serverAddress;
@@ -86,210 +107,329 @@ private:
 
     /// Used to disable/enable OAuth
     bool m_useOAuth;
-    QString m_token;
+    QByteArray m_token;
     QDateTime m_tokenTimeStamp;
     /// Used to check if there is already a pending token request
     bool m_tokenRequestPending;
 
-    int m_runningRequests;
     int m_maxRunningRequests;
 
     QUrl m_authServerUrl;
     QString m_authClientID;
     QString m_authClientSecret;
 
+    QQueue<RestRequest *> m_requestQueue;
+    /// Contains all the running RestRequests
+    QList<RestRequest *> m_runningRequestsList;
+    /// The maximum amount of backend requests allowed in the m_requestQueue
+    int m_maxPendingBackendRequests;
+    int m_restRequestTimeout;
+    int m_maxRequestTries;
+
     /// Prepares a QNetworkRequest object for a request
-    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck = false);
+    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck);
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 
-    int maxRunningRequests() const
+    QString urlBase()
     {
-        return m_maxRunningRequests;
+        return m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId;
     }
 
 signals:
-
-    void response(int serverID, bool ok, quint32 requestID, QVariant responseData = 0);
-
+    void response(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 
 public slots:
-
-    /// Put new AP
-    bool putAP(QString apID, RestRequest *request = 0);
-    /// @obsolete Put AP parameters
-    bool putAPParameters(QString apID, const QByteArray &settings, RestRequest *request = 0);
-    /// Get AP parameters
-    bool getAPParameters(QString apID, RestRequest *request = 0);
-    /// Get a list of all action IDs for all the tags (in this APs area) from backend
-    bool getAPActionIDList(QString apID, RestRequest *request = 0);
-    /// Get an Action with the given ID
-    bool getAction(QString apID, const QString &actionID, RestRequest *request = 0);
     /// Get all Actions for this AP that are newer than the given ActionID
-    bool getActions(QString apID, const QString &minActionID, RestRequest *request = 0);
+    bool getActions(const QString &minActionID);
     /// Get all Actions for this AP
-    bool getActions(QString apID, RestRequest *request = 0);
+    bool getAllActions();
     /// Delete single Action
-    bool deleteAction(QString apID, const QString &actionID, RestRequest *request = 0);
-    /// Get default tag parameters for tags in this AP's area
-    bool getDefaultTagParameters(QString apID, RestRequest *request = 0);
-    /// Put AP Alert
-//    bool postAPAlert(QString apID/* alert */, RESTRequest *request = 0);
-    /// Get AP Meta (?)
-//    bool getAPMeta(QString apID, RESTRequest *request = 0);
+    bool deleteAction(const QString &actionID);
 
-    bool putNewTag(const QString &tagID, RestRequest *request);
-    bool putTag(const QString &tagID, qint8 rssi, double voltage, RestRequest *request = 0);
-    bool putSCTag(const QString &tagID, qint8 rssi, double voltage, const QString &apID, quint8 currentScreen, quint16 currentRevNum, qint64 unixtime, const QVariantList locations, RestRequest *request = 0);
-    bool putTagVoltage(const QString &tagID, double voltage, RestRequest *request = 0);
-    bool putTagRSSIValue(const QString &tagID, qint8 rssi, RestRequest *request = 0);
-    bool getAPTags(const QString &apID, RestRequest *request = 0);
+    bool getContent(quint16 latestSerialNo);
+    bool getAllContent();
 
-    bool getAllContent(QString apID, RestRequest *request = 0);
-    bool getContent(QString apID, quint16 latestSerialNo, RestRequest *request = 0);
+    bool postRssiRecords(const QVariantList &rssiRecords);
 
-    bool postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RestRequest *request = 0);
-    bool putGPSFix(const QString &apID, const QString &latitude, const QString &longitude, int fix, const QString &timestamp, RestRequest *request = 0);
+    bool putTagStatus(const QString &tagID, const QVariantMap &status);
+    /// Log a Tag event to the backend
+    bool postTagEvent(const QString &tagID, Client::EventType eventType, const QString &message, const QString &details);
 
-    /// Log an event to the backend
-//    void postEvent(Event::e_eventCategory category, quint16 errorCode, QString source, QString message, QString explanation);
-    bool postAPEvent(const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
-    bool postTagEvent(const QString &tagID, const QString &apID, Client::EventType eventType, const QString &message, const QString &details, RestRequest *request = 0);
-    bool postRSSIRecords(const QString &apID, const QVariantList &rssiRecords, RestRequest *request = 0);
-//    void queryBackend();
+    /// Get AP parameters & info
+    bool getAp();
+    /// Log an AP event to the backend
+    bool postApEvent(Client::EventType eventType, const QString &message, const QString &details);
+    /// Send AP status update to backend
+    bool putApStatus(const QVariantMap &status);
 
-    bool putAPRevision(const QString &apID, const quint16 latestRevision, RestRequest *request = 0);
-    bool putSCAPStatus(const QString &apID, const QVariantList &aps, const QVariantList &beacons, const quint16 latestRevision, RestRequest *request = 0);
+    bool postRtls(QVariantList &rtlsData);
+
+    /// Obsolete ecoSign request
+    bool getApTags();
+
+    /// P2D requests
+    bool postRtls(const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData);
+    bool putGpsFix(const QString &latitude, const QString &longitude, int fix, const QString &timestamp);
 
     void setMaxRunningRequests(const int maxRequests)
     {
-        m_maxRunningRequests = maxRequests;
+        /// Change the value only if the new one is OK
+        if(maxRequests > 0) m_maxRunningRequests = maxRequests;
+    }
+
+    void setMaxPendingBackendRequests(const int maxPendingRequests)
+    {
+        if(maxPendingRequests > 0) m_maxPendingBackendRequests = maxPendingRequests;
+    }
+
+    void setRestRequestTimeout(const int timeout)
+    {
+        if(timeout > -1) m_restRequestTimeout = timeout;
     }
 
     /// Token fetching functions
     void requestToken(bool force = false);
+
+    void setRestRequestInterval(const int interval)
+    {
+        m_requestTimer->setInterval(interval);
+    }
+
 private slots:
     void receivedToken();
 
     /// Used for embedded SSL error workaround
     void sslErrorHandler(/*QNetworkReply* qnr, */const QList<QSslError> & );
 
+    /// Takes the first request from the m_requestQueue and starts it if it can
+    bool startNextRequest();
+
     void getRequestFinished();
     void putRequestFinished();
     void postRequestFinished();
     void deleteRequestFinished();
+
     void authenticationRequiredError(QNetworkReply *reply, QAuthenticator *authenticator);
     void requestError(QNetworkReply::NetworkError error);
     void requestSslError(QList<QSslError> errorList);
-//    void downloadProgress(qint64, qint64);
-//    void resetAQRequestStatus();
-
-    /// These are generic REST request functions, they are mainly used to retry previously failed requests
-//    bool getRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
-//    bool postRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
-//    bool putRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data);
-//    bool deleteRequest(QUrl url, BackendRESTConnection::RESTRequestTypes requestType);
-
-//    bool isRequestInList(RESTRequest *request, //QNetworkAccessManager::Operation operation, QUrl url, BackendRESTConnection::RESTRequestTypes requestType, const QByteArray &data,
-//                              const QList<RESTRequest*> &requestList);
 
     bool unCompressResponse(QByteArray &data);
 };
 
-
+/**
+ * @brief The RestRequest class represents a single request to the backend REST interface
+ * @todo This class should probably be inherited from the QNetworkRequest (or -Reply?) object in the future, because they share many parameters (like the url)
+ */
 class RestRequest : public QObject
 {
     Q_OBJECT
 public:
-    RestRequest(int timeout = 20000)
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QByteArray &requestData)
     {
-        requestID = 0;
-        pending = false;
-        timer.setSingleShot(true);
-        timer.setInterval(timeout);
-        requestCounter = 0;
-        reply = NULL;
-        QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
+        m_requestCounter = 0;
+        m_operation = operation;
+        m_requestType = requestType;
+        m_url = url;
+        m_data = requestData;
+        m_bypassRequestCountCheck = false;
+    }
+
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QByteArray &requestData, bool bypassRequestCountCheck)
+    {
+        m_requestCounter = 0;
+        m_operation = operation;
+        m_requestType = requestType;
+        m_url = url;
+        m_data = requestData;
+        m_bypassRequestCountCheck = bypassRequestCountCheck;
+    }
+
+
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url)
+    {
+        m_requestCounter = 0;
+        m_operation = operation;
+        m_requestType = requestType;
+        m_url = url;
+        m_bypassRequestCountCheck = false;
+    }
+
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, bool bypassRequestCountCheck)
+    {
+        m_requestCounter = 0;
+        m_operation = operation;
+        m_requestType = requestType;
+        m_url = url;
+        m_bypassRequestCountCheck = bypassRequestCountCheck;
     }
 
     RestRequest(const QVariantMap map)
     {
-        requestID = map.value("RequestID").toUInt();
-        requestCounter = map.value("RequestCounter").toUInt();
+        m_requestCounter = map.value("RequestCounter").toUInt();
 
         if(map.contains("RequestType"))
         {
-            requestType = (BackendRestConnection::RESTRequestTypes)map.value("RequestType").toInt();
+            m_requestType = static_cast<BackendRestConnection::RestRequestType>(map.value("RequestType").toInt());
         }
         else
         {
-            requestType = BackendRestConnection::InvalidType;
+            m_requestType = BackendRestConnection::InvalidType;
         }
 
-         parameters = map.value("Parameters").toList();
-
-        reply = NULL;
-        pending = false;
-        timer.setSingleShot(true);
-        if(map.contains("QueryTimeout"))
-        {
-            timer.setInterval(map.value("QueryTimeout").toInt()*1000);
-        }
-        else
-        {
-            timer.setInterval(20000);
-        }
-        QObject::connect(&timer, SIGNAL(timeout()), this, SLOT(timeout()));
+        m_operation = static_cast<QNetworkAccessManager::Operation>(map.value("Operation").toInt());
+        m_data = map.value("RequestData").toByteArray();
+        m_url = map.value("Url").toString();
+        m_metaData = map.value("MetaData");
+        m_bypassRequestCountCheck = map.value("BypassRequestCountCheck").toBool();
     }
 
     QVariantMap toMap() const
     {
         QVariantMap map;
-        map.insert("RequestID", requestID);
-//        json.insert("Pending", pending);
-        map.insert("RequestCounter", requestCounter);
-        map.insert("RequestType", requestType);
-        map.insert("Parameters", parameters);
-        map.insert("QueryTimeout", timer.interval()/1000);
+        map.insert("RequestCounter", m_requestCounter);
+        map.insert("RequestType", m_requestType);
+        map.insert("Operation", m_operation);
+        map.insert("RequestData", m_data);
+        map.insert("Url", m_url);
+        map.insert("MetaData", m_metaData);
+        map.insert("BypassRequestCountCheck", m_bypassRequestCountCheck);
         return map;
     }
 
-//    ~RESTRequest()
-//    {
-//        if(reply != NULL) reply->deleteLater();
-//    }
-
-signals:
-    void requestTimedOut(RestRequest *request);
-
-protected slots:
-    void timeout()
+    void setMetaData(const QVariant &data)
     {
-        emit requestTimedOut(this);
+        m_metaData = data;
     }
 
-    void finished()
+    QVariant metaData() const
     {
-        pending = false;
+        return m_metaData;
     }
 
+    QNetworkAccessManager::Operation operation() const
+    {
+        return m_operation;
+    }
+
+    BackendRestConnection::RestRequestType type() const
+    {
+        return m_requestType;
+    }
+
+    const QUrl url() const
+    {
+        return m_url;
+    }
+
+    const QByteArray &data() const
+    {
+        return m_data;
+    }
+
+    bool bypassRequestCountCheck() const
+    {
+        return m_bypassRequestCountCheck;
+    }
+
+    void attachTimer(QTimer *timer)
+    {
+        delete m_timer;
+        m_timer = timer;
+        m_timer->setParent(this);
+        QObject::connect(m_timer, SIGNAL(timeout()), this, SLOT(timeout()));
+    }
+
+    void setTimerInterval(int timeout)
+    {
+        if(m_timer)
+        {
+            m_timer->setInterval(timeout);
+        }
+    }
+
+    void startTimer(int timeout)
+    {
+        if(m_timer)
+        {
+            m_timer->setInterval(timeout);
+            m_timer->start();
+        }
+    }
+
+    void startTimer()
+    {
+        if(m_timer)
+        {
+            m_timer->start();
+        }
+    }
+
+    void attachQNetworkReply(QNetworkReply *reply)
+    {
+        if(m_reply)
+        {
+            if(m_reply->isRunning()) m_reply->abort();
+            m_reply->deleteLater();     ///< Do we have to call deleteLater here or can we just delete the QNetworkReply?
+        }
+
+        m_reply = reply;
+    }
+
+    QNetworkReply *qNetworkReply() const
+    {
+        return m_reply;
+    }
+
+    void incrementRequestCount()
+    {
+        m_requestCounter++;
+    }
+
+    quint8 requestCount() const
+    {
+        return m_requestCounter;
+    }
+
+private slots:
     void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
     {
         /// Refresh timer
-        timer.start();
+        if(m_timer)
+        {
+            m_timer->start();
+        }
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
                  << bytesReceived << "bytes out of" << bytesTotal;
     }
 
-public:
-    BackendRestConnection::RESTRequestTypes requestType;
-    QList<QVariant>                         parameters;
-    quint32                                 requestID;  /// This is used to identify the response
+    void uploadProgress(qint64 bytesSent, qint64 bytesTotal)
+    {
+        /// Refresh timer
+        if(m_timer)
+        {
+            m_timer->start();
+        }
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Upload progress, sent"
+                 << bytesSent << "bytes out of" << bytesTotal;
+    }
+
+    void timeout()
+    {
+        m_reply->abort();
+    }
+
+private:
+    BackendRestConnection::RestRequestType  m_requestType;
+    QNetworkAccessManager::Operation        m_operation;
+    QByteArray                              m_data;
 //        QDateTime                               timestamp;
-    bool                                    pending;
-    QNetworkReply                          *reply;
-    QTimer                                  timer;
-    quint8                                  requestCounter;
+    QUrl                                    m_url;
+    QPointer<QNetworkReply>                 m_reply;
+    quint8                                  m_requestCounter;
+    QPointer<QTimer>                        m_timer;
+    QVariant                                m_metaData;     ///< Used to store important request specific data. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
+    bool                                    m_bypassRequestCountCheck;
 };
 
 #endif // BACKENDRESTCONNECTION_H

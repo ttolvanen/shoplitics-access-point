@@ -17,12 +17,12 @@ MPipe_FileSystem_Message::MPipe_FileSystem_Message(ALP::FileBlock fb, bool respo
 
 ALP::FileBlock MPipe_FileSystem_Message::fileBlock() const
 {
-    return (ALP::FileBlock)(this->DirectiveCMD() & 0x50);
+    return (ALP::FileBlock)(this->directiveCmd() & 0x50);
 }
 
 inline void MPipe_FileSystem_Message::setFileBlock(const ALP::FileBlock fb)
 {
-    this->setDirectiveCMD((ALP::DirectiveCMD)((this->DirectiveCMD() & 0x8F) | fb));
+    this->setDirectiveCMD((ALP::DirectiveCMD)((this->directiveCmd() & 0x8F) | fb));
 }
 
 /********************************************

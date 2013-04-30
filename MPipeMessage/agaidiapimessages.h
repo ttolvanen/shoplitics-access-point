@@ -98,7 +98,7 @@ class MPipe_Agaidi_LogISFFile : public ALPMessage
 private:
     MPipe_Agaidi_LogISFFile();
 public:
-    quint8 isfID() const;
+    quint8 isfId() const;
     quint8 offset() const;
     QByteArray fileData() const;
 };

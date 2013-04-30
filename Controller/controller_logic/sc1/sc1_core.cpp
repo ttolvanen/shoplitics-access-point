@@ -13,7 +13,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     }
     if(i >= 10)
     {
-        logAPEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
     }
 
 //    m_server->setDefaultFrameConfig(0);
@@ -35,11 +35,12 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Set the default communication channel in the Client layer
     m_comm->setChannelID(0x10);
 
-    m_tagVoltageBase = 74.0 / 935.0;
+//    m_tagVoltageBase = 74.0 / 935.0;
+    m_tagVoltageBase = 255 / 4;
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
-    this->writeATT(0, 0, 0xFF);
+    this->writeATT(0, 0, NoCommand);
 
     m_maxPacketsPerCycle = 5;
     m_appStateMachine  = new ApplicationStateMachine(this);
@@ -55,13 +56,11 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_commStateMachine, SIGNAL(commTimeout(int)), this, SLOT(commTimeout(int)));
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
+    /// Connect the D7CommStateMachine action done signal
+    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
 
     /// Query the backend for new content
-    RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
-    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-    request->timer.start();
-    m_backendRequests.append(request);
+    m_backend->getContent(m_contentList.latestRevision() + 1);
 }
 
 SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
@@ -70,7 +69,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_contentList(data.value("SC1_Core").toMap().value("ContentList").toMap())
 {
     QVariantMap coreData = data.value("SC1_Core").toMap();
-    m_tagVoltageBase = 74.0 / 935.0;
+//    m_tagVoltageBase = 74.0 / 935.0;
+    m_tagVoltageBase = 255 / 4;
 
     /// Write UID to gateway
     int i = 0;
@@ -81,7 +81,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     }
     if(i >= 10)
     {
-        logAPEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
     }
 
     /// Set the default communication channel in the Client layer
@@ -89,7 +89,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
-    this->writeATT(0, 0, 0xFF);
+    this->writeATT(0, 0, NoCommand);
 
 //    /// Connect the newContentAdded signal so we can report the current latest revision to the backend
 //    QObject::connect(&m_contentList, SIGNAL(newContentAdded()), this, SLOT(reportLatestRevision()));
@@ -129,6 +129,11 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     if(coreData.contains("A1Data"))
     {
         m_A1Data = coreData.value("A1Data").toByteArray();
+
+        if(m_server->writeToISF(0xA1, 0, m_A1Data))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA1";
+        }
     }
     else
     {
@@ -139,6 +144,11 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     if(coreData.contains("A2Data"))
     {
         m_A2Data = coreData.value("A2Data").toByteArray();
+
+        if(m_server->writeToISF(0xA2, 0, m_A2Data))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA2";
+        }
     }
     else
     {
@@ -148,6 +158,20 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
         if(m_A2Data.size() >= 2)
         {
             if(*((quint16*)m_A2Data.right(2).data()) == 0xFFFF) m_A2Data.clear();
+        }
+    }
+
+    if(coreData.contains("BeaconRSSIList"))
+    {
+        QVariantList tempList = coreData.value("BeaconRSSIList").toList();
+
+        foreach(QVariant b, tempList)
+        {
+            QVariantMap beacon = b.toMap();
+            if(beacon.contains("BeaconId") && beacon.contains("Rssi") && beacon.contains("Timestamp"))
+            {
+                m_beaconRSSIList.insert(beacon.value("BeaconId").toString(), qMakePair(qint8(beacon.value("Rssi").toInt()), beacon.value("Timestamp").toUInt()));
+            }
         }
     }
 
@@ -162,6 +186,8 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_commStateMachine, SIGNAL(commTimeout(int)), this, SLOT(commTimeout(int)));
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
+    /// Connect the D7CommStateMachine action done signal
+    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
 
     m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine").toMap());
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
@@ -178,176 +204,35 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 //        m_commStateMachine->setStatusReportFrequency(600);
 //    }
 
-    /// Report current revision number to backend (?)
-    reportLatestRevision();
+    /// Report current AP status to backend (?)
+    reportAPStatus();
 
     /// Query the backend for new content
-    RestRequest *request = new RestRequest(m_restRequestTimeout);
-    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
-    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-    request->timer.start();
-    m_backendRequests.append(request);
+    m_backend->getContent(m_contentList.latestRevision() + 1);
 }
 
 
-void SC1_Core::backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData)
+void SC1_Core::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
 {
-    if(serverID == 0)
+    /// Check the request type and handle the response accordingly
+    switch(requestType)
     {
-        if(!m_backendRequests.isEmpty())
-        {
-            /// Find the corresponding RESTRequest struct from the list
-            RestRequest *request = NULL;
-            int i;
-            for (i = 0; i < m_backendRequests.length(); i++)
-            {
-                if(m_backendRequests.at(i)->requestID == requestID)
-                {
-                    /// Request found, jump out of the for loop
-                    request = m_backendRequests.at(i);
-                    break;
-                }
-            }
-            if(request == NULL)
-            {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not find a RESTRequest object for the received REST response";
-                return;
-            }
+    case BackendRestConnection::PutTagStatus:
+    case BackendRestConnection::PostRssiRecords:
+    case BackendRestConnection::PutApStatus:
+        /// Do nothing
+        break;
 
-            /// Check the request type and handle the response accordingly
-            /// @note Failed requests are not handled here, they are handled in the request timeout handler.
-            ///       Therefore we only stop the request timer if the request is successful (or if we don't want to retry it).
-            switch(request->requestType)
-            {
+    case BackendRestConnection::GetContent:
+        this->newContent(responseData);
+        break;
 
-                case BackendRestConnection::PutSCTag:
-                if(ok)
-                {
-                    request->timer.stop();
-                    m_backendRequests.removeAll(request);
-                    delete request;
-                }
-                break;
-
-                case BackendRestConnection::PutAPRevision:
-                if(ok)
-                {
-                    request->timer.stop();
-                    m_backendRequests.removeAll(request);
-                    delete request;
-                }
-                break;
-
-                case BackendRestConnection::GetContent:
-                if(ok)
-                {
-                    /// @todo Don't stop the timer until you check that the response data is OK!
-                    request->timer.stop();
-                    m_backendRequests.removeAll(request);
-    //                if(m_backendRequests.count() < m_maxBackendRequests)
-    //                {
-                    if(request->parameters.count() >= 3)
-                    {
-                        /// Delete GetContentAction from the backend
-                        RestRequest *newreq = new RestRequest();
-                        /// The Action's ID is stored in the request parameters
-                        m_backend->deleteAction(m_apId, request->parameters.at(2).toString(), newreq);
-                        QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                        newreq->timer.start();
-                        m_backendRequests.append(newreq);
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-                    }
-    //                }
-                    this->newContent(responseData);
-                    delete request;
-                }
-                break;
-
-                case BackendRestConnection::PostRSSIRecords:
-                if(ok)
-                {
-                    request->timer.stop();
-                    m_backendRequests.removeAll(request);
-                    delete request;
-                }
-                break;
-
-                case BackendRestConnection::PutSCAPStatus:
-                    request->timer.stop();
-                    m_backendRequests.removeAll(request);
-                    delete request;
-                break;
-
-                default:
-                    /// Call base class method
-                    ControllerCore::backendResponseHandler(serverID, ok, requestID, responseData);
-                break;
-            }
-        }
-        else
-        {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received an unexpected response from the backend";
-        }
-    }
-    else
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Unsupported backend ID in backend response";
+    default:
+        /// Call base class method
+        ControllerCore::backendResponseHandler(requestType, responseData);
+        break;
     }
 }
-
-//void SC1_Core::apActionDone(const QString &actionID, bool local)
-//{
-//    Action *action = NULL;
-//    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) action = m_pendingAction;
-//    else
-//    {
-//        foreach(Action* a, m_apActions)
-//        {
-//            if(a->actionID() == actionID)
-//            {
-//                action = m_pendingAction;
-//                break;
-//            }
-//        }
-//    }
-
-//    if(action == NULL)
-//    {
-//        /// Action not found in m_apActions, ignore(?)
-//        return;
-//    }
-
-//    /// Check if the Action was a CC430 FirmwareAction, if it was then we need to rewrite the sync
-//    if(action->type() == Action::APFirmwareActionType)
-//    {
-//        if(((APFirmwareAction*)action)->firmwareType() == "Cc430")
-//        {
-//            /// Rewrite the sync data
-//            if(m_commStateMachine->beaconListenBitState())
-//            {
-//                m_commStateMachine->requestBeaconListenOn();
-//            }
-//            else
-//            {
-//                m_commStateMachine->requestBeaconListenOff();
-//            }
-
-//            if(m_commStateMachine->tagListenBitState())
-//            {
-//                m_commStateMachine->requestTagListenOn();
-//            }
-//            else
-//            {
-//                m_commStateMachine->requestTagListenOff();
-//            }
-//        }
-//    }
-//    else
-//    {
-//        /// Call base class method
-//        ControllerCore::apActionDone(actionID, local);
-//    }
-//}
 
 void SC1_Core::beaconActionDone(const QString &actionID, bool local)
 {
@@ -358,7 +243,7 @@ void SC1_Core::beaconActionDone(const QString &actionID, bool local)
     }
     else
     {
-        this->actionDone(actionID);
+        m_backend->deleteAction(actionID);
     }
 }
 
@@ -374,6 +259,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         QVariant a = var.toMap().begin().value();
 
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
+        QString actionID = a.toMap().value("ActionSerialNumber").toString().toUpper();
 
         /// Check if target is this AP
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"! (Or should they?)
@@ -383,66 +269,53 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
+                if(actionID == apAction->actionID())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;
                 }
             }
 
+            if(m_dummyActions.keys().contains(actionID)) continue;
+
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::ContentActionType && a.toMap().value("ContentActionType") == ContentAction::GetContentActionType)  /// GetContentAction
             {
-//                if(m_backendRequests.count() < m_maxBackendRequests)
-//                {
-                    /// Update m_latestActionID
-                    /// @todo HANDLE INT OVERFLOW!
-                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+                /// @todo We delete the GetContentAction right after doing the query succesfully,
+                ///       until I can figure out a way to do it properly after the content have been loaded, with this new backend logic
+                /// Check if we can do both requests here
+                if(m_backend->maxPendingRequests() - m_backend->pendingRequestCount() >= 3)
+                {
+                    if(m_backend->getContent(m_contentList.latestRevision() + 1))   /// Just in case
                     {
-                        m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                        if(m_backend->deleteAction(actionID))   /// Just in case
+                        {
+                            /// @todo We should somehow replace the Action::ContentActionType with ContentAction::GetContentActionType
+                            m_dummyActions.insert(actionID, qMakePair(Action::ContentActionType, true));
+                        }
                     }
-
-                    /// We don't have a separate Action class for the GetContentAction, instead we just query the backend for the content here and now
-                    /// The Action is deleted from the backend in the response handler!
-                    RestRequest *request = new RestRequest();
-                    m_backend->getContent(m_apId, m_contentList.latestRevision() + 1, request);
-                    /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
-                    request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
-                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                    request->timer.start();
-                    m_backendRequests.append(request);
-//                }
+                }
+                else continue;
             }
             else if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
-//                if(m_backendRequests.count() < m_maxBackendRequests)
-//                {
-                    /// Update m_latestActionID
-                    /// @todo HANDLE INT OVERFLOW!
-                    if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+                /// @todo We delete the GetAPParametersActionType right after doing the query succesfully,
+                ///       until I can figure out a way to do it properly after the parameters have been loaded, with this new backend logic
+                /// Check if we can do both requests here
+                if(m_backend->maxPendingRequests() - m_backend->pendingRequestCount() >= 3)
+                {
+                    if(m_backend->getAp())  /// Just in case
                     {
-                        m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                        if(m_backend->deleteAction(actionID))   /// Just in case
+                        {
+                            m_dummyActions.insert(actionID, qMakePair(Action::GetAPParametersActionType, true));
+                        }
                     }
-
-                    /// The GetAPParametersAction is handled similarly to the GetContentAction
-                    RestRequest *request = new RestRequest();
-                    m_backend->getAPParameters(m_apId, request);
-                    /// Add the Action ID to the request parameters as well so we can delete the Action in the response Handler
-                    request->parameters.append(a.toMap().value("ActionSerialNumber").toString());
-                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                    request->timer.start();
-                    m_backendRequests.append(request);
-//                }
+                }
+                else continue;
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                }
-
                 Action *action = new APFirmwareAction(a.toMap());
                 /// Set interface objects
                 action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
@@ -454,13 +327,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                }
-
                 Action *action = new ISFBAction(a.toMap());
                 action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
@@ -488,26 +354,28 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-                {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-                }
 
                 /// Reset the content here and delete the Action immediately
-                this->resetContent();
-                this->actionDone(a.toMap().value("ActionSerialNumber").toString());
+                if(m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString()))
+                {
+                    this->resetContent();
+                    /// Should we not add this to the dummy list?
+                    m_dummyActions.insert(actionID, qMakePair(Action::ResetAPContentActionType, true));
+                }
+                else continue;
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
             {
-                /// Update m_latestActionID
-                /// @todo HANDLE INT OVERFLOW!
-                if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+                /// Check if we have this Action already
+                foreach(Action *ac, m_beaconActionList)
                 {
-                    m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+                    /// Check if we already have this action in the list
+                    if(actionID == ac->actionID())
+                    {
+                        /// Action was already in the list, start next loop iteration
+                        continue;
+                    }
                 }
-
                 Action *action = new ResetBeaconAction(a.toMap());
                 /// Set interface objects
                 action->setInterfaceObjects(m_comm, NULL, NULL, NULL, NULL);
@@ -517,11 +385,24 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 m_beaconActionList.append(action);
                 m_commStateMachine->requestBeaconListenOn();
             }
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetTagActionType)
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetTagAction received from backend";
+                m_commStateMachine->resetTag(a.toMap().value("TargetDeviceID").toString(), a.toMap().value("ActionSerialNumber").toString());
+            }
             else
             {
                 /// ERROR
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+                continue;
             }
+
+//            /// Update m_latestActionID
+//            /// @todo HANDLE INT OVERFLOW!
+//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
+//            {
+//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
+//            }
         }
         else
         {
@@ -529,7 +410,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         }
     }
 
-    /// Call action handler(?)
+    /// Call action handler
     this->actionHandler();
 }
 
@@ -631,18 +512,11 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     ControllerCore::messageHandler(receivedMsg);
 
     /// Check if this was an announcement of file message
-    if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
+    if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_AnnouncementOfFile)
     {
-        /// Check if there is already a pending AP action
-//        if(m_pendingAction != NULL)
-//        {
-//            /// @todo Something?
-//            return;
-//        }
-
         const MPipe_AnnouncementOfFile *aof = static_cast<const MPipe_AnnouncementOfFile *>(&receivedMsg);
         /// Get sender id
-        QString id = aof->getSenderID();
+        QString id = aof->getSenderId();
         /// Prepend zeroes to uid if needed
 //        while(id.length() < 8) id.prepend("0");
         qint8 rssi  = aof->getRSSI();
@@ -668,7 +542,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
 
             QVariantList rssiList;
-            qint64 currentTime = QDateTime::currentMSecsSinceEpoch() / 1000;
+//            qint64 currentTime = QDateTime::currentMSecsSinceEpoch() / 1000;
+            uint currentTime = QDateTime::currentDateTimeUtc().toTime_t();
 
             for(int i = 0; i < aofData.length(); i+=8)
             {
@@ -702,11 +577,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             if(!rssiList.isEmpty())
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Parsed" << rssiList.count() << "beacons from the RSSI record/Beacon list message";
-                RestRequest *request = new RestRequest(m_restRequestTimeout);
-                m_backend->postRSSIRecords(m_apId, rssiList, request);
-                QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                request->timer.start();
-                m_backendRequests.append(request);
+                m_backend->postRssiRecords(rssiList);
             }
             else
             {
@@ -795,23 +666,6 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     /// increment latestLocationRow
                     nextRow++;
                 }
-
-//                    /// Extract the (possible) beacon data from the message
-//                    for(int i = 6 + latestLocationRow * 4; i < aofData.length(); i+=4)
-//                    {
-//                        QVariantMap tempMap;
-//                        quint8  areaNum   = (quint8)aofData.data()[i];
-//                        quint8  percent   = (quint8)aofData.data()[i+1];
-//                        QString beaconVID = aofData.mid(i+2, 2).toHex().toUpper();
-//    //                    quint16 beaconVID = qFromBigEndian<quint16>((uchar*)(aofData.data() + i + 2));
-//                        tempMap.insert("AreaNumber", areaNum);
-//                        tempMap.insert("Percent", percent);
-//    //                    tempMap.insert("BeaconId", QString::number(beaconVID, 16));
-//                        tempMap.insert("BeaconId", beaconVID);
-//                        locations << tempMap;
-//                        locationCount--;
-//    //                    qint8 rssi = aofData.data()[i+2];
-//                    }
             }
             else
             {
@@ -819,29 +673,87 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
 
             /// Send tag status to backend
-            if(m_backendRequests.count() < m_maxBackendRequests)
+            QVariantMap status;
+            status.insert("Voltage", voltage);
+            status.insert("RSSI", rssi);
+            status.insert("AccessPointId", m_apId);
+            status.insert("Locations", locations);
+            status.insert("RevisionNumber", contentRevNo);
+            status.insert("CurrentDisplayedScreen", currentScreen);
+//            status.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+            status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
+            status.insert("DeviceId", id);
+
+            m_backend->putTagStatus(id, status);
+        }
+        else if(fileID == 0xB4) /// New Tag status ISFB file
+        {
+            /// Check if there is enough data in the message to parse from
+            if(aofData.length() < 6)
             {
-                RestRequest *request = new RestRequest();
-                m_backend->putSCTag(id, rssi, voltage, m_apId, currentScreen, contentRevNo, QDateTime::currentMSecsSinceEpoch() / 1000, locations, request);
-                QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                request->timer.start();
-                m_backendRequests.append(request);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
+                return;
             }
-//            else
-//            {
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Received Tag location AOF in wrong state.";
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current app state machine state(s)";
-//                foreach(QAbstractState* state, currentAppState)
-//                {
-//                    qDebug() << state->objectName();
-//                }
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Current comm state machine state(s)";
-//                foreach(QAbstractState* state, currentCommState)
-//                {
-//                    qDebug() << state->objectName();
-//                }
-//            }
+            /// Get the tag's current content serial number from the message data
+            quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
+
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
+
+            /// Check states
+            QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
+            QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
+            if(currentCommState.contains(m_commStateMachine->m_aofReceiveState) && currentAppState.contains(m_appStateMachine->m_normalOperationState))
+            {
+                if(contentRevNo < m_contentList.latestRevision())
+                {
+                    QString vid = id.left(2) + id.right(2);
+                    m_outDatedDevicesList.insertTag(vid, contentRevNo);
+
+                    /// Update m_commStateMachine::m_revisionToSend if this is the lowest received rev num
+                    int lowestRev = m_outDatedDevicesList.getLowestRevision();
+                    if(lowestRev == -1 || contentRevNo <= lowestRev)
+                    {
+                        m_commStateMachine->m_revisionToSend = contentRevNo + 1;
+                    }
+                }
+            }
+
+            /// Parse tag data from message
+            quint8 currentScreen = aofData.data()[2];
+            quint8 currentArea   = aofData.data()[3];
+            quint8 areaPercent   = aofData.data()[4];
+            float  voltage       = aofData.data()[5] * m_tagVoltageBase;
+
+            QVariantList beacons;       /// Subject to change!
+            aofData = aofData.mid(6);   /// Remove already parsed data
+            int dataRowCount = aofData.length() / 3;
+
+            for (int i = 0; i < dataRowCount; i++)
+            {
+                QVariantMap tempMap;
+                QString bVid = aofData.mid(i*3, 2).toHex().toUpper();
+                qint8 bRssi  = aofData.data()[i*3 + 2];
+
+                tempMap.insert("DeviceId", bVid);
+                tempMap.insert("RSSI", bRssi);
+
+                beacons << tempMap;
+            }
+
+            /// Send tag status to backend
+            QVariantMap status;
+            status.insert("Voltage", voltage);
+            status.insert("RSSI", rssi);
+            status.insert("AccessPointId", m_apId);
+            status.insert("RssiValues", beacons);
+            status.insert("RevisionNumber", contentRevNo);
+            status.insert("CurrentDisplayedScreen", currentScreen);
+            status.insert("CurrentAreaNumber", currentArea);
+            status.insert("CurrentAreaPercent", areaPercent);
+            status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
+            status.insert("DeviceId", id);
+
+            m_backend->putTagStatus(id, status);
         }
         else if(fileID == 0x91) /// Beacon AoF
         {
@@ -862,11 +774,12 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 return;
             }
             /// Store data to the rssi list
-            m_apRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+//            m_apRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+            m_apRSSIList.insert(id, qMakePair(rssi, QDateTime::currentDateTimeUtc().toTime_t()));
         }
     }
     /// Check if this was a TX Done message
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_TXDone)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_TXDone)
     {
         /// @todo Create an enum for all the different Agaidi ISF files
         if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_AoF
@@ -888,14 +801,14 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
     }
     /// Check if this was a ATT Request message
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_ATTRequest)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_ATTRequest)
     {
         emit attRequestReceived();
     }
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Agaidi && receivedMsg.DirectiveCMD() == ALP::DirCMD_LogISF)
+    else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_LogISF)
     {
         /// Check if this was a Beacon listen done message
-        if(static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg)->isfID() == 0xB0)   /// 0xB0 == List of received beacons
+        if(static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg)->isfId() == 0xB0)   /// 0xB0 == List of received beacons
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
             /// The parsing of this data is now useless according to Antti(?)
@@ -960,10 +873,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
         }
     }
-    else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ShellCommandResponse)
+    else if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_ShellCommandResponse)
     {
         /// Get sender id
-        QString id = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getSenderID();
+        QString id = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getSenderId();
         /// Get rssi
         qint8 rssi = static_cast<const MPipe_Response_ShellCommand *>(&receivedMsg)->getRSSI();
         quint8 sPort = 0, dPort = 0;
@@ -974,7 +887,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A beacon handshake received from beacon:" << id;
             /// Store data to the rssi list
-            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+//            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
+            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentDateTimeUtc().toTime_t()));
         }
         else
         {
@@ -984,8 +898,8 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.DirectiveID(), 16)
-                 << " DirCMD:" << QString::number(receivedMsg.DirectiveCMD(), 16);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
+                 << " DirCMD:" << QString::number(receivedMsg.directiveCmd(), 16);
     }
 }
 
@@ -1066,8 +980,8 @@ bool SC1_Core::newContent(const QVariant &content)
         m_tempContentList.append(tempPair);
         retval = false;
     }
-    /// Report the latest revision number to the backend
-    reportLatestRevision();
+    /// Report current AP status to backend
+//    reportAPStatus();
     return retval;
 }
 
@@ -1132,7 +1046,7 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     if(revision == 0xFFFF)
     {
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Writing revision 0xFFFF to sync msg";
-        logAPEvent(Client::ErrorEvent, "ERROR. Writing revision 0xFFFF to sync msg", "");
+        m_backend->postApEvent(Client::ErrorEvent, "ERROR. Writing revision 0xFFFF to sync msg", "");
 //        while(true) Client::SleeperThread::sleep(6000);
     }
 
@@ -1154,29 +1068,27 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     }
 }
 
-bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data)
+
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > &data)
 {
     /// Create a local ISFB Write AP Action to write ATT file
     QByteArray attData;
     /// First sent revision number
     attData.append(*((quint8*)(&revnum)+1));
     attData.append(*(quint8*)&revnum);
+
     /// Get the number of data "rows" and "OR" it to the packetCount variable
-    if(data)
-    {
-        quint8 temp = data->count();
-        packetCount |= temp << 3;
-    }
+    quint8 temp = data.count();
+    packetCount |= temp << 3;
+
     /// The amount of content packets we are sending
     attData.append(packetCount);
-    /// Possible command byte
-    attData.append(command);
-    /// Data related to the command
-    if(data)
+    /// Command byte
+    attData.append(quint8(command));
+    /// Append the command related data
+    for(int i = 0; i < data.count(); i++)
     {
-        for(int i = 0; i < data->count(); i++)
-        {
-            /// Make sure that the VID is 4 characters long (in hexadecimal)
+        /// Make sure that the VID is 4 characters long (in hexadecimal)
 //            QByteArray temp = data->at(i).first.toAscii();
 //            while(temp.length() < 4) temp.prepend("0");
 //            for(int i = 0; i < temp.length(); i++)
@@ -1184,12 +1096,11 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
 //                attData.append(QByteArray::fromHex(temp.data()[i]); /// VID
 //            }
 
-            attData.append(QByteArray::fromHex(data->at(i).first.toAscii()));
+        attData.append(QByteArray::fromHex(data.at(i).first.toAscii()));
 
-            quint16 tempData = data->at(i).second;
-            attData.append(*((quint8*)(&tempData)+1));  /// Add the actual data
-            attData.append(*(quint8*)&tempData);
-        }
+        quint16 tempData = data.at(i).second;
+        attData.append(*((quint8*)(&tempData)+1));  /// Add the actual data
+        attData.append(*(quint8*)&tempData);
     }
     /// Write ISF
     bool retval = m_server->writeToISF(0xA9, 0, attData);
@@ -1199,6 +1110,59 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, quint8 command, cons
     }
     return retval;
 }
+
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, SC1_Core::ATTCommand command, const QList<QString> &data)
+{
+    /// Create a local ISFB Write AP Action to write ATT file
+    QByteArray attData;
+    /// First sent revision number
+    attData.append(*((quint8*)(&revnum)+1));
+    attData.append(*(quint8*)&revnum);
+
+    /// Get the number of data "rows" and "OR" it to the packetCount variable
+    quint8 temp = data.count();
+    packetCount |= temp << 3;
+
+    /// The amount of content packets we are sending
+    attData.append(packetCount);
+    /// Command byte
+    attData.append(quint8(command));
+    /// Append the command related data
+    for(int i = 0; i < data.count(); i++)
+    {
+        attData.append(QByteArray::fromHex(data.at(i).toAscii()));
+    }
+    /// Write ISF
+    bool retval = m_server->writeToISF(0xA9, 0, attData);
+    if(!retval)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+    }
+    return retval;
+}
+
+bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command)
+{
+    /// Create a local ISFB Write AP Action to write ATT file
+    QByteArray attData;
+    /// First sent revision number
+    attData.append(*((quint8*)(&revnum)+1));
+    attData.append(*(quint8*)&revnum);
+
+    /// The amount of content packets we are sending
+    attData.append(packetCount);
+    /// Command byte
+    attData.append(quint8(command));
+
+    /// Write ISF
+    bool retval = m_server->writeToISF(0xA9, 0, attData);
+    if(!retval)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+    }
+    return retval;
+}
+
 
 
 bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo Add support for other shell command ports than data send! (Separate methods for those, most likely)
@@ -1224,33 +1188,47 @@ QVariantMap SC1_Core::toMap() const
     map.insert("ContentList", m_contentList.toMap());
     map.insert("MaxPacketsPerCycle", m_maxPacketsPerCycle);
 
-    /// Parse the m_tempContentList monster
-    /// @todo We don't need to save this necessarily
-    QVariantList tempContent;
-//    foreach(QPair<QList<quint16>, QMap<quint16, ContentPacket*> > dataPair, m_tempContentList)
-    for(int i = 0; i < m_tempContentList.count(); i++)              /// iterate through all temp data pairs in the list
+//    /// Parse the m_tempContentList monster
+//    /// @todo We don't need to save this necessarily
+//    QVariantList tempContent;
+////    foreach(QPair<QList<quint16>, QMap<quint16, ContentPacket*> > dataPair, m_tempContentList)
+//    for(int i = 0; i < m_tempContentList.count(); i++)                  /// iterate through all temp data pairs in the list
+//    {
+//        QVariantMap tempContentPair;
+//        QVariantList tempList;
+
+//        foreach(quint16 revnum, m_tempContentList.at(i).first)          /// iterate through all revision numbers in the the data pair
+//        {
+//            tempList.append(revnum);
+//        }
+//        tempContentPair.insert("ActiveContents", tempList);
+
+//        tempList.clear();
+//        foreach(ContentPacket *packet, m_tempContentList.at(i).second)  /// iterate through all content packets in the the data pair
+//        {
+//            tempList.append(packet->toMap());
+//        }
+//        tempContentPair.insert("ContentPackets", tempList);
+
+//        /// Append parsed content data pair into the QVariantList
+//        tempContent.append(tempContentPair);
+//    }
+
+//    map.insert("TempContentList", tempContent);
+
+    QVariantList tempList;
+
+    QHash<QString, QPair<qint8, uint> >::const_iterator i = m_beaconRSSIList.constBegin();
+    while (i != m_beaconRSSIList.constEnd())
     {
-        QVariantMap tempContentPair;
-        QVariantList tempList;
-
-        foreach(quint16 revnum, m_tempContentList.at(i).first)          /// iterate through all revision numbers in the the data pair
-        {
-            tempList.append(revnum);
-        }
-        tempContentPair.insert("ActiveContents", tempList);
-
-        tempList.clear();
-        foreach(ContentPacket *packet, m_tempContentList.at(i).second)   /// iterate through all content packets in the the data pair
-        {
-            tempList.append(packet->toMap());
-        }
-        tempContentPair.insert("ContentPackets", tempList);
-
-        /// Append parsed content data pair into the QVariantList
-        tempContent.append(tempContentPair);
+        QVariantMap beacon;
+        beacon.insert("BeaconId", i.key());
+        beacon.insert("Rssi", i.value().first);
+        beacon.insert("Timestamp", i.value().second);
+        tempList.append(beacon);
+        ++i;
     }
-
-    map.insert("TempContentList", tempContent);
+    map.insert("BeaconRSSIList", tempList);
 
     map.insert("StatusReportFrequency", m_commStateMachine->statusReportFrequency());
 
@@ -1287,13 +1265,13 @@ void SC1_Core::resetContent()
         delete m_beaconActionList.takeFirst();
     }
 
-    m_latestActionID = Q_UINT64_C(0-1);
+//    m_latestActionID = Q_UINT64_C(0-1);
 
     m_apRSSIList.clear();
     m_beaconRSSIList.clear();
 
-    /// Update current revision to backend
-    reportLatestRevision();
+    /// Report current AP status to backend
+    reportAPStatus();
 
     /// Save data to disk
     saveControllerData();
@@ -1303,10 +1281,14 @@ void SC1_Core::saveControllerData() const
 {
     /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
     QVariantMap data;
+    data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("SC1_Core", this->toMap());
     data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
     QJson::Serializer ser;
+#if defined(Q_WS_QWS)
+    ser.setIndentMode(QJson::IndentFull);
+#endif
 
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
@@ -1321,220 +1303,24 @@ void SC1_Core::saveControllerData() const
 
 
 
-void SC1_Core::retryRequest(RestRequest *request)
-{
-    /// Check the request type and then redo it
-    switch(request->requestType)
-    {
-        case BackendRestConnection::PutSCTag:
-        {
-            /// Check if the request is still running
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
-
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-
-            RestRequest *test = 0;
-            /// Remove the request from the m_backendRequests list
-            for (int i = 0; i < m_backendRequests.length(); i++)
-            {
-                if(m_backendRequests.at(i)->requestID == request->requestID)
-                {
-                    /// Request found, jump out of the for loop
-                    test = m_backendRequests.takeAt(i);
-                    break;
-                }
-            }
-            if(test == 0)
-            {
-                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
-            }
-
-//            if(m_backendRequests.count() < m_maxBackendRequests)
-//            {
-                RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-                m_backend->putSCTag(request->parameters.at(0).toString(), request->parameters.at(1).toInt(), request->parameters.at(2).toFloat(),
-                                    request->parameters.at(3).toString(), request->parameters.at(4).toUInt(), request->parameters.at(5).toUInt(),
-                                    request->parameters.at(6).toLongLong(), request->parameters.at(7).toList(), newreq);
-                QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                newreq->timer.start();
-                m_backendRequests.append(newreq);
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-//            }
-        }
-        break;
-
-
-
-        case BackendRestConnection::GetContent:
-        {
-            /// Check if the request is still running
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
-
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-
-            RestRequest *test = 0;
-            /// Remove the request from the m_backendRequests list
-            for (int i = 0; i < m_backendRequests.length(); i++)
-            {
-                if(m_backendRequests.at(i)->requestID == request->requestID)
-                {
-                    /// Request found, jump out of the for loop
-                    test = m_backendRequests.takeAt(i);
-                    break;
-                }
-            }
-            if(test == 0)
-            {
-                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
-            }
-
-            /// @note This request is always(?) made by/because of an Action, should we handle the retrying somehow differently?
-            RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-            m_backend->getContent(request->parameters.at(0).toString(), m_contentList.latestRevision() + 1 /*request->parameters.at(1).toUInt()*/, newreq);
-            /// If there is an Action ID in the request parameters add it to the new request parameters as well so we can delete the Action in the response Handler
-            if(request->parameters.count() >= 3)
-            {
-                newreq->parameters.append(request->parameters.at(2).toString());
-            }
-            QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-            newreq->timer.start();
-            m_backendRequests.append(newreq);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-        }
-        break;
-
-        case BackendRestConnection::PutAPRevision:
-        {
-            /// Check if the request is still running
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
-
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-
-            RestRequest *test = 0;
-            /// Remove the request from the m_backendRequests list
-            for (int i = 0; i < m_backendRequests.length(); i++)
-            {
-                if(m_backendRequests.at(i)->requestID == request->requestID)
-                {
-                    /// Request found, jump out of the for loop
-                    test = m_backendRequests.takeAt(i);
-                    break;
-                }
-            }
-            if(test == 0)
-            {
-                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
-            }
-
-            RestRequest *newreq = new RestRequest(m_restRequestTimeout);
-            m_backend->putAPRevision(request->parameters.at(0).toString(), m_contentList.latestRevision()/*request->parameters.at(1).toUInt()*/, newreq);
-            QObject::connect(newreq, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-            newreq->timer.start();
-            m_backendRequests.append(newreq);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-        }
-        break;
-
-        case BackendRestConnection::PutSCAPStatus:
-        {
-            /// Just call the reportAPStatus method, it will automatically delete all PutSCAPStatus requests and make a new one
-            reportAPStatus();
-            return;
-//            /// Check if the request is still running
-//            if(request->pending)
-//            {
-//                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-//                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-//                /// (plus some other reason(s)?)
-//                request->reply->setProperty("RequestID", QVariant());
-
-//                if(request->reply->isRunning())
-//                {
-//                    /// The request is running, abort it
-//                    request->reply->abort();
-//                }
-//            }
-
-//            RESTRequest *test = 0;
-//            /// Remove the request from the m_backendRequests list
-//            for (int i = 0; i < m_backendRequests.length(); i++)
-//            {
-//                if(m_backendRequests.at(i)->requestID == request->requestID)
-//                {
-//                    /// Request found, jump out of the for loop
-//                    test = m_backendRequests.takeAt(i);
-//                    break;
-//                }
-//            }
-//            if(test == 0)
-//            {
-//                qDebug() << "ERROR. Could not find the REST request that timed out in the m_backendRequests list!";
-//            }
-
-//            RESTRequest *newreq = new RESTRequest(m_restRequestTimeout);
-//            m_backend->putSCAPStatus(request->parameters.at(0).toString(), request->parameters.at(1).toList(), request->parameters.at(2).toList(), m_contentList.latestRevision(), newreq);
-//    //        m_backend->putAPRevision(request->parameters.at(0).toString(), m_contentList.latestRevision()/*request->parameters.at(1).toUInt()*/, newreq);
-//            QObject::connect(newreq, SIGNAL(requestTimedOut(RESTRequest*)), this, SLOT(retryRequest(RESTRequest*)));
-//            newreq->timer.start();
-//            m_backendRequests.append(newreq);
-//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-        }
-        break;
-
-        default:
-        /// This request is not meant to be restarted here, call base class method
-        ControllerCore::retryRequest(request);
-        /// return here because the request object was deleted in the base class method and we don't want to do it again!
-        return;
-        break;
-    }
-
-    /// Delete the old request object
-    delete request;
-}
-
 void SC1_Core::commTimeout(int timeoutCount)
 {
     if(timeoutCount == 1)
     {
         QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
-        logAPEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        if(!currentCommState.isEmpty())
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        }
         m_client->reset();
     }
     else if(timeoutCount == 2)
     {
         QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
-        logAPEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        if(!currentCommState.isEmpty())
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
+        }
 
         ISFBAction *action;
 //        QByteArray fileData;
@@ -1596,16 +1382,17 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// Reprogram the CC430
         m_client->closeSerialport();
         QString arguments = "./CC430Programmer -f CC430FW -s ";
+        arguments.append(m_client->serialportName());
 #ifdef Q_WS_QWS
-
-#if CONTROLLER_LOGIC == CL_P2D
-        arguments.append("/dev/ttySP1 -e");
+//#if CONTROLLER_LOGIC == CL_P2D
+        //arguments.append("/dev/ttySP1 -e");
+//#else
+        //arguments.append("/dev/ttyO0 -e");
+//#endif
+        arguments.append(" -e");
 #else
-        arguments.append("/dev/ttyO0 -e");
-#endif
-
-#else
-        arguments.append("/dev/ttyUSB0 -d");
+        //arguments.append("/dev/ttyUSB0 -d");
+        arguments.append(" -d");
 #endif
         QProcess *programmer = new QProcess();
         int retval = 0;
@@ -1639,12 +1426,12 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(retval == 0 && status == QProcess::NormalExit)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming successful";
-            logAPEvent(Client::ErrorEvent, "CC430 firmware reprogramming successful", "");
+            m_backend->postApEvent(Client::ErrorEvent, "CC430 firmware reprogramming successful", "");
         }
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming failed";
-            logAPEvent(Client::ErrorEvent, "FATAL ERROR. No firmware in CC430", "CC430 reprogramming failed");
+            m_backend->postApEvent(Client::ErrorEvent, "FATAL ERROR. No firmware in CC430", "CC430 reprogramming failed");
         }
         /// Reconnect MPipe connection
         m_client->openSerialport();
@@ -1659,88 +1446,15 @@ void SC1_Core::commTimeout(int timeoutCount)
     }
 }
 
-void SC1_Core::reportLatestRevision()
-{
-    /// Remove all pending similar requests
-    /// @note This might be unsafe!
-    RestRequest *request = 0;
-    /// Remove the request from the m_backendRequests list
-    for (int i = 0; i < m_backendRequests.length(); i++)
-    {
-        if(m_backendRequests.at(i)->requestType == BackendRestConnection::PutAPRevision)
-        {
-            /// Request found, take it out of the list
-            request = m_backendRequests.takeAt(i);
 
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
-
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-            request->timer.stop();
-            delete request;
-            /// Decrement the i because we took one item out of the list
-            i--;
-        }
-    }
-
-    /// Create a new request
-    request = new RestRequest(m_restRequestTimeout);
-    m_backend->putAPRevision(m_apId, m_contentList.latestRevision(), request);
-    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-    request->timer.start();
-    m_backendRequests.append(request);
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
-}
 
 void SC1_Core::reportAPStatus()
 {
-    /// Remove all pending similar requests
-    /// @note This might be unsafe!
-
-    RestRequest *request = 0;
-    /// Remove the request from the m_backendRequests list
-    for (int i = 0; i < m_backendRequests.length(); i++)
-    {
-        if(m_backendRequests.at(i)->requestType == BackendRestConnection::PutSCAPStatus)
-        {
-            /// Request found, take it out of the list
-            request = m_backendRequests.takeAt(i);
-
-            if(request->pending)
-            {
-                /// remove requestID dynamic property from the QNetworkReply object by setting an invalid QVariant
-                /// requestID property is removed to stop BackendRestConnection from emitting the response signal in the request finished handler
-                /// (plus some other reason(s)?)
-                request->reply->setProperty("RequestID", QVariant());
-
-                if(request->reply->isRunning())
-                {
-                    /// The request is running, abort it
-                    request->reply->abort();
-                }
-            }
-            request->timer.stop();
-            delete request;
-            request = 0;
-            /// Decrement the i because we took one item out of the list
-            i--;
-        }
-    }
-
     QVariantList beacons;
     QVariantList aps;
 
     {
-        QHash<QString, QPair<qint8, qint64> >::const_iterator i = m_beaconRSSIList.constBegin();
+        QHash<QString, QPair<qint8, uint> >::const_iterator i = m_beaconRSSIList.constBegin();
         while (i != m_beaconRSSIList.constEnd())
         {
             QVariantMap beacon;
@@ -1753,11 +1467,12 @@ void SC1_Core::reportAPStatus()
     }
 
     {
-        QHash<QString, QPair<qint8, qint64> >::iterator i = m_apRSSIList.begin();
+        QHash<QString, QPair<qint8, uint> >::iterator i = m_apRSSIList.begin();
         while (i != m_apRSSIList.end())
         {
             /// Check if the data is obsolete (over 10 minutes old). If so, erase it from the hashtable.
-            if(QDateTime::fromMSecsSinceEpoch((i.value().second + Q_INT64_C(600)) * Q_INT64_C(1000)) < QDateTime::currentDateTimeUtc())
+            if(QDateTime::fromTime_t(i.value().second + 60) < QDateTime::currentDateTimeUtc())
+//            if(QDateTime::fromMSecsSinceEpoch((i.value().second + Q_INT64_C(600)) * Q_INT64_C(1000)) < QDateTime::currentDateTimeUtc())
             {
                 i = m_apRSSIList.erase(i);
             }
@@ -1773,19 +1488,19 @@ void SC1_Core::reportAPStatus()
         }
     }
 
+    QVariantMap status;
+    status.insert("ContentRevision", m_contentList.latestRevision());
+    status.insert("BeaconRssi", beacons);
+    status.insert("AccessPointRssi", aps);
+
     /// Create a new request
-    request = new RestRequest(m_restRequestTimeout);
-    m_backend->putSCAPStatus(m_apId, aps, beacons, m_contentList.latestRevision(), request);
-    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-    request->timer.start();
-    m_backendRequests.append(request);
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current backend request count:" << m_backendRequests.count();
+    m_backend->putApStatus(status);
 }
 
 
 bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
 {
-    if(m_beaconActionList.isEmpty()) return true; /// or false?
+    if(m_beaconActionList.isEmpty()) return false;
     else
     {
         /// Find the right Action object in the queue
@@ -1816,18 +1531,51 @@ void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QSt
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An Beacon Action has failed!";
 
-//    /// Reset m_pendingAction
-//    /// @todo What if the ActionID's don't match?! :O
-//    if(m_pendingAction != NULL && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
-
     if(local)
     {
         /// @note Can we just delete locally created Beacon Actions like this when they fail?
         this->beaconActionDone(actionID, local);
-        this->logAPEvent(Client::ErrorEvent, "A locally created Beacon Action has failed:" + failMessage, actionDetails);
+        m_backend->postApEvent(Client::ErrorEvent, "A locally created Beacon Action has failed:" + failMessage, actionDetails);
     }
     else
     {
-        this->logAPEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
+        m_backend->postApEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
+        m_backend->deleteAction(actionID);
+    }
+}
+
+void SC1_Core::queryBackend()
+{
+    /// Check for undone Beacon Actions
+//    foreach (Action *a, m_beaconActionList)
+    if(!m_beaconActionList.isEmpty())
+    {
+//        if(!a->isDone())
+//        {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon Action(s) found. Not querying for more Actions.";
+            return;
+//        }
+    }
+    /// Check for ResetTagActions
+    if(m_commStateMachine->hasResetTagActions())
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ResetTagAction(s) found. Not querying for more Actions.";
+        return;
+    }
+    /// No undone Beacon Actions found, call base class method.
+    ControllerCore::queryBackend();
+}
+
+void SC1_Core::actionDeletedFromBackend(const QString &actionId)
+{
+    /// Check if this was a beacon action
+    if(!removeDoneBeaconAction(actionId))
+    {
+        /// Check if this was a reset tag action
+        if(!m_commStateMachine->deleteAction(actionId))
+        {
+            /// Call base class method
+            ControllerCore::actionDeletedFromBackend(actionId);
+        }
     }
 }

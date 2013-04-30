@@ -8,6 +8,16 @@
 #include "sc1/sc1_core.h"
 #include "sc1/outdateddevices.h"
 
+/**
+ * @brief ResetTagAction is a temporary struct used to represent a ResetTagAction until the Action class system is restructured
+ */
+struct ResetTagAction
+{
+    QString actionId;
+    QString tagVid;
+    int resetCount;
+};
+
 class ApplicationStateMachine;
 class SC1_Core;
 
@@ -23,12 +33,21 @@ public:
     bool beaconListenBitState() const { return m_beaconListenBitState; }
     bool tagListenBitState() const    { return m_tagListenBitState; }
 
+    void resetTag(const QString &tagId, const QString &actionId);
+
+    bool hasUndoneResetTagActions() const;
+    bool hasResetTagActions() const;
+
+    bool deleteAction(const QString &actionId);
+
 signals:
     void contentTransmissionDone(quint16 highestSentRevision);
     void commCycleDone();
-    void beaconActionDone(const QString &actionID);
+    void actionDone(const QString &actionID, bool local);
     void commTimeout(int timeoutCount);
     void reportStatus();
+    void tagsToReset();
+    void noTagsToReset();
 
 public slots:
     void requestTagListenOn()
@@ -102,6 +121,9 @@ private:
 
     int m_statusReportFrequency;
     int m_cycleCounter;
+
+    /// Used to list tags to be reset
+    QMap<QString, ResetTagAction *> m_resetTagActions;
 };
 
 #endif // DASH7COMMUNICATIONSTATEMACHINE_H
