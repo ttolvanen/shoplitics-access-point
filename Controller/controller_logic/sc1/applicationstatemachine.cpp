@@ -8,45 +8,75 @@ ApplicationStateMachine::ApplicationStateMachine(SC1_Core *core) : QObject(core)
 void ApplicationStateMachine::setup(ContentList *contentList, DASH7CommunicationStateMachine *commStateMachine, QList<QPair<QList<quint16>,
                                     QMap<quint16, ContentPacket *> > > *tempContentList)
 {
+    /// Contruct and name the state objects
     m_appStateMachine       = new QStateMachine(this);
     m_normalOperationState  = new QState(m_appStateMachine);
     m_normalOperationState->setObjectName("NormalOperationState");
-    m_writeSyncState        = new QState(m_appStateMachine);
-    m_writeSyncState->setObjectName("WriteSyncState");
-    m_waitSyncState         = new QState(m_appStateMachine);
-    m_waitSyncState->setObjectName("WaitSyncState");
+    m_ncWriteSyncState      = new QState(m_appStateMachine);
+    m_ncWriteSyncState->setObjectName("NewContentWriteSyncState");
+    m_ncWaitSyncState       = new QState(m_appStateMachine);
+    m_ncWaitSyncState->setObjectName("NewContentWaitSyncState");
     m_sendNewContentState   = new QState(m_appStateMachine);
     m_sendNewContentState->setObjectName("SendNewContentState");
 
-    m_newContentSentTransition    = new NewContentSentTransition(this, commStateMachine);
-    m_allNewContentSentTransition = new AllNewContentSentTransition(this, commStateMachine);
+    m_rtWriteSyncState      = new QState(m_appStateMachine);
+    m_rtWriteSyncState->setObjectName("ResetTagWriteSyncState");
+    m_rtWaitSyncState       = new QState(m_appStateMachine);
+    m_rtWaitSyncState->setObjectName("ResetTagWaitSyncState");
+    m_resetTagState         = new QState(m_appStateMachine);
+    m_resetTagState->setObjectName("ResetTagState");
+
+    /// Construct custom transition objects
+    m_newContentSentTransition          = new NewContentSentTransition(this, commStateMachine);
+    m_allNewContentSentTransition       = new AllNewContentSentTransition(this, commStateMachine);
+    m_tagResetToNewContentTransition    = new TagResetToNewContentTransition(this, commStateMachine);
+    m_tagResetToNormalStateTransition   = new TagResetToNormalStateTransition(this, commStateMachine);
 
     m_contentList = contentList;
     m_commStateMachine = commStateMachine;
     m_tempContentList = tempContentList;
 
     m_uploadedRevision = 0;
-//    m_highestSentRevision = 0;
     m_contentTransmissionCount = 0;
     m_maxContentTransmissionCycles = 2;
 
     QObject::connect(m_normalOperationState, SIGNAL(entered()), this, SLOT(enteredNormalOperationState()));
-    m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_writeSyncState);
+    m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_ncWriteSyncState);
+    m_normalOperationState->addTransition(m_commStateMachine, SIGNAL(tagsToReset()), m_rtWriteSyncState);
 
-    QObject::connect(m_writeSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
-    QObject::connect(m_writeSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
-    m_writeSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_waitSyncState);
-    m_writeSyncState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
+    /// New content transitions
+    QObject::connect(m_ncWriteSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
+    QObject::connect(m_ncWriteSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
+    m_ncWriteSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_ncWaitSyncState);
+    m_ncWriteSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
 
-    QObject::connect(m_waitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
-    QObject::connect(m_waitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
-    m_waitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_sendNewContentState);
-    m_waitSyncState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
+    QObject::connect(m_ncWaitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
+    QObject::connect(m_ncWaitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
+    m_ncWaitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_sendNewContentState);
+    m_ncWaitSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
 
     m_allNewContentSentTransition->setTargetState(m_normalOperationState);
     m_sendNewContentState->addTransition(m_newContentSentTransition);
     m_sendNewContentState->addTransition(m_allNewContentSentTransition);
-    m_sendNewContentState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
+    m_sendNewContentState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+    m_sendNewContentState->addTransition(m_commStateMachine, SIGNAL(tagsToReset()), m_resetTagState);
+
+    /// Reset tag transitions
+    QObject::connect(m_rtWriteSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
+    QObject::connect(m_rtWriteSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
+    m_rtWriteSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_rtWaitSyncState);
+    m_rtWriteSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+
+    QObject::connect(m_rtWaitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
+    QObject::connect(m_rtWaitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
+    m_rtWaitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_resetTagState);
+    m_rtWaitSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+
+    m_tagResetToNewContentTransition->setTargetState(m_sendNewContentState);
+    m_tagResetToNormalStateTransition->setTargetState(m_normalOperationState);
+    m_resetTagState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+    m_resetTagState->addTransition(m_tagResetToNewContentTransition);
+    m_resetTagState->addTransition(m_tagResetToNormalStateTransition);
 
     m_appStateMachine->setInitialState(m_normalOperationState);
 }
@@ -57,15 +87,24 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     m_appStateMachine       = new QStateMachine(this);
     m_normalOperationState  = new QState(m_appStateMachine);
     m_normalOperationState->setObjectName("NormalOperationState");
-    m_writeSyncState        = new QState(m_appStateMachine);
-    m_writeSyncState->setObjectName("WriteSyncState");
-    m_waitSyncState         = new QState(m_appStateMachine);
-    m_waitSyncState->setObjectName("WaitSyncState");
+    m_ncWriteSyncState        = new QState(m_appStateMachine);
+    m_ncWriteSyncState->setObjectName("WriteSyncState");
+    m_ncWaitSyncState         = new QState(m_appStateMachine);
+    m_ncWaitSyncState->setObjectName("WaitSyncState");
     m_sendNewContentState   = new QState(m_appStateMachine);
     m_sendNewContentState->setObjectName("SendNewContentState");
 
+    m_rtWriteSyncState      = new QState(m_appStateMachine);
+    m_rtWriteSyncState->setObjectName("ResetTagWriteSyncState");
+    m_rtWaitSyncState       = new QState(m_appStateMachine);
+    m_rtWaitSyncState->setObjectName("ResetTagWaitSyncState");
+    m_resetTagState         = new QState(m_appStateMachine);
+    m_resetTagState->setObjectName("ResetTagState");
+
     m_newContentSentTransition    = new NewContentSentTransition(this, commStateMachine);
     m_allNewContentSentTransition = new AllNewContentSentTransition(this, commStateMachine);
+    m_tagResetToNewContentTransition    = new TagResetToNewContentTransition(this, commStateMachine);
+    m_tagResetToNormalStateTransition   = new TagResetToNormalStateTransition(this, commStateMachine);
 
     m_contentList = contentList;
     m_commStateMachine = commStateMachine;
@@ -108,22 +147,43 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
     }
 
     QObject::connect(m_normalOperationState, SIGNAL(entered()), this, SLOT(enteredNormalOperationState()));
-    m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_writeSyncState);
+    m_normalOperationState->addTransition(m_contentList, SIGNAL(newContentAdded()), m_ncWriteSyncState);
+    m_normalOperationState->addTransition(m_commStateMachine, SIGNAL(tagsToReset()), m_rtWriteSyncState);
 
-    QObject::connect(m_writeSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
-    QObject::connect(m_writeSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
-    m_writeSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_waitSyncState);
-    m_writeSyncState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
+    /// New content transitions
+    QObject::connect(m_ncWriteSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
+    QObject::connect(m_ncWriteSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
+    m_ncWriteSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_ncWaitSyncState);
+    m_ncWriteSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
 
-    QObject::connect(m_waitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
-    QObject::connect(m_waitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
-    m_waitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_sendNewContentState);
-    m_waitSyncState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
+    QObject::connect(m_ncWaitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
+    QObject::connect(m_ncWaitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
+    m_ncWaitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_sendNewContentState);
+    m_ncWaitSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
 
     m_allNewContentSentTransition->setTargetState(m_normalOperationState);
     m_sendNewContentState->addTransition(m_newContentSentTransition);
     m_sendNewContentState->addTransition(m_allNewContentSentTransition);
-    m_sendNewContentState->addTransition(this, SIGNAL(resetState()), m_normalOperationState);
+    m_sendNewContentState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+    m_sendNewContentState->addTransition(m_commStateMachine, SIGNAL(tagsToReset()), m_resetTagState);
+
+
+    /// Reset tag transitions
+    QObject::connect(m_rtWriteSyncState, SIGNAL(entered()), this, SLOT(enteredWriteSyncState()));
+    QObject::connect(m_rtWriteSyncState, SIGNAL(exited()), this, SLOT(exitedWriteSyncState()));
+    m_rtWriteSyncState->addTransition(parent(), SIGNAL(syncWritten()), m_rtWaitSyncState);
+    m_rtWriteSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+
+    QObject::connect(m_rtWaitSyncState, SIGNAL(entered()), this, SLOT(enteredWaitSyncState()));
+    QObject::connect(m_rtWaitSyncState, SIGNAL(exited()), this, SLOT(exitedWaitSyncState()));
+    m_rtWaitSyncState->addTransition(parent(), SIGNAL(syncSent()), m_resetTagState);
+    m_rtWaitSyncState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+
+    m_tagResetToNewContentTransition->setTargetState(m_sendNewContentState);
+    m_tagResetToNormalStateTransition->setTargetState(m_normalOperationState);
+    m_resetTagState->addTransition(this, SIGNAL(resetStateMachine()), m_normalOperationState);
+    m_resetTagState->addTransition(m_tagResetToNewContentTransition);
+    m_resetTagState->addTransition(m_tagResetToNormalStateTransition);
 
     /// Set the state according to the saved data
     if(savedData.contains("CurrentState"))
@@ -132,23 +192,26 @@ void ApplicationStateMachine::setup(ContentList *contentList, DASH7Communication
         {
             m_appStateMachine->setInitialState(m_normalOperationState);
         }
-        else
+//        else
+//        {
+//            /// Not in normal operation state, go to Write Sync state. We can't go to any other state because the D7CommStateMachine state is not saved to disk.
+//            m_appStateMachine->setInitialState(m_ncWriteSyncState);
+//        }
+        else if(savedData.value("CurrentState") == m_ncWriteSyncState->objectName())
         {
             /// Not in normal operation state, go to Write Sync state. We can't go to any other state because the D7CommStateMachine state is not saved to disk.
-            m_appStateMachine->setInitialState(m_writeSyncState);
+            m_appStateMachine->setInitialState(m_ncWriteSyncState);
         }
-//    else if(savedData.value("CurrentState") == m_writeSyncState->objectName())
-//    {
-//        m_appStateMachine->setInitialState(m_writeSyncState);
-//    }
-//    else if(savedData.value("CurrentState") == m_waitSyncState->objectName())
-//    {
-//        m_appStateMachine->setInitialState(m_waitSyncState);
-//    }
-//    else if(savedData.value("CurrentState") == m_sendNewContentState->objectName())
-//    {
-//        m_appStateMachine->setInitialState(m_sendNewContentState);
-//    }
+        else if(savedData.value("CurrentState") == m_ncWaitSyncState->objectName())
+        {
+            /// Not in normal operation state, go to Write Sync state. We can't go to any other state because the D7CommStateMachine state is not saved to disk.
+            m_appStateMachine->setInitialState(m_ncWriteSyncState);
+        }
+        else if(savedData.value("CurrentState") == m_sendNewContentState->objectName())
+        {
+            /// Not in normal operation state, go to Write Sync state. We can't go to any other state because the D7CommStateMachine state is not saved to disk.
+            m_appStateMachine->setInitialState(m_ncWriteSyncState);
+        }
     }
     else
     {
@@ -161,7 +224,6 @@ QVariantMap ApplicationStateMachine::toMap() const
 {
     QVariantMap map;
     map.insert("UploadedRevision", m_uploadedRevision);
-//    map.insert("HighestSentRevision", m_highestSentRevision);
     map.insert("ContentTransmissionCount", m_contentTransmissionCount);
     map.insert("MaxContentTransmissionCount", m_maxContentTransmissionCycles);
 
@@ -171,10 +233,6 @@ QVariantMap ApplicationStateMachine::toMap() const
     {
         map.insert("CurrentState", states.first()->objectName());
     }
-//    foreach(QAbstractState *state, states)
-//    {
-//        map.insert("CurrentState", state->objectName());
-//    }
 
     return map;
 }
@@ -187,6 +245,9 @@ void ApplicationStateMachine::enteredNormalOperationState()
         ((SC1_Core*)parent())->saveControllerData();
     }
     else m_start = false;
+
+    /// request tag listen bit off
+    m_commStateMachine->requestTagListenOff();
 
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered normal operation state";
     /// Check if there is any content in the m_tempContentList, and if there is put it in the m_contentList and go to waitSyncState
@@ -232,7 +293,7 @@ void ApplicationStateMachine::reset()
     m_contentTransmissionCount = 0;
     m_uploadedRevision = 0;
 //    m_highestSentRevision = 0;
-    emit resetState();
+    emit resetStateMachine();
     //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine resetState signal emitted";
 }
 

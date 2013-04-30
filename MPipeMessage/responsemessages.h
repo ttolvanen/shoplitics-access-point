@@ -11,7 +11,7 @@ class MPipe_Response_Message : public ALPMessage
 {
 public:
     quint8 getFlags() const;
-    QString getSenderID() const;
+    QString getSenderId() const;
     qint8 getRSSI() const;
 
 protected:

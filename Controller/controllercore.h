@@ -33,6 +33,7 @@ public:
     {
         return m_apId.left(2) + m_apId.right(2);
     }
+
 signals:
     void exitEventLoop();    /// Used to quit the program when updating
 
@@ -42,7 +43,7 @@ protected slots:
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
     /// Handles backend responses
-    virtual void backendResponseHandler(int serverID, bool ok, quint32 responseID, QVariant responseData = 0);
+    virtual void backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 
     /// Removes done and deleted Actions from the owner's action queue
     virtual void actionDeletedFromBackend(const QString &actionID);
@@ -51,18 +52,14 @@ protected slots:
     /// Used to parse the Get AP Parameters response
     virtual bool setParameters(const QVariantMap &parameters);
 
+
     /// @todo These two methods should probably be combined somehow
     /// Connected to a Tag Action's actionDone signal
-    virtual void actionDone(const QString &actionID);
+//    virtual void actionDone(const QString &actionID);
     /// Connected to an AP Action's actionDone signal
     virtual void apActionDone(const QString &actionID, bool local);
     /// Connected to an AP Action's actionFailed signal
     void apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
-
-    /// posts a Tag Event to the backend
-    void logTagEvent(const QString &targetID, Client::EventType eventType, const QString &message, const QString &details);
-    /// posts an AP Event to the backend
-    void logAPEvent(Client::EventType eventType, const QString &message, const QString &details);
 
     /// AP Action handler
     virtual void actionHandler();
@@ -71,13 +68,9 @@ protected slots:
     bool removeDoneAPAction(const QString &actionID);
 
     /// Queries the backend for more actions
-    void queryBackend();
+    virtual void queryBackend();
 
-
-    void updateRSSI(const QString &tagID, qint8 rssi);
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
-
-    virtual void retryRequest(RestRequest *request);
 
 //    virtual void newTags(const QVariant &actionsJSON) = 0;
 
@@ -89,7 +82,7 @@ protected:
     /// Used to store AP related actions
     QList<Action*> m_apActions;
     /// Currently pending AP Action
-    Action *m_pendingAction;
+    QPointer<Action> m_pendingAction;
 
     /// Default Tag parameters
     QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
@@ -104,14 +97,14 @@ protected:
     BackendRestConnection *m_backend;
 
 
-    /// Latest ActionID/SerialNum
-    quint64 m_latestActionID;
+//    /// Latest ActionID/SerialNum
+//    quint64 m_latestActionID;
 
 
-    /// A list of pending/unresolved REST requests
-    QList<QPointer<RestRequest> > m_backendRequests;
-    /// The maximum amount of backend requests allowed in the m_backendRequests list
-    int m_maxBackendRequests;
+//    /// A list of pending/unresolved REST requests
+//    QList<QPointer<RestRequest> > m_backendRequests;
+//    /// The maximum amount of backend requests allowed in the m_backendRequests list
+//    int m_maxBackendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)
     QTimer *m_backendTimer;
     int m_backendQueryInterval;
@@ -119,8 +112,11 @@ protected:
     QTimer *m_backupTimer;
     int m_backupTimerInterval;
 
-    int m_restRequestTimeout;
-    int m_defaultSyncTrainLength;   /// Only used in P2D-case?
+//    int m_restRequestTimeout;
+    int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
+
+          //ID                   //Type      //done
+    QHash<QString, QPair<Action::ActionType, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

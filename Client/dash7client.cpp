@@ -185,7 +185,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
 //    }
 
     /// First check if we received an logger message
-    if(msg.DirectiveID() == ALP::DirID_Logger)
+    if(msg.directiveId() == ALP::DirID_Logger)
     {
 //        emit logEvent("DASH7Client: Received a logger message: " + msg.payload());
 //        qDebug() << "DASH7Client: Received a logger message: " << msg.payload();
@@ -193,7 +193,7 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
         emit messageToController(msg);
     }
     /// Announcement of file messages should be sent straight to the Controller
-    else if(msg.DirectiveID() == ALP::DirID_Response && msg.DirectiveCMD() == ALP::DirCMD_AnnouncementOfFile)
+    else if(msg.directiveId() == ALP::DirID_Response && msg.directiveCmd() == ALP::DirCMD_AnnouncementOfFile)
     {
         /// Why is this here?
         Client::SleeperThread::msleep(50);

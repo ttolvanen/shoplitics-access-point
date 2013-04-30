@@ -36,4 +36,26 @@ protected:
     DASH7CommunicationStateMachine *m_commStateMachine;
 };
 
+class TagResetToNewContentTransition : public QSignalTransition
+{
+public:
+    TagResetToNewContentTransition(ApplicationStateMachine *app, DASH7CommunicationStateMachine *comm);
+
+protected:
+    bool eventTest(QEvent *e);
+
+    ApplicationStateMachine *m_appStateMachine;
+};
+
+class TagResetToNormalStateTransition : public QSignalTransition
+{
+public:
+    TagResetToNormalStateTransition(ApplicationStateMachine *app, DASH7CommunicationStateMachine *comm);
+
+protected:
+    bool eventTest(QEvent *e);
+
+    ApplicationStateMachine *m_appStateMachine;
+};
+
 #endif // NEWCONTENTTRANSITIONS_H

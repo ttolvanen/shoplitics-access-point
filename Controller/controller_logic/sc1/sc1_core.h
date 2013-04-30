@@ -23,9 +23,22 @@ public:
     explicit SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
+    enum ATTCommand
+    {
+        ShowScreenCommand   = 0x01,
+        LeaveSync           = 0x02,
+        GotoTestMode        = 0x03,
+        SkipRevisionCommand = 0x04,
+        ResetTagCommand     = 0x05,
+
+        NoCommand           = 0xFF
+    };
+
 public slots:
     bool writeSync(bool tagListen, bool beaconListen, quint16 revision);
-    bool writeATT(quint16 revnum, quint8 packetCount, quint8 command, const QList<QPair<QString, quint16> > *data = 0);
+    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QPair<QString, quint16> > &data);
+    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, const QList<QString> &data);
+    bool writeATT(quint16 revnum, quint8 packetCount, ATTCommand command);
     bool writeContentToSend(const QList<ContentPacket> &data);
 
     quint8 maxPacketCount() const { return m_maxPacketsPerCycle; }
@@ -43,7 +56,7 @@ protected slots:
 
     virtual bool setParameters(const QVariantMap &parameters);
 
-    void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);
+    void backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData);
 
 //    void apActionDone(const QString &actionID, bool local);
     void beaconActionDone(const QString &actionID, bool local);
@@ -56,12 +69,13 @@ protected slots:
 
     void resetContent();
 
-    void retryRequest(RestRequest *request);
-
     void commTimeout(int timeoutCount);
 
-    void reportLatestRevision();
     void reportAPStatus();
+
+    void queryBackend();
+
+    void actionDeletedFromBackend(const QString &actionId);
 
 signals:
     void syncWritten();
@@ -98,8 +112,9 @@ private:
 
     /// @todo Should these be QVariantLists/-Maps right from the getgo? Right now we have to make a conversion everytime we send this data to the backend.
     /// @todo Then again, this way makes updating the values easier (or does it?)
-    QHash<QString, QPair<qint8, qint64> > m_apRSSIList;
-    QHash<QString, QPair<qint8, qint64> > m_beaconRSSIList;
+    QHash<QString, QPair<qint8, uint> > m_apRSSIList;
+    QHash<QString, QPair<qint8, uint> > m_beaconRSSIList;
+
 };
 
 

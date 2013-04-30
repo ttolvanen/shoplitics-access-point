@@ -4,12 +4,12 @@ namespace DataCompressor
 {
     bool compressData(int compressionType, QByteArray &data)
     {
-        int encodeSize = 0;
 //        quint8 *result;
 //        int maxEncSize;
 
         if(compressionType == 0x02) /// LZ77
         {
+            int encodeSize = 0;
             encodeSize = LZG_MaxEncodedSize(data.length());
             quint8 result[encodeSize];
             lzg_encoder_config_t config;

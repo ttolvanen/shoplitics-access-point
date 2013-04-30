@@ -29,7 +29,7 @@ win32 {
 }
 unix {
     #LIBS += -L../Client -lClient
-    LIBS += -L/home/mnordstr/Code/DASH7/DASH7Client-build-desktop/Debug/Client -lClient
+    LIBS += -L../Client -lClient
     CONFIG(debug, debug|release) {
         LIBS  += -lqextserialportd
     } else {

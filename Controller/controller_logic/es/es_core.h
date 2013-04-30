@@ -16,7 +16,7 @@ public:
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
 protected slots:
-    void backendResponseHandler(int serverID, bool ok, quint32 requestID, QVariant responseData);
+    void backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData);
     /// Handles messages sent from Client
     void messageHandler(const MPipeMessage &receivedMsg);
 
@@ -29,7 +29,7 @@ protected slots:
     /// Checks if there is an action handler running (Tag or AP) and if there isn't starts one
     void startHandler();
 
-    virtual void actionDone(const QString &actionID);
+    virtual void actionDone(const QString &actionId);
 
     void clearCurrentTarget(const QString &targetID);
 
