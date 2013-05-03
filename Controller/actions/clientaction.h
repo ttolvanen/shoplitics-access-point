@@ -1,0 +1,37 @@
+#ifndef CLIENTACTION_H
+#define CLIENTACTION_H
+
+#include "action.h"
+
+#include "basiccommunication.h"
+#include "dash7client.h"
+#include "dash7server.h"
+//#include "dash7endpoint.h"
+//#include "displaydevice.h"
+
+class ClientAction : public Action
+{
+    Q_OBJECT
+public:
+    Action(const QMap<QString, QVariant> &actionData);
+    virtual QVariantMap toMap() const;
+    void setClientInterfaceObjects(BasicCommunication *comm, DASH7Client *client, DASH7Server *server)
+    {
+        m_comm   = comm;
+        m_client = client;
+        m_server = server;
+    }
+
+private:
+    /// Pointers to Client objects
+    BasicCommunication *m_comm;
+    DASH7Server        *m_server;
+    DASH7Client        *m_client;
+    //DASH7Endpoint *m_endpoint;
+    //DisplayDevice *m_display;
+    
+    QString m_targetId;
+};
+
+#endif //CLIENTACTION_H
+

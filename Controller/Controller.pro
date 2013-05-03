@@ -59,7 +59,9 @@ SOURCES  += main.cpp \
     controller_logic/sc1/temporarycontentlist.cpp \
     actions/beaconactions.cpp \
     controller_logic/p2d/beeper.cpp \
-    controller_logic/rtls/rtlscore.cpp
+    controller_logic/rtls/rtlscore.cpp \
+    actions/clientaction.cpp \
+    actions/isfbaction.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -83,7 +85,9 @@ HEADERS  += \
     controller_logic/sc1/temporarycontentlist.h \
     actions/beaconactions.h \
     controller_logic/p2d/beeper.h \
-    controller_logic/rtls/rtlscore.h
+    controller_logic/rtls/rtlscore.h \
+    actions/clientaction.h \
+    actions/isfbaction.h
 
 LIBS  += -lqjson\
          -L../Client -lClient
