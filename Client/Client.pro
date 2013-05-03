@@ -41,7 +41,6 @@ SOURCES +=  \
             ../MPipeMessage/systemapimessages.cpp \
             ../MPipeMessage/agaidiapimessages.cpp \
     basiccommunication.cpp \
-    basiccommunicationadaptor.cpp \
     displaydevice.cpp \
     dash7endpoint.cpp \
     logger.cpp
@@ -50,7 +49,6 @@ HEADERS += mpipe.h \
            dash7server.h \
            ../Common/common.h \
     dash7client.h \
-    basiccommunicationadaptor.h \
     basiccommunication.h \
     displaydevice.h \
     dash7endpoint.h \
