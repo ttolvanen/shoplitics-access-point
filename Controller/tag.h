@@ -6,13 +6,15 @@
 #include "actions/action.h"
 #include "actions/contentactions.h"
 #include "dash7endpoint.h"
-#include "basiccommunicationadaptor.h"
+#include "dash7client.h"
+#include "basiccommunication.h"
+#include "displaydevice.h"
 
 class Tag : public QObject
 {
     Q_OBJECT
 public:
-    Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client, DASH7Server *server, DisplayDevice *display);
+    Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunication *comm, DASH7Client *client, DASH7Server *server, DisplayDevice *display);
 
     float getVoltageBase() const
     {

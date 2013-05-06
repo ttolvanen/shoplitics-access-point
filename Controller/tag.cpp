@@ -1,13 +1,8 @@
 #include "tag.h"
 
-Tag::Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client, DASH7Server *server, DisplayDevice *display)
+Tag::Tag(const QString &uid)
 {
     m_uid = uid;
-    m_endpoint = endpoint;
-    m_comm = comm;
-    m_client = client;
-    m_server = server;
-    m_display = display;
     /// @note These default values are for testing
     m_voltageBase   = 4.0 / 0xFF;
     m_displayHeight = 1280;
