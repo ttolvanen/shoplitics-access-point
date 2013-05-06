@@ -35,8 +35,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Set the default communication channel in the Client layer
     m_comm->setChannelID(0x10);
 
-//    m_tagVoltageBase = 74.0 / 935.0;
-    m_tagVoltageBase = 255 / 4;
+    m_tagVoltageBase = 74.0 / 935.0;
 
     /// Reset Sync & ATT
     this->writeSync(false, false, 0);
@@ -69,8 +68,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_contentList(data.value("SC1_Core").toMap().value("ContentList").toMap())
 {
     QVariantMap coreData = data.value("SC1_Core").toMap();
-//    m_tagVoltageBase = 74.0 / 935.0;
-    m_tagVoltageBase = 255 / 4;
+    m_tagVoltageBase = 74.0 / 935.0;
 
     /// Write UID to gateway
     int i = 0;
