@@ -6,7 +6,7 @@
 #include "controller_conf.h"
 #include "actions/action.h"
 #include "tag.h"
-#include "basiccommunicationadaptor.h"
+#include "basiccommunication.h"
 #include "dash7endpoint.h"
 #include "dash7client.h"
 #include "dash7server.h"
@@ -23,10 +23,10 @@ class ControllerCore : public QObject
     Q_OBJECT
 
 public:
-    explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent = 0);
 
-    explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap map, QObject *parent = 0);
 
     const QString vid() const

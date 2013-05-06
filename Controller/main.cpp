@@ -7,7 +7,6 @@
 #include "controllercore.h"
 
 #include "displaydevice.h"
-#include "basiccommunicationadaptor.h"
 #include "basiccommunication.h"
 #include "dash7client.h"
 #include "dash7server.h"
@@ -89,8 +88,6 @@ int main(int argc, char *argv[])
     DisplayDevice *display      = new DisplayDevice(&a);
     DASH7Endpoint *endpoint     = new DASH7Endpoint(&a);
 
-    BasicCommunicationAdaptor *commAdaptor  = new BasicCommunicationAdaptor(comm);
-//    commAdaptor->setParent(comm);
     /** **** Client signals *******/
     /// @todo A lot of these signals are completely unnecessary and should be replaced by just letting higher level classes have pointer(s) to the lower class(es)
     QObject::connect(server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
