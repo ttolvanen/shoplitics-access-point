@@ -23,6 +23,10 @@ signals:
 public slots:
     virtual void run();
 
+protected slots:
+    void updateGW();
+    void updateAP();
+
 private:
     QByteArray  m_firmwareData;
     QString     m_firmwareType;     /// @todo change this into a bool or an enum
