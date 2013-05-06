@@ -7,8 +7,17 @@ class IsfbAction : public ClientAction
 {
     Q_OBJECT
 public:
+    enum IsfbActionType
+    {
+        ReadAction  = 0,
+        WriteAction = 1
+    };
+
     IsfbAction(const QMap<QString, QVariant> &actionData);
     QVariantMap toMap() const;
+
+signals:
+    void readResult(quint8 fileId, const QByteArray &data); /// @todo Add tag & Action ID(s)?
 
 public slots:
     void run();
@@ -18,10 +27,10 @@ private slots:
     void writeResult(QString tagId, quint8 rssi, quint8 fileId, ALP::FileError errorValue);
 
 private:
-    QByteArray   m_data;
-    quint8       m_fileId;
-    quint8       m_isfbActionType;
-    bool         m_remoteIsfbAction;
+    QByteArray       m_data;
+    quint8           m_fileId;
+    IsfbActionType   m_isfbActionType;
+    bool             m_remoteIsfbAction;
 };
 
 #endif //ISFBACTION_H
