@@ -123,10 +123,10 @@ public slots:
     {
         /// Check Action state. If the timeout occurred after we sent the endpacket, restart the Action
         /// @todo Do something fancier here in the future instead of just restarting?
-        if(m_state == 0)
+        if(m_phase == 0)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: UploadContentAction endpacket timeout! Restarting.";
-            m_state = 2;
+            m_phase = 2;
             m_currentPacketIndex = 0;
         }
         /// Call base class timeout
