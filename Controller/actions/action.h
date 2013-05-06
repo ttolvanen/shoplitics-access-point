@@ -23,8 +23,10 @@
 #include <QTimer>
 #include <QVariant>
 
+#include "mpipemessage.h"
 #include "common.h"
 
+#define DEFAULT_ACTION_TIMEOUT 5000
 
 class Action : public QObject
 {
@@ -53,6 +55,7 @@ public:
         InvalidType
     };
 
+private:
     /**
      * @brief This constructor is used to create local Actions, i.e. Actions that were not downloaded from the backend.
      * @param actionId Backend actionIds > 0, which means when creating a local action this should be < 0, empty or a non-numeric value.
@@ -64,6 +67,7 @@ public:
      */
     Action(const QMap<QString, QVariant> &action); 
 
+public:
     /**
      * @brief Returns the current Action state
      */
@@ -103,8 +107,12 @@ public slots:
     virtual void actionTimeout();
 
 protected slots:
-    void actionFailed(const QString &failureReason);
+    bool actionFailed(const QString &failureReason, bool overrideCounter = false);
 
+    void phaseDone()
+    {
+        if(m_phase > 0) m_phase--;
+    }
 signals:
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
