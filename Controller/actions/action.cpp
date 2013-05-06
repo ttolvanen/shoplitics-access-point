@@ -23,6 +23,10 @@ Action::Action(const QString &actionId, Action::Type actionType)
     m_maxFailCount   = 5;
     m_actionId       = actionId;
     m_actionType     = actionType;
+    m_actionTimer    = new QTimer(this);
+    m_actionTimer->setSingleShot(true);
+    m_actionTimer->setInterval(DEFAULT_ACTION_TIMEOUT);
+    QObject::connect(m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
 }
 
 Action::Action(const QMap<QString, QVariant> &actionData)
@@ -50,6 +54,13 @@ Action::Action(const QMap<QString, QVariant> &actionData)
     m_actionId       = actionData.value("ActionSerialNumber").toString();
     m_actionType     = (Action::Type)actionData.value("ActionType").toInt();
     m_apId           = actionData.value("AccessPoint").toString();
+    
+    m_actionTimer    = new QTimer(this);
+    m_actionTimer->setSingleShot(true);
+    int tempTimeout  = actionData.value("ActionTimeout").toInt();
+    if(tempTimeout <= 0) tempTimeout = DEFAULT_ACTION_TIMEOUT;  ///< Check if there was a (proper) value. If not, use default.
+    m_actionTimer->setInterval(tempTimeout);
+    QObject::connect(m_actionTimer, SIGNAL(timeout()), this, SLOT(actionTimeout()));
 }
 
 QVariantMap Action::toMap() const
@@ -60,6 +71,7 @@ QVariantMap Action::toMap() const
     map.insert("ActionSerialNumber", m_actionId);
     map.insert("ActionType", m_actionType);
     map.insert("AccessPoint", m_apId);
+    map.insert("ActionTimeout", m_actionTimer->interval());
     return map;
 }
 
@@ -71,18 +83,25 @@ QVariantMap Action::toMap() const
 //} 
 
 
-void Action::actionFailed(const QString &failureReason)
+bool Action::actionFailed(const QString &failureReason, bool overrideCounter)
 {
-    emit logEvent(Client::ErrorEvent, "Action failed", failureReason);
-    if(++m_failureCounter >= m_maxFailCount)
+    if(overrideCounter || ++m_failureCounter >= m_maxFailCount)
     {
+        emit logEvent(Client::ErrorEvent, "Action " + actionId + " failed", failureReason);
         m_state = State::Failed;
         emit actionStopped(m_actionId);
+        return false;
     }
+    m_state = State::Paused;
+    return true;
 }
 
 void Action::actionTimeout()
 {
-    actionFailed("Action timeout");
+    if(actionFailed("Action timeout"))
+    {
+        m_state = Paused;
+        emit actionPaused();
+    }
 }
 
