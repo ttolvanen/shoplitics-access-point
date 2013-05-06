@@ -22,6 +22,17 @@ public:
         m_server = server;
     }
 
+    bool useSyncTrain() const
+    {
+        return m_useSyncTrain;
+    }
+
+public slots:
+    void setSyncTrain(bool state)
+    {
+        m_useSyncTrain = state;
+    }
+
 private:
     /// Pointers to Client objects
     BasicCommunication *m_comm;
@@ -31,6 +42,7 @@ private:
     //DisplayDevice *m_display;
     
     QString m_targetId;
+    bool    m_useSyncTrain;
 };
 
 #endif //CLIENTACTION_H
