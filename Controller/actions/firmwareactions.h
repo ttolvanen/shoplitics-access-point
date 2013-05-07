@@ -25,6 +25,7 @@ public slots:
 
 protected slots:
     void updateGW();
+    bool runCC430Programmer(QString &args);
     void updateAP();
 
 private:
