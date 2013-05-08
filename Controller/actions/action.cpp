@@ -16,13 +16,14 @@
 
 #include "action.h"
 
-Action::Action(const QString &actionId, Action::Type actionType)
+Action::Action(const QString &actionId, Action::Type actionType, const QString &apId)
 {
     m_state          = Undone;
     m_failureCounter = 0;
     m_maxFailCount   = 5;
     m_actionId       = actionId;
     m_actionType     = actionType;
+    m_apId           = apId;
     m_actionTimer    = new QTimer(this);
     m_actionTimer->setSingleShot(true);
     m_actionTimer->setInterval(DEFAULT_ACTION_TIMEOUT);
