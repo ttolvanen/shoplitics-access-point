@@ -25,7 +25,7 @@ public:
          // && this->m_firmwareData == other.m_firmwareData; ///< This is commented out for performance's sake
     }
 signals:
-    void APFirmwareUpdated();
+    void apFirmwareUpdated();
 
 public slots:
     virtual void run();
