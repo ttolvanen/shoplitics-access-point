@@ -16,6 +16,15 @@ public:
     IsfbAction(const QMap<QString, QVariant> &actionData);
     QVariantMap toMap() const;
 
+    bool operator==(IsfbAction const &other)
+    {
+        return ClientAction::operator==(qobject_cast<const ClientAction&>(other)) 
+            && this->m_fileId           == other.m_fileId
+            && this->m_isfbActionType   == other.m_isfbActionType
+            && this->m_remoteIsfbAction == other.m_remoteIsfbAction
+            && this->m_data             == other.m_data;
+    }
+
 signals:
     void readResult(quint8 fileId, const QByteArray &data); /// @todo Add tag & Action ID(s)?
 

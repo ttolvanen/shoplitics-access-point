@@ -17,6 +17,13 @@ public:
         return m_firmwareType;
     }
 
+    bool operator==(const APFirmwareAction &other)
+    {
+        return ClientAction::operator==(qobject_cast<const ClientAction&>(other)) 
+            && this->m_firmwareType    == other.m_firmwareType
+            && this->m_firmwareVersion == other.m_firmwareVersion;
+         // && this->m_firmwareData == other.m_firmwareData; ///< This is commented out for performance's sake
+    }
 signals:
     void APFirmwareUpdated();
 

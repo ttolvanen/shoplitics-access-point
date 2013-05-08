@@ -13,7 +13,8 @@ class ClientAction : public Action
 {
     Q_OBJECT
 public:
-    Action(const QMap<QString, QVariant> &actionData);
+    ClientAction(const QMap<QString, QVariant> &actionData);
+    virtual ~ClientAction() {};
     virtual QVariantMap toMap() const;
     void setClientInterfaceObjects(BasicCommunication *comm, DASH7Client *client, DASH7Server *server)
     {
@@ -25,6 +26,13 @@ public:
     bool useSyncTrain() const
     {
         return m_useSyncTrain;
+    }
+
+    bool operator==(const ClientAction &other)
+    {
+        return Action::operator==(qobject_cast<const Action&>(other)) 
+            && this->m_targetId     == other.m_targetId 
+            && this->m_useSyncTrain == other.m_useSyncTrain;
     }
 
 public slots:

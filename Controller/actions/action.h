@@ -55,17 +55,20 @@ public:
         InvalidType
     };
 
+    virtual ~Action() {};
+
 private:
     /**
      * @brief This constructor is used to create local Actions, i.e. Actions that were not downloaded from the backend.
      * @param actionId Backend actionIds > 0, which means when creating a local action this should be < 0, empty or a non-numeric value.
      * */
-    Action(const QString &actionId, Action::Type actionType);
+    Action(const QString &actionId, Action::Type actionType, const QString &apId);
     /**
      * @brief This constructor is used to create Actions downloaded from the backend & Actions loaded from disk.
      * @param action This QMap contains the parsed JSON data
      */
     Action(const QMap<QString, QVariant> &action); 
+
 
 public:
     /**
@@ -95,9 +98,9 @@ public:
     }
 
     /// @note This is only guaranteed to work for Actions received from the backend where the Ids are unique! Inherited classes should implement their own operator== methods!
-    virtual bool operator==(Action const &other)
+    bool operator==(Action const &other)
     {
-        return this->m_actionId == other.m_actionId && this->m_actionType == other.m_actionType;
+        return this->m_actionId == other.m_actionId && this->m_actionType == other.m_actionType && this->m_apId == other.m_apId;
     }
 
     virtual QVariantMap toMap() const;
