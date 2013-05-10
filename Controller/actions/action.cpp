@@ -105,7 +105,6 @@ void Action::actionTimeout()
         pauseAction();
     }
 }
-
 void Action::error(Client::ErrorCode errorCode)
 {
     m_actionTimer->stop();
