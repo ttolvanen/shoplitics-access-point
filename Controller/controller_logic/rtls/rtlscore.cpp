@@ -537,6 +537,30 @@ void RtlsCore::watchdogTimeout()
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
         Client::SleeperThread::msleep(4000);
 
+        /// Write UID to gateway
+        i = 0;
+        while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
+        {
+            Client::SleeperThread::msleep(10);
+            i++;
+        }
+        if(i >= 10)
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway after CC430 reprogramming", "");
+        }
+
+        /// Write VID to gateway
+        i = 0;
+        while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+        {
+            Client::SleeperThread::msleep(10);
+            i++;
+        }
+        if(i >= 10)
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway after CC430 reprogramming", "");
+        }
+
         /// Restart watchdog
         m_watchdog->start();
     }

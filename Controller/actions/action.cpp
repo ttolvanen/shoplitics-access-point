@@ -861,18 +861,30 @@ void APFirmwareAction::run()
             /// @todo Check if the update was successful and redo it if necessary
             if(m_firmwareType == "Cc430")
             {
-                /// Write APID
+                /// Write UID
                 int i = 0;
                 while(i < 10 && !m_server->setUID(m_apID.toULongLong(0, 16)))
                 {
                     Client::SleeperThread::msleep(10);
                     i++;
                 }
-
                 if(i >= 10)
                 {
                     /// Wrong UID!
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not write the UID to the gateway after firmware update!";
+                }
+
+                /// Write VID
+                i = 0;
+                while(i < 10 && !m_server->setVID((m_apID.left(2) + m_apID.right(2)).toUShort(0, 16)))
+                {
+                    Client::SleeperThread::msleep(10);
+                    i++;
+                }
+                if(i >= 10)
+                {
+                    /// Wrong VID!
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not write the VID to the gateway after firmware update!";
                 }
 
                 /// Read the firware version from ISFB file 0x01

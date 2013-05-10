@@ -16,6 +16,18 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
         m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
     }
 
+    /// Write VID to gateway
+    i = 0;
+    while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
+    }
+
 //    m_server->setDefaultFrameConfig(0);
 //    qDebug() << m_server->defaultFrameConfig();
 
@@ -80,6 +92,18 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     if(i >= 10)
     {
         m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+    }
+
+    /// Write VID to gateway
+    i = 0;
+    while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
     }
 
     /// Set the default communication channel in the Client layer
@@ -1438,6 +1462,30 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// Wait for a while so the uC boots up
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
         Client::SleeperThread::msleep(4000);
+
+        /// Write UID to gateway
+        i = 0;
+        while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
+        {
+            Client::SleeperThread::msleep(10);
+            i++;
+        }
+        if(i >= 10)
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway after CC430 reprogramming", "");
+        }
+
+        /// Write VID to gateway
+        i = 0;
+        while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+        {
+            Client::SleeperThread::msleep(10);
+            i++;
+        }
+        if(i >= 10)
+        {
+            m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway after CC430 reprogramming", "");
+        }
 
         /// Restart watchdog
         m_commStateMachine->startWatchdog(60000);
