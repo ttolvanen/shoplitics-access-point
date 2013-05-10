@@ -1,7 +1,7 @@
 #include "firmwareactions.h"
 
 
-APFirmwareAction::APFirmwareAction(const QMap<QString, QVariant> &actionData) : ClientAction(actionData)
+ApFirmwareAction::ApFirmwareAction(const QMap<QString, QVariant> &actionData) : ClientAction(actionData)
 {
     m_firmwareType = actionData.value("FirmwareType").toString();
     m_firmwareVersion = actionData.value("FirmwareVersion").toString();
@@ -17,7 +17,7 @@ APFirmwareAction::APFirmwareAction(const QMap<QString, QVariant> &actionData) : 
     }
 }
 
-QVariantMap APFirmwareAction::toMap() const
+QVariantMap ApFirmwareAction::toMap() const
 {
     QVariantMap map = ClientAction::toMap();
     map.insert("FirmwareType", m_firmwareType);
@@ -26,7 +26,7 @@ QVariantMap APFirmwareAction::toMap() const
     return map;
 }
 
-void APFirmwareAction::run()
+void ApFirmwareAction::run()
 {
     if(m_state == Undone || m_state == Paused)
     {
@@ -145,7 +145,7 @@ void APFirmwareAction::run()
 }
 
 
-void APFirmwareAction::updateGW()
+void ApFirmwareAction::updateGW()
 {
     m_state = Running;
     /// Close MPipe connection for the duration of the update
@@ -318,7 +318,7 @@ void APFirmwareAction::updateGW()
     }
 }
 
-bool APFirmwareAction::runCC430Programmer(QString &args)
+bool ApFirmwareAction::runCC430Programmer(QString &args)
 {
     /// Fix possible whitespace derps
     args = args.simplified();
@@ -357,7 +357,7 @@ bool APFirmwareAction::runCC430Programmer(QString &args)
     return retval == 0 && status == QProcess::NormalExit;
 }
 
-void APFirmwareAction::updateAP()
+void ApFirmwareAction::updateAP()
 {
     /// Write the data to file
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, writing new AP firmware to disk";

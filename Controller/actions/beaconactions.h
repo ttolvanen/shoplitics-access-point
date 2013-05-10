@@ -1,9 +1,9 @@
 #ifndef BEACONACTIONS_H
 #define BEACONACTIONS_H
 
-#include "action.h"
+#include "clientaction.h"
 
-class ResetBeaconAction : public Action
+class ResetBeaconAction : public ClientAction
 {
     Q_OBJECT
 public:

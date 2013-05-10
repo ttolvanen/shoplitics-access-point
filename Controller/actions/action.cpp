@@ -88,12 +88,12 @@ bool Action::actionFailed(const QString &failureReason, bool overrideCounter)
 {
     if(overrideCounter || ++m_failureCounter >= m_maxFailCount)
     {
-        emit logEvent(Client::ErrorEvent, "Action " + actionId + " failed", failureReason);
-        m_state = State::Failed;
+        emit logEvent(Client::ErrorEvent, "Action " + m_actionId + " failed", failureReason);
+        m_state = Failed;
         emit actionStopped(m_actionId);
         return false;
     }
-    m_state = State::Paused;
+    m_state = Paused;
     return true;
 }
 
@@ -102,7 +102,21 @@ void Action::actionTimeout()
     if(actionFailed("Action timeout"))
     {
         m_state = Paused;
-        emit actionPaused();
+        emit actionPaused(m_actionId);
+    }
+}
+
+void Action::error(Client::ErrorCode errorCode)
+{
+    m_actionTimer->stop();
+    ///@todo Add a disconnectCallbacks-method to BasicCommunication?
+
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "BasicCommunication Error code:" << errorCode;
+
+    if(actionFailed("BasicCommunication error. Error code: " + QString::number(errorCode, 16)))
+    {
+        m_state = Paused;
+        emit actionPaused(m_actionId);
     }
 }
 

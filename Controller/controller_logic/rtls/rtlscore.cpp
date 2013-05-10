@@ -19,7 +19,7 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_watchdog->start();
 }
 
-RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
 {
@@ -58,6 +58,10 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
+
+    /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
+    /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
+    this->newActions(coreData.value("APActions"));
 }
 
 void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
@@ -98,7 +102,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;
@@ -545,7 +549,7 @@ void RtlsCore::watchdogTimeout()
 void RtlsCore::apActionDone(const QString &actionId, bool local)
 {
     /// We have to (re)start the watchdog if the action was a CC430 Firmware Action
-    if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction->actionID() == actionId) && m_pendingAction->type() == Action::APFirmwareActionType)
+    if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction->actionId() == actionId) && m_pendingAction->type() == Action::APFirmwareActionType)
     {
         if(qobject_cast<APFirmwareAction* >(m_pendingAction)->firmwareType() == "Cc430")
         {
@@ -558,7 +562,7 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
         /// The done Action was not the m_pendingAction. This should never happen, but we do this just in case.
         foreach(Action *a, m_apActions)
         {
-            if(a->actionID() == actionId && m_pendingAction->type() == Action::APFirmwareActionType)
+            if(a->actionId() == actionId && m_pendingAction->type() == Action::APFirmwareActionType)
             {
                 if(qobject_cast<APFirmwareAction* >(a)->firmwareType() == "Cc430")
                 {

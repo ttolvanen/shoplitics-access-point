@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QPointer>
 #include "controller_conf.h"
+#include "backendrestconnection.h"
 #include "actions/action.h"
 #include "tag.h"
 #include "basiccommunication.h"
@@ -36,6 +37,9 @@ public:
 
 signals:
     void exitEventLoop();    /// Used to quit the program when updating
+
+    void actionsReceived();
+    void parametersReceived();
 
 protected slots:
     void shutDown();
@@ -88,7 +92,7 @@ protected:
     QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
 
     /// D-BUS interface classes
-    BasicCommunicationAdaptor *m_comm;
+    BasicCommunication *m_comm;
     DASH7Endpoint *m_endpoint;
     DASH7Client *m_client;
     DASH7Server *m_server;
@@ -116,7 +120,7 @@ protected:
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
           //ID                   //Type      //done
-    QHash<QString, QPair<Action::ActionType, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
+    QHash<QString, QPair<Action::Type, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

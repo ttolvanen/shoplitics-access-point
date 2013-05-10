@@ -30,9 +30,14 @@ public:
 
     bool operator==(const ClientAction &other)
     {
-        return Action::operator==(qobject_cast<const Action&>(other)) 
+        return Action::operator==(dynamic_cast<const Action&>(other))
             && this->m_targetId     == other.m_targetId 
             && this->m_useSyncTrain == other.m_useSyncTrain;
+    }
+
+    QString targetId() const
+    {
+        return m_targetId;
     }
 
 public slots:
@@ -41,7 +46,7 @@ public slots:
         m_useSyncTrain = state;
     }
 
-private:
+protected:
     /// Pointers to Client objects
     BasicCommunication *m_comm;
     DASH7Server        *m_server;

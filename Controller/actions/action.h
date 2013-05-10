@@ -22,6 +22,8 @@
 #include <QMap>
 #include <QTimer>
 #include <QVariant>
+#include <QTime>
+#include <QDebug>
 
 #include "mpipemessage.h"
 #include "common.h"
@@ -55,9 +57,9 @@ public:
         InvalidType
     };
 
-    virtual ~Action() {};
+    virtual ~Action() {}
 
-private:
+protected:
     /**
      * @brief This constructor is used to create local Actions, i.e. Actions that were not downloaded from the backend.
      * @param actionId Backend actionIds > 0, which means when creating a local action this should be < 0, empty or a non-numeric value.
@@ -77,6 +79,11 @@ public:
     State currentState() const
     {
         return m_state;
+    }
+
+    bool isDone() const
+    {
+        return (m_state == Done || m_state == Failed);
     }
 
     /**
@@ -104,6 +111,17 @@ public:
     }
 
     virtual QVariantMap toMap() const;
+
+    QString actionId() const
+    {
+        return m_actionId;
+    }
+
+    Action::Type type() const
+    {
+        return m_actionType;
+    }
+
 public slots:
     virtual void run() = 0;
 
@@ -116,6 +134,9 @@ protected slots:
     {
         if(m_phase > 0) m_phase--;
     }
+
+    /// BasicCommunication Error callback
+    void error(Client::ErrorCode);
 signals:
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 

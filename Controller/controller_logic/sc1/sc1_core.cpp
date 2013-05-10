@@ -1,6 +1,6 @@
 #include "sc1_core.h"
 
-SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRestConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
@@ -63,7 +63,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_backend->getContent(m_contentList.latestRevision() + 1);
 }
 
-SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("SC1_Core").toMap(), parent),
     m_contentList(data.value("SC1_Core").toMap().value("ContentList").toMap())
@@ -176,7 +176,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     }
 
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
-    /// and since this class isn't constructed yet it can't call this class' newActions
+    /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
     this->newActions(coreData.value("APActions"));
 
     m_appStateMachine  = new ApplicationStateMachine(this);
@@ -225,6 +225,7 @@ void SC1_Core::backendResponseHandler(BackendRestConnection::RestRequestType req
 
     case BackendRestConnection::GetContent:
         this->newContent(responseData);
+        emit contentReceived();
         break;
 
     default:
@@ -269,7 +270,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(actionID == apAction->actionID())
+                if(actionID == apAction->actionId())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;
@@ -316,9 +317,9 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                Action *action = new APFirmwareAction(a.toMap());
+                ClientAction *action = new ApFirmwareAction(a.toMap());
                 /// Set interface objects
-                action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
+                action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -327,8 +328,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
             {
-                Action *action = new ISFBAction(a.toMap());
-                action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                ClientAction *action = new IsfbAction(a.toMap());
+                action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
@@ -370,15 +371,15 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 foreach(Action *ac, m_beaconActionList)
                 {
                     /// Check if we already have this action in the list
-                    if(actionID == ac->actionID())
+                    if(actionID == ac->actionId())
                     {
                         /// Action was already in the list, start next loop iteration
                         continue;
                     }
                 }
-                Action *action = new ResetBeaconAction(a.toMap());
+                ClientAction *action = new ResetBeaconAction(a.toMap());
                 /// Set interface objects
-                action->setInterfaceObjects(m_comm, NULL, NULL, NULL, NULL);
+                action->setClientInterfaceObjects(m_comm, NULL, NULL);
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(beaconActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(beaconActionFailed(QString,bool,QString,QString)));
@@ -427,10 +428,10 @@ void SC1_Core::actionHandler()
                 /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog and read the files 0xA1 & 0xA2 so we can rewrite them after the reprogramming
                 if(a->type() == Action::APFirmwareActionType)
                 {
-                    if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+                    if(((ApFirmwareAction*)a)->firmwareType() == "Cc430")
                     {
                         m_commStateMachine->stopWatchdog();
-                        ISFBAction *action;/*, *action2;*/
+                        IsfbAction *action;/*, *action2;*/
 //                        QByteArray fileData;
                         int i = 0;
                         /// Check if there is stored data, if not then try to read the current data
@@ -448,8 +449,8 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A2Data.isEmpty())
                         {
-                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA2, m_A2Data, 1);
-                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                            action = new IsfbAction(m_apId, 0xA2, m_A2Data);
+                            action->setClientInterfaceObjects(m_comm, m_client, m_server);
                             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
@@ -477,8 +478,8 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A1Data.isEmpty())
                         {
-                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
-                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                            action = new IsfbAction(m_apId, 0xA1, m_A1Data);
+                            action->setClientInterfaceObjects(m_comm, m_client, m_server);
                             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
@@ -858,7 +859,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     if(!a->isDone())
                     {
                         undoneActions = false;
-//                        QString id = a->actionID();
+//                        QString id = a->actionId();
                         a->run();
                         break;
 //                        emit beaconActionDone(id);
@@ -1322,7 +1323,7 @@ void SC1_Core::commTimeout(int timeoutCount)
             m_backend->postApEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
         }
 
-        ISFBAction *action;
+        IsfbAction *action;
 //        QByteArray fileData;
         int i = 0;
 
@@ -1342,8 +1343,8 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A1Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
-            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+            action = new IsfbAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
+            action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
@@ -1498,7 +1499,7 @@ void SC1_Core::reportAPStatus()
 }
 
 
-bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
+bool SC1_Core::removeDoneBeaconAction(const QString &actionId)
 {
     if(m_beaconActionList.isEmpty()) return false;
     else
@@ -1506,7 +1507,7 @@ bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
         /// Find the right Action object in the queue
         for(int i = 0; i < m_beaconActionList.count(); i++)
         {
-            if(m_beaconActionList.at(i)->actionID() == actionID)
+            if(m_beaconActionList.at(i)->actionId() == actionId)
             {
                 /// Action found, check if it is actually done (should always be?), then remove & delete it
                 if(m_beaconActionList.at(i)->isDone())

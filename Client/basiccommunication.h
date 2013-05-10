@@ -13,6 +13,7 @@
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
 
+
 class Job : public QObject
 {
     Q_OBJECT
@@ -91,8 +92,8 @@ public:
         if(!QObject::connect(this, SIGNAL(readResult(QString,uchar,uchar,uchar,QByteArray)), caller,   SLOT(readResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection))
             QObject::connect(this, SIGNAL(readResult(QString,uchar,uchar,uchar,QByteArray)), caller, SIGNAL(readResult(QString,uchar,uchar,uchar,QByteArray)), Qt::UniqueConnection);
 
-        if(!QObject::connect(this, SIGNAL(writeResult(QString,uchar,uchar,ALP::FileError)), caller,   SLOT(writeResult(QString,uchar,uchar,ALP:FileError)), Qt::UniqueConnection))
-            QObject::connect(this, SIGNAL(writeResult(QString,uchar,uchar,ALP::FileError)), caller, SIGNAL(writeResult(QString,uchar,uchar,ALP:FileError)), Qt::UniqueConnection);
+        if(!QObject::connect(this, SIGNAL(writeResult(QString,uchar,uchar,ALP::FileError)), caller,   SLOT(writeResult(QString,uchar,uchar,ALP::FileError)), Qt::UniqueConnection))
+            QObject::connect(this, SIGNAL(writeResult(QString,uchar,uchar,ALP::FileError)), caller, SIGNAL(writeResult(QString,uchar,uchar,ALP::FileError)), Qt::UniqueConnection);
 
         if(!QObject::connect(this, SIGNAL(inventoryResult(QMap<QString,quint8>)), caller,   SLOT(inventoryResult(QMap<QString,quint8>)), Qt::UniqueConnection))
             QObject::connect(this, SIGNAL(inventoryResult(QMap<QString,quint8>)), caller, SIGNAL(inventoryResult(QMap<QString,quint8>)), Qt::UniqueConnection);
@@ -167,7 +168,7 @@ signals:
     /// These are used to send "job" results back to the caller
     void inventoryResult(QMap<QString, quint8> tags);
     void readResult(QString tagID, uchar rssi, uchar fileID, uchar offset, const QByteArray& data);
-    void writeResult(QString tagID, uchar rssi, uchar id, ALP:FileError errorValue);
+    void writeResult(QString tagID, uchar rssi, uchar id, ALP::FileError errorValue);
     void shellCommandResult(QString tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray& data);
     /// This callback is mainly used for broadcast messages where we don't get response message(s) at all
     void messageSent(bool status);

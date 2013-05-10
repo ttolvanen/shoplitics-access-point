@@ -4,11 +4,11 @@
 #include "clientaction.h"
 
 /// @todo Should we have a single FirmwareAction for the AP FWs & Tag & Beacon FWs? (Probably not...)
-class APFirmwareAction : public ClientAction
+class ApFirmwareAction : public ClientAction
 {
     Q_OBJECT
 public:
-    APFirmwareAction(const QMap<QString, QVariant> &action);
+    ApFirmwareAction(const QMap<QString, QVariant> &action);
 
     QVariantMap toMap() const;
 
@@ -17,9 +17,9 @@ public:
         return m_firmwareType;
     }
 
-    bool operator==(const APFirmwareAction &other)
+    bool operator==(const ApFirmwareAction &other)
     {
-        return ClientAction::operator==(qobject_cast<const ClientAction&>(other)) 
+        return ClientAction::operator==(dynamic_cast<const ClientAction&>(other))
             && this->m_firmwareType    == other.m_firmwareType
             && this->m_firmwareVersion == other.m_firmwareVersion;
          // && this->m_firmwareData == other.m_firmwareData; ///< This is commented out for performance's sake

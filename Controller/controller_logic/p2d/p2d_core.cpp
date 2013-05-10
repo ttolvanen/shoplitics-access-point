@@ -213,7 +213,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;

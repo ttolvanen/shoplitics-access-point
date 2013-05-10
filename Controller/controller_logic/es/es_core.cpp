@@ -53,7 +53,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list (we shouldn't have!)
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
                     /// Action was already in the list, stop searching
                     newAction = false;
@@ -153,9 +153,9 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             {
 //                /// Update m_latestActionID
 //                /// @todo HANDLE INT OVERFLOW!
-//                if(action->actionID().toULongLong() >= m_latestActionID + 1)
+//                if(action->actionId().toULongLong() >= m_latestActionID + 1)
 //                {
-//                    m_latestActionID = (quint64)action->actionID().toULongLong();
+//                    m_latestActionID = (quint64)action->actionId().toULongLong();
 //                }
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";

@@ -7,6 +7,38 @@ IsfbAction::IsfbAction(const QMap<QString, QVariant> &actionData)
     m_fileId         = (IsfbActionType)actionData.value("FileId").toUInt();
 }
 
+/// For local write Actions
+IsfbAction::IsfbAction(const QString &apId, const quint8 fileId, const QByteArray &data) : ClientAction(m_apId, Action::ISFBActionType)
+{
+    m_isfbActionType   = WriteAction;
+    m_remoteIsfbAction = false;
+    m_data             = data;
+}
+
+/// For local read Actions
+IsfbAction::IsfbAction(const QString &apId, const quint8 fileId) : ClientAction(m_apId, Action::ISFBActionType)
+{
+    m_isfbActionType   = ReadAction;
+    m_remoteIsfbAction = false;
+}
+
+/// For remote write Actions
+IsfbAction::IsfbAction(const QString &apId, const QString &targetId, const QByteArray &data) : ClientAction(m_apId, Action::ISFBActionType)
+{
+    m_isfbActionType   = WriteAction;
+    m_remoteIsfbAction = true;
+    m_data             = data;
+    m_targetId         = targetId;
+}
+
+/// For remote read Actions
+IsfbAction::IsfbAction(const QString &apId, const QString &targetId) : ClientAction(m_apId, Action::ISFBActionType)
+{
+    m_isfbActionType   = ReadAction;
+    m_remoteIsfbAction = true;
+    m_targetId         = targetId;
+}
+
 QVariantMap IsfbAction::toMap() const
 {
     QVariantMap map = ClientAction::toMap();

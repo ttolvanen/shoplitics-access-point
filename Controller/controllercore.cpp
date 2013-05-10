@@ -1,6 +1,6 @@
 #include "controllercore.h"
 
-ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                                DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apId, QObject *parent) :
     QObject(parent)
 {
@@ -49,7 +49,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
 
 
-ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend,
+ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend,
                                const QVariantMap data, QObject *parent) :
     QObject(parent)
 {
@@ -145,6 +145,7 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
     case BackendRestConnection::GetAPActions:
     case BackendRestConnection::GetAllAPActions:
         this->newActions(responseData);
+        emit actionsReceived();
         break;
 
     case BackendRestConnection::DeleteAPAction:
@@ -153,6 +154,7 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
 
     case BackendRestConnection::GetAp:
         this->setParameters(responseData.toMap().value("Parameters").toMap());
+        emit parametersReceived();
         break;
 
     case BackendRestConnection::PostApEvent:
@@ -227,7 +229,7 @@ void ControllerCore::apActionDone(const QString &actionID, bool local)
 {
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+    if(m_pendingAction && m_pendingAction->actionId() == actionID) m_pendingAction = NULL;
 
     /// Local Actions should be deleted immediately
     if(local)
@@ -248,7 +250,7 @@ void ControllerCore::apActionFailed(const QString &actionID, bool local, const Q
 
     /// Reset m_pendingAction
     /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+    if(m_pendingAction && m_pendingAction->actionId() == actionID) m_pendingAction = NULL;
 
     if(local)
     {
@@ -285,7 +287,7 @@ void ControllerCore::actionHandler()
     }
 }
 
-bool ControllerCore::removeDoneAPAction(const QString &actionID)
+bool ControllerCore::removeDoneAPAction(const QString &actionId)
 {
     if(m_apActions.isEmpty()) return true; /// or false?
     else
@@ -293,7 +295,7 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
         /// Find the right Action object in the queue
         for(int i = 0; i < m_apActions.count(); i++)
         {
-            if(m_apActions.at(i)->actionID() == actionID)
+            if(m_apActions.at(i)->actionId() == actionId)
             {
                 /// Action found, check if it is actually done (should always be?), then remove & delete it
                 if(m_apActions.at(i)->isDone())

@@ -14,11 +14,15 @@ public:
     };
 
     IsfbAction(const QMap<QString, QVariant> &actionData);
+    IsfbAction(const QString &apId, const quint8 fileId, const QByteArray &data);       ///< For local write Actions
+    IsfbAction(const QString &apId, const quint8 fileId);                               ///< For local read Actions
+    IsfbAction(const QString &apId, const QString &targetId, const QByteArray &data);   ///< For remote write Actions
+    IsfbAction(const QString &apId, const QString &targetId);                           ///< For remote read Actions
     QVariantMap toMap() const;
 
     bool operator==(IsfbAction const &other)
     {
-        return ClientAction::operator==(qobject_cast<const ClientAction&>(other)) 
+        return ClientAction::operator==(dynamic_cast<const ClientAction&>(other))
             && this->m_fileId           == other.m_fileId
             && this->m_isfbActionType   == other.m_isfbActionType
             && this->m_remoteIsfbAction == other.m_remoteIsfbAction
