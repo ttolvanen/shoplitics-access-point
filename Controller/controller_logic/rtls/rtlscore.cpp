@@ -7,6 +7,8 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
+    m_beaconVoltageBase = 4.0 / 0xFF;
+
     m_heartbeatTimer = new QTimer(this);
     m_heartbeatTimer->setInterval(60000);   ///< 1 minute
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
@@ -58,6 +60,8 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
+
+    m_beaconVoltageBase = 4.0 / 0xFF;
 }
 
 void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
@@ -301,8 +305,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 return;
             }
             /// Parse the beacon data from the message
-            quint8 beaconVoltage = quint8(aofData.at(0));
-            quint8 flags         = quint8(aofData.at(1));
+            float beaconVoltage = quint8(aofData.at(0)) * m_beaconVoltageBase;
+            quint8 flags        = quint8(aofData.at(1));
 
 //            /// Remove parsed bytes from the array to make the parsing of the tag data a bit easier
 //            aofData = aofData.right(aofData.length() - 2);

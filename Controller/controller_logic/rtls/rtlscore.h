@@ -47,6 +47,8 @@ private:
     QTimer *m_heartbeatTimer;   ///< We send a periodical heartbeat message (NULL ALP ACK) to the gateway to reset the HW watchdog
     QTimer *m_watchdog;         ///< A watchdog timer for the gateway
     int m_watchdogTimeoutCount; ///< Used to count how many times has the above timer timed out
+
+    float m_beaconVoltageBase;
 };
 
 #endif // RTLSCORE_H
