@@ -136,6 +136,9 @@ private:
         return m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId;
     }
 
+    QDateTime m_lastRequestSent;
+    int m_minAllowedRequestInterval;    ///< This is the time in seconds when we should send a Controller status log to backend if no requests have been sent
+
 signals:
     void response(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 

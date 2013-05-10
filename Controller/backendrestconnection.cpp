@@ -30,6 +30,9 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     m_authServerUrl     = authServerUrl;
     m_authClientID      = authClientID;
     m_authClientSecret  = authClientSecret;
+
+    m_lastRequestSent   = QDateTime::currentDateTimeUtc();
+    m_minAllowedRequestInterval = 120;  ///< 120 seconds == 2 minutes
 }
 
 BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
@@ -55,6 +58,9 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     m_maxPendingBackendRequests = 40;
     m_restRequestTimeout = 20000;
     m_maxRequestTries = 30;
+
+    m_lastRequestSent   = QDateTime::currentDateTimeUtc();
+    m_minAllowedRequestInterval = 120;  ///< 120 seconds == 2 minutes
 }
 
 BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
@@ -199,6 +205,9 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
         RestRequest *request = new RestRequest(var.toMap());
         m_requestQueue.enqueue(request);
     }
+
+    m_lastRequestSent   = QDateTime::currentDateTimeUtc();
+    m_minAllowedRequestInterval = 120;  ///< 120 seconds == 2 minutes
 }
 
 
@@ -1119,7 +1128,21 @@ void BackendRestConnection::sslErrorHandler(/*QNetworkReply *qnr, */const QList<
 bool BackendRestConnection::startNextRequest()
 {
     /// Check if there are any requests in the queue
-    if(m_requestQueue.isEmpty()) return false;
+    if(m_requestQueue.isEmpty())
+    {
+        /// Check for running requests
+        if(m_runningRequestsList.isEmpty())
+        {
+            /// Check when the last request was sent
+            if(m_lastRequestSent > QDateTime::currentDateTimeUtc().addSecs(m_minAllowedRequestInterval))
+            {
+                /// @todo Add the Controller's current status in the details field of the event
+                postApEvent(Client::ErrorEvent, "Error situation in AP. No requests sent in " + QString::number(m_minAllowedRequestInterval)
+                            + " seconds", "");
+            }
+        }
+        return false;
+    }
     QNetworkRequest netreq;
     /// Check if we can make a new request
     if(newRequest(netreq, m_requestQueue.first()->url(), m_requestQueue.first()->bypassRequestCountCheck()))
@@ -1180,6 +1203,8 @@ bool BackendRestConnection::startNextRequest()
             delete request;
             return false;
         }
+        /// Update last request sent time
+        m_lastRequestSent   = QDateTime::currentDateTimeUtc();
         /// Attach the QNetworkReply object to the RestRequest object and increment request counter
         request->attachQNetworkReply(reply);
         request->incrementRequestCount();
