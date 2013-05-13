@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QUuid>
 #include "controller_conf.h"
 #include "backendrestconnection.h"
 #include "actions/action.h"
@@ -60,16 +61,28 @@ protected slots:
     /// @todo These two methods should probably be combined somehow
     /// Connected to a Tag Action's actionDone signal
 //    virtual void actionDone(const QString &actionID);
-    /// Connected to an AP Action's actionDone signal
-    virtual void apActionDone(const QString &actionID, bool local);
-    /// Connected to an AP Action's actionFailed signal
-    void apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
+    /// Connected to an AP Action's actionStopped signal
+    virtual void apActionStopped(Action *action);
+    /// Connected to an AP Action's actionPaused signal
+    virtual void apActionPaused(Action *action);
 
     /// AP Action handler
     virtual void actionHandler();
 
-    /// Removes a done AP action
-    bool removeDoneAPAction(const QString &actionID);
+    /**
+     * @brief removeDoneAPAction Removes a done AP action.
+     * @note This should only be used to delete backend Actions where the ID is guaranteed to be unique
+     * @param actionId The ID of the action to be deleted
+     * @return True if Action was found in the list and was done or if the list was empty
+     */
+    bool removeDoneAPAction(const QString &actionId);
+
+    /**
+     * @brief removeDoneAPAction Removes a done AP action.
+     * @param action A pointer to the Action we are trying to delete
+     * @return True if Action was found in the list and was done or if the list was empty
+     */
+    bool removeDoneAPAction(Action *action);
 
     /// Queries the backend for more actions
     virtual void queryBackend();

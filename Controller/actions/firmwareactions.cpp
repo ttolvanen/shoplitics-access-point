@@ -131,7 +131,7 @@ void ApFirmwareAction::run()
 
             case 0:
                 m_state = Done;
-                emit actionStopped(m_actionId);
+                emit actionStopped(this);
             break;
 
             default:

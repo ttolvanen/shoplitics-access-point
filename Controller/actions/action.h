@@ -107,7 +107,7 @@ public:
     /// @note This is only guaranteed to work for Actions received from the backend where the Ids are unique! Inherited classes should implement their own operator== methods!
     bool operator==(Action const &other)
     {
-        return this->m_actionId == other.m_actionId && this->m_actionType == other.m_actionType && this->m_apId == other.m_apId;
+        return this->m_actionId == other.m_actionId && this->m_actionType == other.m_actionType && this->m_apId == other.m_apId && this->m_local == other.m_local;
     }
 
     virtual QVariantMap toMap() const;
@@ -120,6 +120,11 @@ public:
     Action::Type type() const
     {
         return m_actionType;
+    }
+
+    bool isLocal() const
+    {
+        return m_local;
     }
 
 public slots:
@@ -139,7 +144,7 @@ protected slots:
     void pauseAction()
     {
         m_state = Paused;
-        emit actionPaused(m_actionId);
+        emit actionPaused(this);
     }
 
     /// BasicCommunication Error callback
@@ -147,9 +152,9 @@ protected slots:
 signals:
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
-    void actionStarted(QString &actionId);
-    void actionPaused(QString &actionId);
-    void actionStopped(QString &actionId);
+    void actionStarted(Action *action);  ///< Unused atm.
+    void actionPaused(Action *action);
+    void actionStopped(Action *action);
 
 protected:
     QString   m_actionId;
@@ -160,6 +165,7 @@ protected:
     int       m_maxFailCount;
     Type      m_actionType;
     QTimer   *m_actionTimer;
+    bool      m_local;  ///< Specifies if this Action is locally created, as opposed to being downloaded from the backend.
 };
 
 #endif // ACTION_H

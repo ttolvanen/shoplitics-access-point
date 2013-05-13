@@ -123,7 +123,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 /// Set interface objects, (only DASH7Client & DASH7Server needed)
                 action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
                 m_apActions.append(action);
@@ -132,7 +132,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             {
                 IsfbAction *action = new IsfbAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
 
@@ -194,9 +194,9 @@ void RtlsCore::actionHandler()
                         /// @note The file size is subject to change!
                         if(i < 5 && m_d0Data.size() == 15)
                         {
-                            action = new IsfbAction(m_apId, 0xD0, m_d0Data);
+                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
                             m_apActions.append(action);
@@ -468,9 +468,9 @@ void RtlsCore::watchdogTimeout()
         /// @note The file size is subject to change!
         if(i < 5 && m_d0Data.size() == 15)
         {
-            action = new IsfbAction(m_apId, 0xD0, m_d0Data);
+            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
             m_apActions.append(action);
@@ -546,10 +546,10 @@ void RtlsCore::watchdogTimeout()
     }
 }
 
-void RtlsCore::apActionDone(const QString &actionId, bool local)
+void RtlsCore::apActionStopped(Action *action)
 {
     /// We have to (re)start the watchdog if the action was a CC430 Firmware Action
-    if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction->actionId() == actionId) && m_pendingAction->type() == Action::APFirmwareActionType)
+    if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction == action) && m_pendingAction->type() == Action::APFirmwareActionType)
     {
         if(qobject_cast<ApFirmwareAction* >(m_pendingAction)->firmwareType() == "Cc430")
         {
@@ -562,7 +562,7 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
         /// The done Action was not the m_pendingAction. This should never happen, but we do this just in case.
         foreach(Action *a, m_apActions)
         {
-            if(a->actionId() == actionId && m_pendingAction->type() == Action::APFirmwareActionType)
+            if(a == action && m_pendingAction->type() == Action::APFirmwareActionType)
             {
                 if(qobject_cast<ApFirmwareAction* >(a)->firmwareType() == "Cc430")
                 {
@@ -574,7 +574,7 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
     }
 
     /// Call base class method
-    ControllerCore::apActionDone(actionId, local);
+    ControllerCore::apActionStopped(action);
 }
 
 

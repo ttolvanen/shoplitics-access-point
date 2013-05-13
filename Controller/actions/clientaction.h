@@ -47,8 +47,8 @@ public slots:
 
 protected:
     ClientAction(const QMap<QString, QVariant> &actionData);
-    ClientAction(Action::Type actionType, const QString &apId); ///< For local ClientActions
-    ClientAction(Action::Type actionType, const QString &apId, const QString &targetId, bool useSyncTrain, quint16 syncTrainLength = 0); ///< For remote ClientActions
+    ClientAction(const QString &actionId, Action::Type actionType, const QString &apId); ///< For local ClientActions
+    ClientAction(const QString &actionId, Action::Type actionType, const QString &apId, const QString &targetId, bool useSyncTrain, quint16 syncTrainLength = 0); ///< For remote ClientActions
 
     /// Pointers to Client objects
     BasicCommunication *m_comm;

@@ -40,7 +40,7 @@ protected slots:
 
     void watchdogTimeout();
 
-    void apActionDone(const QString &actionID, bool local);
+    void apActionStopped(Action *action);
 private:
     QByteArray m_d0Data;
 

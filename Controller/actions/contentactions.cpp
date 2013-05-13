@@ -97,8 +97,7 @@ void UploadContentAction::shellCommandResult(qulonglong tagID, uchar rssi, uchar
 
     m_actionTimer->stop();
 
-    m_state = Paused;
-    emit actionPaused(m_actionId);
+    pauseAction();
 
 //    resetRadioFailCounter();
 
@@ -150,8 +149,7 @@ void UploadContentAction::messageSent(bool status)
 //    QObject::disconnect(m_comm, SIGNAL(messageSent(bool)), this, SLOT(basicCommunicationMessageSent(bool)));
     m_actionTimer->stop();
 //    m_comm->disconnectCallbacks(this);
-    m_state = Paused;
-    emit actionPaused(m_actionId);
+    pauseAction();
 
     /// @todo We might not want to try the same packet again even if it failed (we might actually need to stop trying completely in case of fail!)
 //    if(status)

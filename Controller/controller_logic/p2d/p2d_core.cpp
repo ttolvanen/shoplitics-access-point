@@ -234,7 +234,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
                 /// Set interface objects, (only DASH7Client & DASH7Server needed)
                 action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
                 m_apActions.append(action);
@@ -243,7 +243,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             {
                 IsfbAction *action = new IsfbAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
             }

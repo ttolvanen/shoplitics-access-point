@@ -57,7 +57,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
     /// Connect the D7CommStateMachine action done signal
-    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
 
     /// Query the backend for new content
     m_backend->getContent(m_contentList.latestRevision() + 1);
@@ -187,7 +187,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
     /// Connect the D7CommStateMachine action done signal
-    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
 
     m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine").toMap());
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
@@ -321,7 +321,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 /// Set interface objects
                 action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionStopped(QString)), this, SLOT(apActionStopped(QString)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
                 m_apActions.append(action);
@@ -330,7 +330,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 ClientAction *action = new IsfbAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
 
@@ -449,9 +449,9 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A2Data.isEmpty())
                         {
-                            action = new IsfbAction(m_apId, 0xA2, m_A2Data);
+                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA2, m_A2Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
                             m_apActions.append(action);
@@ -478,9 +478,9 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A1Data.isEmpty())
                         {
-                            action = new IsfbAction(m_apId, 0xA1, m_A1Data);
+                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA1, m_A1Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
                             m_apActions.append(action);
@@ -1343,9 +1343,9 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A1Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
-            action = new IsfbAction(m_apId, 0xA1, m_A1Data);
+            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA1, m_A1Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
             m_apActions.append(action);
@@ -1368,9 +1368,9 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A2Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
-            action = new IsfbAction(m_apId, 0xA2, m_A2Data);
+            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA2, m_A2Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
             m_apActions.append(action);

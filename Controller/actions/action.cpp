@@ -24,6 +24,7 @@ Action::Action(const QString &actionId, Action::Type actionType, const QString &
     m_actionId       = actionId;
     m_actionType     = actionType;
     m_apId           = apId;
+    m_local          = true;
     m_actionTimer    = new QTimer(this);
     m_actionTimer->setSingleShot(true);
     m_actionTimer->setInterval(DEFAULT_ACTION_TIMEOUT);
@@ -55,7 +56,7 @@ Action::Action(const QMap<QString, QVariant> &actionData)
     m_actionId       = actionData.value("ActionSerialNumber").toString();
     m_actionType     = (Action::Type)actionData.value("ActionType").toInt();
     m_apId           = actionData.value("AccessPoint").toString();
-    
+    m_local          = false;
     m_actionTimer    = new QTimer(this);
     m_actionTimer->setSingleShot(true);
     int tempTimeout  = actionData.value("ActionTimeout").toInt();
@@ -90,7 +91,7 @@ bool Action::actionFailed(const QString &failureReason, bool overrideCounter)
     {
         emit logEvent(Client::ErrorEvent, "Action " + m_actionId + " failed", failureReason);
         m_state = Failed;
-        emit actionStopped(m_actionId);
+        emit actionStopped(this);
         return false;
     }
     m_state = Paused;
@@ -101,8 +102,7 @@ void Action::actionTimeout()
 {
     if(actionFailed("Action timeout"))
     {
-        m_state = Paused;
-        emit actionPaused(m_actionId);
+        pauseAction();
     }
 }
 
@@ -115,8 +115,7 @@ void Action::error(Client::ErrorCode errorCode)
 
     if(actionFailed("BasicCommunication error. Error code: " + QString::number(errorCode, 16)))
     {
-        m_state = Paused;
-        emit actionPaused(m_actionId);
+        pauseAction();
     }
 }
 

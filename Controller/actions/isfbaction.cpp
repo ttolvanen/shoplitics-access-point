@@ -22,7 +22,8 @@ IsfbAction::IsfbAction(const QMap<QString, QVariant> &actionData) : ClientAction
 }
 
 /// For local write Actions
-IsfbAction::IsfbAction(const QString &apId, const quint8 fileId, const QByteArray &data) : ClientAction(Action::IsfbActionType, m_apId)
+IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const quint8 fileId, const QByteArray &data)
+    : ClientAction(actionId, Action::IsfbActionType, m_apId)
 {
     m_apId             = apId;
     m_isfbActionType   = WriteAction;
@@ -32,7 +33,8 @@ IsfbAction::IsfbAction(const QString &apId, const quint8 fileId, const QByteArra
 }
 
 /// For local read Actions
-IsfbAction::IsfbAction(const QString &apId, const quint8 fileId) : ClientAction(Action::IsfbActionType, m_apId)
+IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const quint8 fileId)
+    : ClientAction(actionId, Action::IsfbActionType, m_apId)
 {
     m_apId             = apId;
     m_isfbActionType   = ReadAction;
@@ -41,7 +43,8 @@ IsfbAction::IsfbAction(const QString &apId, const quint8 fileId) : ClientAction(
 }
 
 /// For remote write Actions
-IsfbAction::IsfbAction(const QString &apId, const QString &targetId, const quint8 fileId, const QByteArray &data) : ClientAction(Action::IsfbActionType, m_apId)
+IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const QString &targetId, const quint8 fileId, const QByteArray &data)
+    : ClientAction(actionId, Action::IsfbActionType, m_apId)
 {
     m_apId             = apId;
     m_isfbActionType   = WriteAction;
@@ -52,7 +55,8 @@ IsfbAction::IsfbAction(const QString &apId, const QString &targetId, const quint
 }
 
 /// For remote read Actions
-IsfbAction::IsfbAction(const QString &apId, const QString &targetId, const quint8 fileId) : ClientAction(Action::IsfbActionType, m_apId)
+IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const QString &targetId, const quint8 fileId)
+    : ClientAction(actionId, Action::IsfbActionType, m_apId)
 {
     m_apId             = apId;
     m_isfbActionType   = ReadAction;
@@ -239,7 +243,7 @@ void IsfbAction::run()
 
             case 0:
                 m_state = Done;
-                emit actionStopped(m_actionId);
+                emit actionStopped(this);
             break;
 
             default:
