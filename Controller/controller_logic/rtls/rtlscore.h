@@ -2,12 +2,14 @@
 #define RTLSCORE_H
 
 #include "controllercore.h"
+#include "actions/firmwareactions.h"
+#include "actions/isfbaction.h"
 
 class RtlsCore : public ControllerCore
 {
     Q_OBJECT
 public:
-    explicit RtlsCore(BasicCommunicationr *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent);
     explicit RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent);

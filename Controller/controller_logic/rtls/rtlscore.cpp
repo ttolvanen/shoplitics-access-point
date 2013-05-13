@@ -1,6 +1,6 @@
 #include "rtlscore.h"
 
-RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                     BackendRestConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
@@ -119,19 +119,19 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                Action *action = new APFirmwareAction(a.toMap());
+                ApFirmwareAction *action = new ApFirmwareAction(a.toMap());
                 /// Set interface objects, (only DASH7Client & DASH7Server needed)
-                action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
+                action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
                 m_apActions.append(action);
             }
-            else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
+            else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
             {
-                Action *action = new ISFBAction(a.toMap());
-                action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                IsfbAction *action = new IsfbAction(a.toMap());
+                action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
@@ -175,12 +175,12 @@ void RtlsCore::actionHandler()
                 /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog and read the file 0xD0 (if needed) so we can rewrite it after the reprogramming
                 if(a->type() == Action::APFirmwareActionType)
                 {
-                    if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+                    if(((ApFirmwareAction*)a)->firmwareType() == "Cc430")
                     {
                         /// Stop watchdog
                         /// @todo Restart the watchdog when done!
                         m_watchdog->stop();
-                        ISFBAction *action;
+                        IsfbAction *action;
                         int i = 0;
                         /// Check if there is stored data, if not then try to read the current data
                         if(m_d0Data.isEmpty())
@@ -194,8 +194,8 @@ void RtlsCore::actionHandler()
                         /// @note The file size is subject to change!
                         if(i < 5 && m_d0Data.size() == 15)
                         {
-                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xD0, m_d0Data, 1);
-                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                            action = new IsfbAction(m_apId, 0xD0, m_d0Data);
+                            action->setClientInterfaceObjects(m_comm, m_client, m_server);
                             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
@@ -454,7 +454,7 @@ void RtlsCore::watchdogTimeout()
 
         /// Stop watchdog
         m_watchdog->stop();
-        ISFBAction *action;
+        IsfbAction *action;
         int i = 0;
         /// Check if there is stored data, if not then try to read the current data
         if(m_d0Data.isEmpty())
@@ -468,8 +468,8 @@ void RtlsCore::watchdogTimeout()
         /// @note The file size is subject to change!
         if(i < 5 && m_d0Data.size() == 15)
         {
-            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xD0, m_d0Data, 1);
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+            action = new IsfbAction(m_apId, 0xD0, m_d0Data);
+            action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
@@ -551,7 +551,7 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
     /// We have to (re)start the watchdog if the action was a CC430 Firmware Action
     if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction->actionId() == actionId) && m_pendingAction->type() == Action::APFirmwareActionType)
     {
-        if(qobject_cast<APFirmwareAction* >(m_pendingAction)->firmwareType() == "Cc430")
+        if(qobject_cast<ApFirmwareAction* >(m_pendingAction)->firmwareType() == "Cc430")
         {
             /// (Re)start watchdog
             m_watchdog->start();
@@ -564,7 +564,7 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
         {
             if(a->actionId() == actionId && m_pendingAction->type() == Action::APFirmwareActionType)
             {
-                if(qobject_cast<APFirmwareAction* >(a)->firmwareType() == "Cc430")
+                if(qobject_cast<ApFirmwareAction* >(a)->firmwareType() == "Cc430")
                 {
                     /// (Re)start watchdog
                     m_watchdog->start();

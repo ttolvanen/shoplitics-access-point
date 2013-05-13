@@ -26,7 +26,7 @@ public slots:
 //    void addContent(QVariant contentData);
 
     QList<ContentPacket> getPackets(quint16 fromRevNo, int count, bool *skip);
-    UploadContentAction *getAction(quint16 fromRevNo, int count, bool *skip);
+//    UploadContentAction *getAction(quint16 fromRevNo, int count, bool *skip);
 
 
     void deleteObsoleteContent(QList<quint16> activeRevisions);

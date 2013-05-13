@@ -92,7 +92,7 @@ public:
     /// Property methods
     /// Network settings
     quint16 VID(bool &ok) const;
-    void setVID(const quint16 vid);
+    bool setVID(const quint16 vid);
     quint8 deviceSubnet(bool &ok) const;
     void setDeviceSubnet(const quint8 subnet);
     quint8 beaconSubnet(bool &ok) const;

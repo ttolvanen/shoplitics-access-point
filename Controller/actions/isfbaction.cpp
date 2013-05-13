@@ -1,42 +1,64 @@
 #include "isfbaction.h"
 
-IsfbAction::IsfbAction(const QMap<QString, QVariant> &actionData)
+IsfbAction::IsfbAction(const QMap<QString, QVariant> &actionData) : ClientAction(actionData)
 {
-    m_isfbActionType = actionData.value("ReadWrite").toInt();
+    m_isfbActionType = (IsfbActionType)actionData.value("ReadWrite").toInt();
     m_data           = QByteArray::fromBase64(actionData.value("Payload").toString().toAscii());
-    m_fileId         = (IsfbActionType)actionData.value("FileId").toUInt();
+    m_fileId         = actionData.value("FileId").toUInt();
+
+    if(m_apId == m_targetId)
+    {
+        m_remoteIsfbAction = false;
+    }
+    else
+    {
+        m_remoteIsfbAction = true;
+    }
+
+    if(!actionData.contains("ActionPhase"))
+    {
+        m_phase = 1;
+    }
 }
 
 /// For local write Actions
-IsfbAction::IsfbAction(const QString &apId, const quint8 fileId, const QByteArray &data) : ClientAction(m_apId, Action::ISFBActionType)
+IsfbAction::IsfbAction(const QString &apId, const quint8 fileId, const QByteArray &data) : ClientAction(Action::IsfbActionType, m_apId)
 {
+    m_apId             = apId;
     m_isfbActionType   = WriteAction;
     m_remoteIsfbAction = false;
     m_data             = data;
+    m_fileId           = fileId;
 }
 
 /// For local read Actions
-IsfbAction::IsfbAction(const QString &apId, const quint8 fileId) : ClientAction(m_apId, Action::ISFBActionType)
+IsfbAction::IsfbAction(const QString &apId, const quint8 fileId) : ClientAction(Action::IsfbActionType, m_apId)
 {
+    m_apId             = apId;
     m_isfbActionType   = ReadAction;
     m_remoteIsfbAction = false;
+    m_fileId           = fileId;
 }
 
 /// For remote write Actions
-IsfbAction::IsfbAction(const QString &apId, const QString &targetId, const QByteArray &data) : ClientAction(m_apId, Action::ISFBActionType)
+IsfbAction::IsfbAction(const QString &apId, const QString &targetId, const quint8 fileId, const QByteArray &data) : ClientAction(Action::IsfbActionType, m_apId)
 {
+    m_apId             = apId;
     m_isfbActionType   = WriteAction;
     m_remoteIsfbAction = true;
     m_data             = data;
     m_targetId         = targetId;
+    m_fileId           = fileId;
 }
 
 /// For remote read Actions
-IsfbAction::IsfbAction(const QString &apId, const QString &targetId) : ClientAction(m_apId, Action::ISFBActionType)
+IsfbAction::IsfbAction(const QString &apId, const QString &targetId, const quint8 fileId) : ClientAction(Action::IsfbActionType, m_apId)
 {
+    m_apId             = apId;
     m_isfbActionType   = ReadAction;
     m_remoteIsfbAction = true;
     m_targetId         = targetId;
+    m_fileId           = fileId;
 }
 
 QVariantMap IsfbAction::toMap() const
@@ -50,12 +72,11 @@ QVariantMap IsfbAction::toMap() const
 
 void IsfbAction::error(Client::ErrorCode errorCode)
 {
-    if(incrementFailCounter("Error " QString::number(errorCode) + " while running ISFBAction")
+    if(actionFailed("Error " + QString::number(errorCode) + " while running ISFBAction"))
     {
         /// Try again
         //this->run();
-        m_state = Paused;
-        emit actionPaused();
+        pauseAction();
     }
 }
 
@@ -76,6 +97,7 @@ void IsfbAction::readResult(QString tagId, quint8 rssi, quint8 fileId, quint8 of
         //m_running = false;
 
         phaseDone();
+        pauseAction();
     }
     else
     {
@@ -87,9 +109,9 @@ void IsfbAction::writeResult(QString tagId, quint8 rssi, quint8 fileId, ALP::Fil
 {
     /// @todo Do something with the RSSI value
     Q_UNUSED(rssi);
-    if(tagID == m_targetID && fileId == m_fileId)
+    if(tagId == m_targetId && fileId == m_fileId)
     {
-        m_actionTimer.stop();
+        m_actionTimer->stop();
         //m_waitingForResponse = false;
         //resetRadioFailCounter();
 
@@ -100,14 +122,12 @@ void IsfbAction::writeResult(QString tagId, quint8 rssi, quint8 fileId, ALP::Fil
         }
         else
         {
-            if(incrementFailCounter("Failed to write data to tag" + QString::number(tagID, 16) + " file 0x" + QString::number(fileId, 16)))
+            if(!actionFailed("Failed to write data to tag" + tagId + " file 0x" + QString::number(fileId, 16)))
             {
-                /// Try again
-                //this->run();
-                m_state = Paused;
-                emit actionPaused();
+                return;
             }
         }
+        pauseAction();
     }
     else
     {
@@ -123,7 +143,7 @@ void IsfbAction::run()
         {
             case 1:
             /// @todo Should non-remote ISFB actions be made as their own separate Actions?
-            if(m_remote)
+            if(m_remoteIsfbAction)
             {
                 m_comm->setFrameControlFlags(0x00);
                 m_comm->setFrameControlFlagMask(0x00);
@@ -135,11 +155,11 @@ void IsfbAction::run()
                     m_comm->setClientResponseTimeout(m_syncTrainLength + 1000);
                     if(m_isfbActionType == WriteAction)
                     {
-                        m_comm->write(this, m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, m_data, true);
+                        m_comm->write(this, m_targetId.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, m_data, true);
                     }
                     else if(m_isfbActionType == ReadAction)
                     {
-                        m_comm->read(this, m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, true);
+                        m_comm->read(this, m_targetId.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, true);
                     }
                 }
                 else
@@ -147,20 +167,20 @@ void IsfbAction::run()
                     m_comm->setClientResponseTimeout(100);
                     if(m_isfbActionType == WriteAction)
                     {
-                        m_comm->write(this, m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, m_data, false);
+                        m_comm->write(this, m_targetId.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, m_data, false);
                     }
                     else if(m_isfbActionType == ReadAction)
                     {
-                        m_comm->read(this, m_targetID.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, false);
+                        m_comm->read(this, m_targetId.toULongLong(NULL, 16), m_fileId, ALP::ISFB, 0, 0xFF, 0x01, ALP::ISFB, 0, false);
                     }
                 }
 
                 m_state == Running;
-                m_actionTimer.start();
+                m_actionTimer->start();
             }
             else
             {
-                m_actionTimer.start();
+                m_actionTimer->start();
                 m_state = Running;
 
                 bool retval;
@@ -186,7 +206,7 @@ void IsfbAction::run()
                     }
                 }
 
-                m_actionTimer.stop();
+                m_actionTimer->stop();
                 /// If the Action was successful, go to next phase
                 if(retval)
                 {
@@ -198,12 +218,10 @@ void IsfbAction::run()
                     if(m_isfbActionType == WriteAction)
                     {
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ISFBAction, failed to write data to local file" << QString::number(m_fileId, 16);
-                        if(actionFailed("Failed to write data to local file 0x" + QString::number(m_fileId, 16)))
+                        if(!actionFailed("Failed to write data to local file 0x" + QString::number(m_fileId, 16)))
                         {
                             /// Try again
-                            //this->run();
-                            m_state = Paused;
-                            emit actionPaused();
+                            pauseAction();
                         }
                     }
                     else if(m_isfbActionType == ReadAction)
@@ -212,9 +230,7 @@ void IsfbAction::run()
                         if(actionFailed("Failed to read data from to local file 0x" + QString::number(m_fileId, 16)))
                         {
                             /// Try again
-                            //this->run();
-                            m_state = Paused;
-                            emit actionPaused();
+                            pauseAction();
                         }
                     }
                 }
@@ -223,12 +239,12 @@ void IsfbAction::run()
 
             case 0:
                 m_state = Done;
-                emit actionStopped();
+                emit actionStopped(m_actionId);
             break;
 
             default:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
-            actionFailed("Action in an unknown phase!", true);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
+                actionFailed("Action in an unknown phase!", true);
             break;
         }
     }

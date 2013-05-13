@@ -13,8 +13,8 @@ public:
 public slots:
     void run();
 
-    void basicCommunicationShellCommandResult(const QString &tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
-    void basicCommunicationError(Client::ErrorCode errorCode);
+    void shellCommandResult(const QString &tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
+    void error(Client::ErrorCode errorCode);
 };
 
 #endif // BEACONACTIONS_H

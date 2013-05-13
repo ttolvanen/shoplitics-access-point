@@ -4,15 +4,17 @@
 #include <QObject>
 #include <QFile>
 #include "controllercore.h"
+#include "actions/firmwareactions.h"
+#include "actions/isfbaction.h"
 #include "beeper.h"
 
 class P2D_Core : public ControllerCore
 {
     Q_OBJECT
 public:
-    P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, BackendRestConnection *rtlsBackend, QString apID, QObject *parent);
+    P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, BackendRestConnection *rtlsBackend, QString apID, QObject *parent);
 
-    P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, BackendRestConnection *rtlsBackend, const QVariantMap &data, QObject *parent);
+    P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, BackendRestConnection *rtlsBackend, const QVariantMap &data, QObject *parent);
 
 protected slots:
     void newActions(const QVariant &actionsJSON);

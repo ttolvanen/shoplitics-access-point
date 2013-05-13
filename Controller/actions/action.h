@@ -46,7 +46,7 @@ public:
     enum Type
     {
         GetAPParametersActionType = 0,
-        ISFBActionType            = 1,
+        IsfbActionType            = 1,
         ContentActionType         = 2,
         OpenVPNActionType         = 3,
         APFirmwareActionType      = 4,
@@ -133,6 +133,13 @@ protected slots:
     void phaseDone()
     {
         if(m_phase > 0) m_phase--;
+    }
+
+    /// @todo We should have some check here to make sure we can go to paused state!
+    void pauseAction()
+    {
+        m_state = Paused;
+        emit actionPaused(m_actionId);
     }
 
     /// BasicCommunication Error callback

@@ -50,7 +50,7 @@ public slots:
 //    virtual void displayDeviceResult(bool status);
 //    virtual void messageSent(bool status);
 
-    virtual void run() {Action::run();}
+//    virtual void run() { ClientAction::run();}
 
 protected:
 //    ContentAction();

@@ -326,7 +326,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
                 m_apActions.append(action);
             }
-            else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
+            else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
             {
                 ClientAction *action = new IsfbAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
@@ -1343,7 +1343,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A1Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
-            action = new IsfbAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
+            action = new IsfbAction(m_apId, 0xA1, m_A1Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
@@ -1368,8 +1368,8 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A2Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
-            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA2, m_A2Data, 1);
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+            action = new IsfbAction(m_apId, 0xA2, m_A2Data);
+            action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 

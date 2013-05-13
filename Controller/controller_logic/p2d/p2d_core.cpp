@@ -1,6 +1,6 @@
 #include "p2d_core.h"
 
-P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                     BackendRestConnection *backend, BackendRestConnection *rtlsBackend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
@@ -53,7 +53,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_queryTimer->start();
 }
 
-P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, BackendRestConnection *rtlsBackend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("P2D_Core").toMap(), parent)
 {
@@ -230,19 +230,19 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                Action *action = new APFirmwareAction(a.toMap());
+                ApFirmwareAction *action = new ApFirmwareAction(a.toMap());
                 /// Set interface objects, (only DASH7Client & DASH7Server needed)
-                action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
+                action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
                 m_apActions.append(action);
             }
-            else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
+            else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
             {
-                Action *action = new ISFBAction(a.toMap());
-                action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                IsfbAction *action = new IsfbAction(a.toMap());
+                action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
@@ -335,7 +335,8 @@ void P2D_Core::queryForTags()
     time.append(*((quint8*)(&currentTime)+1));
     time.append(*(quint8*)&currentTime);
 
-    m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
+    /// We don't connect any callbacks, because the waitForRadioResponse variable is false. This means that all possible responses will be sent by the DASH7Client object using the messageToController that is connected to this object's messageHandler slot (Super confusing! :( )
+    m_comm->anycastRead(NULL, 0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
 }
 
 

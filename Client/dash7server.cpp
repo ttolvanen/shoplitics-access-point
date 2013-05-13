@@ -262,7 +262,7 @@ quint16 DASH7Server::VID(bool &ok) const
     return temp;
 }
 
-void DASH7Server::setVID(const quint16 vid)
+bool DASH7Server::setVID(const quint16 vid)
 {
     QByteArray temp;
     temp.append(*((quint8*)(&vid)+1));
@@ -271,12 +271,15 @@ void DASH7Server::setVID(const quint16 vid)
     if(writeData(0, 0, temp))
     {
         /// Ok
+        emit releaseMPipe(this);
+        return true;
     }
     else
     {
         /// Error
+        emit releaseMPipe(this);
+        return true;
     }
-    emit releaseMPipe(this);
 }
 
 quint8 DASH7Server::deviceSubnet(bool &ok) const

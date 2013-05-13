@@ -13,8 +13,7 @@ class ClientAction : public Action
 {
     Q_OBJECT
 public:
-    ClientAction(const QMap<QString, QVariant> &actionData);
-    virtual ~ClientAction() {};
+    virtual ~ClientAction() {}
     virtual QVariantMap toMap() const;
     void setClientInterfaceObjects(BasicCommunication *comm, DASH7Client *client, DASH7Server *server)
     {
@@ -47,6 +46,10 @@ public slots:
     }
 
 protected:
+    ClientAction(const QMap<QString, QVariant> &actionData);
+    ClientAction(Action::Type actionType, const QString &apId); ///< For local ClientActions
+    ClientAction(Action::Type actionType, const QString &apId, const QString &targetId, bool useSyncTrain, quint16 syncTrainLength = 0); ///< For remote ClientActions
+
     /// Pointers to Client objects
     BasicCommunication *m_comm;
     DASH7Server        *m_server;
@@ -56,6 +59,7 @@ protected:
     
     QString m_targetId;
     bool    m_useSyncTrain;
+    quint16 m_syncTrainLength;
 };
 
 #endif //CLIENTACTION_H

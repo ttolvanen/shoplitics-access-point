@@ -1,6 +1,6 @@
 #include "es_core.h"
 
-ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRestConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
@@ -8,7 +8,7 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
     m_tagTimeoutValue = 200000;
 }
 
-ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+ES_Core::ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("ES_Core").toMap(), parent)
 {
@@ -76,13 +76,12 @@ void ES_Core::newActions(const QVariant &actionsJSON)
         }
         else
         {
-            Action *action;
+            ClientAction *action;
             /// Check if this is a proper accepted action for this type of Tags and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == 1)  /// IFSBAction (Read/Write)
             {
-                /// @todo ISFBAction class is not finished. Finish it!
-                action = new ISFBAction(a.toMap());
-                ((ISFBAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                action = new IsfbAction(a.toMap());
+                ((IsfbAction*)action)->setClientInterfaceObjects(m_comm, m_client, m_server);
             }
             else if(a.toMap().value("ActionType").toInt() == 2)  /// ContentAction
             {
@@ -90,7 +89,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::ShowScreenActionType)
                 {
                     action = new ShowScreenAction(a.toMap());
-                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                    ((ContentAction*)action)->setClientInterfaceObjects(m_comm, m_client, m_server);
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::DeleteContentActionType)
                 {
@@ -101,7 +100,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                      || (ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadAndShowContentActionType)
                 {
                     action = new UploadContentAction(a.toMap());
-                    ((ContentAction*)action)->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
+                    ((ContentAction*)action)->setClientInterfaceObjects(m_comm, m_client, m_server);
                 }
                 else
                 {
@@ -122,7 +121,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
-                Tag* tag = new Tag(targetID, m_endpoint, m_comm, m_client, m_server, m_display);
+                Tag* tag = new Tag(targetID);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
@@ -179,7 +178,7 @@ void ES_Core::newTags(const QVariant &tagsJSON)
         if(!m_tags.contains(tagID))
         {
             /// New tag, add it to the tag list
-            Tag* tag = new Tag(tagID, m_endpoint, m_comm, m_client, m_server, m_display);
+            Tag* tag = new Tag(tagID);
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
             /// Connect releaseCore signal
@@ -354,20 +353,12 @@ void ES_Core::tagCommunicationTimeout()
     /// Get the corresponding Tag ID
     QString tagID = m_timerTable.value(timer);
 
-    /// Create new read ISFBAction action
-    ISFBAction *action = new ISFBAction("-1", tagID, 0x20, QByteArray(), 0);
+    /// Create new read IsfbAction action
+    IsfbAction *action = new IsfbAction(m_apId, tagID, 0x20);
 
-//    /// Connect actionDone signal
-//    QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
-//    /// Connect uploadRSSI signal
-//    QObject::connect(action, SIGNAL(uploadRSSI(qint8)), this, SLOT(newRawTagStatus(qint8)));
-//    /// Connect uploadRawStatus signal
-//    QObject::connect(action, SIGNAL(uploadRawStatus(qint8,qint16)), this, SLOT(newRawTagStatus(qint8,qint16)));
-    action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-    action->setRemote(true);
+    action->setClientInterfaceObjects(m_comm, m_client, m_server);
     action->setSyncTrain(true);
-    action->setActionDetails("Voltage query Action");
-//    m_actionQueue.insertMulti(0, action);
+//    action->setActionDetails("Voltage query Action");
     /// @todo fix
     if(!m_tags.value(tagID)->hasUndoneActions())
     {

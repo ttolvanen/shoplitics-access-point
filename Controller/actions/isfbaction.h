@@ -14,10 +14,10 @@ public:
     };
 
     IsfbAction(const QMap<QString, QVariant> &actionData);
-    IsfbAction(const QString &apId, const quint8 fileId, const QByteArray &data);       ///< For local write Actions
-    IsfbAction(const QString &apId, const quint8 fileId);                               ///< For local read Actions
-    IsfbAction(const QString &apId, const QString &targetId, const QByteArray &data);   ///< For remote write Actions
-    IsfbAction(const QString &apId, const QString &targetId);                           ///< For remote read Actions
+    IsfbAction(const QString &apId, const quint8 fileId, const QByteArray &data);                           ///< For local write Actions
+    IsfbAction(const QString &apId, const quint8 fileId);                                                   ///< For local read Actions
+    IsfbAction(const QString &apId, const QString &targetId, const quint8 fileId, const QByteArray &data);  ///< For remote write Actions
+    IsfbAction(const QString &apId, const QString &targetId, const quint8 fileId);                          ///< For remote read Actions
     QVariantMap toMap() const;
 
     bool operator==(IsfbAction const &other)
@@ -38,6 +38,7 @@ public slots:
 private slots:
     void readResult(QString tagId, quint8 rssi, quint8 fileId, quint8 offset, QByteArray data);
     void writeResult(QString tagId, quint8 rssi, quint8 fileId, ALP::FileError errorValue);
+    void error(Client::ErrorCode errorCode);
 
 private:
     QByteArray       m_data;
