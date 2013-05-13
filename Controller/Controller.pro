@@ -62,7 +62,8 @@ SOURCES  += main.cpp \
     controller_logic/rtls/rtlscore.cpp \
     actions/clientaction.cpp \
     actions/isfbaction.cpp \
-    actions/firmwareactions.cpp
+    actions/firmwareactions.cpp \
+    actions/apaction.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -89,7 +90,8 @@ HEADERS  += \
     controller_logic/rtls/rtlscore.h \
     actions/clientaction.h \
     actions/isfbaction.h \
-    actions/firmwareactions.h
+    actions/firmwareactions.h \
+    actions/apaction.h
 
 LIBS  += -lqjson\
          -L../Client -lClient
