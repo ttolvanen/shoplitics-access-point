@@ -342,11 +342,11 @@ void ControllerCore::queryBackend()
             return;
     }
 
-    if(!m_dummyActions.isEmpty())
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Action(s) found. Not querying for more Actions.";
-        return;
-    }
+    //if(!m_dummyActions.isEmpty())
+    //{
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Action(s) found. Not querying for more Actions.";
+        //return;
+    //}
 
     m_backend->getAllActions();
 }

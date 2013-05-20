@@ -133,7 +133,7 @@ protected:
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
           //ID                   //Type      //done
-    QHash<QString, QPair<Action::Type, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
+    //QHash<QString, QPair<Action::Type, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H
