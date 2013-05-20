@@ -62,7 +62,9 @@ public:
 protected:
     /**
      * @brief This constructor is used to create local Actions, i.e. Actions that were not downloaded from the backend.
-     * @param actionId Backend actionIds > 0, which means when creating a local action this should be < 0, empty or a non-numeric value.
+     * @param actionId Backend actionIds are (obviously) received from the backend, local IDs should be requested from the QUuid class.
+     * @param actionType The type of the Action
+     * @param apId The UID of the AP
      * */
     Action(const QString &actionId, Action::Type actionType, const QString &apId);
     /**

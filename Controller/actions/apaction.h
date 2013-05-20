@@ -8,11 +8,11 @@ class ApAction : public Action
 {
     Q_OBJECT
 public:
-    void ApAction();
+    ApAction();
 
     bool operator==(const ApAction &other)
     {
-        return Action::operator==(qobject_cast<const Action&>(other));
+        return Action::operator==(dynamic_cast<const Action&>(other));
     }
 
     void setBackendObjectPointer(BackendRestConnection *backend)
