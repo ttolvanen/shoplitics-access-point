@@ -321,6 +321,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 /// Set interface objects
                 action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
+                QObject::connect(action, SIGNAL(actionPaused(QString)), this, SLOT(apActionPaused(QString)));
                 QObject::connect(action, SIGNAL(actionStopped(QString)), this, SLOT(apActionStopped(QString)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
@@ -330,7 +331,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 ClientAction *action = new IsfbAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
+                QObject::connect(action, SIGNAL(actionPaused(QString)), this, SLOT(apActionPaused(QString)));
+                QObject::connect(action, SIGNAL(actionStopped(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
                 QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_apActions.append(action);
 
@@ -381,8 +383,9 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 /// Set interface objects
                 action->setClientInterfaceObjects(m_comm, NULL, NULL);
                 /// Connect signals
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(beaconActionDone(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(beaconActionFailed(QString,bool,QString,QString)));
+                QObject::connect(action, SIGNAL(actionPaused(QString)), this, SLOT(apActionPaused(QString)));
+                QObject::connect(action, SIGNAL(actionStopped(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
+                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 m_beaconActionList.append(action);
                 m_commStateMachine->requestBeaconListenOn();
             }
@@ -866,7 +869,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     }
                 }
 
-                if(undoneActions)
+                if(!undoneActions)
                 {
                     /// There were no undone Beacon Actions. Clear the beacon listen bit.
                     m_commStateMachine->requestBeaconListenOff();
