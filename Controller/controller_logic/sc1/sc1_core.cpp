@@ -1531,22 +1531,22 @@ bool SC1_Core::removeDoneBeaconAction(const QString &actionId)
 }
 
 
-void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
-{
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An Beacon Action has failed!";
+//void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
+//{
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An Beacon Action has failed!";
 
-    if(local)
-    {
-        /// @note Can we just delete locally created Beacon Actions like this when they fail?
-        this->beaconActionDone(actionID, local);
-        m_backend->postApEvent(Client::ErrorEvent, "A locally created Beacon Action has failed:" + failMessage, actionDetails);
-    }
-    else
-    {
-        m_backend->postApEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
-        m_backend->deleteAction(actionID);
-    }
-}
+//    if(local)
+//    {
+//        /// @note Can we just delete locally created Beacon Actions like this when they fail?
+//        this->beaconActionDone(actionID, local);
+//        m_backend->postApEvent(Client::ErrorEvent, "A locally created Beacon Action has failed:" + failMessage, actionDetails);
+//    }
+//    else
+//    {
+//        m_backend->postApEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
+//        m_backend->deleteAction(actionID);
+//    }
+//}
 
 void SC1_Core::queryBackend()
 {
