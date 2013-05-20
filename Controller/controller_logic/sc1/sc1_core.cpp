@@ -277,11 +277,17 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 }
             }
 
-            if(m_dummyActions.keys().contains(actionID)) continue;
+            //if(m_dummyActions.keys().contains(actionID)) continue;
 
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::ContentActionType && a.toMap().value("ContentActionType") == ContentAction::GetContentActionType)  /// GetContentAction
             {
+                ApAction *action = new GetContentAction(a.toMap(), m_contentList.latestRevision());
+                action->setBackendObjectPointer(m_backend);
+                QObject::connect(action, SIGNAL(actionPaused(QString)), this, SLOT(apActionPaused(QString)));
+                QObject::connect(action, SIGNAL(actionStopped(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(this,   SIGNAL(contentReceived()), action, SLOT(contentReceived());
                 /// @todo We delete the GetContentAction right after doing the query succesfully,
                 ///       until I can figure out a way to do it properly after the content have been loaded, with this new backend logic
                 /// Check if we can do both requests here
@@ -323,8 +329,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionPaused(QString)), this, SLOT(apActionPaused(QString)));
                 QObject::connect(action, SIGNAL(actionStopped(QString)), this, SLOT(apActionStopped(QString)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
@@ -333,7 +339,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionPaused(QString)), this, SLOT(apActionPaused(QString)));
                 QObject::connect(action, SIGNAL(actionStopped(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
 
                 /// If this was a write ISFB 0xA1 or 0xA2 Action, then we need to store the data
@@ -358,12 +364,18 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
 
-                /// Reset the content here and delete the Action immediately
+                /// Try to delete the Action immediately and if the Request creation succeeds then reset the AP
+                /// (If the deleteAction fails (too many requests) we just try this again when we Get Actions again)
                 if(m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString()))
                 {
+                    /// Create the Action object even though it is an empty Action that isn't actually ever "run"
+                    /// but we need it when when checking downloaded Action IDs earlier in this method
+                    /// @todo Should we have separate reset content & reset AP Actions?
+                    ResetApAction action = new ResetApAction(a.toMap());
+                    m_apActions.append(action); /// Add Action to Actions list
                     this->resetContent();
-                    /// Should we not add this to the dummy list?
-                    m_dummyActions.insert(actionID, qMakePair(Action::ResetAPContentActionType, true));
+                    // /// Should we not add this to the dummy list?
+                    //m_dummyActions.insert(actionID, qMakePair(Action::ResetAPContentActionType, true));
                 }
                 else continue;
             }
@@ -382,10 +394,9 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 ClientAction *action = new ResetBeaconAction(a.toMap());
                 /// Set interface objects
                 action->setClientInterfaceObjects(m_comm, NULL, NULL);
-                /// Connect signals
-                QObject::connect(action, SIGNAL(actionPaused(QString)), this, SLOT(apActionPaused(QString)));
+                /// Connect needed signals
                 QObject::connect(action, SIGNAL(actionStopped(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_beaconActionList.append(action);
                 m_commStateMachine->requestBeaconListenOn();
             }
@@ -852,6 +863,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             emit beaconDataReceived();
 
             /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
+            /// @todo Should we move this Beacon Action handling to the D7CommStateMachine ?
             if(m_commStateMachine->beaconListenBitState())
             {
                 bool noUndoneActions = true;
