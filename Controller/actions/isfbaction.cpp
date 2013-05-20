@@ -222,7 +222,7 @@ void IsfbAction::run()
                     if(m_isfbActionType == WriteAction)
                     {
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ISFBAction, failed to write data to local file" << QString::number(m_fileId, 16);
-                        if(!actionFailed("Failed to write data to local file 0x" + QString::number(m_fileId, 16)))
+                        if(actionFailed("Failed to write data to local file 0x" + QString::number(m_fileId, 16)))
                         {
                             /// Try again
                             pauseAction();
