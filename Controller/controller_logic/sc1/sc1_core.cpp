@@ -870,6 +870,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             emit beaconDataReceived();
 
             /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
+            /// @todo Should we move this Beacon Action handling to the D7CommStateMachine ?
             if(m_commStateMachine->beaconListenBitState())
             {
                 bool noUndoneActions = true;
