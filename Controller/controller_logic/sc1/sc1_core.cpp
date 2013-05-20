@@ -854,14 +854,14 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Run a Beacon Action if the beacon listen bit is on and if there are any Beacon Actions
             if(m_commStateMachine->beaconListenBitState())
             {
-                bool undoneActions = true;
+                bool noUndoneActions = true;
                 /// Check if there are any undone Actions
                 foreach (Action *a, m_beaconActionList)
                 {
                     /// Get the next undone action
                     if(!a->isDone())
                     {
-                        undoneActions = false;
+                        noUndoneActions = false;
 //                        QString id = a->actionId();
                         a->run();
                         break;
@@ -869,7 +869,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     }
                 }
 
-                if(!undoneActions)
+                if(noUndoneActions)
                 {
                     /// There were no undone Beacon Actions. Clear the beacon listen bit.
                     m_commStateMachine->requestBeaconListenOff();
