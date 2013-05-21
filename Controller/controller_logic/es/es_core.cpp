@@ -354,7 +354,7 @@ void ES_Core::tagCommunicationTimeout()
     QString tagID = m_timerTable.value(timer);
 
     /// Create new read IsfbAction action
-    IsfbAction *action = new IsfbAction(m_apId, tagID, 0x20);
+    IsfbAction *action = new IsfbAction(QUuid::createUuid().toString(), m_apId, tagID, 0x20);
 
     action->setClientInterfaceObjects(m_comm, m_client, m_server);
     action->setSyncTrain(true);
