@@ -190,7 +190,7 @@ void UploadContentAction::messageSent(bool status)
 //    }
 }
 
-void UploadContentAction::announcementOfFile(const MPipeMessage &message)
+void UploadContentAction::announcementOfFile(const MPipeMessage &/*message*/)
 {
 //    /// Check state
 //    if(m_state == 0)

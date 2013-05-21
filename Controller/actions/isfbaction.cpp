@@ -87,6 +87,7 @@ void IsfbAction::error(Client::ErrorCode errorCode)
 void IsfbAction::readResult(QString tagId, quint8 rssi, quint8 fileId, quint8 offset, QByteArray data)
 {
     Q_UNUSED(offset);   ///< We always read the whole file. (Should we then check if offset == 0?)
+    Q_UNUSED(rssi);
 
     /// Check tagId
     if(tagId == m_targetId && fileId == m_fileId)
@@ -179,7 +180,7 @@ void IsfbAction::run()
                     }
                 }
 
-                m_state == Running;
+                m_state = Running;
                 m_actionTimer->start();
             }
             else
