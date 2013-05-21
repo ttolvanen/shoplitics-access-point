@@ -1,4 +1,4 @@
-#include "apaction.h"
+#include "apactions.h"
 
 ApAction::ApAction(const QMap<QString, QVariant> &actionData) : Action(actionData) {}
 
@@ -16,13 +16,13 @@ void ResetApAction::run()
 
 
 
-GetContent::GetContent(const QMap<QString, QVariant> &actionData, quint16 latestContentNum) : ApAction(actionData)
+GetContentAction::GetContentAction(const QMap<QString, QVariant> &actionData, quint16 latestContentNum) : ApAction(actionData)
 {
     m_latestContentNum = latestContentNum;
     m_phase = 1;
 }
 
-void GetContent::run()
+void GetContentAction::run()
 {
     if(m_state == Undone || m_state == Paused)
     {
@@ -36,9 +36,9 @@ void GetContent::run()
                 }
                 else
                 {
-                    if(actionFailed("Could not make a getContent request"))
+                    if(actionFailed("GetContentAction: Could not make a getContent request"))
                     {
-                        actionPaused();
+                        emit actionPaused(this);
                     }
                 }
 
@@ -50,7 +50,49 @@ void GetContent::run()
     }
 }
 
-void GetContent::contentReceived()
+void GetContentAction::contentReceived()
+{
+    if(m_state == Running)
+    {
+        m_state = Paused;
+        phaseDone();
+        run();
+    }
+}
+
+
+
+GetParametersAction::GetParametersAction(const QMap<QString, QVariant> &actionData) : ApAction(actionData) {}
+
+void GetParametersAction::run()
+{
+    if(m_state == Undone || m_state == Paused)
+    {
+        switch(m_phase)
+        {
+            case 1:
+                /// @todo Start the timer!
+                if(m_backend->getAp())
+                {
+                    m_state = Running;
+                }
+                else
+                {
+                    if(actionFailed("GetParametersAction: Could not make a getAp request"))
+                    {
+                        emit actionPaused(this);
+                    }
+                }
+
+            case 0:
+                m_state = Done;
+                emit actionStopped(this);
+            break;
+        }
+    }
+}
+
+void GetParametersAction::parametersReceived()
 {
     if(m_state == Running)
     {

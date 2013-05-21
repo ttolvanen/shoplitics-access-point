@@ -19,7 +19,7 @@ public:
     {
         m_backend = backend;
     }
-private:
+protected:
     BackendRestConnection *m_backend;
 };
 
@@ -38,7 +38,7 @@ class GetContentAction : public ApAction
 {
     Q_OBJECT
 public:
-    GetContent(const QMap<QString, QVariant> &actionData, quint16 latestContentNum);
+    GetContentAction(const QMap<QString, QVariant> &actionData, quint16 latestContentNum);
 
 public slots:
     void run();
@@ -48,4 +48,14 @@ private:
     quint16 m_latestContentNum;
 };
 
+class GetParametersAction : public ApAction
+{
+    Q_OBJECT
+public:
+    GetParametersAction(const QMap<QString, QVariant> &actionData);
+
+public slots:
+    void run();
+    void parametersReceived();
+};
 #endif //APACTION_H
