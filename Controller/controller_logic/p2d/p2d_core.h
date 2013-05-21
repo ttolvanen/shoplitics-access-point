@@ -6,6 +6,7 @@
 #include "controllercore.h"
 #include "actions/firmwareactions.h"
 #include "actions/isfbaction.h"
+#include "actions/apactions.h"
 #include "beeper.h"
 
 class P2D_Core : public ControllerCore

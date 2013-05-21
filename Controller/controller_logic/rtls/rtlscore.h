@@ -4,6 +4,7 @@
 #include "controllercore.h"
 #include "actions/firmwareactions.h"
 #include "actions/isfbaction.h"
+#include "actions/apactions.h"
 
 class RtlsCore : public ControllerCore
 {

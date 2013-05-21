@@ -7,7 +7,7 @@
 #include "actions/isfbaction.h"
 #include "actions/contentactions.h"
 #include "actions/beaconactions.h"
-#include "actions/apaction.h"
+#include "actions/apactions.h"
 #include "sc1/contentlist.h"
 #include "sc1/dash7communicationstatemachine.h"
 #include "sc1/applicationstatemachine.h"
