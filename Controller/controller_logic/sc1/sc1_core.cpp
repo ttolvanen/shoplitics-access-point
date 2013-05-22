@@ -187,7 +187,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
     /// Connect the D7CommStateMachine action done signal
-    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionStopped(QString,bool)));
+    QObject::connect(m_commStateMachine, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
 
     m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine").toMap());
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);

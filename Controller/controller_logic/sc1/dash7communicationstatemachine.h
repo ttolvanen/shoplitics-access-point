@@ -39,7 +39,7 @@ public:
 signals:
     void contentTransmissionDone(quint16 highestSentRevision);
     void commCycleDone();
-    void actionDone(Action *action);
+    void actionStopped(Action *action);
     void commTimeout(int timeoutCount);
     void reportStatus();
     void tagsToReset();
