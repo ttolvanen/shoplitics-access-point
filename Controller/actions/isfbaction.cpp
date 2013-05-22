@@ -212,6 +212,7 @@ void IsfbAction::run()
                 }
 
                 m_actionTimer->stop();
+                m_state = Paused;
                 /// If the Action was successful, go to next phase
                 if(retval)
                 {
