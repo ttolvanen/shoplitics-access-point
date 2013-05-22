@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       beaconactions.h
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      Beacon related Actions
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #ifndef BEACONACTIONS_H
 #define BEACONACTIONS_H
 

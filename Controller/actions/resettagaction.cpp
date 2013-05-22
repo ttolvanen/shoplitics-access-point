@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       resettagaction.cpp
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      Action used to reset a tag
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #include "resettagaction.h"
 
 ResetTagAction::ResetTagAction(const QMap<QString, QVariant> &actionData) : ClientAction(actionData)

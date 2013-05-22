@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       firmwareactions.h
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      Actions related updating the firmwares of various devices
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #ifndef FIRMWAREACTION_H
 #define FIRMWAREACTION_H
 

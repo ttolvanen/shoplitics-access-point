@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       contentactions.cpp
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      Actions related to content transmission
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #include "contentactions.h"
 #include "controller_conf.h"
 

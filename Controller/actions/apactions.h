@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       apaction.h
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       30 April 2013
+/// @brief      AP Action base class & subclasses
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #ifndef APACTION_H
 #define APACTION_H
 

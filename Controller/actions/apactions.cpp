@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       apactions.cpp
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       30 April 2013
+/// @brief      AP Action base class & subclasses
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #include "apactions.h"
 
 ApAction::ApAction(const QMap<QString, QVariant> &actionData) : Action(actionData) {}

@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       clientaction.h
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      ClientAction base class
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #ifndef CLIENTACTION_H
 #define CLIENTACTION_H
 

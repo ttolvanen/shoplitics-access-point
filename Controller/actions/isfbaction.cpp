@@ -1,3 +1,19 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       isfbaction.cpp
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      Action(s) used to read & write local & remote ISFB files
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #include "isfbaction.h"
 
 IsfbAction::IsfbAction(const QMap<QString, QVariant> &actionData) : ClientAction(actionData)
