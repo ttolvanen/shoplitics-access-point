@@ -41,6 +41,7 @@ void GetContentAction::run()
                         emit actionPaused(this);
                     }
                 }
+            break;
 
             case 0:
                 m_state = Done;
@@ -62,7 +63,10 @@ void GetContentAction::contentReceived()
 
 
 
-GetParametersAction::GetParametersAction(const QMap<QString, QVariant> &actionData) : ApAction(actionData) {}
+GetParametersAction::GetParametersAction(const QMap<QString, QVariant> &actionData) : ApAction(actionData)
+{
+    m_phase = 1;
+}
 
 void GetParametersAction::run()
 {
@@ -83,6 +87,7 @@ void GetParametersAction::run()
                         emit actionPaused(this);
                     }
                 }
+            break;
 
             case 0:
                 m_state = Done;
