@@ -204,7 +204,7 @@ void IsfbAction::run()
                 m_actionTimer->start();
                 m_state = Running;
 
-                bool retval;
+                bool retval = false;
                 if(m_isfbActionType == WriteAction)
                 {
                     retval = m_server->writeToISF(m_fileId, 0, m_data);

@@ -104,7 +104,6 @@ LIBS  += -L../NMEAReader -lNMEAReader
 CONFIG(debug, debug|release) {
     LIBS  += -lqextserialportd
 } else {
-#    LIBS  += -L../Client -lClient
     LIBS  += -lqextserialport
 }
 

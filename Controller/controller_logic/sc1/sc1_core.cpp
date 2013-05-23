@@ -1073,13 +1073,13 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     temp.append(*((quint8*)(&revision)+1));
     temp.append(*(quint8*)&revision);
 
-    /// @test This if is for catching the mystical 0xFFFF sync revision problem
-    if(revision == 0xFFFF)
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Writing revision 0xFFFF to sync msg";
-        m_backend->postApEvent(Client::ErrorEvent, "ERROR. Writing revision 0xFFFF to sync msg", "");
-//        while(true) Client::SleeperThread::sleep(6000);
-    }
+//    /// @test This if is for catching the mystical 0xFFFF sync revision problem
+//    if(revision == 0xFFFF)
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Writing revision 0xFFFF to sync msg";
+//        m_backend->postApEvent(Client::ErrorEvent, "ERROR. Writing revision 0xFFFF to sync msg", "");
+////        while(true) Client::SleeperThread::sleep(6000);
+//    }
 
     if(m_server->writeToISF(0xA0, 3, temp))
     {
