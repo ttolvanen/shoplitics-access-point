@@ -309,7 +309,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-                QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(apFirmwareUpdated()), this, SLOT(shutDown()));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
             }
@@ -454,8 +454,9 @@ void SC1_Core::actionHandler()
                         {
                             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA2, m_A2Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
                             m_apActions.append(action);
 //                            m_apActions.append(action2);
@@ -483,8 +484,9 @@ void SC1_Core::actionHandler()
                         {
                             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA1, m_A1Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
                             m_apActions.append(action);
 //                            fileData.clear();
@@ -1284,6 +1286,7 @@ void SC1_Core::resetContent()
 
 void SC1_Core::saveControllerData() const
 {
+    return; ///< For testing
     /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());

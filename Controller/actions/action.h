@@ -142,7 +142,7 @@ protected slots:
         if(m_phase > 0) m_phase--;
     }
 
-    /// @todo We should have some check here to make sure we can go to paused state!
+    /// @todo We should have some check here to make sure we can go to the Paused state!
     void pauseAction()
     {
         m_state = Paused;

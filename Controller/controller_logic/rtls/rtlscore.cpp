@@ -202,8 +202,9 @@ void RtlsCore::actionHandler()
                         {
                             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(Action*)), this, SLOT(apActionStopped(Action*)));
-                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
                             m_apActions.append(action);
                         }
@@ -476,8 +477,9 @@ void RtlsCore::watchdogTimeout()
         {
             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
-            QObject::connect(action, SIGNAL(actionDone(Action*)), this, SLOT(apActionStopped(Action*)));
-            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
             m_apActions.append(action);
         }
