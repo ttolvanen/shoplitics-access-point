@@ -27,7 +27,7 @@ void ResetBeaconAction::run()
 {
     if(m_state == Undone || m_state == Paused)
     {
-        switch(m_state)
+        switch(m_phase)
         {
             case 1:
             {

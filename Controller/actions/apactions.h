@@ -50,6 +50,7 @@ public slots:
     void run();
 };
 
+
 class GetContentAction : public ApAction
 {
     Q_OBJECT
