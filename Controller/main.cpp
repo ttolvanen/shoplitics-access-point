@@ -32,13 +32,6 @@
 #include "rtls/rtlscore.h"
 #endif
 
-#define CLIENT_SERVICE "com.agaidi.Client"
-#define DISPLAY_PATH   "/DisplayDevice"
-#define COMM_PATH      "/BasicCommunication"
-#define CLIENT_PATH    "/DASH7Client"
-#define SERVER_PATH    "/DASH7Server"
-#define ENDPOINT_PATH  "/DASH7Endpoint"
-
 
 int main(int argc, char *argv[])
 {
@@ -128,7 +121,7 @@ int main(int argc, char *argv[])
 
         if(!ok)
         {
-            /// LE GASP! A GOTO! :O
+            /// LE GASP! A GOTO! :O (It jumps to the else-branch below)
             goto noSavedData;
         }
 
