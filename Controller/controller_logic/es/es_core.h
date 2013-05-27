@@ -36,6 +36,7 @@ protected slots:
     void tagCommunicationTimeout();
 
     void saveControllerData() const;
+    QVariantMap toMap() const;
 
     void actionDeletedFromBackend(const QString &actionID);
 private:

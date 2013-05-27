@@ -23,9 +23,9 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
 RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("Core").toMap(), parent)
 {
-    QVariantMap coreData = data.value("RtlsCore").toMap();
+    QVariantMap coreData = data.value("Core").toMap();
     if(coreData.contains("D0Data"))
     {
         m_d0Data = coreData.value("D0Data").toByteArray();
@@ -225,7 +225,7 @@ void RtlsCore::saveControllerData() const
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
-    data.insert("RtlsCore", this->toMap());
+    data.insert("Core", this->toMap());
     QJson::Serializer ser;
 #if defined(Q_WS_QWS)
     ser.setIndentMode(QJson::IndentFull);
@@ -245,6 +245,7 @@ void RtlsCore::saveControllerData() const
 QVariantMap RtlsCore::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
+    map.insert("CoreType", "Rtls");
 
     if(!m_d0Data.isEmpty())
     {

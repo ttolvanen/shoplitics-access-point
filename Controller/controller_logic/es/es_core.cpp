@@ -10,7 +10,7 @@ ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7
 
 ES_Core::ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("ES_Core").toMap(), parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("Core").toMap(), parent)
 {
     m_IDOfCurrentTarget = "";
     m_tagTimeoutValue = 200000;
@@ -400,6 +400,12 @@ void ES_Core::tagCommunicationTimeout()
 void ES_Core::saveControllerData() const
 {
     /// @todo ALL
+}
+
+QVariantMap ES_Core::toMap() const
+{
+    QVariantMap map = ControllerCore::toMap();
+    map.insert("CoreType", "ES");
 }
 
 void ES_Core::actionDeletedFromBackend(const QString &actionID)

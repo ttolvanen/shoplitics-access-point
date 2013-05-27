@@ -55,9 +55,9 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
 P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, BackendRestConnection *rtlsBackend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("P2D_Core").toMap(), parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("Core").toMap(), parent)
 {
-    QVariantMap p2dSettings = data.value("P2D_Core").toMap();
+    QVariantMap p2dSettings = data.value("Core").toMap();
     /// Override APID set in ControllerCore
     if(p2dSettings.contains("APID"))
     {
@@ -277,7 +277,7 @@ void P2D_Core::saveControllerData() const
     data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
     data.insert("RTLSBackendRESTConnection", m_rtlsBackend->toMap());
-    data.insert("P2D_Core", this->toMap());
+    data.insert("Core", this->toMap());
     QJson::Serializer ser;
 #if defined(Q_WS_QWS)
     ser.setIndentMode(QJson::IndentFull);
@@ -297,6 +297,7 @@ void P2D_Core::saveControllerData() const
 QVariantMap P2D_Core::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
+    map.insert("CoreType", "P2D");
 
     /// @todo (Some of) these Client values should probably be saved in the ControllerCore::toMap-method rather than here?
     map.insert("DialogTimeout", m_comm->dialogResponseTimeout());

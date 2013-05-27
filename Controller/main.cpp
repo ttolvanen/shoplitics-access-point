@@ -40,6 +40,7 @@
 #define SERVER_PATH    "/DASH7Server"
 #define ENDPOINT_PATH  "/DASH7Endpoint"
 
+QByteArray readMac(const QString &fileName);
 
 int main(int argc, char *argv[])
 {
@@ -151,6 +152,23 @@ int main(int argc, char *argv[])
 
         backend = new BackendRestConnection(data.value("BackendRESTConnection").toMap());
 
+//        /// If there is now UID data in the conf-file we read the eth0 mac address
+        if(!data.value("Core").toMap().contains("APID"))
+        {
+            QString apid = readMac("/sys/class/net/eth0/address");
+            if(!apid.isEmpty())
+            {
+                QVariantMap tempMap = data.value("Core").toMap();
+                tempMap.insert("APID", apid);
+                data.insert("Core", tempMap);
+            }
+            else
+            {
+                /// Do we call qFatal or not?
+//                qFatal("NO UID!");
+            }
+        }
+
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
@@ -176,16 +194,16 @@ int main(int argc, char *argv[])
 
                     qDebug() << "IMEI" << apid;
 
-                    qDebug() << "Saved APID value" << data.value("P2D_Core").toMap().value("APID").toString();
+                    qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
 
                     /// Check if the APID in the save file is the same as the IMEI if not set the IMEI as the APID
                     if(data.value("P2D_Core").toMap().value("APID").toString() != apid)
                     {
-                        QVariantMap tempMap = data.value("P2D_Core").toMap();
+                        QVariantMap tempMap = data.value("Core").toMap();
                         tempMap.insert("APID", apid);
-                        data.insert("P2D_Core", tempMap);
+                        data.insert("Core", tempMap);
 
-                        qDebug() << "Saved APID value" << data.value("P2D_Core").toMap().value("APID").toString();
+                        qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
 
 //                        qDebug() << data.value("P2D_Core").toMap().value("APID").toString();
                     }
@@ -217,20 +235,10 @@ noSavedData:
         }
 
         /// Default APID
-        QString apid;
-//        apid = "1122334455667788";
-//        apid = "1DAAAA1DBBBBBBB6";
-//        apid = "1DAAAA1DBBBBBBA2";
+        QString apid = readMac("/sys/class/net/eth0/address");
+
 //        apid = "88888888888888A0";
-        apid = "88888888888888A3";
-//        apid = "0359628040161262";
-//        apid = "355978040006783";
-
-
-//        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-//        backend = new BackendRESTConnection(0, "http://dev.office.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-
-
+//        apid = "88888888888888A3";
 
 #if CONTROLLER_LOGIC == CL_SC1
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
@@ -318,3 +326,28 @@ noSavedData:
     return retval;
 }
 
+
+/// (Tries to) Read the MAC address from the /sys/class/net/eth0/address file and removes the ':' chars from it
+QByteArray readMac(const QString &fileName)
+{
+    QFile macAddr(fileName);
+    QByteArray addr;
+    if(!macAddr.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        addr = macAddr.readLine().trimmed();
+
+        /// If we did actually read something
+        if(!addr.isEmpty())
+        {
+            /// Remove the colons
+            addr = addr.replace(':', "");
+            /// Prepend zeroes to make the id long enough (16 chars)
+            while(addr.length() < 16)
+            {
+                addr.prepend("0");
+            }
+        }
+        macAddr.close();
+    }
+    return addr;
+}

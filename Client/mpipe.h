@@ -25,8 +25,6 @@ public:
     MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent = 0);
     ~MPipe();
 
-
-
 private:
 //    bool m_stop;
     QextSerialPort* m_serialPort;
