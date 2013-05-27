@@ -2,6 +2,9 @@
 #include <QFile>
 #include <parser.h>
 
+#include <fcntl.h>
+#include <stdio.h>
+
 #include "controller_conf.h"
 #include "backendrestconnection.h"
 #include "controllercore.h"
@@ -152,7 +155,7 @@ int main(int argc, char *argv[])
 
         backend = new BackendRestConnection(data.value("BackendRESTConnection").toMap());
 
-//        /// If there is now UID data in the conf-file we read the eth0 mac address
+        /// If there is now UID data in the conf-file we read the eth0 mac address
         if(!data.value("Core").toMap().contains("APID"))
         {
             QString apid = readMac("/sys/class/net/eth0/address");
@@ -330,14 +333,20 @@ noSavedData:
 /// (Tries to) Read the MAC address from the /sys/class/net/eth0/address file and removes the ':' chars from it
 QByteArray readMac(const QString &fileName)
 {
-    QFile macAddr(fileName);
+    int macAddr = open(fileName.toAscii().data(), O_RDONLY);
     QByteArray addr;
-    if(!macAddr.open(QIODevice::ReadOnly | QIODevice::Text))
+    if(macAddr > 0)
     {
-        addr = macAddr.readLine().trimmed();
+        addr.resize(18);
 
-        /// If we did actually read something
-        if(!addr.isEmpty())
+        int bytesRead, i = 0;
+        do
+        {
+            bytesRead = read(macAddr, addr.data(), 17);
+        }
+        while(bytesRead < 17 && ++i < 10);
+
+        if(bytesRead == 17)
         {
             /// Remove the colons
             addr = addr.replace(':', "");
@@ -347,7 +356,11 @@ QByteArray readMac(const QString &fileName)
                 addr.prepend("0");
             }
         }
-        macAddr.close();
+        else
+        {
+            addr.clear();
+        }
+        close(macAddr);
     }
     return addr;
 }
