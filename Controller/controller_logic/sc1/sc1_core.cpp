@@ -68,7 +68,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
     /// Connect the D7CommStateMachine action done signal
-    QObject::connect(m_commStateMachine, SIGNAL(actionDone(Action*)), this, SLOT(apActionStopped(Action*)));
+    QObject::connect(m_commStateMachine, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
 
     /// Query the backend for new content
     m_backend->getContent(m_contentList.latestRevision() + 1);
