@@ -197,10 +197,6 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
         }
     }
 
-    /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
-    /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
-    this->newActions(coreData.value("APActions"));
-
     m_appStateMachine  = new ApplicationStateMachine(this);
     m_commStateMachine = new DASH7CommunicationStateMachine(this);
 
@@ -225,6 +221,10 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 //    {
 //        m_commStateMachine->setStatusReportFrequency(600);
 //    }
+
+    /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
+    /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
+    this->newActions(coreData.value("APActions"));
 
     /// Report current AP status to backend (?)
     reportAPStatus();
