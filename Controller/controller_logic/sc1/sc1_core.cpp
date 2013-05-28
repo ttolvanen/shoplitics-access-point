@@ -1327,7 +1327,7 @@ void SC1_Core::saveControllerData() const
         return;
     }
 
-    file.write(ser.serialize(data));
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: wrote " << file.write(ser.serialize(data)) << " bytes to controllerconf file";
     file.close();
 }
 
