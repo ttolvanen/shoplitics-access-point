@@ -232,6 +232,7 @@ void RtlsCore::actionHandler()
 
 void RtlsCore::saveControllerData() const
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());

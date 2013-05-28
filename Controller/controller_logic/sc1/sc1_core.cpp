@@ -1308,6 +1308,7 @@ void SC1_Core::resetContent()
 
 void SC1_Core::saveControllerData() const
 {
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
     /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());

@@ -391,6 +391,7 @@ void ES_Core::tagCommunicationTimeout()
 void ES_Core::saveControllerData() const
 {
     /// @todo ALL
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
 }
 
 void ES_Core::actionDeletedFromBackend(const QString &actionID)

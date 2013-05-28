@@ -440,7 +440,6 @@ void ControllerCore::shutDown()
     /// Close MPipe
     m_client->closeSerialport();
     /// Save data
-    qDebug() << "Saving Controller data";
     this->saveControllerData();
     /// Exit event loop
     /// @todo wait until pending backend requests are done
