@@ -1,6 +1,6 @@
 #include "controllercore.h"
 
-ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                                DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apId, QObject *parent) :
     QObject(parent)
 {
@@ -49,7 +49,7 @@ ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *e
 
 
 
-ControllerCore::ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend,
+ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend,
                                const QVariantMap data, QObject *parent) :
     QObject(parent)
 {
@@ -145,6 +145,7 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
     case BackendRestConnection::GetAPActions:
     case BackendRestConnection::GetAllAPActions:
         this->newActions(responseData);
+        emit actionsReceived();
         break;
 
     case BackendRestConnection::DeleteAPAction:
@@ -153,6 +154,7 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
 
     case BackendRestConnection::GetAp:
         this->setParameters(responseData.toMap().value("Parameters").toMap());
+        emit parametersReceived();
         break;
 
     case BackendRestConnection::PostApEvent:
@@ -204,13 +206,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 
 void ControllerCore::actionDeletedFromBackend(const QString &actionID)
 {
-    /// This apparently was not a Tag action, check "dummy" Actions
-    if(m_dummyActions.keys().contains(actionID))
-    {
-        m_dummyActions.remove(actionID);
-        return;
-    }
-    /// Not a Dummy Action, search AP Actions
+    /// This apparently was not a Tag action, search AP Actions
     this->removeDoneAPAction(actionID);
 }
 
@@ -223,43 +219,36 @@ void ControllerCore::updateDefaultTagParameters(QHash<QString, QHash<int, QByteA
     }
 }
 
-void ControllerCore::apActionDone(const QString &actionID, bool local)
+void ControllerCore::apActionStopped(Action *action)
 {
     /// Reset m_pendingAction
-    /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
+    /// @todo What if the Action don't match?! :O
+    if(m_pendingAction && m_pendingAction == action) m_pendingAction = NULL;
 
     /// Local Actions should be deleted immediately
-    if(local)
+    if(action->isLocal())
     {
-        this->removeDoneAPAction(actionID);
+        if(!this->removeDoneAPAction(action))
+        {
+            /// There was something wrong when removing the Action, delete it manually (is this safe??)
+//            delete action;
+        }
     }
     else
     {
-        m_backend->deleteAction(actionID);
+        m_backend->deleteAction(action->actionId());
     }
     /// Run next Action
     this->actionHandler();
 }
 
-void ControllerCore::apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
+void ControllerCore::apActionPaused(Action *action)
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An AP Action has failed!";
-
-    /// Reset m_pendingAction
-    /// @todo What if the ActionID's don't match?! :O
-    if(m_pendingAction && m_pendingAction->actionID() == actionID) m_pendingAction = NULL;
-
-    if(local)
+    /// Rerun if m_pendingAction
+    /// @todo What if the Action don't match?! :O
+    if(m_pendingAction && m_pendingAction == action) 
     {
-        /// @note Can we just delete locally created AP Actions like this when they fail?
-        this->apActionDone(actionID, local);
-        m_backend->postApEvent(Client::ErrorEvent, "A locally created AP Action has failed:" + failMessage, actionDetails);
-    }
-    else
-    {
-        m_backend->postApEvent(Client::ErrorEvent, "An AP Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
-        m_backend->deleteAction(actionID);
+        m_pendingAction->run();
     }
 }
 
@@ -285,7 +274,36 @@ void ControllerCore::actionHandler()
     }
 }
 
-bool ControllerCore::removeDoneAPAction(const QString &actionID)
+bool ControllerCore::removeDoneAPAction(Action *action)
+{
+    if(m_apActions.isEmpty()) return false; /// Can this even happen? If we have a pointer there _should_ be something in the list as well?
+    if(!action->isDone()) return false;
+    else
+    {
+        /// Find the right Action object in the queue
+        for(int i = 0; i < m_apActions.count(); i++)
+        {
+            if(m_apActions.at(i) == action)
+            {
+                /// Action found, check if it is actually done (should always be?), then remove & delete it
+                if(m_apActions.at(i)->isDone())
+                {
+                    delete m_apActions.takeAt(i);
+                    return true;
+                }
+                else
+                {
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                    return false;
+                }
+            }
+        }
+    }
+    /// Action not found
+    return false;
+}
+
+bool ControllerCore::removeDoneAPAction(const QString &actionId)
 {
     if(m_apActions.isEmpty()) return true; /// or false?
     else
@@ -293,7 +311,7 @@ bool ControllerCore::removeDoneAPAction(const QString &actionID)
         /// Find the right Action object in the queue
         for(int i = 0; i < m_apActions.count(); i++)
         {
-            if(m_apActions.at(i)->actionID() == actionID)
+            if(m_apActions.at(i)->actionId() == actionId)
             {
                 /// Action found, check if it is actually done (should always be?), then remove & delete it
                 if(m_apActions.at(i)->isDone())
@@ -324,11 +342,11 @@ void ControllerCore::queryBackend()
             return;
     }
 
-    if(!m_dummyActions.isEmpty())
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Action(s) found. Not querying for more Actions.";
-        return;
-    }
+    //if(!m_dummyActions.isEmpty())
+    //{
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Action(s) found. Not querying for more Actions.";
+        //return;
+    //}
 
     m_backend->getAllActions();
 }

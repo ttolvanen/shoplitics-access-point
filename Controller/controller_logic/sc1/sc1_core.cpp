@@ -1,6 +1,6 @@
 #include "sc1_core.h"
 
-SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRestConnection *backend, QString apID, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
@@ -68,13 +68,13 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
     /// Connect the D7CommStateMachine action done signal
-    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+    QObject::connect(m_commStateMachine, SIGNAL(actionDone(Action*)), this, SLOT(apActionStopped(Action*)));
 
     /// Query the backend for new content
     m_backend->getContent(m_contentList.latestRevision() + 1);
 }
 
-SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("SC1_Core").toMap(), parent),
     m_contentList(data.value("SC1_Core").toMap().value("ContentList").toMap())
@@ -198,7 +198,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     }
 
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
-    /// and since this class isn't constructed yet it can't call this class' newActions
+    /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
     this->newActions(coreData.value("APActions"));
 
     m_appStateMachine  = new ApplicationStateMachine(this);
@@ -209,7 +209,7 @@ SC1_Core::SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     /// Connect the D7CommStateMachine report status signal
     QObject::connect(m_commStateMachine, SIGNAL(reportStatus()), this, SLOT(reportAPStatus()));
     /// Connect the D7CommStateMachine action done signal
-    QObject::connect(m_commStateMachine, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+    QObject::connect(m_commStateMachine, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
 
     m_appStateMachine->setup(&m_contentList, m_commStateMachine, &m_tempContentList, data.value("ApplicationStateMachine").toMap());
     m_commStateMachine->setup(m_appStateMachine, &m_outDatedDevicesList, &m_contentList);
@@ -247,6 +247,7 @@ void SC1_Core::backendResponseHandler(BackendRestConnection::RestRequestType req
 
     case BackendRestConnection::GetContent:
         this->newContent(responseData);
+        emit contentReceived();
         break;
 
     default:
@@ -281,78 +282,66 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
         QVariant a = var.toMap().begin().value();
 
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
-        QString actionID = a.toMap().value("ActionSerialNumber").toString().toUpper();
+        QString actionId = a.toMap().value("ActionSerialNumber").toString().toUpper();
 
         /// Check if target is this AP
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"! (Or should they?)
 //        if(targetID.toULongLong(NULL, 16) == m_apID)
         if(a.toMap().value("AccessPoint").toString() == m_apId)
         {
+            /// Check if we already we have this Action
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(actionID == apAction->actionID())
+                if(actionId == apAction->actionId())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;
                 }
             }
 
-            if(m_dummyActions.keys().contains(actionID)) continue;
+            if(m_commStateMachine->hasResetTagAction(actionId)) continue;
 
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::ContentActionType && a.toMap().value("ContentActionType") == ContentAction::GetContentActionType)  /// GetContentAction
             {
-                /// @todo We delete the GetContentAction right after doing the query succesfully,
-                ///       until I can figure out a way to do it properly after the content have been loaded, with this new backend logic
-                /// Check if we can do both requests here
-                if(m_backend->maxPendingRequests() - m_backend->pendingRequestCount() >= 3)
-                {
-                    if(m_backend->getContent(m_contentList.latestRevision() + 1))   /// Just in case
-                    {
-                        if(m_backend->deleteAction(actionID))   /// Just in case
-                        {
-                            /// @todo We should somehow replace the Action::ContentActionType with ContentAction::GetContentActionType
-                            m_dummyActions.insert(actionID, qMakePair(Action::ContentActionType, true));
-                        }
-                    }
-                }
-                else continue;
+                ApAction *action = new GetContentAction(a.toMap(), m_contentList.latestRevision());
+                action->setBackendObjectPointer(m_backend);
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(this,   SIGNAL(contentReceived()), action, SLOT(contentReceived()));
+                m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
-                /// @todo We delete the GetAPParametersActionType right after doing the query succesfully,
-                ///       until I can figure out a way to do it properly after the parameters have been loaded, with this new backend logic
-                /// Check if we can do both requests here
-                if(m_backend->maxPendingRequests() - m_backend->pendingRequestCount() >= 3)
-                {
-                    if(m_backend->getAp())  /// Just in case
-                    {
-                        if(m_backend->deleteAction(actionID))   /// Just in case
-                        {
-                            m_dummyActions.insert(actionID, qMakePair(Action::GetAPParametersActionType, true));
-                        }
-                    }
-                }
-                else continue;
+                ApAction *action = new GetParametersAction(a.toMap());
+                action->setBackendObjectPointer(m_backend);
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(this,   SIGNAL(parametersReceived()), action, SLOT(parametersReceived()));
+                m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                Action *action = new APFirmwareAction(a.toMap());
+                ClientAction *action = new ApFirmwareAction(a.toMap());
                 /// Set interface objects
-                action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
+                action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
-                QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(apFirmwareUpdated()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
             }
-            else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
+            else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
             {
-                Action *action = new ISFBAction(a.toMap());
-                action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                ClientAction *action = new IsfbAction(a.toMap());
+                action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
 
                 /// If this was a write ISFB 0xA1 or 0xA2 Action, then we need to store the data
@@ -377,40 +366,55 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
 
-                /// Reset the content here and delete the Action immediately
-                if(m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString()))
+                /// Try to delete the Action immediately and if the Request creation succeeds then reset the AP
+                /// (If the deleteAction fails (too many requests) we just try this again when we Get Actions again)
+                if(m_backend->deleteAction(actionId))
                 {
+                    /// Create the Action object even though it is an empty Action that isn't actually ever "run"
+                    /// but we need it when when checking downloaded Action IDs earlier in this method
+                    /// @todo Should we have separate reset content & reset AP Actions?
+                    ResetApAction *action = new ResetApAction(a.toMap());
+                    m_apActions.append(action); /// Add Action to Actions list
                     this->resetContent();
-                    /// Should we not add this to the dummy list?
-                    m_dummyActions.insert(actionID, qMakePair(Action::ResetAPContentActionType, true));
+                    // /// Should we not add this to the dummy list?
+                    //m_dummyActions.insert(actionID, qMakePair(Action::ResetAPContentActionType, true));
                 }
                 else continue;
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
             {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetBeaconAction received from backend";
                 /// Check if we have this Action already
                 foreach(Action *ac, m_beaconActionList)
                 {
                     /// Check if we already have this action in the list
-                    if(actionID == ac->actionID())
+                    if(actionId == ac->actionId())
                     {
                         /// Action was already in the list, start next loop iteration
                         continue;
                     }
                 }
-                Action *action = new ResetBeaconAction(a.toMap());
+                ClientAction *action = new ResetBeaconAction(a.toMap());
                 /// Set interface objects
-                action->setInterfaceObjects(m_comm, NULL, NULL, NULL, NULL);
-                /// Connect signals
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(beaconActionDone(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(beaconActionFailed(QString,bool,QString,QString)));
+                action->setClientInterfaceObjects(m_comm, NULL, NULL);
+                /// Connect needed signals
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_beaconActionList.append(action);
                 m_commStateMachine->requestBeaconListenOn();
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetTagActionType)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetTagAction received from backend";
-                m_commStateMachine->resetTag(a.toMap().value("TargetDeviceID").toString(), a.toMap().value("ActionSerialNumber").toString());
+                ResetTagAction *action = new ResetTagAction(a.toMap());
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+
+                if(!m_commStateMachine->addResetTagAction(action))
+                {
+                    /// m_commStateMachine already had this Action, delete it
+                    delete action;
+                }
             }
             else
             {
@@ -449,10 +453,10 @@ void SC1_Core::actionHandler()
                 /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog and read the files 0xA1 & 0xA2 so we can rewrite them after the reprogramming
                 if(a->type() == Action::APFirmwareActionType)
                 {
-                    if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+                    if(((ApFirmwareAction*)a)->firmwareType() == "Cc430")
                     {
                         m_commStateMachine->stopWatchdog();
-                        ISFBAction *action;/*, *action2;*/
+                        IsfbAction *action;/*, *action2;*/
 //                        QByteArray fileData;
                         int i = 0;
                         /// Check if there is stored data, if not then try to read the current data
@@ -470,10 +474,11 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A2Data.isEmpty())
                         {
-                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA2, m_A2Data, 1);
-                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA2, m_A2Data);
+                            action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
                             m_apActions.append(action);
 //                            m_apActions.append(action2);
@@ -499,10 +504,11 @@ void SC1_Core::actionHandler()
                         }
                         if(i < 5 && !m_A1Data.isEmpty())
                         {
-                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
-                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA1, m_A1Data);
+                            action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
                             m_apActions.append(action);
 //                            fileData.clear();
@@ -881,7 +887,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     if(!a->isDone())
                     {
                         noUndoneActions = false;
-//                        QString id = a->actionID();
+//                        QString id = a->actionId();
                         a->run();
                         break;
 //                        emit beaconActionDone(id);
@@ -1065,13 +1071,13 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     temp.append(*((quint8*)(&revision)+1));
     temp.append(*(quint8*)&revision);
 
-    /// @test This if is for catching the mystical 0xFFFF sync revision problem
-    if(revision == 0xFFFF)
-    {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Writing revision 0xFFFF to sync msg";
-        m_backend->postApEvent(Client::ErrorEvent, "ERROR. Writing revision 0xFFFF to sync msg", "");
-//        while(true) Client::SleeperThread::sleep(6000);
-    }
+//    /// @test This if is for catching the mystical 0xFFFF sync revision problem
+//    if(revision == 0xFFFF)
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Writing revision 0xFFFF to sync msg";
+//        m_backend->postApEvent(Client::ErrorEvent, "ERROR. Writing revision 0xFFFF to sync msg", "");
+////        while(true) Client::SleeperThread::sleep(6000);
+//    }
 
     if(m_server->writeToISF(0xA0, 3, temp))
     {
@@ -1345,7 +1351,7 @@ void SC1_Core::commTimeout(int timeoutCount)
             m_backend->postApEvent(Client::ErrorEvent, "Reprogramming the CC430", "CC430 unresponsive even after reset. Current D7CommStateMachine state " + (*currentCommState.begin())->objectName());
         }
 
-        ISFBAction *action;
+        IsfbAction *action;
 //        QByteArray fileData;
         int i = 0;
 
@@ -1365,9 +1371,9 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A1Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
-            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA1, m_A1Data, 1);
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA1, m_A1Data);
+            action->setClientInterfaceObjects(m_comm, m_client, m_server);
+            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
             m_apActions.append(action);
@@ -1390,9 +1396,9 @@ void SC1_Core::commTimeout(int timeoutCount)
         if(i < 5 && !m_A2Data.isEmpty())
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
-            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xA2, m_A2Data, 1);
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
+            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA2, m_A2Data);
+            action->setClientInterfaceObjects(m_comm, m_client, m_server);
+            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
             QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
 
             m_apActions.append(action);
@@ -1545,7 +1551,7 @@ void SC1_Core::reportAPStatus()
 }
 
 
-bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
+bool SC1_Core::removeDoneBeaconAction(const QString &actionId)
 {
     if(m_beaconActionList.isEmpty()) return false;
     else
@@ -1553,7 +1559,7 @@ bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
         /// Find the right Action object in the queue
         for(int i = 0; i < m_beaconActionList.count(); i++)
         {
-            if(m_beaconActionList.at(i)->actionID() == actionID)
+            if(m_beaconActionList.at(i)->actionId() == actionId)
             {
                 /// Action found, check if it is actually done (should always be?), then remove & delete it
                 if(m_beaconActionList.at(i)->isDone())
@@ -1574,22 +1580,22 @@ bool SC1_Core::removeDoneBeaconAction(const QString &actionID)
 }
 
 
-void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
-{
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An Beacon Action has failed!";
+//void SC1_Core::beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
+//{
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An Beacon Action has failed!";
 
-    if(local)
-    {
-        /// @note Can we just delete locally created Beacon Actions like this when they fail?
-        this->beaconActionDone(actionID, local);
-        m_backend->postApEvent(Client::ErrorEvent, "A locally created Beacon Action has failed:" + failMessage, actionDetails);
-    }
-    else
-    {
-        m_backend->postApEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
-        m_backend->deleteAction(actionID);
-    }
-}
+//    if(local)
+//    {
+//        /// @note Can we just delete locally created Beacon Actions like this when they fail?
+//        this->beaconActionDone(actionID, local);
+//        m_backend->postApEvent(Client::ErrorEvent, "A locally created Beacon Action has failed:" + failMessage, actionDetails);
+//    }
+//    else
+//    {
+//        m_backend->postApEvent(Client::ErrorEvent, "A Beacon Action, ID " + actionID + "has failed:" + failMessage, actionDetails);
+//        m_backend->deleteAction(actionID);
+//    }
+//}
 
 void SC1_Core::queryBackend()
 {

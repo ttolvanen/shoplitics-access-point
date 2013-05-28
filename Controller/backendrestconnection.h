@@ -92,7 +92,7 @@ public:
     }
 
 private:
-    /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when an GetAction(s) request has failed
+    /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when a GetAction(s) request has failed
     /// A hack, yes, but this was the simplest way to do this :/
     int *m_backendQueryInterval;
 

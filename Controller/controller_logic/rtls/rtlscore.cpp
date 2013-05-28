@@ -1,6 +1,6 @@
 #include "rtlscore.h"
 
-RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                     BackendRestConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
@@ -21,7 +21,7 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_watchdog->start();
 }
 
-RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
+RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
 {
@@ -61,7 +61,10 @@ RtlsCore::RtlsCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
 
-    m_beaconVoltageBase = 4.0 / 0xFF;
+	m_beaconVoltageBase = 4.0 / 0xFF;
+    /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
+    /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
+    this->newActions(coreData.value("APActions"));
 }
 
 void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
@@ -102,7 +105,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionID())
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
                     /// Action was already in the list, start next loop iteration
                     continue;
@@ -112,29 +115,35 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
-                /// @todo We delete the GetAPParametersActionType right away here
-                ///       until I can figure out a way to do it properly after the parameters have been loaded, with this new backend logic
-                m_backend->getAp();
-                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+                ApAction *action = new GetParametersAction(a.toMap());
+                action->setBackendObjectPointer(m_backend);
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(this,   SIGNAL(parametersReceived()), action, SLOT(parametersReceived()));
+                m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
             {
-                Action *action = new APFirmwareAction(a.toMap());
-                /// Set interface objects, (only DASH7Client & DASH7Server needed)
-                action->setInterfaceObjects(NULL, m_client, NULL, NULL, m_server);
+                ClientAction *action = new ApFirmwareAction(a.toMap());
+                /// Set interface objects
+                action->setClientInterfaceObjects(NULL, m_client, m_server);
                 /// Connect signals
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
             }
-            else if(a.toMap().value("ActionType").toInt() == Action::ISFBActionType)
+            else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
             {
-                Action *action = new ISFBAction(a.toMap());
-                action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-                QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                ClientAction *action = new IsfbAction(a.toMap());
+                action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
+
 
                 /// If this was a write ISFB 0xD0 Action, then we need to store the data
                 if(a.toMap().value("FileId").toInt() == 0xD0)
@@ -175,12 +184,12 @@ void RtlsCore::actionHandler()
                 /// If the Action is a FirmwareAction we need to stop the D7CommStateMachine watchdog and read the file 0xD0 (if needed) so we can rewrite it after the reprogramming
                 if(a->type() == Action::APFirmwareActionType)
                 {
-                    if(((APFirmwareAction*)a)->firmwareType() == "Cc430")
+                    if(((ApFirmwareAction*)a)->firmwareType() == "Cc430")
                     {
                         /// Stop watchdog
                         /// @todo Restart the watchdog when done!
                         m_watchdog->stop();
-                        ISFBAction *action;
+                        IsfbAction *action;
                         int i = 0;
                         /// Check if there is stored data, if not then try to read the current data
                         if(m_d0Data.isEmpty())
@@ -194,10 +203,11 @@ void RtlsCore::actionHandler()
                         /// @note The file size is subject to change!
                         if(i < 5 && m_d0Data.size() == 15)
                         {
-                            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xD0, m_d0Data, 1);
-                            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-                            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-                            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+                            action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
                             m_apActions.append(action);
                         }
@@ -454,7 +464,7 @@ void RtlsCore::watchdogTimeout()
 
         /// Stop watchdog
         m_watchdog->stop();
-        ISFBAction *action;
+        IsfbAction *action;
         int i = 0;
         /// Check if there is stored data, if not then try to read the current data
         if(m_d0Data.isEmpty())
@@ -468,10 +478,11 @@ void RtlsCore::watchdogTimeout()
         /// @note The file size is subject to change!
         if(i < 5 && m_d0Data.size() == 15)
         {
-            action = new ISFBAction(true, m_apId, "-1", m_apId, 0xD0, m_d0Data, 1);
-            action->setInterfaceObjects(m_comm, m_client, m_endpoint, m_display, m_server);
-            QObject::connect(action, SIGNAL(actionDone(QString,bool)), this, SLOT(apActionDone(QString,bool)));
-            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+            action->setClientInterfaceObjects(m_comm, m_client, m_server);
+            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+            QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
             m_apActions.append(action);
         }
@@ -570,12 +581,12 @@ void RtlsCore::watchdogTimeout()
     }
 }
 
-void RtlsCore::apActionDone(const QString &actionId, bool local)
+void RtlsCore::apActionStopped(Action *action)
 {
     /// We have to (re)start the watchdog if the action was a CC430 Firmware Action
-    if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction->actionID() == actionId) && m_pendingAction->type() == Action::APFirmwareActionType)
+    if(Q_LIKELY(m_pendingAction) && Q_LIKELY(m_pendingAction == action) && m_pendingAction->type() == Action::APFirmwareActionType)
     {
-        if(qobject_cast<APFirmwareAction* >(m_pendingAction)->firmwareType() == "Cc430")
+        if(qobject_cast<ApFirmwareAction* >(m_pendingAction)->firmwareType() == "Cc430")
         {
             /// (Re)start watchdog
             m_watchdog->start();
@@ -586,9 +597,9 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
         /// The done Action was not the m_pendingAction. This should never happen, but we do this just in case.
         foreach(Action *a, m_apActions)
         {
-            if(a->actionID() == actionId && m_pendingAction->type() == Action::APFirmwareActionType)
+            if(a == action && m_pendingAction->type() == Action::APFirmwareActionType)
             {
-                if(qobject_cast<APFirmwareAction* >(a)->firmwareType() == "Cc430")
+                if(qobject_cast<ApFirmwareAction* >(a)->firmwareType() == "Cc430")
                 {
                     /// (Re)start watchdog
                     m_watchdog->start();
@@ -598,7 +609,7 @@ void RtlsCore::apActionDone(const QString &actionId, bool local)
     }
 
     /// Call base class method
-    ControllerCore::apActionDone(actionId, local);
+    ControllerCore::apActionStopped(action);
 }
 
 

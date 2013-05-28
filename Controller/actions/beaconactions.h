@@ -1,9 +1,25 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       beaconactions.h
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      Beacon related Actions
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #ifndef BEACONACTIONS_H
 #define BEACONACTIONS_H
 
-#include "action.h"
+#include "clientaction.h"
 
-class ResetBeaconAction : public Action
+class ResetBeaconAction : public ClientAction
 {
     Q_OBJECT
 public:
@@ -13,8 +29,8 @@ public:
 public slots:
     void run();
 
-    void basicCommunicationShellCommandResult(const QString &tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
-    void basicCommunicationError(Client::ErrorCode errorCode);
+    void shellCommandResult(const QString &tagID, uchar rssi, uchar sourcePort, uchar destinationPort, const QByteArray &data);
+    void error(Client::ErrorCode errorCode);
 };
 
 #endif // BEACONACTIONS_H

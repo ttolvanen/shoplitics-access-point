@@ -7,7 +7,6 @@
 #include "controllercore.h"
 
 #include "displaydevice.h"
-#include "basiccommunicationadaptor.h"
 #include "basiccommunication.h"
 #include "dash7client.h"
 #include "dash7server.h"
@@ -32,13 +31,6 @@
 #elif CONTROLLER_LOGIC == CL_RTLS
 #include "rtls/rtlscore.h"
 #endif
-
-#define CLIENT_SERVICE "com.agaidi.Client"
-#define DISPLAY_PATH   "/DisplayDevice"
-#define COMM_PATH      "/BasicCommunication"
-#define CLIENT_PATH    "/DASH7Client"
-#define SERVER_PATH    "/DASH7Server"
-#define ENDPOINT_PATH  "/DASH7Endpoint"
 
 
 int main(int argc, char *argv[])
@@ -89,8 +81,6 @@ int main(int argc, char *argv[])
     DisplayDevice *display      = new DisplayDevice(&a);
     DASH7Endpoint *endpoint     = new DASH7Endpoint(&a);
 
-    BasicCommunicationAdaptor *commAdaptor  = new BasicCommunicationAdaptor(comm);
-//    commAdaptor->setParent(comm);
     /** **** Client signals *******/
     /// @todo A lot of these signals are completely unnecessary and should be replaced by just letting higher level classes have pointer(s) to the lower class(es)
     QObject::connect(server,   SIGNAL(reserveMPipe(const QObject*,int,bool&)),    client, SLOT(reserveMPipe(const QObject*,int,bool&)));
@@ -131,7 +121,7 @@ int main(int argc, char *argv[])
 
         if(!ok)
         {
-            /// LE GASP! A GOTO! :O
+            /// LE GASP! A GOTO! :O (It jumps to the else-branch below)
             goto noSavedData;
         }
 
@@ -152,11 +142,11 @@ int main(int argc, char *argv[])
         backend = new BackendRestConnection(data.value("BackendRESTConnection").toMap());
 
 #if CONTROLLER_LOGIC == CL_SC1
-        core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, data, &a);
+        core = new SC1_Core(comm, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
-        core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, data, &a);
+        core = new SC2_Core(comm, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_ES
-        core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, data, &a);
+        core = new ES_Core (comm, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
         /// Read IMEI file
         if(QFile::exists("/root/imei"))
@@ -195,14 +185,14 @@ int main(int argc, char *argv[])
         }
 
         rtlsBackend = new BackendRestConnection(data.value("RTLSBackendRESTConnection").toMap());
-        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, data, &a);
+        core = new P2D_Core (comm, endpoint, client, server, display, backend, rtlsBackend, data, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
     #if defined(Q_WS_QWS)
         nmeaReader = new NMEAReader("/dev/ttyUSB1", &a);
     #endif
 #elif CONTROLLER_LOGIC == CL_RTLS
-        core = new RtlsCore(commAdaptor, endpoint, client, server, display, backend, data, &a);
+        core = new RtlsCore(comm, endpoint, client, server, display, backend, data, &a);
 #endif
     }
     else
@@ -234,12 +224,12 @@ noSavedData:
 
 #if CONTROLLER_LOGIC == CL_SC1
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-        core = new SC1_Core(commAdaptor, endpoint, client, server, display, backend, apid, &a);
+        core = new SC1_Core(comm, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
-        core = new SC2_Core(&comm, &endpoint, &client, &server, &display, backend, apid, &a);
+        core = new SC2_Core(comm, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_ES
         backend = new BackendRESTConnection("http://ecosign.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-        core = new ES_Core (commAdaptor, endpoint, client, server, display, backend, apid, &a);
+        core = new ES_Core (comm, endpoint, client, server, display, backend, apid, &a);
 #elif CONTROLLER_LOGIC == CL_P2D
         apid = "0359628040161262";
         backend = new BackendRestConnection("http://194.136.85.118", 444, "/APRestService.svc", QUrl("http://194.136.85.118:444/WrapAuthenticate.ashx"), "ap", "073e6da251e5c6c792c340acacef6eec3e87941865ffd7e2f86a8190aad30e51");
@@ -262,7 +252,7 @@ noSavedData:
         }
 
         rtlsBackend = new BackendRestConnection("http://194.136.85.118", 442, "");
-        core = new P2D_Core (commAdaptor, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
+        core = new P2D_Core (comm, endpoint, client, server, display, backend, rtlsBackend, apid, &a);
         /// RTLS Backend response signal
         QObject::connect(rtlsBackend, SIGNAL(response(int, bool,quint32,QVariant)), core, SLOT(backendResponseHandler(int, bool,quint32,QVariant)));
     #if defined(Q_WS_QWS)
@@ -270,7 +260,7 @@ noSavedData:
     #endif
 #elif CONTROLLER_LOGIC == CL_RTLS
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-        core = new RtlsCore(commAdaptor, endpoint, client, server, display, backend, apid, &a);
+        core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
 #endif
     }
 

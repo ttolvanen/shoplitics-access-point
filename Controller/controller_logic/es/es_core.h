@@ -3,16 +3,17 @@
 
 #include <QLinkedList>
 #include "controllercore.h"
+#include "actions/isfbaction.h"
 #include "actions/contentactions.h"
 
 class ES_Core : public ControllerCore
 {
     Q_OBJECT
 public:
-    explicit ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent = 0);
 
-    explicit ES_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ES_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
 protected slots:

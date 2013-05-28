@@ -95,97 +95,6 @@ void DASH7CommunicationStateMachine::enteredIdleState()
         if(m_beaconListenOnRequested)       m_beaconListenOnRequested  = false;
         else if(m_beaconListenOffRequested) m_beaconListenOffRequested = false;
     }
-
-//    /// @todo Find out if we can/should have both the tag & beacon listen bits on
-//    /// Check if we need to write sync
-//    /// @note There is probably a cleaner/better way to do this instead of this horrible if/else-monster, but i'm too dumb to figure it out
-//    if(m_tagListenOnRequested && m_beaconListenOnRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(true, true, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_tagListenBitState         = true;
-//            m_beaconListenBitState      = true;
-//            m_tagListenOnRequested      = false;
-//            m_beaconListenOnRequested   = false;
-//        }
-//    }
-//    else if(m_tagListenOnRequested && m_beaconListenOffRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(true, false, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_tagListenBitState         = true;
-//            m_beaconListenBitState      = false;
-//            m_tagListenOnRequested      = false;
-//            m_beaconListenOffRequested  = false;
-//        }
-//    }
-//    else if(m_tagListenOffRequested && m_beaconListenOnRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(false, true, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_tagListenBitState         = false;
-//            m_beaconListenBitState      = true;
-//            m_tagListenOffRequested     = false;
-//            m_beaconListenOnRequested   = false;
-//        }
-//    }
-//    else if(m_tagListenOffRequested && m_beaconListenOffRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(false, false, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_tagListenBitState         = false;
-//            m_beaconListenBitState      = false;
-//            m_tagListenOffRequested     = false;
-//            m_beaconListenOffRequested  = false;
-//        }
-//    }
-//    else if(m_tagListenOnRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(true, m_beaconListenBitState, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_tagListenBitState         = true;
-//            m_tagListenOnRequested      = false;
-//        }
-//    }
-//    else if(m_tagListenOffRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(false, m_beaconListenBitState, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_tagListenBitState         = false;
-//            m_tagListenOffRequested     = false;
-//        }
-//    }
-//    else if(m_beaconListenOnRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, true, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_beaconListenBitState      = true;
-//            m_beaconListenOnRequested   = false;
-//        }
-//    }
-//    else if(m_beaconListenOffRequested)
-//    {
-//        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, false, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//            m_beaconListenBitState      = false;
-//            m_beaconListenOffRequested  = false;
-//        }
-//    }
-//    else
-//    {
-//        if(((SC1_Core*)parent())->writeSync(m_tagListenBitState, m_beaconListenBitState, m_contentList->latestRevision()))
-//        {
-//            m_syncRevisionNumber        = m_contentList->latestRevision();
-//        }
-//    }
 }
 
 void DASH7CommunicationStateMachine::exitedIdleState()
@@ -196,9 +105,9 @@ void DASH7CommunicationStateMachine::exitedIdleState()
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine exited idle state";
 
     m_outdatedDevices->clear();
-    /// Check if there are any undone ResetTagActions and emit the corresponding signal
+    /// Check if there are any undone ResetTagActions and emit the corresponding signal for the AppStateMachine
     if(this->hasUndoneResetTagActions()) emit tagsToReset();
-    else                                 emit noTagsToReset();
+    else                         emit noTagsToReset();
     /// If a revision is requested for sending set the m_revisionToSend variable
     /// @todo should we check that if the AppStateMachine state is sendNewContentState as well?
     if(m_requestedRevision > -1)
@@ -241,23 +150,20 @@ void DASH7CommunicationStateMachine::exitedAofState()
         /// Create the ATT data list
         /// @note ATT data can only have a maximum of 10 data "rows"
         QList<QString> attData;     ///< Tag Vids
-        QList<QString> actionIds;   ///< used to temporarily store the Ids of the Actions that are run
-        QMap<QString, ResetTagAction *>::ConstIterator i = m_resetTagActions.constBegin();
+        QList<int> actionIndexes;       ///< used to temporarily store the Action list indexes of the Actions that are run
         int j = 0;
-        while(i != m_resetTagActions.constEnd() && j < 10)
+        for(int i = 0; i < m_resetTagActions.count() && j < 10; i++, j++)
         {
             /// Only "run" Actions that have been tried under 3 times
-            if(i.value()->resetCount < 3)
+            if(m_resetTagActions.at(i)->resetCount() < 3)
             {
                 /// Also, if there are several reset actions for one tag, run only one
-                if(!attData.contains(i.value()->tagVid))
+                if(!attData.contains(m_resetTagActions.at(i)->vid()))
                 {
-                    attData.append(i.value()->tagVid);
-                    actionIds.append(i.value()->actionId);  ///< Store the ActionId for later use
+                    attData.append(m_resetTagActions.at(i)->vid());
+                    actionIndexes.append(i);  ///< Store the index for later use
                 }
             }
-            i++;
-            j++;
         }
 
         /// Just in case
@@ -269,12 +175,11 @@ void DASH7CommunicationStateMachine::exitedAofState()
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, reset tag command for " << attData.count() << "tags";
 
             /// If we managed to write the ATT we must increment the resetCounter in the Actions and if an Action has been "run" enough times, delete it
-            foreach(QString actionId, actionIds)
+            foreach(int i, actionIndexes)
             {
-                if(++m_resetTagActions.value(actionId)->resetCount >= 3)
+                if(m_resetTagActions.at(i)->incrementResetCount() >= 3)
                 {
-                    /// Action done, emit signal
-                    emit actionDone(actionId, false);
+                    m_resetTagActions.at(i)->setDone();
                 }
             }
         }
@@ -446,35 +351,51 @@ void DASH7CommunicationStateMachine::reset()
     m_beaconListenOnRequested  = false;
     m_beaconListenOffRequested = true;
 
-    QList<QString> actionIds = m_resetTagActions.keys();
-    foreach(QString actionId, actionIds)
-    {
-        delete m_resetTagActions.take(actionId);
-    }
+    qDeleteAll(m_resetTagActions);
+    m_resetTagActions.clear();
 }
 
 
-void DASH7CommunicationStateMachine::resetTag(const QString &tagId, const QString &actionId)
+//void DASH7CommunicationStateMachine::resetTag(const QString &tagId, const QString &actionId)
+//{
+//    /// Check if we already have this Action
+//    if(m_resetTagActions.keys().contains(actionId)) return;
+//    ResetTagAction *resetTag = new ResetTagAction;
+//    resetTag->tagVid = tagId;
+//    /// Parse the id to VID if necessary
+//    if(resetTag->tagVid.length() > 4) resetTag->tagVid = resetTag->tagVid.left(2) + resetTag->tagVid.right(2);
+//    else while(resetTag->tagVid.length() < 4) resetTag->tagVid.prepend('0');
+//    resetTag->actionId = actionId;
+//    resetTag->resetCount = 0;
+//    m_resetTagActions.insert(actionId, resetTag);
+//}
+
+bool DASH7CommunicationStateMachine::addResetTagAction(ResetTagAction *action)
 {
-    /// Check if we already have this Action
-    if(m_resetTagActions.keys().contains(actionId)) return;
-    ResetTagAction *resetTag = new ResetTagAction;
-    resetTag->tagVid = tagId;
-    /// Parse the id to VID if necessary
-    if(resetTag->tagVid.length() > 4) resetTag->tagVid = resetTag->tagVid.left(2) + resetTag->tagVid.right(2);
-    else while(resetTag->tagVid.length() < 4) resetTag->tagVid.prepend('0');
-    resetTag->actionId = actionId;
-    resetTag->resetCount = 0;
-    m_resetTagActions.insert(actionId, resetTag);
+    if(hasResetTagAction(action->actionId())) return false;
+
+    m_resetTagActions.append(action);
+    return true;
+}
+
+bool DASH7CommunicationStateMachine::hasResetTagAction(const QString &actionId)
+{
+    /// Check if we have this action already
+    foreach(Action *action, m_resetTagActions)
+    {
+        if(action->actionId() == actionId)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool DASH7CommunicationStateMachine::hasUndoneResetTagActions() const
 {
-    QMap<QString, ResetTagAction *>::ConstIterator i = m_resetTagActions.constBegin();
-    while(i != m_resetTagActions.constEnd())
+    foreach(ResetTagAction *action, m_resetTagActions)
     {
-        if(i.value()->resetCount < 3) return true;
-        i++;
+        if(!action->isDone()) return true;
     }
     return false;
 }
@@ -487,10 +408,13 @@ bool DASH7CommunicationStateMachine::hasResetTagActions() const
 
 bool DASH7CommunicationStateMachine::deleteAction(const QString &actionId)
 {
-    if(m_resetTagActions.contains(actionId))
+    for(int i = 0; i < m_resetTagActions.count(); i++)
     {
-        delete m_resetTagActions.take(actionId);
-        return true;
+        if(m_resetTagActions.at(i)->actionId() == actionId)
+        {
+            delete m_resetTagActions.takeAt(i);
+            return true;
+        }
     }
     return false;   ///< Action not found
 }

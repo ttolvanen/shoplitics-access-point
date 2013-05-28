@@ -5,7 +5,7 @@
 #include <QThread>
 
 /// @todo move this to a separate header file?
-#define VERSION "0.84"
+#define VERSION "0.86"
 
 
 namespace Client

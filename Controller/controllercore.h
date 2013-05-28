@@ -3,10 +3,12 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QUuid>
 #include "controller_conf.h"
+#include "backendrestconnection.h"
 #include "actions/action.h"
 #include "tag.h"
-#include "basiccommunicationadaptor.h"
+#include "basiccommunication.h"
 #include "dash7endpoint.h"
 #include "dash7client.h"
 #include "dash7server.h"
@@ -23,10 +25,10 @@ class ControllerCore : public QObject
     Q_OBJECT
 
 public:
-    explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent = 0);
 
-    explicit ControllerCore(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap map, QObject *parent = 0);
 
     const QString vid() const
@@ -36,6 +38,9 @@ public:
 
 signals:
     void exitEventLoop();    /// Used to quit the program when updating
+
+    void actionsReceived();
+    void parametersReceived();
 
 protected slots:
     void shutDown();
@@ -56,16 +61,28 @@ protected slots:
     /// @todo These two methods should probably be combined somehow
     /// Connected to a Tag Action's actionDone signal
 //    virtual void actionDone(const QString &actionID);
-    /// Connected to an AP Action's actionDone signal
-    virtual void apActionDone(const QString &actionID, bool local);
-    /// Connected to an AP Action's actionFailed signal
-    void apActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
+    /// Connected to an AP Action's actionStopped signal
+    virtual void apActionStopped(Action *action);
+    /// Connected to an AP Action's actionPaused signal
+    virtual void apActionPaused(Action *action);
 
     /// AP Action handler
     virtual void actionHandler();
 
-    /// Removes a done AP action
-    bool removeDoneAPAction(const QString &actionID);
+    /**
+     * @brief removeDoneAPAction Removes a done AP action.
+     * @note This should only be used to delete backend Actions where the ID is guaranteed to be unique
+     * @param actionId The ID of the action to be deleted
+     * @return True if Action was found in the list and was done or if the list was empty
+     */
+    bool removeDoneAPAction(const QString &actionId);
+
+    /**
+     * @brief removeDoneAPAction Removes a done AP action.
+     * @param action A pointer to the Action we are trying to delete
+     * @return True if Action was found in the list and was done or if the list was empty
+     */
+    bool removeDoneAPAction(Action *action);
 
     /// Queries the backend for more actions
     virtual void queryBackend();
@@ -88,7 +105,7 @@ protected:
     QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
 
     /// D-BUS interface classes
-    BasicCommunicationAdaptor *m_comm;
+    BasicCommunication *m_comm;
     DASH7Endpoint *m_endpoint;
     DASH7Client *m_client;
     DASH7Server *m_server;
@@ -116,7 +133,7 @@ protected:
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
           //ID                   //Type      //done
-    QHash<QString, QPair<Action::ActionType, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
+    //QHash<QString, QPair<Action::Type, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

@@ -3,16 +3,15 @@
 
 #include "controller_conf.h"
 #include <QQueue>
-#include "actions/action.h"
+#include "actions/clientaction.h"
 #include "actions/contentactions.h"
-#include "dash7endpoint.h"
-#include "basiccommunicationadaptor.h"
+
 
 class Tag : public QObject
 {
     Q_OBJECT
 public:
-    Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client, DASH7Server *server, DisplayDevice *display);
+    Tag(const QString &uid);
 
     float getVoltageBase() const
     {
@@ -48,9 +47,9 @@ public slots:
 
     /// Adds a new Action to the Tag's Action list.
     /// @return Returns true if action is added successfully, if there already is an Action with the same action ID returns false
-    bool addNewAction(Action *action);
+    bool addNewAction(ClientAction *action);
 
-    bool addNewPriorityAction(Action *action);
+    bool addNewPriorityAction(ClientAction *action);
 
     bool hasUndoneActions() const;
 
@@ -87,8 +86,8 @@ protected:
     /// @todo Undone actions should get deleted automatically but if there is an error somewhere in the backend communication some might get stuck here.
     /// @todo This means we should periodically check this queue for done actions and emit the actionDone signal on them just in case
     /// We use a QMap instead of QQueue because then we can insert the Actions in an arbitary order and they are guaranteed to be in order when iterated
-    QMap<QString, Action*> m_actionQueue;
-    QQueue<Action *> m_priorityActionQueue; /// Used to store important Actions that are meant to be run before the "normal" Actions
+    QMap<QString, ClientAction*> m_actionQueue;
+    QQueue<ClientAction *> m_priorityActionQueue; /// Used to store important Actions that are meant to be run before the "normal" Actions
 
     /// A pointer to the currently running Action
     Action *m_currentAction;
@@ -99,14 +98,6 @@ protected:
     quint16 m_displayHeight;
     quint16 m_displayWidth;
     /// @todo Add other tag parameters like display pixel depth, max image count etc...?
-
-
-    /// Pointers to Client objects
-    BasicCommunicationAdaptor *m_comm;
-    DASH7Client        *m_client;
-    DASH7Endpoint      *m_endpoint;
-    DASH7Server        *m_server;
-    DisplayDevice      *m_display;
 };
 
 #endif // TAG_H

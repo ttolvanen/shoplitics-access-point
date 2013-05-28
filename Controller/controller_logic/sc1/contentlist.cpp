@@ -113,13 +113,13 @@ QList<ContentPacket> ContentList::getPackets(quint16 fromRevNo, int count, bool 
     return tempList;
 }
 
-UploadContentAction *ContentList::getAction(quint16 fromRevNo, int count, bool *skip)
-{
-    QList<ContentPacket> tempList = this->getPackets(fromRevNo, count, skip);
+//UploadContentAction *ContentList::getAction(quint16 fromRevNo, int count, bool *skip)
+//{
+//    QList<ContentPacket> tempList = this->getPackets(fromRevNo, count, skip);
 
-    if(tempList.isEmpty()) return NULL;
-    else return new UploadContentAction(tempList);
-}
+//    if(tempList.isEmpty()) return NULL;
+//    else return new UploadContentAction(tempList);
+//}
 
 
 void ContentList::deleteObsoleteContent(QList<quint16> activeRevisions)

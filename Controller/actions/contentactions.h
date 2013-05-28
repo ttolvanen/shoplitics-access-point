@@ -1,16 +1,29 @@
+/// ======================================================================
+///
+/// Copyright (C) 2013, Agaidi Oy
+/// All Rights Reserved
+///
+/// =======================================================================
+///
+/// @file       contentactions.h
+/// @author     Matti Nordström / AGAIDI Oy
+/// @version    V1.1
+/// @date       22 May 2013
+/// @brief      Actions related to content transmission
+/// @ingroup    Action
+///
+/// =======================================================================
+
 #ifndef CONTENTACTIONS_H
 #define CONTENTACTIONS_H
 
-#include "action.h"
-
-
+#include "clientaction.h"
 
 /// This class represents a single content chunk
 class ContentPacket
 {
 public:
     ContentPacket(const QVariantMap &content);
-//    ContentChunk(const ContentChunk &chunk);
 
     quint16 packetNumber() const { return m_pktNum; }
     quint16 packetRevisionNumber() const { return m_packetRevisionNum; }
@@ -34,7 +47,7 @@ protected:
     QByteArray m_contentData;
 };
 
-class ContentAction : public Action
+class ContentAction : public ClientAction
 {
     Q_OBJECT
 public:
@@ -50,44 +63,17 @@ public:
     ContentAction::ContentActionType contentActionType() const { return m_contentActionType; }
 
 public slots:
-    /// DBus callbacks
-//    virtual void basicCommunicationError(int errorCode);
-    virtual void displayDeviceResult(bool status);
-    virtual void basicCommunicationMessageSent(bool status);
+//    virtual void displayDeviceResult(bool status);
+//    virtual void messageSent(bool status);
 
-    virtual void run() {Action::run();}
-
-//    void setInterfaceObjects(com::agaidi::BasicCommunication *comm, com::agaidi::DASH7Client *client, com::agaidi::DASH7Endpoint *endpoint, com::agaidi::DisplayDevice *display)
-//    {
-//        m_comm     = comm;
-//        m_client   = client;
-//        m_endpoint = endpoint;
-//        m_display  = display;
-//    }
-
-//    virtual void actionTimeout()
-//    {
-//        /// Disconnect all(?) callbacks
-//        m_comm->disconnectCallbacks(this);
-////        m_client->disconnectCallbacks(this);
-//        m_endpoint->disconnectCallbacks(this);
-//        m_display->disconnectCallbacks(this);
-//        /// Call base class timeout slot
-//        Action::actionTimeout();
-//    }
+//    virtual void run() { ClientAction::run();}
 
 protected:
-    ContentAction();
+//    ContentAction();
     ContentAction(const QMap<QString, QVariant> &action);
-    ContentAction(ContentActionType contentActionType);
+//    ContentAction(ContentActionType contentActionType);
 
     ContentAction::ContentActionType m_contentActionType;
-
-//    /// pointers to D-BUS interface objects
-//    com::agaidi::BasicCommunication *m_comm;
-//    com::agaidi::DASH7Client *m_client;
-//    com::agaidi::DASH7Endpoint *m_endpoint;
-//    com::agaidi::DisplayDevice *m_display;
 };
 
 class UploadContentAction : public ContentAction
@@ -111,10 +97,9 @@ public:
 
 public slots:
     virtual void run();
-    /// DBus callbacks
-//    virtual void basicCommunicationError(int errorCode);  /// errorCode == Client::ErrorCode
-    virtual void basicCommunicationMessageSent(bool);
-    virtual void basicCommunicationShellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
+    /// BasicCommunication callbacks
+    virtual void messageSent(bool);
+    virtual void shellCommandResult(qulonglong,uchar,uchar,uchar,const QByteArray&);
 //    virtual void endPacketResult(bool ok);
     virtual void announcementOfFile(const MPipeMessage &message);
 
@@ -123,10 +108,10 @@ public slots:
     {
         /// Check Action state. If the timeout occurred after we sent the endpacket, restart the Action
         /// @todo Do something fancier here in the future instead of just restarting?
-        if(m_state == 0)
+        if(m_phase == 0)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: UploadContentAction endpacket timeout! Restarting.";
-            m_state = 2;
+            m_phase = 2;
             m_currentPacketIndex = 0;
         }
         /// Call base class timeout

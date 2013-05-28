@@ -1,13 +1,8 @@
 #include "tag.h"
 
-Tag::Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor *comm, DASH7Client *client, DASH7Server *server, DisplayDevice *display)
+Tag::Tag(const QString &uid)
 {
     m_uid = uid;
-    m_endpoint = endpoint;
-    m_comm = comm;
-    m_client = client;
-    m_server = server;
-    m_display = display;
     /// @note These default values are for testing
     m_voltageBase   = 4.0 / 0xFF;
     m_displayHeight = 1280;
@@ -15,16 +10,16 @@ Tag::Tag(const QString &uid, DASH7Endpoint *endpoint, BasicCommunicationAdaptor 
     m_currentAction = NULL;
 }
 
-bool Tag::addNewAction(Action *action)
+bool Tag::addNewAction(ClientAction *action)
 {
     /// Check if the target ID matches
-    if(action->targetID() != m_uid)
+    if(action->targetId() != m_uid)
     {
         /// Action is not for this tag!
         return false;
     }
 
-    if(!this->hasAction(action->actionID()))
+    if(!this->hasAction(action->actionId()))
     {
         /// Connect actionDone signal
         QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
@@ -36,22 +31,22 @@ bool Tag::addNewAction(Action *action)
         QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(actionFailed(QString,bool,QString,QString)));
 
         /// All ok, add new Action to list
-        m_actionQueue.insert(action->actionID(), action);
+        m_actionQueue.insert(action->actionId(), action);
         return true;
     }
     else return false;
 }
 
-bool Tag::addNewPriorityAction(Action *action)
+bool Tag::addNewPriorityAction(ClientAction *action)
 {
     /// Check if the target ID matches
-    if(action->targetID() != m_uid)
+    if(action->targetId() != m_uid)
     {
         /// Action is not for this tag!
         return false;
     }
     /// Check if we already have this Action in the queue
-    if(!this->hasAction(action->actionID()))
+    if(!this->hasAction(action->actionId()))
     {
         /// Connect actionDone signal
         QObject::connect(action, SIGNAL(actionDone(QString, bool)), this, SLOT(actionDone(QString, bool)));
@@ -74,7 +69,7 @@ bool Tag::hasAction(const QString &actionID)
 {
     foreach (Action *a, m_priorityActionQueue)
     {
-        if(a->actionID() == actionID)
+        if(a->actionId() == actionID)
         {
             /// Action was already in the list, return true
             return true;
@@ -83,7 +78,7 @@ bool Tag::hasAction(const QString &actionID)
 
     foreach (Action *a, m_actionQueue)
     {
-        if(a->actionID() == actionID)
+        if(a->actionId() == actionID)
         {
             /// Action was already in the list, return true
             return true;
@@ -195,7 +190,7 @@ bool Tag::removeDoneAction(const QString &actionID)
     /// Find the right Action object in the queue
     foreach(Action *a, m_actionQueue)
     {
-        if(a->actionID() == actionID)
+        if(a->actionId() == actionID)
         {
             /// Action found, check if it is actually done (should always be?), then remove & delete it
             if(a->isDone())
@@ -224,7 +219,7 @@ bool Tag::removeDoneAction(const QString &actionID)
     /// Action was not in the normal actionqueue, check priorityqueue
     for(; i<m_priorityActionQueue.length(); i++)
     {
-        if(m_priorityActionQueue.at(i)->actionID() == actionID)
+        if(m_priorityActionQueue.at(i)->actionId() == actionID)
         {
             /// Action found, check if it is actually done (should always be?), then remove & delete it
             if(m_priorityActionQueue.at(i)->isDone())

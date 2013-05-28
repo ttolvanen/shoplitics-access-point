@@ -3,8 +3,11 @@
 
 #include <QObject>
 #include "controllercore.h"
+#include "actions/firmwareactions.h"
+#include "actions/isfbaction.h"
 #include "actions/contentactions.h"
 #include "actions/beaconactions.h"
+#include "actions/apactions.h"
 #include "sc1/contentlist.h"
 #include "sc1/dash7communicationstatemachine.h"
 #include "sc1/applicationstatemachine.h"
@@ -17,10 +20,10 @@ class SC1_Core : public ControllerCore
 {
     Q_OBJECT
 public:
-    explicit SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, QString apID, QObject *parent = 0);
 
-    explicit SC1_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DASH7Client *client,
+    explicit SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                       DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap &data, QObject *parent = 0);
 
     enum ATTCommand
@@ -60,8 +63,8 @@ protected slots:
 
 //    void apActionDone(const QString &actionID, bool local);
     void beaconActionDone(const QString &actionID, bool local);
-    bool removeDoneBeaconAction(const QString &actionID);
-    void beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
+    bool removeDoneBeaconAction(const QString &actionId);
+//    void beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
 
     QVariantMap toMap() const;
 
@@ -78,10 +81,15 @@ protected slots:
     void actionDeletedFromBackend(const QString &actionId);
 
 signals:
+    /// State machine related signals
     void syncWritten();
     void syncSent();
     void beaconDataReceived();
     void attRequestReceived();
+
+    /// Emitted when a GetContent response has been received
+    /// @todo Add a fancy parameter?
+    void contentReceived();
 
 private:
 

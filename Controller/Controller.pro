@@ -59,7 +59,12 @@ SOURCES  += main.cpp \
     controller_logic/sc1/temporarycontentlist.cpp \
     actions/beaconactions.cpp \
     controller_logic/p2d/beeper.cpp \
-    controller_logic/rtls/rtlscore.cpp
+    controller_logic/rtls/rtlscore.cpp \
+    actions/clientaction.cpp \
+    actions/isfbaction.cpp \
+    actions/firmwareactions.cpp \
+    actions/resettagaction.cpp \
+    actions/apactions.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -83,7 +88,12 @@ HEADERS  += \
     controller_logic/sc1/temporarycontentlist.h \
     actions/beaconactions.h \
     controller_logic/p2d/beeper.h \
-    controller_logic/rtls/rtlscore.h
+    controller_logic/rtls/rtlscore.h \
+    actions/clientaction.h \
+    actions/isfbaction.h \
+    actions/firmwareactions.h \
+    actions/resettagaction.h \
+    actions/apactions.h
 
 LIBS  += -lqjson\
          -L../Client -lClient
@@ -94,7 +104,6 @@ LIBS  += -L../NMEAReader -lNMEAReader
 CONFIG(debug, debug|release) {
     LIBS  += -lqextserialportd
 } else {
-#    LIBS  += -L../Client -lClient
     LIBS  += -lqextserialport
 }
 

@@ -1,6 +1,6 @@
 #include "logger.h"
 
-Logger::Logger(QString filename, QObject *parent) :
+Logger::Logger(QString /*filename*/, QObject *parent) :
     QObject(parent)
 {
     /// Set file name and open file
@@ -11,7 +11,7 @@ Logger::Logger(QString filename, QObject *parent) :
 //    }
 }
 
-void Logger::logEvent(const QString &event)
+void Logger::logEvent(const QString &/*event*/)
 {
     /// Check if file is open
 //    if(logFile.isOpen())
