@@ -704,10 +704,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Get the current location from the location list
             /// @todo Is this enough? Should we save all the locations that are in the locations list?
             int currentLocation;
-            if(locations.isEmpty()) currentLocation == -1;
+            if(locations.isEmpty()) currentLocation = -1;
             else
             {
-                if(locations.last().toMap().value("OnLocation").toBool()) currentLocation == -1;
+                if(locations.last().toMap().value("OnLocation").toBool()) currentLocation = -1;
                 else currentLocation = locations.last().toMap().value("AreaNumber").toUInt();
             }
 
