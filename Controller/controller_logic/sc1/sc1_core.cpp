@@ -728,8 +728,16 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     if(tag->latestStatusReport().addSecs(15) >= QDateTime::currentDateTimeUtc())
                     {
                         /// Discard the status report, important data hasn't changed
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Discard the Tag status report, important data hasn't changed";
                         return;
                     }
+                }
+                else
+                {
+                    /// Update Tag data
+                    tag->setCurrentLocation(currentLocation);
+                    tag->setCurrentScreen(currentScreen);
+                    tag->wasDetected();
                 }
             }
 
@@ -816,14 +824,23 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             {
                 tag = m_tagList.value(id);
                 /// Check if the Tag is still in the same location as before and is showing the same screen
+                /// @todo Check voltage and other stuff?
                 if(currentArea == tag->currentLocation() && currentScreen == tag->currentScreen())
                 {
                     /// Check when we have made the latest status report
                     if(tag->latestStatusReport().addSecs(15) >= QDateTime::currentDateTimeUtc())
                     {
                         /// Discard the status report, important data hasn't changed
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Discard the Tag status report, important data hasn't changed";
                         return;
                     }
+                }
+                else
+                {
+                    /// Update Tag data
+                    tag->setCurrentLocation(currentArea);
+                    tag->setCurrentScreen(currentScreen);
+                    tag->wasDetected();
                 }
             }
 
