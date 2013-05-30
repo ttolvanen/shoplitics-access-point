@@ -612,7 +612,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Could not parse any data from the RSSI record/Beacon list message";
             }
         }
-        else if(fileID == 0xB3) /// Tag location message
+        else if(fileID == 0xB3) /// Tag status message
         {
             /// Check if there is enough data in the message to parse from
             if(aofData.length() < 5)

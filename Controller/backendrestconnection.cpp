@@ -668,11 +668,13 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
     if(!bypassRequestCountCheck)
     {
         if(m_runningRequestsList.size() >= m_maxRunningRequests) return false;
-//        else m_runningRequests++;
     }
-//    else m_runningRequests++;
 
-    request.setAttribute(QNetworkRequest::HttpPipeliningAllowedAttribute, true);
+    /// Our POST requests SHOULD be ok for pipelining
+//    if(request.operation() != QNetworkAccessManager::PostOperation) /// No pipelining for POSTs
+//    {
+        request.setAttribute(QNetworkRequest::HttpPipeliningAllowedAttribute, true);
+//    }
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
