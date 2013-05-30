@@ -392,7 +392,7 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
 
     if(parameters.contains("RestRequestInterval"))
     {
-        m_backend->setRestRequestInterval(parameters.value("RestRequestInterval").toInt() * 1000);
+        m_backend->setRestRequestInterval(parameters.value("RestRequestInterval").toInt()/* * 1000*/);
         settingsChanged = true;
     }
 

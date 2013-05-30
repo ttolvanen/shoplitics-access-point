@@ -23,7 +23,7 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     m_maxRequestTries = 30;
 
     m_requestTimer = new QTimer(this);
-    m_requestTimer->setInterval(1000);
+    m_requestTimer->setInterval(200);
     QObject::connect(m_requestTimer, SIGNAL(timeout()), this, SLOT(startNextRequest()));
     m_requestTimer->start();
 
@@ -49,7 +49,7 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
     m_requestTimer = new QTimer(this);
-    m_requestTimer->setInterval(1000);
+    m_requestTimer->setInterval(200);
     QObject::connect(m_requestTimer, SIGNAL(timeout()), this, SLOT(startNextRequest()));
     m_requestTimer->start();
 
@@ -183,13 +183,13 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
 //    }
 
     m_requestTimer = new QTimer(this);
-    if(map.contains("RequestInterval"))
+    if(map.contains("RestRequestInterval"))
     {
-        m_requestTimer->setInterval(map.value("RequestInterval").toInt());
+        m_requestTimer->setInterval(map.value("RestRequestInterval").toInt());
     }
     else
     {
-        m_requestTimer->setInterval(1000);
+        m_requestTimer->setInterval(200);
     }
     QObject::connect(m_requestTimer, SIGNAL(timeout()), this, SLOT(startNextRequest()));
     m_requestTimer->start();
@@ -223,7 +223,7 @@ QVariantMap BackendRestConnection::toMap() const
     map.insert("BackendQueryTimeout", m_restRequestTimeout/1000);
     map.insert("AuthServerUrl", m_authServerUrl.toString());
     map.insert("MaxBackendRequestTries", m_maxRequestTries);
-    map.insert("RequestInterval", m_requestTimer->interval());
+    map.insert("RestRequestInterval", m_requestTimer->interval());
 
     QVariantList tempList;
     foreach(RestRequest *req, m_requestQueue)
