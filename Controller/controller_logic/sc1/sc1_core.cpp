@@ -745,8 +745,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
             status.insert("DeviceId", id);
 
-            tag->statusReported();
-            m_backend->putTagStatus(id, status);
+            if(m_backend->putTagStatus(id, status))
+            {
+                tag->statusReported();
+            }
         }
         else if(fileID == 0xB4) /// New Tag status ISFB file
         {
@@ -838,7 +840,10 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
             status.insert("DeviceId", id);
 
-            m_backend->putTagStatus(id, status);
+            if(m_backend->putTagStatus(id, status))
+            {
+                tag->statusReported();
+            }
         }
         else if(fileID == 0x91) /// Beacon AoF
         {
