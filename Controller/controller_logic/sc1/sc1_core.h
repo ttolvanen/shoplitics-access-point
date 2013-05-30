@@ -110,6 +110,7 @@ private:
         >
     > m_tempContentList;
 
+    /// @todo Remove this and use the value from the (SC)Tag class (?)
     float m_tagVoltageBase;
 
     QList<Action*> m_beaconActionList;
@@ -123,6 +124,7 @@ private:
     QHash<QString, QPair<qint8, uint> > m_apRSSIList;
     QHash<QString, QPair<qint8, uint> > m_beaconRSSIList;
 
+    QHash<QString, SCTag*> m_tagList;   ///< key is the VID
 };
 
 

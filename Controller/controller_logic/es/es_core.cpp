@@ -121,7 +121,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             if(!m_tags.contains(targetID))
             {
                 /// New tag, add it to the tag list
-                Tag* tag = new Tag(targetID);
+                ESTag* tag = new ESTag(targetID);
     //            tag->moveToThread(QThread::currentThread());
                 /// Connect deleteActionFromBackend signal
                 QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
@@ -178,7 +178,7 @@ void ES_Core::newTags(const QVariant &tagsJSON)
         if(!m_tags.contains(tagID))
         {
             /// New tag, add it to the tag list
-            Tag* tag = new Tag(tagID);
+            ESTag* tag = new ESTag(tagID);
             /// Connect deleteActionFromBackend signal
             QObject::connect(tag, SIGNAL(deleteActionFromBackend(QString)), this, SLOT(actionDone(QString)));
             /// Connect releaseCore signal
@@ -284,15 +284,15 @@ void ES_Core::startHandler()
         if(m_apActions.isEmpty())
         {
             /// No AP Actions. Check if there is any Tag actions
-            QLinkedListIterator<Tag*> t(m_tagList);
+            QLinkedListIterator<ESTag*> t(m_tagList);
 
             while(t.hasNext())
             {
-                Tag *tag = t.next();
+                ESTag *tag = t.next();
                 if(tag->hasUndoneActions())
                 {
                     /// Set m_IDOfCurrentTarget variable
-                    m_IDOfCurrentTarget = tag->ID();
+                    m_IDOfCurrentTarget = tag->uid();
                     /// Start action handler
                     /// @todo Can we start the handler here or do we have to do it later?
                     tag->actionHandler();
@@ -398,7 +398,7 @@ void ES_Core::actionDeletedFromBackend(const QString &actionID)
 {
     /// @todo Having the target ID here would help a lot!
     /// First search all tags for the action
-    foreach (Tag *tag, m_tags)
+    foreach (ESTag *tag, m_tags)
     {
         /// Returns true if this action was in the tag's action queue and it was successfully deleted
         if(tag->removeDoneAction(actionID))

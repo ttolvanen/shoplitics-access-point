@@ -620,6 +620,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
                 return;
             }
+
             /// Get the tag's current content serial number from the message data
             quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
 
@@ -700,6 +701,38 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location data empty";
             }
 
+            /// Get the current location from the location list
+            /// @todo Is this enough? Should we save all the locations that are in the locations list?
+            int currentLocation;
+            if(locations.isEmpty()) currentLocation == -1;
+            else
+            {
+                if(locations.last().toMap().value("OnLocation").toBool()) currentLocation == -1;
+                else currentLocation = locations.last().toMap().value("AreaNumber").toUInt();
+            }
+
+            SCTag *tag;
+            /// Check if we have seen this Tag before, and add it to the list if we haven't
+            if(!m_tagList.contains(id))
+            {
+                tag = new SCTag(id, contentRevNo, currentLocation, currentScreen);
+                m_tagList.insert(id, tag);
+            }
+            else
+            {
+                tag = m_tagList.value(id);
+                /// Check if the Tag is still in the same location as before and is showing the same screen
+                if(currentLocation == tag->currentLocation() && currentScreen == tag->currentScreen())
+                {
+                    /// Check when we have made the latest status report
+                    if(tag->latestStatusReport().addSecs(15) >= QDateTime::currentDateTimeUtc())
+                    {
+                        /// Discard the status report, important data hasn't changed
+                        return;
+                    }
+                }
+            }
+
             /// Send tag status to backend
             QVariantMap status;
             status.insert("Voltage", voltage);
@@ -712,6 +745,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             status.insert("UnixTime", QDateTime::currentDateTimeUtc().toTime_t());
             status.insert("DeviceId", id);
 
+            tag->statusReported();
             m_backend->putTagStatus(id, status);
         }
         else if(fileID == 0xB4) /// New Tag status ISFB file
@@ -766,6 +800,29 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                 tempMap.insert("RSSI", bRssi);
 
                 beacons << tempMap;
+            }
+
+
+            SCTag *tag;
+            /// Check if we have seen this Tag before, and add it to the list if we haven't
+            if(!m_tagList.contains(id))
+            {
+                tag = new SCTag(id, contentRevNo, currentArea, currentScreen);
+                m_tagList.insert(id, tag);
+            }
+            else
+            {
+                tag = m_tagList.value(id);
+                /// Check if the Tag is still in the same location as before and is showing the same screen
+                if(currentArea == tag->currentLocation() && currentScreen == tag->currentScreen())
+                {
+                    /// Check when we have made the latest status report
+                    if(tag->latestStatusReport().addSecs(15) >= QDateTime::currentDateTimeUtc())
+                    {
+                        /// Discard the status report, important data hasn't changed
+                        return;
+                    }
+                }
             }
 
             /// Send tag status to backend

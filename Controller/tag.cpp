@@ -1,16 +1,36 @@
 #include "tag.h"
 
-Tag::Tag(const QString &uid)
+Tag::Tag(const QString &uid) : m_lastSeen(QDateTime::currentDateTimeUtc())
 {
     m_uid = uid;
     /// @note These default values are for testing
     m_voltageBase   = 4.0 / 0xFF;
     m_displayHeight = 1280;
     m_displayWidth  = 1024;
+}
+
+
+SCTag::SCTag(const QString &uid) : Tag(uid)
+{
+    m_currentRevNum = 0;
+    m_currentLocation = 0;
+    m_currentScreen = 0;
+}
+
+SCTag::SCTag(const QString &uid, int revNum, int location, int screen) : Tag(uid)
+{
+    m_currentRevNum = revNum;
+    m_currentLocation = location;
+    m_currentScreen = screen;
+}
+
+
+ESTag::ESTag(const QString &uid) : Tag(uid)
+{
     m_currentAction = NULL;
 }
 
-bool Tag::addNewAction(ClientAction *action)
+bool ESTag::addNewAction(ClientAction *action)
 {
     /// Check if the target ID matches
     if(action->targetId() != m_uid)
@@ -37,7 +57,7 @@ bool Tag::addNewAction(ClientAction *action)
     else return false;
 }
 
-bool Tag::addNewPriorityAction(ClientAction *action)
+bool ESTag::addNewPriorityAction(ClientAction *action)
 {
     /// Check if the target ID matches
     if(action->targetId() != m_uid)
@@ -65,7 +85,7 @@ bool Tag::addNewPriorityAction(ClientAction *action)
 
 
 /// @todo Should we have a separate hasAction method for priorityqueue?
-bool Tag::hasAction(const QString &actionID)
+bool ESTag::hasAction(const QString &actionID)
 {
     foreach (Action *a, m_priorityActionQueue)
     {
@@ -87,7 +107,7 @@ bool Tag::hasAction(const QString &actionID)
     return false;
 }
 
-void Tag::actionDone(const QString &actionID, bool local)
+void ESTag::actionDone(const QString &actionID, bool local)
 {
     /// Reset m_currentAction pointer
     m_currentAction = NULL;
@@ -104,7 +124,7 @@ void Tag::actionDone(const QString &actionID, bool local)
     }
 }
 
-void Tag::actionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
+void ESTag::actionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
 {
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An action has failed!";
     m_currentAction = NULL;
@@ -120,7 +140,7 @@ void Tag::actionFailed(const QString &actionID, bool local, const QString &failM
     }
 }
 
-bool Tag::hasUndoneActions() const
+bool ESTag::hasUndoneActions() const
 {
     /// Check if there already is a running Action
     if(m_currentAction != NULL)
@@ -146,7 +166,7 @@ bool Tag::hasUndoneActions() const
     return false;
 }
 
-void Tag::actionHandler()
+void ESTag::actionHandler()
 {
     /// Check if there already is a running Action
     /// @note this might cause problems in other cases than ES(?)
@@ -184,7 +204,7 @@ void Tag::actionHandler()
     }
 }
 
-bool Tag::removeDoneAction(const QString &actionID)
+bool ESTag::removeDoneAction(const QString &actionID)
 {
     bool retval = false;
     /// Find the right Action object in the queue
@@ -246,7 +266,7 @@ bool Tag::removeDoneAction(const QString &actionID)
     return retval;
 }
 
-void Tag::newRawTagStatus(qint8 rssi, qint16 rawVoltage)
+void ESTag::newRawTagStatus(qint8 rssi, qint16 rawVoltage)
 {
     /// Check if we got just the rssi value
     if(rawVoltage < 0)

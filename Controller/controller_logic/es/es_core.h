@@ -41,12 +41,12 @@ protected slots:
     void actionDeletedFromBackend(const QString &actionID);
 private:
     /// Used to store all the tags that are in this AP's area (Key is tag id, value is a pointer to a Tag object)
-    QHash<QString, Tag*> m_tags;
+    QHash<QString, ESTag*> m_tags;
 
     /// Used to store pointers to the Tag object's of this AP
     /// When a Tag has executed an Action it is moved to the end of the list so other Tags will have a better chance of getting their Actions to run
     /// @note All new Tags MUST be added both to this list and the m_tags QHash!
-    QLinkedList<Tag*> m_tagList;
+    QLinkedList<ESTag*> m_tagList;
 
     /// Used to store the ID of the target that the Controller is currently communicating with (AP/Tag ID)
     /// Must be cleared when there is no ongoing communication
