@@ -1679,23 +1679,27 @@ bool SC1_Core::removeDoneBeaconAction(const QString &actionId)
 
 void SC1_Core::queryBackend()
 {
-    /// Check for undone Beacon Actions
-//    foreach (Action *a, m_beaconActionList)
+    /// Check if there are any Beacon Actions
     if(!m_beaconActionList.isEmpty())
     {
-//        if(!a->isDone())
-//        {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon Action(s) found. Not querying for more Actions.";
+        /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
+        if(m_lastActionQuery.addSecs(600) > QDateTime::currentDateTimeUtc())
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon Action(s) found. Not querying for more Actions.";
             return;
-//        }
+        }
     }
     /// Check for ResetTagActions
     if(m_commStateMachine->hasResetTagActions())
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ResetTagAction(s) found. Not querying for more Actions.";
-        return;
+        /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
+        if(m_lastActionQuery.addSecs(600) > QDateTime::currentDateTimeUtc())
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ResetTagAction(s) found. Not querying for more Actions.";
+            return;
+        }
     }
-    /// No undone Beacon Actions found, call base class method.
+    /// No undone Beacon Actions found or timeout, call base class method.
     ControllerCore::queryBackend();
 }
 

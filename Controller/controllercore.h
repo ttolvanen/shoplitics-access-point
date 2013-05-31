@@ -62,6 +62,7 @@ protected slots:
     /// Connected to a Tag Action's actionDone signal
 //    virtual void actionDone(const QString &actionID);
     /// Connected to an AP Action's actionStopped signal
+    /// @todo This should probably be renamed to actionStopped since it's used by other than AP Actions as well
     virtual void apActionStopped(Action *action);
     /// Connected to an AP Action's actionPaused signal
     virtual void apActionPaused(Action *action);
@@ -133,8 +134,7 @@ protected:
 //    int m_restRequestTimeout;
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
-          //ID                   //Type      //done
-    //QHash<QString, QPair<Action::Type, bool> > m_dummyActions;  /// Used to store the the Actions that _don't_ have actual Action classes for the (e.g. GetContent & GetParameters)
+    QDateTime m_lastActionQuery;
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

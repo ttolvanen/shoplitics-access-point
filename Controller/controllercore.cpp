@@ -332,19 +332,20 @@ void ControllerCore::queryBackend()
     /// Check there are undone (AP) Actions. If so don't get new ones.
     if(!m_apActions.isEmpty())
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: AP Action(s) found. Not querying for more Actions.";
+        /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
+        if(m_lastActionQuery.addSecs(600) > QDateTime::currentDateTimeUtc())
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: AP Action(s) found. Not querying for more Actions.";
             /// Call actionHandler
             this->actionHandler();
             return;
+        }
     }
 
-    //if(!m_dummyActions.isEmpty())
-    //{
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Action(s) found. Not querying for more Actions.";
-        //return;
-    //}
-
-    m_backend->getAllActions();
+    if(m_backend->getAllActions())
+    {
+        m_lastActionQuery = QDateTime::currentDateTimeUtc();
+    }
 }
 
 bool ControllerCore::setParameters(const QVariantMap &parameters)
