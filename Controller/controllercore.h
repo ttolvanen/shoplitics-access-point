@@ -123,8 +123,9 @@ protected:
 //    /// The maximum amount of backend requests allowed in the m_backendRequests list
 //    int m_maxBackendRequests;
     /// Used for periodical backend queries (e.g. Querying the ActionQueue)
+    /// @todo Remove these separate interval ints and use the QTimer::interval instead.
     QTimer *m_backendTimer;
-    int m_backendQueryInterval;
+    int m_actionQueryInterval;
     /// Used to periodically save program data to disk
     QTimer *m_backupTimer;
     int m_backupTimerInterval;

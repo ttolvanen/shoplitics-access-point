@@ -183,9 +183,9 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
 //    }
 
     m_requestTimer = new QTimer(this);
-    if(map.contains("RestRequestInterval"))
+    if(map.contains("MinimumBackendQueryInterval"))
     {
-        m_requestTimer->setInterval(map.value("RestRequestInterval").toInt());
+        m_requestTimer->setInterval(map.value("MinimumBackendQueryInterval").toInt());
     }
     else
     {
@@ -223,7 +223,7 @@ QVariantMap BackendRestConnection::toMap() const
     map.insert("BackendQueryTimeout", m_restRequestTimeout/1000);
     map.insert("AuthServerUrl", m_authServerUrl.toString());
     map.insert("MaxBackendRequestTries", m_maxRequestTries);
-    map.insert("RestRequestInterval", m_requestTimer->interval());
+    map.insert("MinimumBackendQueryInterval", m_requestTimer->interval());
 
     QVariantList tempList;
     foreach(RestRequest *req, m_requestQueue)
@@ -471,7 +471,7 @@ void BackendRestConnection::getRequestFinished()
         if(request->type() == GetAPActions || request->type() == GetAllAPActions)
         {
             /// Check if we can just delete the request here and let the Core do the "retrying"
-            if(m_restRequestTimeout > *m_backendQueryInterval)
+            if(m_restRequestTimeout > *m_actionQueryInterval)
             {
                 delete request;
             }

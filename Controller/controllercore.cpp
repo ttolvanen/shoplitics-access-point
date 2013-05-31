@@ -10,7 +10,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_server            = server;
     m_display           = disp;
     m_backend           = backend;
-    m_backend->setbackendQueryIntervalPointer(&m_backendQueryInterval);
+    m_backend->setbackendQueryIntervalPointer(&m_actionQueryInterval);
 
 //    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
@@ -32,10 +32,10 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     /// Query the backend for AP parameters
     m_backend->getAp();
 
-    m_backendQueryInterval = 5000;
+    m_actionQueryInterval = 5000;
     m_backendTimer         = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_backendQueryInterval);
+    m_backendTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
     m_backendTimer->start();
 
@@ -59,7 +59,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_server    = server;
     m_display   = disp;
     m_backend   = backend;
-    m_backend->setbackendQueryIntervalPointer(&m_backendQueryInterval);
+    m_backend->setbackendQueryIntervalPointer(&m_actionQueryInterval);
 
     if(data.contains("APID"))
     {
@@ -82,25 +82,21 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_backend->setApId(m_apId);
 
-//    if(data.contains("LatestActionID"))
-//    {
-//        m_latestActionID = data.value("LatestActionID").toULongLong();
-//    }
-//    else
-//    {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"LatestActionID\" parameter not found in the parameter file, using default value";
-//        m_latestActionID = Q_UINT64_C(0 - 1);
-//    }
 
-    if(data.contains("BackendQueryInterval"))
+    if(data.contains("ActionQueryInterval"))
     {
-        m_backendQueryInterval = data.value("BackendQueryInterval").toInt() * 1000;
+        m_actionQueryInterval = data.value("ActionQueryInterval").toInt() * 1000;
+    }
+    else if(data.contains("BackendQueryInterval"))
+    {
+        m_actionQueryInterval = data.value("BackendQueryInterval").toInt() * 1000;
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"BackendQueryInterval\" parameter not found in the parameter file, using default value";
-        m_backendQueryInterval = 5000;
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value";
+        m_actionQueryInterval = 5000;
     }
+
 
 
     if(data.contains("SyncTrainLength"))
@@ -125,7 +121,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_backendTimer      = new QTimer(this);
     QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_backendQueryInterval);
+    m_backendTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
     m_backendTimer->start();
 
@@ -355,12 +351,22 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
 {
     /// @todo remove obsolete parameter name checks
     bool settingsChanged = false;
-    if(parameters.contains("BackendQueryInterval")) /// @todo change the name of this parameter to ActionqueueQueryInterval (or something)
+    if(parameters.contains("BackendQueryInterval")) /// This is done for backwards compatibility, the new name for this parameter is ActionQueryInterval
     {
-        m_backendQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
-        if(m_backendTimer->interval() != m_backendQueryInterval)
+        m_actionQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
+        if(m_backendTimer->interval() != m_actionQueryInterval)
         {
-            m_backendTimer->setInterval(m_backendQueryInterval);
+            m_backendTimer->setInterval(m_actionQueryInterval);
+            m_backendTimer->start();
+            settingsChanged = true;
+        }
+    }
+    else if(parameters.contains("ActionQueryInterval"))
+    {
+        m_actionQueryInterval = parameters.value("ActionQueryInterval").toInt() * 1000;
+        if(m_backendTimer->interval() != m_actionQueryInterval)
+        {
+            m_backendTimer->setInterval(m_actionQueryInterval);
             m_backendTimer->start();
             settingsChanged = true;
         }
@@ -390,9 +396,9 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
         settingsChanged = true;
     }
 
-    if(parameters.contains("RestRequestInterval"))
+    if(parameters.contains("MinimumBackendQueryInterval"))
     {
-        m_backend->setRestRequestInterval(parameters.value("RestRequestInterval").toInt()/* * 1000*/);
+        m_backend->setMinBackendQueryInterval(parameters.value("MinimumBackendQueryInterval").toInt());
         settingsChanged = true;
     }
 
@@ -425,7 +431,7 @@ QVariantMap ControllerCore::toMap() const
     }
     map.insert("APActions", tempList);
 
-    map.insert("BackendQueryInterval", m_backendQueryInterval/1000);
+    map.insert("ActionQueryInterval", m_actionQueryInterval/1000);
     map.insert("SyncTrainLength", m_defaultSyncTrainLength);
 
     return map;

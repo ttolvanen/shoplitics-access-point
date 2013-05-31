@@ -72,7 +72,7 @@ public:
 
     void setbackendQueryIntervalPointer(int *pInterval)
     {
-        m_backendQueryInterval = pInterval;
+        m_actionQueryInterval = pInterval;
     }
 
 
@@ -94,7 +94,7 @@ public:
 private:
     /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when a GetAction(s) request has failed
     /// A hack, yes, but this was the simplest way to do this :/
-    int *m_backendQueryInterval;
+    int *m_actionQueryInterval;
 
     QString m_apId;
 
@@ -194,7 +194,7 @@ public slots:
     /// Token fetching functions
     void requestToken(bool force = false);
 
-    void setRestRequestInterval(const int interval)
+    void setMinBackendQueryInterval(const int interval)
     {
         m_requestTimer->setInterval(interval);
     }
