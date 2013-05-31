@@ -257,18 +257,18 @@ void SC1_Core::backendResponseHandler(BackendRestConnection::RestRequestType req
     }
 }
 
-void SC1_Core::beaconActionDone(const QString &actionID, bool local)
-{
-    /// Local Actions should be deleted immediately
-    if(local)
-    {
-        this->removeDoneBeaconAction(actionID);
-    }
-    else
-    {
-        m_backend->deleteAction(actionID);
-    }
-}
+//void SC1_Core::beaconActionDone(const QString &actionID, bool local)
+//{
+//    /// Local Actions should be deleted immediately
+//    if(local)
+//    {
+//        this->removeDoneBeaconAction(actionID);
+//    }
+//    else
+//    {
+//        m_backend->deleteAction(actionID);
+//    }
+//}
 
 
 void SC1_Core::newActions(const QVariant &actionsJSON)

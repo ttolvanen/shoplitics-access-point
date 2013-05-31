@@ -62,7 +62,7 @@ protected slots:
     void backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData);
 
 //    void apActionDone(const QString &actionID, bool local);
-    void beaconActionDone(const QString &actionID, bool local);
+//    void beaconActionDone(const QString &actionID, bool local);
     bool removeDoneBeaconAction(const QString &actionId);
 //    void beaconActionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails);
 
