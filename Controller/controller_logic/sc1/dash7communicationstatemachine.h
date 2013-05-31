@@ -34,7 +34,7 @@ public:
     bool hasUndoneResetTagActions() const;
     bool hasResetTagActions() const;
 
-    bool deleteAction(const QString &actionId);
+    bool deleteResetTagAction(const QString &actionId);
 
 signals:
     void contentTransmissionDone(quint16 highestSentRevision);

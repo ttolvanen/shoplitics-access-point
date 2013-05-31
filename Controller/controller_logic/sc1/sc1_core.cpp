@@ -1705,7 +1705,7 @@ void SC1_Core::actionDeletedFromBackend(const QString &actionId)
     if(!removeDoneBeaconAction(actionId))
     {
         /// Check if this was a reset tag action
-        if(!m_commStateMachine->deleteAction(actionId))
+        if(!m_commStateMachine->deleteResetTagAction(actionId))
         {
             /// Call base class method
             ControllerCore::actionDeletedFromBackend(actionId);

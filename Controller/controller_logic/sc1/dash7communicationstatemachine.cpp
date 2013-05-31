@@ -406,7 +406,7 @@ bool DASH7CommunicationStateMachine::hasResetTagActions() const
 }
 
 
-bool DASH7CommunicationStateMachine::deleteAction(const QString &actionId)
+bool DASH7CommunicationStateMachine::deleteResetTagAction(const QString &actionId)
 {
     for(int i = 0; i < m_resetTagActions.count(); i++)
     {
