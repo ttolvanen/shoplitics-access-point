@@ -815,6 +815,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
             SCTag *tag;
             /// Check if we have seen this Tag before, and add it to the list if we haven't
+            /// @todo Add the above beacon list to this check as well!
             if(!m_tagList.contains(id))
             {
                 tag = new SCTag(id, contentRevNo, currentArea, currentScreen);
@@ -1097,7 +1098,7 @@ bool SC1_Core::setParameters(const QVariantMap &parameters)
 {
     /// Set common parameters
     bool settingsChanged = ControllerCore::setParameters(parameters);
-    if(parameters.contains("ShoppingCartParameters"))  /// New way of passing the Controller specific parameters
+    if(parameters.contains("ShoppingCartParameters"))
     {
         if(parameters.value("ShoppingCartParameters").toMap().contains("MaxPacketsPerCycle"))
         {
@@ -1679,23 +1680,23 @@ bool SC1_Core::removeDoneBeaconAction(const QString &actionId)
 
 void SC1_Core::queryBackend()
 {
-    /// Check if there are any Beacon Actions
-    if(!m_beaconActionList.isEmpty())
+    /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
+    if(m_lastActionQuery.addSecs(600) > QDateTime::currentDateTimeUtc())
     {
-        /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
-        if(m_lastActionQuery.addSecs(600) > QDateTime::currentDateTimeUtc())
+        /// Check if there are any non-local Beacon Actions
+//        if(!m_beaconActionList.isEmpty())
+        foreach(Action *bAction, m_beaconActionList)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon Action(s) found. Not querying for more Actions.";
-            return;
+            if(!bAction->isLocal())
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local Beacon Action(s) found. Not querying for more Actions.";
+                return;
+            }
         }
-    }
-    /// Check for ResetTagActions
-    if(m_commStateMachine->hasResetTagActions())
-    {
-        /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
-        if(m_lastActionQuery.addSecs(600) > QDateTime::currentDateTimeUtc())
+        /// Check for non-local ResetTagActions
+        if(m_commStateMachine->hasNonLocalResetTagActions())
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ResetTagAction(s) found. Not querying for more Actions.";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local ResetTagAction(s) found. Not querying for more Actions.";
             return;
         }
     }

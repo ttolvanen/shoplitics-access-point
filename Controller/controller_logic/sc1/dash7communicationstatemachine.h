@@ -33,6 +33,7 @@ public:
 
     bool hasUndoneResetTagActions() const;
     bool hasResetTagActions() const;
+    bool hasNonLocalResetTagActions() const;
 
     bool deleteResetTagAction(const QString &actionId);
 

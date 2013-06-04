@@ -329,16 +329,24 @@ bool ControllerCore::removeDoneAPAction(const QString &actionId)
 
 void ControllerCore::queryBackend()
 {
-    /// Check there are undone (AP) Actions. If so don't get new ones.
-    if(!m_apActions.isEmpty())
+    /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
+    if(m_lastActionQuery.addSecs(600) < QDateTime::currentDateTimeUtc())
     {
-        /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
-        if(m_lastActionQuery.addSecs(600) > QDateTime::currentDateTimeUtc())
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: No getActions queries made for 10 minutes.";
+    }
+    else
+    {
+        /// Check there are Non-local Actions. If so don't get new ones.
+//        if(!m_apActions.isEmpty())
+        foreach(Action *action, m_apActions)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: AP Action(s) found. Not querying for more Actions.";
-            /// Call actionHandler
-            this->actionHandler();
-            return;
+            if(!action->isLocal())
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local AP Action(s) found. Not querying for more Actions.";
+                /// Call actionHandler (?)
+                this->actionHandler();
+                return;
+            }
         }
     }
 
