@@ -446,6 +446,65 @@ QVariantMap ControllerCore::toMap() const
     return map;
 }
 
+bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
+{
+    /// Check if the given address is not empty
+    if(serverAddress.isEmpty())
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Given VPN server address was empty";
+        return false;
+    }
+
+    QFile clientConf("/etc/openvpn/client.conf");
+    if(!clientConf.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+        return false;
+    }
+
+    /// Read data and split it into a list
+    QList<QByteArray> confData = clientConf.readAll().split('\n');
+    /// Close file
+    clientConf.close();
+
+    /// Check if the reading/split worked
+    if(confData.count() <= 1)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Error while reading client.conf.";
+        return false;
+    }
+
+    QRegExp rx("^remote ");
+    for(int i = 0; i < confData.count(); i++)
+    {
+        if(rx.indexIn(confData.at(i)) == 0)
+        {
+            /// String found, remove from list
+            confData.removeAt(i);
+            /// Keep checking the file just in case, i.e. don't call break
+        }
+    }
+
+    /// Insert new address to list
+    confData.append("remote " + serverAddress);
+
+    /// Open file again for writing
+    if(!clientConf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+        return false;
+    }
+
+    /// Write data using a QTextStream
+    QTextStream out(&file);
+    foreach(QByteArray line, confData)
+    {
+        out << line << "\n";
+    }
+    clientConf.close();
+    return true;
+}
+
 void ControllerCore::shutDown()
 {
     qDebug() << "Entered shutDown";
