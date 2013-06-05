@@ -139,6 +139,7 @@ protected slots:
 
     void phaseDone()
     {
+        /// @todo Should we set m_state = Paused here?
         if(m_phase > 0) m_phase--;
     }
 

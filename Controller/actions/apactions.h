@@ -5,11 +5,11 @@
 ///
 /// =======================================================================
 ///
-/// @file       apaction.h
+/// @file       apactions.h
 /// @author     Matti Nordström / AGAIDI Oy
 /// @version    V1.1
 /// @date       30 April 2013
-/// @brief      AP Action base class & subclasses
+/// @brief      AP Action base class & (most) subclasses
 /// @ingroup    Action
 ///
 /// =======================================================================
