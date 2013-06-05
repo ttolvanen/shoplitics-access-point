@@ -64,7 +64,8 @@ SOURCES  += main.cpp \
     actions/isfbaction.cpp \
     actions/firmwareactions.cpp \
     actions/resettagaction.cpp \
-    actions/apactions.cpp
+    actions/apactions.cpp \
+    actions/vpnaction.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -93,7 +94,8 @@ HEADERS  += \
     actions/isfbaction.h \
     actions/firmwareactions.h \
     actions/resettagaction.h \
-    actions/apactions.h
+    actions/apactions.h \
+    actions/vpnaction.h
 
 LIBS  += -lqjson\
          -L../Client -lClient
