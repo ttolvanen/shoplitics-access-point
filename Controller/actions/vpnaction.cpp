@@ -18,9 +18,8 @@ void VpnAction::run()
                 /// 1. QProcess stack or heap startDetached
                 /// 2. system() call with '&' run in bg
 
-                /// Create process object
-                QProcess programmer;
-                if(!programmer.startDetached("openvpn", "/etc/openvpn/client.conf"))
+                /// Start the process
+                if(!QProcess::startDetached("openvpn /etc/openvpn/client.conf"))
                 {
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to start openvpn";
                     if(actionFailed("VpnAction, failed to start openvpn"))
