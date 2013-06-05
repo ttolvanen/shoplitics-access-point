@@ -91,7 +91,7 @@ protected slots:
     virtual void saveControllerData() const = 0;
     virtual QVariantMap toMap() const;
 
-    bool updateVpnServerAddress(const QString &serverAddress) const;
+    bool updateVpnServerAddress(QString &serverAddress) const;
 
 protected:
     QString m_apId;

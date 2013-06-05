@@ -446,7 +446,7 @@ QVariantMap ControllerCore::toMap() const
     return map;
 }
 
-bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
+bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
 {
     /// Check if the given address is not empty
     if(serverAddress.isEmpty())
@@ -486,7 +486,8 @@ bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
     }
 
     /// Insert new address to list
-    confData.append("remote " + serverAddress);
+    serverAddress.prepend("remote ");
+    confData.append(serverAddress.toAscii());
 
     /// Open file again for writing
     if(!clientConf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
@@ -496,7 +497,7 @@ bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
     }
 
     /// Write data using a QTextStream
-    QTextStream out(&file);
+    QTextStream out(&clientConf);
     foreach(QByteArray line, confData)
     {
         out << line << "\n";
