@@ -4,6 +4,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
                     BackendRestConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
+    m_statusCounter = 0;
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
@@ -25,6 +26,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
 {
+    m_statusCounter = 0;
+
     QVariantMap coreData = data.value("RtlsCore").toMap();
     if(coreData.contains("D0Data"))
     {
@@ -388,6 +391,12 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Send gathered data to backend and clear the list
             m_backend->postRtls(m_rtlsDataList);
             m_rtlsDataList.clear();
+
+            /// Check if we need to send a status report
+            if(++m_statusCounter >= 10)
+            {
+                if(reportAPStatus()) m_statusCounter = 0;   ///< Reset counter if successful
+            }
         }
     }
 }
@@ -624,4 +633,19 @@ void RtlsCore::apActionStopped(Action *action)
 }
 
 
+bool RtlsCore::reportAPStatus()
+{
+    QVariantMap status;
+    if(m_vpnConnected)
+    {
+        status.insert("VPNStatus", "Connected");
+        status.insert("VPNClientAddress", m_vpnIp);
+    }
+    else
+    {
+        status.insert("VPNStatus", "Disconnected");
+    }
 
+    /// Create a new request
+    return m_backend->putApStatus(status);
+}

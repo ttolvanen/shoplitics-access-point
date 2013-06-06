@@ -43,6 +43,9 @@ protected slots:
     void watchdogTimeout();
 
     void apActionStopped(Action *action);
+
+    bool reportAPStatus();
+
 private:
     QByteArray m_d0Data;
 
@@ -53,6 +56,10 @@ private:
     int m_watchdogTimeoutCount; ///< Used to count how many times has the above timer timed out
 
     float m_beaconVoltageBase;
+
+    /// Used to determine when to send AP status update to the backend
+    /// @todo Should we use a QTimer instead? This is dependent on the radio communication cycle length now
+    int m_statusCounter;
 };
 
 #endif // RTLSCORE_H
