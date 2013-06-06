@@ -437,7 +437,8 @@ void ApFirmwareAction::updateAP()
     }
 
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, AP FW updated, restarting software.";
-    /// Decrement phase and emit apFirmwareUpdated 
+    /// Decrement phase and emit apFirmwareUpdated
     phaseDone();
+    m_state = Paused;
     emit apFirmwareUpdated();
 } 
