@@ -5,6 +5,7 @@
 #include "actions/firmwareactions.h"
 #include "actions/isfbaction.h"
 #include "actions/apactions.h"
+#include "actions/vpnaction.h"
 
 class RtlsCore : public ControllerCore
 {

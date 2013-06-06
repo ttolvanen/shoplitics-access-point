@@ -155,6 +155,16 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                     }
                 }
             }
+            else if(a.toMap().value("ActionType").toInt() == Action::VpnActionType)
+            {
+                VpnAction *action = new VpnAction(a.toMap());
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(vpnConnected(QString)), this, SLOT(vpnConnected(QString)));
+                QObject::connect(action, SIGNAL(vpnDisconnected()), this, SLOT(vpnDisconnected()));
+                m_apActions.append(action);
+            }
             else
             {
                 /// ERROR
