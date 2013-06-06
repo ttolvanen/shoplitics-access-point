@@ -18,6 +18,8 @@
 #ifndef VPNACTION_H
 #define VPNACTION_H
 
+#include <QNetworkInterface>
+#include <QCoreApplication>
 #include "apactions.h"
 
 class VpnAction : public ApAction
@@ -27,12 +29,17 @@ public:
     VpnAction(const QMap<QString, QVariant> &actionData);
     
 signals:
+    void vpnConnected(const QString &ip) const;
+    void vpnDisconnected();
         
 public slots:
     void run();
 
 private:
-//    QString m_serverAddress;
+    bool checkForConnection(const QString &interfaceName) const;
+
+    bool m_connect;
+    int m_maxWait;
     
 };
 
