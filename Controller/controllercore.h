@@ -94,6 +94,9 @@ protected slots:
 
     bool updateVpnServerAddress(QString &serverAddress) const;
 
+    void vpnConnected(const QString &ip);
+    void vpnDisconnected();
+
 protected:
     QString m_apId;
     /// Used to store AP related actions
@@ -134,6 +137,9 @@ protected:
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
     QDateTime m_lastActionQuery;
+
+    bool m_vpnConnected;
+    QString m_vpnIp;
     QString m_vpnServerAddress; ///< This is stored here to make sure that we don't read/write the client.conf file unnecessarily
 };
 

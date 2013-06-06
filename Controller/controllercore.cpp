@@ -530,6 +530,18 @@ bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
     return true;
 }
 
+void ControllerCore::vpnConnected(const QString &ip)
+{
+    m_vpnIp = ip;
+    m_vpnConnected = true;
+}
+
+void ControllerCore::vpnDisconnected()
+{
+    m_vpnConnected = false;
+    m_vpnIp = "";
+}
+
 void ControllerCore::shutDown()
 {
     qDebug() << "Entered shutDown";
