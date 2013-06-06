@@ -266,8 +266,8 @@ void IsfbAction::run()
             break;
 
             default:
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
-                actionFailed("Action in an unknown phase!", true);
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. IsfbAction in an unknown phase!";
+                actionFailed("IsfbAction in an unknown phase!", true);
             break;
         }
     }

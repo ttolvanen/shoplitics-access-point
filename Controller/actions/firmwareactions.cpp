@@ -151,8 +151,8 @@ void ApFirmwareAction::run()
             break;
 
             default:
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
-            actionFailed("Action in an unknown phase!", true);
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. FirmwareAction in an unknown phase!";
+            actionFailed("FirmwareAction in an unknown phase!", true);
             break;
         }
     }
