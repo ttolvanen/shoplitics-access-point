@@ -48,7 +48,7 @@ public:
         GetAPParametersActionType = 0,
         IsfbActionType            = 1,
         ContentActionType         = 2,
-        OpenVPNActionType         = 3,
+        VpnActionType             = 3,
         APFirmwareActionType      = 4,
         ResetAPContentActionType  = 5,
         ResetBeaconActionType     = 6,
@@ -139,7 +139,6 @@ protected slots:
 
     void phaseDone()
     {
-        /// @todo Should we set m_state = Paused here?
         if(m_phase > 0) m_phase--;
     }
 
