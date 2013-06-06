@@ -44,6 +44,7 @@ signals:
 
 protected slots:
     void shutDown();
+    /// @todo Implement this method for Actions that are common for all different Core types
     virtual void newActions(const QVariant &actionsJSON) = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
@@ -133,6 +134,7 @@ protected:
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
     QDateTime m_lastActionQuery;
+    QString m_vpnServerAddress; ///< This is stored here to make sure that we don't read/write the client.conf file unnecessarily
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

@@ -109,6 +109,16 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
         m_defaultSyncTrainLength = 112;
     }
 
+    if(data.contains("VPNAddress") && !data.value("VPNAddress").toString().isEmpty())
+    {
+        m_vpnServerAddress = data.value("VPNAddress").toString();
+    }
+    else
+    {
+        /// @todo Read the server address from the client.conf file(?)
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VPNAddress\" parameter not found in the parameter file, value not set";
+    }
+
 //    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
 
@@ -359,6 +369,7 @@ void ControllerCore::queryBackend()
 bool ControllerCore::setParameters(const QVariantMap &parameters)
 {
     /// @todo remove obsolete parameter name checks
+    /// @todo make the settingsChanged parameter work correctly by actually checking if parameters change or not
     bool settingsChanged = false;
     if(parameters.contains("BackendQueryInterval")) /// This is done for backwards compatibility, the new name for this parameter is ActionQueryInterval
     {
@@ -409,6 +420,19 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
     {
         m_backend->setMinBackendQueryInterval(parameters.value("MinimumBackendQueryInterval").toInt());
         settingsChanged = true;
+    }
+
+    if(parameters.contains("VPNAddress"))
+    {
+        QString newAddress = parameters.value("VPNAddress").toString();
+        if(!newAddress.isEmpty() && newAddress != m_vpnServerAddress)
+        {
+            if(updateVpnServerAddress(newAddress))
+            {
+                m_vpnServerAddress = newAddress;
+                settingsChanged = true;
+            }
+        }
     }
 
     return settingsChanged;
