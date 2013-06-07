@@ -77,6 +77,7 @@ void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType req
     {
     case BackendRestConnection::PutGPSFix:
     case BackendRestConnection::PostRtls:
+    case BackendRestConnection::PutApStatus:
         /// Do nothing
         break;
 

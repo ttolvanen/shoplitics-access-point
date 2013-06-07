@@ -109,14 +109,14 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
         m_defaultSyncTrainLength = 112;
     }
 
-    if(data.contains("VPNAddress") && !data.value("VPNAddress").toString().isEmpty())
+    if(data.contains("VpnAddress") && !data.value("VpnAddress").toString().isEmpty())
     {
-        m_vpnServerAddress = data.value("VPNAddress").toString();
+        m_vpnServerAddress = data.value("VpnAddress").toString();
     }
     else
     {
         /// @todo Read the server address from the client.conf file(?)
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VPNAddress\" parameter not found in the parameter file, value not set";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set";
     }
 
 //    m_pendingAction     = NULL;
@@ -422,9 +422,9 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
         settingsChanged = true;
     }
 
-    if(parameters.contains("VPNAddress"))
+    if(parameters.contains("VpnAddress"))
     {
-        QString newAddress = parameters.value("VPNAddress").toString();
+        QString newAddress = parameters.value("VpnAddress").toString();
         if(!newAddress.isEmpty() && newAddress != m_vpnServerAddress)
         {
             if(updateVpnServerAddress(newAddress))
@@ -466,6 +466,10 @@ QVariantMap ControllerCore::toMap() const
 
     map.insert("ActionQueryInterval", m_actionQueryInterval/1000);
     map.insert("SyncTrainLength", m_defaultSyncTrainLength);
+    if(!m_vpnServerAddress.isEmpty())
+    {
+        map.insert("VpnAddress", m_vpnServerAddress);
+    }
 
     return map;
 }
