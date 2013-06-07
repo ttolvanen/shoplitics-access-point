@@ -639,7 +639,7 @@ bool RtlsCore::reportAPStatus()
     if(m_vpnConnected)
     {
         status.insert("VPNStatus", "Connected");
-        status.insert("VPNClientAddress", m_vpnIp);
+        status.insert("VirtualIPAddress", m_vpnIp);
     }
     else
     {
