@@ -139,14 +139,18 @@ bool VpnAction::checkForConnection(const QString &interfaceName) const
     {
         if(interface.name() == interfaceName)
         {
-            /// Get the IPv4 address of the interface
-            QList<QNetworkAddressEntry> entries = interface.addressEntries();
-            foreach(QNetworkAddressEntry entry, entries)
+            /// Check the flags
+            if(interface.flags().testFlag(QNetworkInterface::IsUp) && interface.flags().testFlag(QNetworkInterface::IsRunning))
             {
-                if(entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
+                /// Get the IPv4 address of the interface
+                QList<QNetworkAddressEntry> entries = interface.addressEntries();
+                foreach(QNetworkAddressEntry entry, entries)
                 {
-                    emit vpnConnected(entry.ip().toString());
-                    return true;
+                    if(entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
+                    {
+                        emit vpnConnected(entry.ip().toString());
+                        return true;
+                    }
                 }
             }
         }
