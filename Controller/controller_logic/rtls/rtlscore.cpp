@@ -166,6 +166,8 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(vpnConnected()), action, SLOT(vpnConnected()));
                 QObject::connect(this,   SIGNAL(vpnDisconnected()), action, SLOT(vpnDisconnected()));
+                /// Set custom timeout interval
+                action->setTimeoutInterval(60000);
                 m_apActions.append(action);
             }
             else

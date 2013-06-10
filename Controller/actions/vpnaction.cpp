@@ -48,7 +48,7 @@ void VpnAction::run()
                     else
                     {
                         m_state = Running;
-                        m_actionTimer->start(20000);    /// @todo This timeout should somehow be dependant on the vpn status check interval
+                        m_actionTimer->start();    /// @note This timeout should be set to something different than the default (i.e. bigger that the vpn status check interval)
                     }
                 }
                 else
@@ -70,7 +70,7 @@ void VpnAction::run()
                     else
                     {
                         m_state = Running;
-                        m_actionTimer->start(20000);    /// @todo This timeout should somehow be dependant on the vpn status check interval
+                        m_actionTimer->start();    /// @note This timeout should be set to something different than the default (i.e. bigger that the vpn status check interval)
 //                        /// Check process exit & status codes here?
 //                        /// Check if tap0 interface is gone?
 //                        emit vpnDisconnected();
