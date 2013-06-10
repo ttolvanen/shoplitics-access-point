@@ -35,7 +35,6 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_actionQueryInterval = 5000;
     m_actionQueryTimer         = new QTimer(this);
     QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(checkForVpnConnection()));    /// @todo We might need to have a separate timer for this?
     m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
     m_actionQueryTimer->start();
@@ -132,7 +131,6 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_actionQueryTimer      = new QTimer(this);
     QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(checkForVpnConnection()));    /// @todo We might need to have a separate timer for this?
     m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
     m_actionQueryTimer->start();
@@ -553,10 +551,10 @@ void ControllerCore::shutDown()
 }
 
 
-bool ControllerCore::checkForVpnConnection()
+bool ControllerCore::checkForVpnConnection(const QString &interfaceName)
 {
-    /// "tap0" is the default interface name to check
-    QString interfaceName = "tap0";
+//    /// "tap0" is the default interface name to check
+//    QString interfaceName = "tap0";
 
     QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
     foreach(QNetworkInterface interface, interfaces)

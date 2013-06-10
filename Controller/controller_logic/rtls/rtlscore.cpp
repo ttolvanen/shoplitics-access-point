@@ -636,6 +636,9 @@ void RtlsCore::apActionStopped(Action *action)
 
 bool RtlsCore::reportAPStatus()
 {
+    /// Check vpn connection status
+    checkForVpnConnection();
+
     QVariantMap status;
     if(m_vpnConnected)
     {

@@ -98,7 +98,7 @@ protected slots:
 
     bool updateVpnServerAddress(QString &serverAddress) const;
 
-    bool checkForVpnConnection();
+    bool checkForVpnConnection(const QString &interfaceName = "tap0");
 
 protected:
     QString m_apId;
