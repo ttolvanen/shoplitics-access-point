@@ -33,11 +33,12 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backend->getAp();
 
     m_actionQueryInterval = 5000;
-    m_backendTimer         = new QTimer(this);
-    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_actionQueryInterval);
+    m_actionQueryTimer         = new QTimer(this);
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(checkForVpnConnection()));    /// @todo We might need to have a separate timer for this?
+    m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
-    m_backendTimer->start();
+    m_actionQueryTimer->start();
 
 //    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimerInterval = 3600000; /// 1 hour
@@ -109,6 +110,16 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
         m_defaultSyncTrainLength = 112;
     }
 
+    if(data.contains("VpnAddress") && !data.value("VpnAddress").toString().isEmpty())
+    {
+        m_vpnServerAddress = data.value("VpnAddress").toString();
+    }
+    else
+    {
+        /// @todo Read the server address from the client.conf file(?)
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set";
+    }
+
 //    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
 
@@ -119,11 +130,12 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     /// Query the backend for AP parameters
     m_backend->getAp();
 
-    m_backendTimer      = new QTimer(this);
-    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_actionQueryInterval);
+    m_actionQueryTimer      = new QTimer(this);
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(checkForVpnConnection()));    /// @todo We might need to have a separate timer for this?
+    m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
-    m_backendTimer->start();
+    m_actionQueryTimer->start();
 
 //    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimerInterval = 3600000; /// 1 hour
@@ -359,24 +371,25 @@ void ControllerCore::queryBackend()
 bool ControllerCore::setParameters(const QVariantMap &parameters)
 {
     /// @todo remove obsolete parameter name checks
+    /// @todo make the settingsChanged parameter work correctly by actually checking if parameters change or not
     bool settingsChanged = false;
     if(parameters.contains("BackendQueryInterval")) /// This is done for backwards compatibility, the new name for this parameter is ActionQueryInterval
     {
         m_actionQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
-        if(m_backendTimer->interval() != m_actionQueryInterval)
+        if(m_actionQueryTimer->interval() != m_actionQueryInterval)
         {
-            m_backendTimer->setInterval(m_actionQueryInterval);
-            m_backendTimer->start();
+            m_actionQueryTimer->setInterval(m_actionQueryInterval);
+            m_actionQueryTimer->start();
             settingsChanged = true;
         }
     }
     else if(parameters.contains("ActionQueryInterval"))
     {
         m_actionQueryInterval = parameters.value("ActionQueryInterval").toInt() * 1000;
-        if(m_backendTimer->interval() != m_actionQueryInterval)
+        if(m_actionQueryTimer->interval() != m_actionQueryInterval)
         {
-            m_backendTimer->setInterval(m_actionQueryInterval);
-            m_backendTimer->start();
+            m_actionQueryTimer->setInterval(m_actionQueryInterval);
+            m_actionQueryTimer->start();
             settingsChanged = true;
         }
     }
@@ -411,6 +424,19 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
         settingsChanged = true;
     }
 
+    if(parameters.contains("VpnAddress"))
+    {
+        QString newAddress = parameters.value("VpnAddress").toString();
+        if(!newAddress.isEmpty() && newAddress != m_vpnServerAddress)
+        {
+            if(updateVpnServerAddress(newAddress))
+            {
+                m_vpnServerAddress = newAddress;
+                settingsChanged = true;
+            }
+        }
+    }
+
     return settingsChanged;
 }
 
@@ -442,15 +468,80 @@ QVariantMap ControllerCore::toMap() const
 
     map.insert("ActionQueryInterval", m_actionQueryInterval/1000);
     map.insert("SyncTrainLength", m_defaultSyncTrainLength);
+    if(!m_vpnServerAddress.isEmpty())
+    {
+        map.insert("VpnAddress", m_vpnServerAddress);
+    }
 
     return map;
 }
+
+bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
+{
+    /// Check if the given address is not empty
+    if(serverAddress.isEmpty())
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Given VPN server address was empty";
+        return false;
+    }
+
+    QFile clientConf("/etc/openvpn/client.conf");
+    if(!clientConf.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+        return false;
+    }
+
+    /// Read data and split it into a list
+    QList<QByteArray> confData = clientConf.readAll().split('\n');
+    /// Close file
+    clientConf.close();
+
+    /// Check if the reading/split worked
+    if(confData.count() <= 1)
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Error while reading client.conf.";
+        return false;
+    }
+
+    QRegExp rx("^remote ");
+    for(int i = 0; i < confData.count(); i++)
+    {
+        if(rx.indexIn(confData.at(i)) == 0)
+        {
+            /// String found, remove from list
+            confData.removeAt(i);
+            /// Keep checking the file just in case, i.e. don't call break
+        }
+    }
+
+    /// Insert new address to list
+    serverAddress.prepend("remote ");
+    confData.append(serverAddress.toAscii());
+
+    /// Open file again for writing
+    if(!clientConf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+        return false;
+    }
+
+    /// Write data using a QTextStream
+    QTextStream out(&clientConf);
+    foreach(QByteArray line, confData)
+    {
+        out << line << "\n";
+    }
+    clientConf.close();
+    return true;
+}
+
 
 void ControllerCore::shutDown()
 {
     qDebug() << "Entered shutDown";
     /// Stop timers
-    m_backendTimer->stop();
+    m_actionQueryTimer->stop();
     m_backupTimer->stop();
     /// Close MPipe
     m_client->closeSerialport();
@@ -459,4 +550,39 @@ void ControllerCore::shutDown()
     /// Exit event loop
     /// @todo wait until pending backend requests are done
     emit exitEventLoop();
+}
+
+
+bool ControllerCore::checkForVpnConnection()
+{
+    /// "tap0" is the default interface name to check
+    QString interfaceName = "tap0";
+
+    QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
+    foreach(QNetworkInterface interface, interfaces)
+    {
+        if(interface.name() == interfaceName)
+        {
+            /// Check the flags
+            if(interface.flags().testFlag(QNetworkInterface::IsUp) && interface.flags().testFlag(QNetworkInterface::IsRunning))
+            {
+                /// Get the IPv4 address of the interface
+                QList<QNetworkAddressEntry> entries = interface.addressEntries();
+                foreach(QNetworkAddressEntry entry, entries)
+                {
+                    if(entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
+                    {
+                        m_vpnIp = entry.ip().toString();
+                        m_vpnConnected = true;
+                        emit vpnConnected();
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    m_vpnIp = "";
+    m_vpnConnected = false;
+    emit vpnDisconnected();
+    return false;
 }

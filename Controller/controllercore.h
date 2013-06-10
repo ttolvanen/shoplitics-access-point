@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QUuid>
+#include <QNetworkInterface>
 #include "controller_conf.h"
 #include "backendrestconnection.h"
 #include "actions/action.h"
@@ -42,8 +43,12 @@ signals:
     void actionsReceived();
     void parametersReceived();
 
+    void vpnConnected();
+    void vpnDisconnected();
+
 protected slots:
     void shutDown();
+    /// @todo Implement this method for Actions that are common for all different Core types
     virtual void newActions(const QVariant &actionsJSON) = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
@@ -91,6 +96,10 @@ protected slots:
     virtual void saveControllerData() const = 0;
     virtual QVariantMap toMap() const;
 
+    bool updateVpnServerAddress(QString &serverAddress) const;
+
+    bool checkForVpnConnection();
+
 protected:
     QString m_apId;
     /// Used to store AP related actions
@@ -119,9 +128,9 @@ protected:
 //    QList<QPointer<RestRequest> > m_backendRequests;
 //    /// The maximum amount of backend requests allowed in the m_backendRequests list
 //    int m_maxBackendRequests;
-    /// Used for periodical backend queries (e.g. Querying the ActionQueue)
+    /// Used for periodical ActionQueue queries
     /// @todo Remove these separate interval ints and use the QTimer::interval instead.
-    QTimer *m_backendTimer;
+    QTimer *m_actionQueryTimer;
     int m_actionQueryInterval;
     /// Used to periodically save program data to disk
     QTimer *m_backupTimer;
@@ -131,6 +140,10 @@ protected:
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
     QDateTime m_lastActionQuery;
+
+    bool m_vpnConnected;
+    QString m_vpnIp;
+    QString m_vpnServerAddress; ///< This is stored here to make sure that we don't read/write the client.conf file unnecessarily
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

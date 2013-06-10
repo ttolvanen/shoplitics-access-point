@@ -239,7 +239,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-                QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(apFirmwareUpdated()), this, SLOT(shutDown()));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
             }

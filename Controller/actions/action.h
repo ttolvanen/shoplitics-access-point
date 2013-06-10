@@ -48,7 +48,7 @@ public:
         GetAPParametersActionType = 0,
         IsfbActionType            = 1,
         ContentActionType         = 2,
-        OpenVPNActionType         = 3,
+        VpnActionType             = 3,
         APFirmwareActionType      = 4,
         ResetAPContentActionType  = 5,
         ResetBeaconActionType     = 6,

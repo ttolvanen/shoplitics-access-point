@@ -4,6 +4,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
                     BackendRestConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
 {
+    m_statusCounter = 0;
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
@@ -25,6 +26,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
     ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
 {
+    m_statusCounter = 0;
+
     QVariantMap coreData = data.value("RtlsCore").toMap();
     if(coreData.contains("D0Data"))
     {
@@ -74,6 +77,7 @@ void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType req
     {
     case BackendRestConnection::PutGPSFix:
     case BackendRestConnection::PostRtls:
+    case BackendRestConnection::PutApStatus:
         /// Do nothing
         break;
 
@@ -131,7 +135,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-                QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(apFirmwareUpdated()), this, SLOT(shutDown()));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 m_apActions.append(action);
             }
@@ -154,6 +158,16 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                         m_d0Data.append(var.toUInt());
                     }
                 }
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::VpnActionType)
+            {
+                VpnAction *action = new VpnAction(a.toMap());
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(this,   SIGNAL(vpnConnected()), action, SLOT(vpnConnected()));
+                QObject::connect(this,   SIGNAL(vpnDisconnected()), action, SLOT(vpnDisconnected()));
+                m_apActions.append(action);
             }
             else
             {
@@ -378,6 +392,12 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Send gathered data to backend and clear the list
             m_backend->postRtls(m_rtlsDataList);
             m_rtlsDataList.clear();
+
+            /// Check if we need to send a status report
+            if(++m_statusCounter >= 10)
+            {
+                if(reportAPStatus()) m_statusCounter = 0;   ///< Reset counter if successful
+            }
         }
     }
 }
@@ -614,4 +634,19 @@ void RtlsCore::apActionStopped(Action *action)
 }
 
 
+bool RtlsCore::reportAPStatus()
+{
+    QVariantMap status;
+    if(m_vpnConnected)
+    {
+        status.insert("VPNStatus", "Connected");
+        status.insert("VirtualIPAddress", m_vpnIp);
+    }
+    else
+    {
+        status.insert("VPNStatus", "Disconnected");
+    }
 
+    /// Create a new request
+    return m_backend->putApStatus(status);
+}
