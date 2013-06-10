@@ -12,6 +12,8 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backend           = backend;
     m_backend->setbackendQueryIntervalPointer(&m_actionQueryInterval);
 
+    m_lastActionQuery   = QDateTime::currentDateTimeUtc();
+
 //    m_pendingAction     = NULL;
     m_defaultTagParams  = NULL;
     /// Try to read APID from radio ISFB 0x01
@@ -60,6 +62,8 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_display   = disp;
     m_backend   = backend;
     m_backend->setbackendQueryIntervalPointer(&m_actionQueryInterval);
+
+    m_lastActionQuery   = QDateTime::currentDateTimeUtc();
 
     if(data.contains("APID"))
     {
