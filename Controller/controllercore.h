@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QUuid>
+#include <QNetworkInterface>
 #include "controller_conf.h"
 #include "backendrestconnection.h"
 #include "actions/action.h"
@@ -41,6 +42,9 @@ signals:
 
     void actionsReceived();
     void parametersReceived();
+
+    void vpnConnected();
+    void vpnDisconnected();
 
 protected slots:
     void shutDown();
@@ -94,8 +98,7 @@ protected slots:
 
     bool updateVpnServerAddress(QString &serverAddress) const;
 
-    void vpnConnected(const QString &ip);
-    void vpnDisconnected();
+    bool checkForVpnConnection();
 
 protected:
     QString m_apId;
@@ -125,9 +128,9 @@ protected:
 //    QList<QPointer<RestRequest> > m_backendRequests;
 //    /// The maximum amount of backend requests allowed in the m_backendRequests list
 //    int m_maxBackendRequests;
-    /// Used for periodical backend queries (e.g. Querying the ActionQueue)
+    /// Used for periodical ActionQueue queries
     /// @todo Remove these separate interval ints and use the QTimer::interval instead.
-    QTimer *m_backendTimer;
+    QTimer *m_actionQueryTimer;
     int m_actionQueryInterval;
     /// Used to periodically save program data to disk
     QTimer *m_backupTimer;

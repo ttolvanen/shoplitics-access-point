@@ -2,7 +2,6 @@
 
 VpnAction::VpnAction(const QMap<QString, QVariant> &actionData) : ApAction(actionData)
 {
-    m_maxWait = 20000;  ///< 20 seconds
     m_phase = 1;
     if(actionData.value("Operation").toString() == "Connect")
     {
@@ -31,20 +30,9 @@ void VpnAction::run()
             {
                 if(m_connect)
                 {
-                    /// Check if the connection is already open just in case
-                    if(checkForConnection("tap0"))
-                    {
-                        /// tap0 interface found, vpn already connected, phase done
-                        phaseDone();
-                        pauseAction();
-                        return;
-                    }
-
-                    /// @todo Start the timer(?)
                     /// Start options (nonblock):
                     /// 1. QProcess startDetached
                     /// 2. system() call with '&' run in bg
-
 
                     /// Start the openvpn daemon
                     if(!QProcess::startDetached("openvpn /etc/openvpn/client.conf"))
@@ -59,31 +47,8 @@ void VpnAction::run()
                     }
                     else
                     {
-                        /// Wait until the tap0 interface is established
-                        QTime wait;
-                        wait.start();   ///< This is done to measure how long have we waited
-                        do
-                        {
-                            /// Go to event loop, while we wait for the interface to open
-                            /// @note This is a bit ugly way to do this. Proper way would be to run in a separate thread or make a new phase that we use to check for the "tap0" interface
-                            QCoreApplication::processEvents(QEventLoop::AllEvents, 1000);
-                            if(checkForConnection("tap0"))
-                            {
-                                /// tap0 interface found, vpn connected, phase done
-                                phaseDone();
-                                pauseAction();
-                                return;
-                            }
-                        }
-                        while(wait.elapsed() < m_maxWait);    ///< Connecting on 3G should take about 10 seconds (needs more testing!)
-
-                        /// Timeout
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to connect openvpn";
-                        if(actionFailed("VpnAction, failed to connect openvpn"))
-                        {
-                            /// Pause the Action
-                            pauseAction();
-                        }
+                        m_state = Running;
+                        m_actionTimer->start(20000);    /// @todo This timeout should somehow be dependant on the vpn status check interval
                     }
                 }
                 else
@@ -104,11 +69,13 @@ void VpnAction::run()
                     }
                     else
                     {
-                        /// Check process exit & status codes here?
-                        /// Check if tap0 interface is gone?
-                        emit vpnDisconnected();
-                        phaseDone();
-                        pauseAction();
+                        m_state = Running;
+                        m_actionTimer->start(20000);    /// @todo This timeout should somehow be dependant on the vpn status check interval
+//                        /// Check process exit & status codes here?
+//                        /// Check if tap0 interface is gone?
+//                        emit vpnDisconnected();
+//                        phaseDone();
+//                        pauseAction();
                     }
                 }
             }
@@ -132,28 +99,48 @@ void VpnAction::run()
     }
 }
 
-bool VpnAction::checkForConnection(const QString &interfaceName) const
+void VpnAction::vpnConnected()
 {
-    QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
-    foreach(QNetworkInterface interface, interfaces)
+    /// Check if this is a connect-Action
+    if(m_connect)
     {
-        if(interface.name() == interfaceName)
+        /// Check if the Action is in the correct phase and is running
+        if(m_phase == 1 && m_state == Running)
         {
-            /// Check the flags
-            if(interface.flags().testFlag(QNetworkInterface::IsUp) && interface.flags().testFlag(QNetworkInterface::IsRunning))
-            {
-                /// Get the IPv4 address of the interface
-                QList<QNetworkAddressEntry> entries = interface.addressEntries();
-                foreach(QNetworkAddressEntry entry, entries)
-                {
-                    if(entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
-                    {
-                        emit vpnConnected(entry.ip().toString());
-                        return true;
-                    }
-                }
-            }
+            /// Phase done
+            m_actionTimer->stop();
+            phaseDone();
+            pauseAction();
         }
     }
-    return false;
+}
+
+void VpnAction::vpnDisconnected()
+{
+    /// Check if this is a connect-Action
+    if(!m_connect)
+    {
+        /// Check if the Action is in the correct phase
+        if(m_phase == 1 && m_state == Running)
+        {
+            /// Phase done
+            m_actionTimer->stop();
+            phaseDone();
+            pauseAction();
+        }
+    }
+}
+
+QVariantMap VpnAction::toMap() const
+{
+    QVariantMap map = ApAction::toMap();
+    if(m_connect)
+    {
+        map.insert("Operation", "Connect");
+    }
+    else
+    {
+        map.insert("Operation", "Disconnect");
+    }
+    return map;
 }

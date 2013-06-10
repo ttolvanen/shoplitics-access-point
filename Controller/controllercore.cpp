@@ -33,11 +33,12 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backend->getAp();
 
     m_actionQueryInterval = 5000;
-    m_backendTimer         = new QTimer(this);
-    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_actionQueryInterval);
+    m_actionQueryTimer         = new QTimer(this);
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(checkForVpnConnection()));    /// @todo We might need to have a separate timer for this?
+    m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
-    m_backendTimer->start();
+    m_actionQueryTimer->start();
 
 //    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimerInterval = 3600000; /// 1 hour
@@ -129,11 +130,12 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     /// Query the backend for AP parameters
     m_backend->getAp();
 
-    m_backendTimer      = new QTimer(this);
-    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_actionQueryInterval);
+    m_actionQueryTimer      = new QTimer(this);
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(checkForVpnConnection()));    /// @todo We might need to have a separate timer for this?
+    m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
-    m_backendTimer->start();
+    m_actionQueryTimer->start();
 
 //    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimerInterval = 3600000; /// 1 hour
@@ -374,20 +376,20 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
     if(parameters.contains("BackendQueryInterval")) /// This is done for backwards compatibility, the new name for this parameter is ActionQueryInterval
     {
         m_actionQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
-        if(m_backendTimer->interval() != m_actionQueryInterval)
+        if(m_actionQueryTimer->interval() != m_actionQueryInterval)
         {
-            m_backendTimer->setInterval(m_actionQueryInterval);
-            m_backendTimer->start();
+            m_actionQueryTimer->setInterval(m_actionQueryInterval);
+            m_actionQueryTimer->start();
             settingsChanged = true;
         }
     }
     else if(parameters.contains("ActionQueryInterval"))
     {
         m_actionQueryInterval = parameters.value("ActionQueryInterval").toInt() * 1000;
-        if(m_backendTimer->interval() != m_actionQueryInterval)
+        if(m_actionQueryTimer->interval() != m_actionQueryInterval)
         {
-            m_backendTimer->setInterval(m_actionQueryInterval);
-            m_backendTimer->start();
+            m_actionQueryTimer->setInterval(m_actionQueryInterval);
+            m_actionQueryTimer->start();
             settingsChanged = true;
         }
     }
@@ -534,23 +536,12 @@ bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
     return true;
 }
 
-void ControllerCore::vpnConnected(const QString &ip)
-{
-    m_vpnIp = ip;
-    m_vpnConnected = true;
-}
-
-void ControllerCore::vpnDisconnected()
-{
-    m_vpnConnected = false;
-    m_vpnIp = "";
-}
 
 void ControllerCore::shutDown()
 {
     qDebug() << "Entered shutDown";
     /// Stop timers
-    m_backendTimer->stop();
+    m_actionQueryTimer->stop();
     m_backupTimer->stop();
     /// Close MPipe
     m_client->closeSerialport();
@@ -559,4 +550,39 @@ void ControllerCore::shutDown()
     /// Exit event loop
     /// @todo wait until pending backend requests are done
     emit exitEventLoop();
+}
+
+
+bool ControllerCore::checkForVpnConnection()
+{
+    /// "tap0" is the default interface name to check
+    QString interfaceName = "tap0";
+
+    QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
+    foreach(QNetworkInterface interface, interfaces)
+    {
+        if(interface.name() == interfaceName)
+        {
+            /// Check the flags
+            if(interface.flags().testFlag(QNetworkInterface::IsUp) && interface.flags().testFlag(QNetworkInterface::IsRunning))
+            {
+                /// Get the IPv4 address of the interface
+                QList<QNetworkAddressEntry> entries = interface.addressEntries();
+                foreach(QNetworkAddressEntry entry, entries)
+                {
+                    if(entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
+                    {
+                        m_vpnIp = entry.ip().toString();
+                        m_vpnConnected = true;
+                        emit vpnConnected();
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    m_vpnIp = "";
+    m_vpnConnected = false;
+    emit vpnDisconnected();
+    return false;
 }
