@@ -36,7 +36,7 @@ protected slots:
     void sendHeartbeat() const;
 
     /**
-     * @brief errorHandler This slot is needed to suppress a warning message when we call m_client->reserveMPipe in the sendHeartbeat
+     * @brief errorHandler This slot is needed to suppress a warning message when we call m_client->reserveMPipe in the sendHeartbeat method
      */
     void errorHandler(Client::ErrorCode) {}
 
