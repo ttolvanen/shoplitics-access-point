@@ -64,6 +64,9 @@ int main(int argc, char *argv[])
 #elif defined(Q_WS_X11)
     useGPIO = false;
     serialport = "/dev/ttyUSB1";
+#elif defined(Q_WS_WIN32)
+    useGPIO = false;
+    serialport = "COM6";
 #endif
 
     /** Client classes **/

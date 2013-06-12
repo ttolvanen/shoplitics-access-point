@@ -21,11 +21,14 @@ INCLUDEPATH += ../Common/ \
                ../CRC16 \
                ../Client \
                ../NMEAReader \
-               controller_logic
+               controller_logic \
+               ../../qextserialport/src
 linux-arm-angstrom-gnueabi-g++ {
 INCLUDEPATH += /home/agaidi/Code/qjson-master/src
 } else {
-INCLUDEPATH += /usr/include/qjson/
+#Use unix:embedded:INCLUDEPATH here instead of the above check?
+unix:INCLUDEPATH  += /usr/include/qjson/
+win32:INCLUDEPATH += ../../qjson-0.7.1/src/
 }
 
 SOURCES  += main.cpp \
@@ -97,15 +100,22 @@ HEADERS  += \
     actions/apactions.h \
     actions/vpnaction.h
 
-LIBS  += -lqjson\
-         -L../Client -lClient
+unix:LIBS  += -lqjson
+win32:LIBS += -L../../qjson-0.7.1/build/lib/ -lqjson
+unix:LIBS  += -L../Client -lClient
 #unix:embedded {
-LIBS  += -L../NMEAReader -lNMEAReader
+unix:LIBS  += -L../NMEAReader -lNMEAReader
 #}
 
 CONFIG(debug, debug|release) {
-    LIBS  += -lqextserialportd
+    win32:LIBS += -L../Client/debug -lClient
+    win32:LIBS += -L../NMEAReader/debug -lNMEAReader
+    win32:LIBS += -L../../qextserialport-build-desktop/src/build -lqextserialportd
+    unix:LIBS  += -lqextserialportd
 } else {
-    LIBS  += -lqextserialport
+    win32:LIBS += -L../Client/release -lClient
+    win32:LIBS += -L../NMEAReader/debu/ -lNMEAReader
+    win32:LIBS += -L../../qextserialport-build-desktop/src/build -lqextserialport
+    unix:LIBS  += -lqextserialport
 }
 

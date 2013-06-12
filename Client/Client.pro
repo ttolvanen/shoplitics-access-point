@@ -26,6 +26,7 @@ INCLUDEPATH += ../Common/ \
                ../CRC16
 win32 {
 INCLUDEPATH += ../../../qextserialport/src
+INCLUDEPATH += ../../qextserialport/src
 }
 
 SOURCES +=  \
