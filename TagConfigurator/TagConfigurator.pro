@@ -17,14 +17,14 @@ INCLUDEPATH += ../Client \
                ../CRC16
 
 win32 {
-    INCLUDEPATH += ../../../qextserialport/src
+    INCLUDEPATH += ../../qextserialport/src
 
     CONFIG(debug, debug|release) {
         LIBS += -L../Client/debug -lClient
-        LIBS  += -L../../../qextserialport-build-desktop/src/build -lqextserialportd
+        LIBS  += -L../../qextserialport-build-desktop/src/build -lqextserialportd
     } else {
         LIBS += -L../Client/release -lClient
-        LIBS  += -L../../../qextserialport-build-desktop/src/build -lqextserialport
+        LIBS  += -L../../qextserialport-build-desktop/src/build -lqextserialport
     }
 }
 unix {

@@ -52,8 +52,8 @@ MainWindow::MainWindow(QWidget *parent) :
     /// Construct the Client classes
     m_mpipe = new MPipe(QextSerialPort::EventDriven, false, this);
     m_client = new DASH7Client(m_mpipe, 0, this);
-    m_com = new BasicCommunication(this);
-    m_comm = new BasicCommunicationAdaptor(m_com);
+    m_comm = new BasicCommunication(this);
+//    m_comm = new BasicCommunicationAdaptor(m_com);
     m_server = new DASH7Server(this);
 
 
@@ -118,13 +118,13 @@ MainWindow::MainWindow(QWidget *parent) :
     QObject::connect(m_server,   SIGNAL(releaseMPipe(const QObject*)),              m_client, SLOT(releaseMPipe(const QObject*)));
     QObject::connect(m_server,   SIGNAL(sendMessage(const QObject*,MPipeMessage&)), m_client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
 
-    QObject::connect(m_com,     SIGNAL(reserveMPipe(const QObject*,int,bool&)),    m_client, SLOT(reserveMPipe(const QObject*,int,bool&)));
-    QObject::connect(m_com,     SIGNAL(releaseMPipe(const QObject*)),              m_client, SLOT(releaseMPipe(const QObject*)));
-    QObject::connect(m_com,     SIGNAL(sendMessage(const QObject*,MPipeMessage&)), m_client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
+    QObject::connect(m_comm,     SIGNAL(reserveMPipe(const QObject*,int,bool&)),    m_client, SLOT(reserveMPipe(const QObject*,int,bool&)));
+    QObject::connect(m_comm,     SIGNAL(releaseMPipe(const QObject*)),              m_client, SLOT(releaseMPipe(const QObject*)));
+    QObject::connect(m_comm,     SIGNAL(sendMessage(const QObject*,MPipeMessage&)), m_client, SLOT(sendMessage(const QObject*,MPipeMessage&)));
 
     /// Connect messageToController signals
     QObject::connect(m_server,   SIGNAL(messageToController(MPipeMessage)), m_client, SIGNAL(messageToController(MPipeMessage)));
-    QObject::connect(m_com,     SIGNAL(messageToController(MPipeMessage)), m_client, SIGNAL(messageToController(MPipeMessage)));
+    QObject::connect(m_comm,     SIGNAL(messageToController(MPipeMessage)), m_client, SIGNAL(messageToController(MPipeMessage)));
 
     m_updateState = 0;
     m_updateTimer.setInterval(3000);
@@ -259,11 +259,11 @@ bool MainWindow::queryForTags()
         time.append(*((quint8*)(&currentTime)+1));
         time.append(*(quint8*)&currentTime);
 
-        m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
+        m_comm->anycastRead(this, 0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
     }
     else
     {
-        m_comm->broadcastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, true, false);
+        m_comm->broadcastRead(this, 0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, true, false);
     }
 
 
@@ -522,7 +522,7 @@ void MainWindow::updateSelectedTag()
     m_comm->setDialogResponseTimeout(400);
     m_comm->setClientResponseTimeout(3000 + ui->synctrainLengthSpinBox->value());
     /// Write the UTC time to the tag
-    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
+    m_comm->write(this, tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
 //    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
     m_updateTimer.start(3000 + ui->synctrainLengthSpinBox->value());
     m_updateState = 1;
@@ -576,7 +576,7 @@ void MainWindow::updateTime()
     m_comm->setDialogResponseTimeout(400);
     m_comm->setClientResponseTimeout(1500 + ui->synctrainLengthSpinBox->value());
     /// Write the UTC time to the tag
-    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
+    m_comm->write(this, tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, true);
 //    m_comm->write(tagID.toULongLong(0,16), 0x03, ALP::ISFB, 0, time, QueryAPI::CAType_RAIND, false, false, true);
     m_updateTimer.start(1500 + ui->synctrainLengthSpinBox->value());
     m_updateState = 3;
@@ -623,7 +623,7 @@ void MainWindow::updateKey()
     m_comm->setSessionTimeout(440);
     m_comm->setDialogResponseTimeout(400);
     /// Write new key
-    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+    m_comm->write(this, tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
 //    m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
 
 //    ui->updateButton->setEnabled(false);
@@ -680,7 +680,7 @@ void MainWindow::motionSensorButtonClicked()
     m_comm->setSessionTimeout(440);
     m_comm->setDialogResponseTimeout(400);
     /// Write new sensor state
-    m_comm->write(tagID.toULongLong(0,16), 0xD1, ALP::ISFB, 0, byte, true);
+    m_comm->write(this, tagID.toULongLong(0,16), 0xD1, ALP::ISFB, 0, byte, true);
 //    m_comm->write(tagID.toULongLong(0,16), 0xD1, ALP::ISFB, 0, byte, QueryAPI::CAType_RAIND, false, false, true);
 
 //    ui->updateButton->setEnabled(false);
@@ -719,7 +719,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
 //            /// Set the timeout
 //            m_comm->setClientResponseTimeout(100);
             /// Write new key
-            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
+            m_comm->write(this, tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, true);
 //            m_comm->write(tagID.toULongLong(0,16), 0x0F, ALP::ISFB, 0, key, QueryAPI::CAType_RAIND, false, true, true);
             m_updateState = 2;
         }
