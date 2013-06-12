@@ -68,7 +68,8 @@ SOURCES  += main.cpp \
     actions/firmwareactions.cpp \
     actions/resettagaction.cpp \
     actions/apactions.cpp \
-    actions/vpnaction.cpp
+    actions/vpnaction.cpp \
+    actions/startrssimeasurement.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -98,7 +99,8 @@ HEADERS  += \
     actions/firmwareactions.h \
     actions/resettagaction.h \
     actions/apactions.h \
-    actions/vpnaction.h
+    actions/vpnaction.h \
+    actions/startrssimeasurement.h
 
 unix:LIBS  += -lqjson
 win32:LIBS += -L../../qjson-0.7.1/build/lib/ -lqjson
@@ -118,4 +120,3 @@ CONFIG(debug, debug|release) {
     win32:LIBS += -L../../qextserialport-build-desktop/src/build -lqextserialport
     unix:LIBS  += -lqextserialport
 }
-
