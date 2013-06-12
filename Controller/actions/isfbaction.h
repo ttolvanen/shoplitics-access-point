@@ -38,7 +38,11 @@ public:
 
     bool operator==(IsfbAction const &other)
     {
+#if defined(Q_WS_WIN32)
+        return ClientAction::operator ==((const ClientAction&)other)
+#else
         return ClientAction::operator==(dynamic_cast<const ClientAction&>(other))
+#endif
             && this->m_fileId           == other.m_fileId
             && this->m_isfbActionType   == other.m_isfbActionType
             && this->m_remoteIsfbAction == other.m_remoteIsfbAction
