@@ -329,3 +329,15 @@ void MPipe_Agaidi_ShellDataToSRAMSlot::setShellData(quint8 slot, quint8 sourcePo
     this->m_payload.append(destPort);
     this->m_payload.append(data);
 }
+
+MPipe_Agaidi_StartB2BRssiMeasurement::MPipe_Agaidi_StartB2BRssiMeasurement(quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, bool respond)
+    : ALPMessage(ALP::DirID_Agaidi, ALP::DirCMD_StartB2BMeas, respond)
+{
+    this->m_payload.append(*((quint8*)(&b2bTime)+1));
+    this->m_payload.append(*(quint8*)&b2bTime);
+    this->m_payload.append(*((quint8*)(&b2aTime)+1));
+    this->m_payload.append(*(quint8*)&b2aTime);
+    this->m_payload.append(transmissions);
+    this->m_payload.append(b2bChannel);
+    this->m_payload.append(b2aChannel);
+}

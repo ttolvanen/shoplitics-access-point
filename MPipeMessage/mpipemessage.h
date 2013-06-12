@@ -105,7 +105,9 @@ namespace ALP
         DirCMD_LogISF                   = 0x03,
         DirCMD_ATTRequest               = 0x04,
         DirCMD_ShellDataToSRAM          = 0x05,
-        DirCMD_SettingInit              = 0x06
+        DirCMD_SettingInit              = 0x06,
+        DirCMD_BeaconConnected          = 0x07,
+        DirCMD_StartB2BMeas             = 0x08
     };
 
     enum TypeNameFormat

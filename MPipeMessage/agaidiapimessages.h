@@ -134,4 +134,13 @@ public:
 //    void setShellData(quint8 slot, quint8 sourcePort, quint8 destPort, const QByteArray &data);
 };
 
+class MPipe_Agaidi_StartB2BRssiMeasurement : public ALPMessage
+{
+public:
+    MPipe_Agaidi_StartB2BRssiMeasurement(quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, bool respond);
+
+private:
+    MPipe_Agaidi_StartB2BRssiMeasurement();
+};
+
 #endif // AGAIDIALPMESSAGES_H
