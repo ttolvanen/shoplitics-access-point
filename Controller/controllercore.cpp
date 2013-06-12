@@ -561,15 +561,19 @@ bool ControllerCore::checkForVpnConnection(const QString &interfaceName)
 //    QString interfaceName = "tap0";
 
     QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
-    foreach(QNetworkInterface interface, interfaces)
+//    foreach(QNetworkInterface interface, interfaces)
+    for(int i = 0; i < interfaces.count(); i++)
     {
-        if(interface.name() == interfaceName)
+//        if(interface.name() == interfaceName)
+        if(interfaces.at(i).name() == interfaceName)
         {
             /// Check the flags
-            if(interface.flags().testFlag(QNetworkInterface::IsUp) && interface.flags().testFlag(QNetworkInterface::IsRunning))
+//            if(interface.flags().testFlag(QNetworkInterface::IsUp) && interface.flags().testFlag(QNetworkInterface::IsRunning))
+            if(interfaces.at(i).flags().testFlag(QNetworkInterface::IsUp) && interfaces.at(i).flags().testFlag(QNetworkInterface::IsRunning))
             {
                 /// Get the IPv4 address of the interface
-                QList<QNetworkAddressEntry> entries = interface.addressEntries();
+//                QList<QNetworkAddressEntry> entries = interface.addressEntries();
+                QList<QNetworkAddressEntry> entries = interfaces.at(i).addressEntries();
                 foreach(QNetworkAddressEntry entry, entries)
                 {
                     if(entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
