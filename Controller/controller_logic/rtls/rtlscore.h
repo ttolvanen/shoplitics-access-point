@@ -56,6 +56,8 @@ private:
     int m_watchdogTimeoutCount; ///< Used to count how many times has the above timer timed out
 
     float m_beaconVoltageBase;
+
+    bool m_rssiMeasurementModeOn;   ///< Used to indicate when the rssiMeasurementMode is on. This affects the parsing of file ID 0xC2
 };
 
 #endif // RTLSCORE_H

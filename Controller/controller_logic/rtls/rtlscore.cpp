@@ -9,6 +9,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     m_beaconVoltageBase = 4.0 / 0xFF;
 
+    m_rssiMeasurementModeOn = false;
+
     m_heartbeatTimer = new QTimer(this);
     m_heartbeatTimer->setInterval(60000);   ///< 1 minute
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
@@ -36,6 +38,9 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
         /// Try to read data from the gateway itself
         m_server->readFromISF(0xD0, 0, 0, m_d0Data);
     }
+
+    /// @todo Load from the data map(?)
+    m_rssiMeasurementModeOn = false;
 
     m_heartbeatTimer = new QTimer(this);
     if(coreData.contains("HeartbeatInterval"))
