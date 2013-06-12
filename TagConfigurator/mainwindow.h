@@ -5,7 +5,7 @@
 #include <QCloseEvent>
 #include <QFile>
 
-#include "basiccommunicationadaptor.h"
+//#include "basiccommunicationadaptor.h"
 #include "basiccommunication.h"
 #include "dash7client.h"
 #include "dash7server.h"
@@ -60,8 +60,8 @@ private:
     QTimer m_updateTimer;
 
     /// Client classes
-    BasicCommunicationAdaptor *m_comm;
-    BasicCommunication        *m_com;
+//    BasicCommunicationAdaptor *m_comm;
+    BasicCommunication        *m_comm;
     DASH7Client               *m_client;
     DASH7Server               *m_server;
     MPipe                     *m_mpipe;
