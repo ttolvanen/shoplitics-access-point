@@ -178,11 +178,6 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
     /// Reset timeout counter
     m_responseTimeoutCount = 0;
 //    qDebug() << "Received message DirID: " << QString::number(data.DirectiveID(), 16) << " DirCMD: " << QString::number(data.DirectiveCMD(), 16);
-//    /// @test Check if this is an ACK message
-//    if(msg.DirectiveID() == ALP::DirID_null && (msg.DirectiveCMD() == ALP::DirCMD_ACK || msg.DirectiveCMD() == ALP::DirCMD_NACK))
-//    {
-//        qDebug() << "Received ACK!";
-//    }
 
     /// First check if we received an logger message
     if(msg.directiveId() == ALP::DirID_Logger)

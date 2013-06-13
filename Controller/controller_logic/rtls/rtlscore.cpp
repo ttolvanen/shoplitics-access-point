@@ -363,6 +363,10 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 
             m_rtlsDataList.append(beaconMap);
         }
+        else
+        {
+            /// Unknown or unsupported ISF file received. Ignore.
+        }
     }
     /// Check if this was a LogISF message
     else if(receivedMsg.directiveId() == ALP::DirID_Agaidi && receivedMsg.directiveCmd() == ALP::DirCMD_LogISF)
