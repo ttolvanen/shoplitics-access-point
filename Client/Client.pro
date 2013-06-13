@@ -25,7 +25,6 @@ INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \
                ../CRC16
 win32 {
-INCLUDEPATH += ../../../qextserialport/src
 INCLUDEPATH += ../../qextserialport/src
 }
 
