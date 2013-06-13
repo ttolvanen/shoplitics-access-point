@@ -54,6 +54,8 @@ public:
         ResetBeaconActionType     = 6,
         ResetTagActionType        = 7,
 
+        StartRssiMeasurementActionType,
+
         InvalidType
     };
 
@@ -132,9 +134,10 @@ public:
 public slots:
     virtual void run() = 0;
 
-    virtual void actionTimeout();
 
 protected slots:
+    virtual void actionTimeout();
+
     bool actionFailed(const QString &failureReason, bool overrideCounter = false);
 
     void phaseDone()
