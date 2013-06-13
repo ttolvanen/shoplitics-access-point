@@ -330,8 +330,29 @@ void MPipe_Agaidi_ShellDataToSRAMSlot::setShellData(quint8 slot, quint8 sourcePo
     this->m_payload.append(data);
 }
 
+MPipe_Agaidi_ApplicationCommand::MPipe_Agaidi_ApplicationCommand(MPipe_Agaidi_ApplicationCommand::ApplicationCommand appCommand, bool respond)
+    : ALPMessage(ALP::DirID_Agaidi, ALP::DirCMD_ApplicationCommand, respond)
+{
+    /// m_payload should be empty at this point(Do a check?)
+    m_payload.append((quint8)appCommand);
+}
+
+
+MPipe_Agaidi_ApplicationCommand::ApplicationCommand MPipe_Agaidi_ApplicationCommand::applicationCommand() const
+{
+    if(m_payload.isEmpty())
+    {
+        return ErroneousAppCommand;
+    }
+    else
+    {
+        return (ApplicationCommand)m_payload[0];
+    }
+}
+
+
 MPipe_Agaidi_StartB2BRssiMeasurement::MPipe_Agaidi_StartB2BRssiMeasurement(quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, bool respond)
-    : ALPMessage(ALP::DirID_Agaidi, ALP::DirCMD_StartB2BMeas, respond)
+    : MPipe_Agaidi_ApplicationCommand(MPipe_Agaidi_ApplicationCommand::StartRSSIMeasurementAppCommand, respond)
 {
     this->m_payload.append(*((quint8*)(&b2bTime)+1));
     this->m_payload.append(*(quint8*)&b2bTime);
@@ -341,3 +362,4 @@ MPipe_Agaidi_StartB2BRssiMeasurement::MPipe_Agaidi_StartB2BRssiMeasurement(quint
     this->m_payload.append(b2bChannel);
     this->m_payload.append(b2aChannel);
 }
+

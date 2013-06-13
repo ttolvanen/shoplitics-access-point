@@ -90,7 +90,7 @@ namespace ALP
 
         DirCMD_PutIsfSeriesReturn       = 0x48,
 
-        /// Response commands
+        /// Radio response commands
         DirCMD_ISFQueryResponse         = 0x01,
         DirCMD_DatastreamResponse       = 0x02,
         DirCMD_UnknownResponse          = 0x03,
@@ -107,7 +107,7 @@ namespace ALP
         DirCMD_ShellDataToSRAM          = 0x05,
         DirCMD_SettingInit              = 0x06,
         DirCMD_BeaconConnected          = 0x07,
-        DirCMD_StartB2BMeas             = 0x08
+        DirCMD_ApplicationCommand       = 0x08
     };
 
     enum TypeNameFormat

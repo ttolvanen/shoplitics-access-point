@@ -5,6 +5,7 @@
 #include "systemapimessages.h"
 #include "queryapimessages.h"
 
+
 class MPipe_Agaidi_SendDataMessage : public ALPMessage
 {
 public:
@@ -134,7 +135,25 @@ public:
 //    void setShellData(quint8 slot, quint8 sourcePort, quint8 destPort, const QByteArray &data);
 };
 
-class MPipe_Agaidi_StartB2BRssiMeasurement : public ALPMessage
+
+/// Application command classes
+
+class MPipe_Agaidi_ApplicationCommand : public ALPMessage
+{
+public:
+    enum ApplicationCommand
+    {
+        StartRSSIMeasurementAppCommand,
+        ErroneousAppCommand
+    };
+
+    ApplicationCommand applicationCommand() const;
+
+protected:
+    MPipe_Agaidi_ApplicationCommand(ApplicationCommand appCommand, bool respond);
+};
+
+class MPipe_Agaidi_StartB2BRssiMeasurement : public MPipe_Agaidi_ApplicationCommand
 {
 public:
     MPipe_Agaidi_StartB2BRssiMeasurement(quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, bool respond);
