@@ -143,7 +143,7 @@ class MPipe_Agaidi_ApplicationCommand : public ALPMessage
 public:
     enum ApplicationCommand
     {
-        StartRSSIMeasurementAppCommand,
+        StartRSSIMeasurementAppCommand = 1,
         ErroneousAppCommand
     };
 
