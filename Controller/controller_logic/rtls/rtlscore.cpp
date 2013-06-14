@@ -9,7 +9,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     m_beaconVoltageBase = 4.0 / 0xFF;
 
-    m_rssiMeasurementModeOn = false;
+//    m_rssiMeasurementModeOn = false;
 
     m_heartbeatTimer = new QTimer(this);
     m_heartbeatTimer->setInterval(60000);   ///< 1 minute
@@ -39,8 +39,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
         m_server->readFromISF(0xD0, 0, 0, m_d0Data);
     }
 
-    /// @todo Load from the data map(?)
-    m_rssiMeasurementModeOn = false;
+//    m_rssiMeasurementModeOn = false;
 
     m_heartbeatTimer = new QTimer(this);
     if(coreData.contains("HeartbeatInterval"))
@@ -317,7 +316,8 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Reset watchdog
             m_watchdog->start();
             m_watchdogTimeoutCount = 0;
-
+//            if(!m_rssiMeasurementModeOn)    ///< Normal mode
+//            {
             /// Check if there already is data from this beacon in the map
             foreach(QVariant map, m_rtlsDataList)
             {
@@ -663,3 +663,9 @@ bool RtlsCore::reportAPStatus()
     /// Create a new request
     return m_backend->putApStatus(status);
 }
+
+//void RtlsCore::rssiMeasurementEnded()
+//{
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: RSSI measurement ended";
+//    m_rssiMeasurementModeOn = false;
+//}

@@ -6,6 +6,7 @@
 #include "actions/isfbaction.h"
 #include "actions/apactions.h"
 #include "actions/vpnaction.h"
+#include "actions/startrssimeasurementaction.h"
 
 class RtlsCore : public ControllerCore
 {
@@ -46,6 +47,8 @@ protected slots:
 
     bool reportAPStatus();
 
+//    void rssiMeasurementEnded();
+
 private:
     QByteArray m_d0Data;
 
@@ -57,7 +60,7 @@ private:
 
     float m_beaconVoltageBase;
 
-    bool m_rssiMeasurementModeOn;   ///< Used to indicate when the rssiMeasurementMode is on. This affects the parsing of file ID 0xC2
+//    bool m_rssiMeasurementModeOn;   ///< Used to indicate when the rssiMeasurementMode is on. This affects the parsing of file ID 0xC2
 };
 
 #endif // RTLSCORE_H
