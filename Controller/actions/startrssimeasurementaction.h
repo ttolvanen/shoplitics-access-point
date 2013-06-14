@@ -37,11 +37,8 @@ protected slots:
     void errorHandler(Client::ErrorCode errorCode);
     void actionTimeout();
     void messageHandler(const MPipeMessage &receivedMsg);
-
-//    void measurementEnded();
 private:
     MPipe_Agaidi_StartB2BRssiMeasurement *m_message;
-//    QTimer *m_measureTimer;     ///< Used to indicate how long we will listen for the measurement responses
 };
 
 #endif // STARTRSSIMEASUREMENT_H

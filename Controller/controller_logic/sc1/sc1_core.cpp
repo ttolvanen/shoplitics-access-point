@@ -647,9 +647,9 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
             /// Parse tag data from message
             quint8 currentScreen = aofData.data()[2];
-            quint8 locationCount = ((quint8)aofData.data()[3] & 0xF0) >> 4;
+//            quint8 locationCount = ((quint8)aofData.data()[3] & 0xF0) >> 4;
             /// Calculate the amount of location data "rows"
-            locationCount = ((aofData.length() - 6) / 4);
+            quint8 locationCount = ((aofData.length() - 6) / 4);
             /// Compare it to the location count in the message
             if(locationCount != ((quint8)aofData.data()[3] & 0xF0) >> 4)
             {

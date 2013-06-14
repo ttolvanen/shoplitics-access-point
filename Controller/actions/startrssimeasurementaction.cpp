@@ -42,11 +42,6 @@ StartRssiMeasurementAction::StartRssiMeasurementAction(const QMap<QString, QVari
     b2bChan         = actionData.value("B2BChannel").toUInt();
     b2aChan         = actionData.value("B2AChannel").toUInt();
 
-//    m_measureTimer = new QTimer(this);
-//    m_measureTimer->setInterval(b2bTime + b2aTime + 600);   ///< @todo Change the hardcoded 600 to a proper flood length value
-//    QObject::connect(m_measureTimer, SIGNAL(timeout()), this, SLOT(measurementEnded()));
-//    m_measureTimer->setSingleShot(true);
-
     m_message = new MPipe_Agaidi_StartB2BRssiMeasurement(b2bTime, b2aTime, transmissions, b2bChan, b2aChan, true);
 }
 
@@ -55,10 +50,6 @@ StartRssiMeasurementAction::StartRssiMeasurementAction(const QString &id, quint1
     : ClientAction(id, Action::StartRssiMeasurementActionType, apID)
 {
     m_phase = 1;
-//    m_measureTimer = new QTimer(this);
-//    m_measureTimer->setInterval(b2bTime + b2aTime + 600);   ///< @todo Change the hardcoded 600 to a proper flood length value
-//    QObject::connect(m_measureTimer, SIGNAL(timeout()), this, SLOT(measurementEnded()));
-//    m_measureTimer->setSingleShot(true);
     m_message = new MPipe_Agaidi_StartB2BRssiMeasurement(b2bTime, b2aTime, transmissions, b2bChannel, b2aChannel, true);
 }
 
@@ -137,14 +128,6 @@ void StartRssiMeasurementAction::messageHandler(const MPipeMessage &receivedMsg)
             m_client->releaseMPipe(this);
             phaseDone();
             pauseAction();
-//            /// Measuring started
-//            m_measureTimer->start();
         }
     }
 }
-
-//void StartRssiMeasurementAction::measurementEnded()
-//{
-//    phaseDone();
-//    pauseAction();
-//}

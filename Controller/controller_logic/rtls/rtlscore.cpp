@@ -209,7 +209,6 @@ void RtlsCore::actionHandler()
                         /// Stop watchdog
                         /// @todo Restart the watchdog when done!
                         m_watchdog->stop();
-                        IsfbAction *action;
                         int i = 0;
                         /// Check if there is stored data, if not then try to read the current data
                         if(m_d0Data.isEmpty())
@@ -223,7 +222,7 @@ void RtlsCore::actionHandler()
                         /// @note The file size is subject to change!
                         if(i < 5 && m_d0Data.size() == 15)
                         {
-                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+                            IsfbAction *action; = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
                             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
@@ -532,7 +531,6 @@ void RtlsCore::watchdogTimeout()
 
         /// Stop watchdog
         m_watchdog->stop();
-        IsfbAction *action;
         int i = 0;
         /// Check if there is stored data, if not then try to read the current data
         if(m_d0Data.isEmpty())
@@ -546,7 +544,7 @@ void RtlsCore::watchdogTimeout()
         /// @note The file size is subject to change!
         if(i < 5 && m_d0Data.size() == 15)
         {
-            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+            IsfbAction *action; = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
