@@ -9,10 +9,9 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     m_beaconVoltageBase = 4.0 / 0xFF;
 
-//    m_rssiMeasurementModeOn = false;
-
     m_heartbeatTimer = new QTimer(this);
     m_heartbeatTimer->setInterval(60000);   ///< 1 minute
+//    m_heartbeatTimer->setInterval(20000);
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
     m_heartbeatTimer->start();
@@ -22,6 +21,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
+
+    sendHeartbeat();
 }
 
 RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
@@ -39,8 +40,6 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
         m_server->readFromISF(0xD0, 0, 0, m_d0Data);
     }
 
-//    m_rssiMeasurementModeOn = false;
-
     m_heartbeatTimer = new QTimer(this);
     if(coreData.contains("HeartbeatInterval"))
     {
@@ -51,6 +50,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
         m_heartbeatTimer->setInterval(60000);   ///< 1 minute
     }
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
+    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
     m_heartbeatTimer->start();
 
     m_watchdog = new QTimer(this);
@@ -63,7 +63,6 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
         m_watchdog->setInterval(20000);   ///< 20 seconds
     }
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
-    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
 
@@ -71,6 +70,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
     /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
     this->newActions(coreData.value("APActions"));
+
+    sendHeartbeat();
 }
 
 void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
@@ -316,8 +317,6 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Reset watchdog
             m_watchdog->start();
             m_watchdogTimeoutCount = 0;
-//            if(!m_rssiMeasurementModeOn)    ///< Normal mode
-//            {
             /// Check if there already is data from this beacon in the map
             foreach(QVariant map, m_rtlsDataList)
             {
@@ -332,12 +331,17 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             if(aofData.length() < 2)
             {
                 /// Not enough data in the aof message
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Not enough data in the Beacon collection aof message received from beacon VID:" << senderId << "Ignoring";
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Not enough data in the Beacon aof message received from beacon VID:" << senderId << "Ignoring";
                 return;
             }
             /// Parse the beacon data from the message
             float beaconVoltage = quint8(aofData.at(0)) * m_beaconVoltageBase;
             quint8 flags        = quint8(aofData.at(1));
+
+            QVariantMap beaconMap;
+            beaconMap.insert("DeviceId", senderId);
+            beaconMap.insert("RSSI", aofRssi);
+            beaconMap.insert("Voltage", beaconVoltage);
 
             /// Check flags
             if(!(flags & 0x01)) ///< Check for measurement mode flag
@@ -351,12 +355,6 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
 
-                QVariantMap beaconMap;
-                beaconMap.insert("DeviceId", senderId);
-                beaconMap.insert("RSSI", aofRssi);
-                beaconMap.insert("Voltage", beaconVoltage);
-                //beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
-
                 QVariantList tagList;
                 if(tagRowCount)
                 {
@@ -369,36 +367,20 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             }
             else    ///< Measurement mode on
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: B2B Measurement data received";
-
-                QVariantMap beaconMap;
-                beaconMap.insert("DeviceId", senderId);
-
-                if(aofData.length() == 0)
-                {
-                    /// Beacon hasn't heard other beacons
-                    /// @todo Send empty data to backend
-                    return;
-                }
-                else if(aofData.length() < 3)
-                {
-                    /// Not enough data in the aof message
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Not enough data in the Beacon to Meacon measurement aof message received from beacon VID:" << senderId << "Ignoring";
-                    return;
-                }
-
                 QVariantList beaconList;
-                int rowCount = aofData.length() / 4;
+                int rowCount = (aofData.length() - 2) / 4;
                 int offset = 4;
+
+                char *beaconData = aofData.data() + 2;
 
                 for(int i = 0; i < rowCount; i++)
                 {
                     QVariantMap map;
-                    QString beaconVid    = aofData.mid(i * offset, 2).toHex().toUpper();
+                    QString beaconVid = QByteArray(beaconData + (i * offset), 2).toHex().toUpper();
                     while(beaconVid.size() < 4) beaconVid.prepend('0');
-                    qint8 beaconRssi  = aofData.at(2 + (i * offset));
+                    qint8 beaconRssi  = beaconData[2 + (i * offset)];
 
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon VID:" << beaconVid;
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon VID:" << beaconVid << "Beacon to Beacon RSSI:" << beaconRssi;
                     map.insert("BeaconId", beaconVid);
                     map.insert("BeaconRssi", beaconRssi);
                     beaconList.append(map);
@@ -447,12 +429,6 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Send gathered data to backend and clear the list
             m_backend->postRtls(m_rtlsDataList);
             m_rtlsDataList.clear();
-
-//            /// Check if we need to send a status report
-//            if(++m_statusCounter >= 10)
-//            {
-//                if(reportAPStatus()) m_statusCounter = 0;   ///< Reset counter if successful
-//            }
         }
     }
 }
@@ -501,6 +477,19 @@ bool RtlsCore::setParameters(const QVariantMap &parameters)
 
 void RtlsCore::sendHeartbeat() const
 {
+//    /// @test Testing the StartRSSIMeasurement command/Action
+//    {
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Creating a test rssi measurement action";
+//        StartRssiMeasurementAction *action = new StartRssiMeasurementAction(QUuid::createUuid().toString(), 3000, 3000, 3, 0x16, 0x16, m_apId);
+//        action->setClientInterfaceObjects(m_comm, m_client, m_server);
+//        QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+//        QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+//        QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+//        m_apActions.append(action);
+//        actionHandler();
+//        return;
+//    }
+
     /// Send ACK as a heartbeat message
     MPipe_ACK ack(true);
     bool ok;
@@ -526,6 +515,9 @@ void RtlsCore::sendHeartbeat() const
 
 void RtlsCore::watchdogTimeout()
 {
+//    /// @test DON'T DO ANYTHING WHILE TESTING!
+//    return;
+
     m_watchdogTimeoutCount++;
     if(m_watchdogTimeoutCount == 1)
     {
@@ -708,9 +700,3 @@ bool RtlsCore::reportAPStatus()
     /// Create a new request
     return m_backend->putApStatus(status);
 }
-
-//void RtlsCore::rssiMeasurementEnded()
-//{
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: RSSI measurement ended";
-//    m_rssiMeasurementModeOn = false;
-//}
