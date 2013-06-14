@@ -339,29 +339,74 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             float beaconVoltage = quint8(aofData.at(0)) * m_beaconVoltageBase;
             quint8 flags        = quint8(aofData.at(1));
 
-//            /// Remove parsed bytes from the array to make the parsing of the tag data a bit easier
-//            aofData = aofData.right(aofData.length() - 2);
-
-            /// Parse the (possible) tag data from the message
-            int tagRowCount = (aofData.length() - 2) / 5;
-
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
-
-            QVariantMap beaconMap;
-            beaconMap.insert("DeviceId", senderId);
-            beaconMap.insert("RSSI", aofRssi);
-            beaconMap.insert("Voltage", beaconVoltage);
-            //beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
-
-            QVariantList tagList;
-            if(tagRowCount)
+            /// Check flags
+            if(!(flags & 0x01)) ///< Check for measurement mode flag
             {
-                tagList = parseRssiList(aofData.data() + 2, tagRowCount);
+                /// Measurement mode off
+    //            /// Remove parsed bytes from the array to make the parsing of the tag data a bit easier
+    //            aofData = aofData.right(aofData.length() - 2);
+
+                /// Parse the (possible) tag data from the message
+                int tagRowCount = (aofData.length() - 2) / 5;
+
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
+
+                QVariantMap beaconMap;
+                beaconMap.insert("DeviceId", senderId);
+                beaconMap.insert("RSSI", aofRssi);
+                beaconMap.insert("Voltage", beaconVoltage);
+                //beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
+
+                QVariantList tagList;
+                if(tagRowCount)
+                {
+                    tagList = parseRssiList(aofData.data() + 2, tagRowCount);
+                }
+
+                beaconMap.insert("Tags", tagList);
+
+                m_rtlsDataList.append(beaconMap);
             }
+            else    ///< Measurement mode on
+            {
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: B2B Measurement data received";
 
-            beaconMap.insert("Tags", tagList);
+                QVariantMap beaconMap;
+                beaconMap.insert("DeviceId", senderId);
 
-            m_rtlsDataList.append(beaconMap);
+                if(aofData.length() == 0)
+                {
+                    /// Beacon hasn't heard other beacons
+                    /// @todo Send empty data to backend
+                    return;
+                }
+                else if(aofData.length() < 3)
+                {
+                    /// Not enough data in the aof message
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Not enough data in the Beacon to Meacon measurement aof message received from beacon VID:" << senderId << "Ignoring";
+                    return;
+                }
+
+                QVariantList beaconList;
+                int rowCount = aofData.length() / 4;
+                int offset = 4;
+
+                for(int i = 0; i < rowCount; i++)
+                {
+                    QVariantMap map;
+                    QString beaconVid    = aofData.mid(i * offset, 2).toHex().toUpper();
+                    while(beaconVid.size() < 4) beaconVid.prepend('0');
+                    qint8 beaconRssi  = aofData.at(2 + (i * offset));
+
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon VID:" << beaconVid;
+                    map.insert("BeaconId", beaconVid);
+                    map.insert("BeaconRssi", beaconRssi);
+                    beaconList.append(map);
+                }
+                beaconMap.insert("Beacons", beaconList);
+
+                /// @todo send beacon data to backend
+            }
         }
         else
         {
