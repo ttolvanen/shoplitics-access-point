@@ -222,7 +222,7 @@ void RtlsCore::actionHandler()
                         /// @note The file size is subject to change!
                         if(i < 5 && m_d0Data.size() == 15)
                         {
-                            IsfbAction *action; = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+                            IsfbAction *action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
                             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
@@ -544,7 +544,7 @@ void RtlsCore::watchdogTimeout()
         /// @note The file size is subject to change!
         if(i < 5 && m_d0Data.size() == 15)
         {
-            IsfbAction *action; = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+            IsfbAction *action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
