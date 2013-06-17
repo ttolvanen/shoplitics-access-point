@@ -156,7 +156,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
             {
-                ClientAction *action = new IsfbAction(a.toMap());
+                IsfbAction *action = new IsfbAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
@@ -168,10 +168,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 if(a.toMap().value("FileId").toInt() == 0xD0)
                 {
                     m_d0Data.clear();
-                    foreach (QVariant var, a.toMap().value("Payload").toList())
-                    {
-                        m_d0Data.append(var.toUInt());
-                    }
+                    m_d0Data = action->payload();
                 }
             }
             else if(a.toMap().value("ActionType").toInt() == Action::VpnActionType)
@@ -197,7 +194,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 action->setTimeoutInterval(10000);
                 /// Get the measurement duration and set the timer interval
                 int interval = action->duration();
-                if(interval >= 0)
+                if(interval >= 0)   /// This should be something more than 0, it's not a sane value
                 {
                     m_b2bMeasurementTimer->setInterval(interval + 1000); ///< The added 1000 msecs are for the flooding period (600ms) plus extra margin
                 }

@@ -337,7 +337,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
             {
-                ClientAction *action = new IsfbAction(a.toMap());
+                IsfbAction *action = new IsfbAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
@@ -348,18 +348,20 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 if(a.toMap().value("FileId").toInt() == 0xA1)
                 {
                     m_A1Data.clear();
-                    foreach (QVariant var, a.toMap().value("Payload").toList())
-                    {
-                        m_A1Data.append(var.toUInt());
-                    }
+                    m_A1Data = action->payload();
+//                    foreach (QVariant var, a.toMap().value("Payload").toList())
+//                    {
+//                        m_A1Data.append(var.toUInt());
+//                    }
                 }
                 else if(a.toMap().value("FileId").toInt() == 0xA2)
                 {
                     m_A2Data.clear();
-                    foreach (QVariant var, a.toMap().value("Payload").toList())
-                    {
-                        m_A2Data.append(var.toUInt());
-                    }
+                    m_A2Data = action->payload();
+//                    foreach (QVariant var, a.toMap().value("Payload").toList())
+//                    {
+//                        m_A2Data.append(var.toUInt());
+//                    }
                 }
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
