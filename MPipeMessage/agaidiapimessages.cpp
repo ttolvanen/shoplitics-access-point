@@ -363,3 +363,21 @@ MPipe_Agaidi_StartB2BRssiMeasurement::MPipe_Agaidi_StartB2BRssiMeasurement(quint
     this->m_payload.append(b2aChannel);
 }
 
+int MPipe_Agaidi_StartB2BRssiMeasurement::b2bTime()
+{
+    if(m_payload.length() >= 3)
+    {
+        return qFromBigEndian<quint16>((uchar*)(m_payload.data()+1));
+    }
+    else return -1;
+}
+
+quint16 MPipe_Agaidi_StartB2BRssiMeasurement::b2aTime()
+{
+    if(m_payload.length() >= 5)
+    {
+        return qFromBigEndian<quint16>((uchar*)(m_payload.data()+3));
+    }
+    else return -1;
+}
+
