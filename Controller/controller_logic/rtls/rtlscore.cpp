@@ -22,6 +22,11 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
 
+    m_b2bMeasurementTimer = new QTimer(this);
+    m_b2bMeasurementTimer->setInterval(6000);   ///< default value that is overridden when a StartRssiMeasurementAction is received from the backend
+    QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
+    m_b2bMeasurementTimer->setSingleShot(true);
+
     sendHeartbeat();
 }
 
@@ -65,6 +70,12 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
+
+    /// No need to save the interval of this timer to disk, because we will get the interval value from the Action when needed anyway
+    m_b2bMeasurementTimer = new QTimer(this);
+    m_b2bMeasurementTimer->setInterval(6000);   ///< default value that is overridden when a StartRssiMeasurementAction is received from the backend
+    QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
+    m_b2bMeasurementTimer->setSingleShot(true);
 
 	m_beaconVoltageBase = 4.0 / 0xFF;
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
@@ -173,6 +184,23 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(this,   SIGNAL(vpnDisconnected()), action, SLOT(vpnDisconnected()));
                 /// Set custom timeout interval
                 action->setTimeoutInterval(60000);
+                m_apActions.append(action);
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::StartRssiMeasurementActionType)
+            {
+                StartRssiMeasurementAction *action = new StartRssiMeasurementAction(a.toMap());
+                action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                /// Set custom timeout interval
+                action->setTimeoutInterval(10000);
+                /// Get the measurement duration and set the timer interval
+                int interval = action->duration();
+                if(interval >= 0)
+                {
+                    m_b2bMeasurementTimer->setInterval(interval + 1000); ///< The added 1000 msecs are for the flooding period (600ms) plus extra margin
+                }
                 m_apActions.append(action);
             }
             else
@@ -366,6 +394,11 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             }
             else    ///< Measurement mode on
             {
+                /// Start the measurement timer if not yet running
+                if(!m_b2bMeasurementTimer->isActive())
+                {
+                    m_b2bMeasurementTimer->start();
+                }
                 QVariantList beaconList;
                 int rowCount = (aofData.length() - 2) / 4;
                 int offset = 4;
@@ -386,7 +419,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 }
                 beaconMap.insert("Beacons", beaconList);
 
-                /// @todo send beacon data to backend
+                m_b2bMeasurementData.append(beaconMap);
             }
         }
         else
@@ -697,4 +730,22 @@ bool RtlsCore::reportAPStatus()
 
     /// Create a new request
     return m_backend->putApStatus(status);
+}
+
+bool RtlsCore::sendB2BMeasurementDataToBackend()
+{
+    if(!m_b2bMeasurementData.isEmpty())
+    {
+//        if(m_backend->asdfg)
+//        {
+//            m_b2bMeasurementData.clear();
+//            return true;
+//        }
+//        return false;
+
+//        m_backend->putB2Bdata(m_b2bMeasurementData);
+        m_b2bMeasurementData.clear();
+        return true;
+    }
+    return false;
 }
