@@ -405,6 +405,15 @@ bool DASH7CommunicationStateMachine::hasResetTagActions() const
     return !m_resetTagActions.isEmpty();
 }
 
+bool DASH7CommunicationStateMachine::hasNonLocalResetTagActions() const
+{
+    foreach(ResetTagAction *action, m_resetTagActions)
+    {
+        if(!action->isLocal()) return true;
+    }
+    return false;
+}
+
 
 bool DASH7CommunicationStateMachine::deleteResetTagAction(const QString &actionId)
 {

@@ -42,6 +42,7 @@ IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const quint
     : ClientAction(actionId, Action::IsfbActionType, m_apId)
 {
     m_apId             = apId;
+    m_targetId         = apId;
     m_isfbActionType   = WriteAction;
     m_remoteIsfbAction = false;
     m_data             = data;
@@ -53,6 +54,7 @@ IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const quint
     : ClientAction(actionId, Action::IsfbActionType, m_apId)
 {
     m_apId             = apId;
+    m_targetId         = apId;
     m_isfbActionType   = ReadAction;
     m_remoteIsfbAction = false;
     m_fileId           = fileId;
@@ -95,7 +97,6 @@ void IsfbAction::error(Client::ErrorCode errorCode)
     if(actionFailed("Error " + QString::number(errorCode) + " while running ISFBAction"))
     {
         /// Try again
-        //this->run();
         pauseAction();
     }
 }
