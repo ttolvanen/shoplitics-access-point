@@ -58,6 +58,21 @@ StartRssiMeasurementAction::~StartRssiMeasurementAction()
     delete m_message;
 }
 
+int StartRssiMeasurementAction::duration() const
+{
+    /// Check if the values are set in the messge object
+    int b2bTime = m_message->b2bTime();
+    int b2aTime = m_message->b2bTime();
+    if(b2bTime < 0 || b2aTime < 0)
+    {
+        return -1;
+    }
+    else
+    {
+        return b2bTime + b2aTime;
+    }
+}
+
 void StartRssiMeasurementAction::run()
 {
     if(m_state == Undone || m_state == Paused)

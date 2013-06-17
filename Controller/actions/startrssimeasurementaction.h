@@ -30,6 +30,7 @@ public:
     StartRssiMeasurementAction(const QMap<QString, QVariant> &actionData);
     ~StartRssiMeasurementAction();
 
+    int duration() const;
 public slots:
     void run();
 
