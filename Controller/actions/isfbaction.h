@@ -49,6 +49,11 @@ public:
             && this->m_data             == other.m_data;
     }
 
+    QByteArray payload() const
+    {
+        return m_data;
+    }
+
 signals:
     void readResult(quint8 fileId, const QByteArray &data); /// @todo Add tag & Action ID(s)?
 
