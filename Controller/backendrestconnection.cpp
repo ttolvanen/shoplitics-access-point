@@ -918,7 +918,7 @@ bool BackendRestConnection::postB2BMeasurementResults(QVariantList &rssiData)
     QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
-    temp.insert("Beacons", rtlsData);
+    temp.insert("Beacons", rssiData);
     temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
 
     QUrl url(urlBase() + "/???");
