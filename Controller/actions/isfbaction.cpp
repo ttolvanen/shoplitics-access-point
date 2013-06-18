@@ -47,6 +47,7 @@ IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const quint
     m_remoteIsfbAction = false;
     m_data             = data;
     m_fileId           = fileId;
+    m_phase            = 1;
 }
 
 /// For local read Actions
@@ -58,6 +59,7 @@ IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const quint
     m_isfbActionType   = ReadAction;
     m_remoteIsfbAction = false;
     m_fileId           = fileId;
+    m_phase            = 1;
 }
 
 /// For remote write Actions
@@ -70,6 +72,7 @@ IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const QStri
     m_data             = data;
     m_targetId         = targetId;
     m_fileId           = fileId;
+    m_phase            = 1;
 }
 
 /// For remote read Actions
@@ -81,6 +84,7 @@ IsfbAction::IsfbAction(const QString &actionId, const QString &apId, const QStri
     m_remoteIsfbAction = true;
     m_targetId         = targetId;
     m_fileId           = fileId;
+    m_phase            = 1;
 }
 
 QVariantMap IsfbAction::toMap() const
