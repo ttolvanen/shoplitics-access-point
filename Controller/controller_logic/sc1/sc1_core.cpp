@@ -150,7 +150,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     if(coreData.contains("A1Data"))
     {
-        m_A1Data = coreData.value("A1Data").toByteArray();
+        m_A1Data = QByteArray::fromBase64(coreData.value("A1Data").toByteArray());
 
         if(m_server->writeToISF(0xA1, 0, m_A1Data))
         {
@@ -165,7 +165,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     if(coreData.contains("A2Data"))
     {
-        m_A2Data = coreData.value("A2Data").toByteArray();
+        m_A2Data = QByteArray::fromBase64(coreData.value("A2Data").toByteArray());
 
         if(m_server->writeToISF(0xA2, 0, m_A2Data))
         {
@@ -1345,12 +1345,12 @@ QVariantMap SC1_Core::toMap() const
 
     if(!m_A1Data.isEmpty())
     {
-        map.insert("A1Data", m_A1Data);
+        map.insert("A1Data", m_A1Data.toBase64());
     }
 
     if(!m_A2Data.isEmpty())
     {
-        map.insert("A2Data", m_A2Data);
+        map.insert("A2Data", m_A2Data.toBase64());
     }
 
     return map;
