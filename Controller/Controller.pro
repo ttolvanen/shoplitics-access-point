@@ -69,7 +69,7 @@ SOURCES  += main.cpp \
     actions/resettagaction.cpp \
     actions/apactions.cpp \
     actions/vpnaction.cpp \
-    actions/startrssimeasurementaction.cpp
+    actions/beaconrssimeasurementaction.cpp
 
 HEADERS  += \
             ../Common/common.h \
@@ -100,7 +100,7 @@ HEADERS  += \
     actions/resettagaction.h \
     actions/apactions.h \
     actions/vpnaction.h \
-    actions/startrssimeasurementaction.h
+    actions/beaconrssimeasurementaction.h
 
 unix:LIBS  += -lqjson
 win32:LIBS += -L../../qjson-0.7.1/build/lib/ -lqjson

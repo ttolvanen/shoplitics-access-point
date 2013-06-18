@@ -22,13 +22,13 @@
 #include "actions/clientaction.h"
 #include "agaidiapimessages.h"
 
-class StartRssiMeasurementAction : public ClientAction
+class BeaconRssiMeasurementAction : public ClientAction
 {
     Q_OBJECT
 public:
-    StartRssiMeasurementAction(const QString &id, quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, const QString &apID);
-    StartRssiMeasurementAction(const QMap<QString, QVariant> &actionData);
-    ~StartRssiMeasurementAction();
+    BeaconRssiMeasurementAction(const QString &id, quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, const QString &apID);
+    BeaconRssiMeasurementAction(const QMap<QString, QVariant> &actionData);
+    ~BeaconRssiMeasurementAction();
 
     int duration() const;
 public slots:

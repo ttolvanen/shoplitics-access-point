@@ -6,7 +6,7 @@
 #include "actions/isfbaction.h"
 #include "actions/apactions.h"
 #include "actions/vpnaction.h"
-#include "actions/startrssimeasurementaction.h"
+#include "actions/beaconrssimeasurementaction.h"
 
 class RtlsCore : public ControllerCore
 {
@@ -34,7 +34,7 @@ protected slots:
 
     bool setParameters(const QVariantMap &parameters);
 
-    void sendHeartbeat() const;
+    void sendHeartbeat();
 
     /**
      * @brief errorHandler This slot is needed to suppress a warning message when we call m_client->reserveMPipe in the sendHeartbeat method

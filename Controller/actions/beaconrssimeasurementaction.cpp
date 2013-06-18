@@ -5,7 +5,7 @@
 ///
 /// =======================================================================
 ///
-/// @file       startrssimeasurementaction.cpp
+/// @file       beaconrssimeasurementaction.cpp
 /// @author     Matti Nordström / AGAIDI Oy
 /// @version    V1.0
 /// @date       14 Jun 2013
@@ -16,10 +16,10 @@
 /// =======================================================================
 
 
-#include "startrssimeasurementaction.h"
+#include "beaconrssimeasurementaction.h"
 
 
-StartRssiMeasurementAction::StartRssiMeasurementAction(const QMap<QString, QVariant> &actionData)
+BeaconRssiMeasurementAction::BeaconRssiMeasurementAction(const QMap<QString, QVariant> &actionData)
     : ClientAction(actionData)
 {
     m_phase = 1;
@@ -46,19 +46,19 @@ StartRssiMeasurementAction::StartRssiMeasurementAction(const QMap<QString, QVari
 }
 
 
-StartRssiMeasurementAction::StartRssiMeasurementAction(const QString &id, quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, const QString &apID)
+BeaconRssiMeasurementAction::BeaconRssiMeasurementAction(const QString &id, quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, const QString &apID)
     : ClientAction(id, Action::StartRssiMeasurementActionType, apID)
 {
     m_phase = 1;
     m_message = new MPipe_Agaidi_StartB2BRssiMeasurement(b2bTime, b2aTime, transmissions, b2bChannel, b2aChannel, true);
 }
 
-StartRssiMeasurementAction::~StartRssiMeasurementAction()
+BeaconRssiMeasurementAction::~BeaconRssiMeasurementAction()
 {
     delete m_message;
 }
 
-int StartRssiMeasurementAction::duration() const
+int BeaconRssiMeasurementAction::duration() const
 {
     /// Check if the values are set in the messge object
     int b2bTime = m_message->b2bTime();
@@ -73,7 +73,7 @@ int StartRssiMeasurementAction::duration() const
     }
 }
 
-void StartRssiMeasurementAction::run()
+void BeaconRssiMeasurementAction::run()
 {
     if(m_state == Undone || m_state == Paused)
     {
@@ -109,7 +109,7 @@ void StartRssiMeasurementAction::run()
     }
 }
 
-void StartRssiMeasurementAction::errorHandler(Client::ErrorCode errorCode)
+void BeaconRssiMeasurementAction::errorHandler(Client::ErrorCode errorCode)
 {
     if(errorCode == Client::Timeout)
     {
@@ -123,13 +123,13 @@ void StartRssiMeasurementAction::errorHandler(Client::ErrorCode errorCode)
     }
 }
 
-void StartRssiMeasurementAction::actionTimeout()
+void BeaconRssiMeasurementAction::actionTimeout()
 {
     m_client->releaseMPipe(this);
     Action::actionTimeout();
 }
 
-void StartRssiMeasurementAction::messageHandler(const MPipeMessage &receivedMsg)
+void BeaconRssiMeasurementAction::messageHandler(const MPipeMessage &receivedMsg)
 {
     /// Check if we are interested in this message
     /// @todo Do we need a separate "Response" version of this message class?

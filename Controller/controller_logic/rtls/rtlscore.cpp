@@ -188,7 +188,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::StartRssiMeasurementActionType)
             {
-                StartRssiMeasurementAction *action = new StartRssiMeasurementAction(a.toMap());
+                BeaconRssiMeasurementAction *action = new BeaconRssiMeasurementAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
@@ -517,20 +517,20 @@ bool RtlsCore::setParameters(const QVariantMap &parameters)
     return settingsChanged;
 }
 
-void RtlsCore::sendHeartbeat() const
+void RtlsCore::sendHeartbeat() /*const*/
 {
-//    /// @test Testing the StartRSSIMeasurement command/Action
-//    {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Creating a test rssi measurement action";
-//        StartRssiMeasurementAction *action = new StartRssiMeasurementAction(QUuid::createUuid().toString(), 3000, 3000, 3, 0x16, 0x16, m_apId);
-//        action->setClientInterfaceObjects(m_comm, m_client, m_server);
-//        QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
-//        QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-//        QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
-//        m_apActions.append(action);
-//        actionHandler();
-//        return;
-//    }
+    /// @test Testing the StartRSSIMeasurement command/Action
+    {
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Creating a test rssi measurement action";
+        BeaconRssiMeasurementAction *action = new BeaconRssiMeasurementAction(QUuid::createUuid().toString(), 3000, 3000, 3, 0x16, 0x16, m_apId);
+        action->setClientInterfaceObjects(m_comm, m_client, m_server);
+        QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+        QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+        QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+        m_apActions.append(action);
+        actionHandler();
+        return;
+    }
 
     /// Send ACK as a heartbeat message
     MPipe_ACK ack(true);
