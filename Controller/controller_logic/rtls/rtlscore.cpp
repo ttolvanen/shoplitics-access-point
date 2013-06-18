@@ -37,7 +37,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     QVariantMap coreData = data.value("RtlsCore").toMap();
     if(coreData.contains("D0Data"))
     {
-        m_d0Data = coreData.value("D0Data").toByteArray();
+        m_d0Data = QByteArray::fromBase64(coreData.value("D0Data").toByteArray());
     }
     else
     {
@@ -306,7 +306,7 @@ QVariantMap RtlsCore::toMap() const
 
     if(!m_d0Data.isEmpty())
     {
-        map.insert("D0Data", m_d0Data);
+        map.insert("D0Data", m_d0Data.toBase64());
     }
 
     map.insert("HeartbeatInterval", m_heartbeatTimer->interval());
