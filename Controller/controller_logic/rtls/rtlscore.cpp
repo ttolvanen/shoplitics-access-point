@@ -24,7 +24,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     m_b2bMeasurementTimer = new QTimer(this);
     m_b2bMeasurementTimer->setInterval(6000);   ///< default value that is overridden when a StartRssiMeasurementAction is received from the backend
-    QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
+    QObject::connect(m_b2bMeasurementTimer, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
     m_b2bMeasurementTimer->setSingleShot(true);
 
     sendHeartbeat();
@@ -74,7 +74,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// No need to save the interval of this timer to disk, because we will get the interval value from the Action when needed anyway
     m_b2bMeasurementTimer = new QTimer(this);
     m_b2bMeasurementTimer->setInterval(6000);   ///< default value that is overridden when a StartRssiMeasurementAction is received from the backend
-    QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
+    QObject::connect(m_b2bMeasurementTimer, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
     m_b2bMeasurementTimer->setSingleShot(true);
 
 	m_beaconVoltageBase = 4.0 / 0xFF;
