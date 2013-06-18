@@ -910,6 +910,25 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     return true;
 }
 
+bool BackendRestConnection::postB2BMeasurementResults(QVariantList &rssiData)
+{
+    /// Check if the m_requestQueue is full
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+
+    QJson::Serializer serializer;
+    QVariantMap temp;
+    temp.insert("AccessPointId", m_apId);
+    temp.insert("Beacons", rtlsData);
+    temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
+
+    QUrl url(urlBase() + "/???");
+
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
+    m_requestQueue.enqueue(request);
+    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    return true;
+}
+
 /*** Old request methods. These are preserved for backwards compatibility ***/
 
 bool BackendRestConnection::getApTags()

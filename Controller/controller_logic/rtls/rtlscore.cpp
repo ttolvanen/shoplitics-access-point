@@ -344,16 +344,6 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// Reset watchdog
             m_watchdog->start();
             m_watchdogTimeoutCount = 0;
-            /// Check if there already is data from this beacon in the map
-            foreach(QVariant map, m_rtlsDataList)
-            {
-                if(map.toMap().value("DeviceId") == senderId)
-                {
-                    /// A beacon send its data twice, ignore
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
-                    return;
-                }
-            }
 
             if(aofData.length() < 2)
             {
@@ -374,6 +364,16 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             if(!(flags & 0x01)) ///< Check for measurement mode flag
             {
                 /// Measurement mode off
+                /// Check if there already is data from this beacon in the map
+                foreach(QVariant map, m_rtlsDataList)
+                {
+                    if(map.toMap().value("DeviceId") == senderId)
+                    {
+                        /// A beacon send its data twice, ignore
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
+                        return;
+                    }
+                }
     //            /// Remove parsed bytes from the array to make the parsing of the tag data a bit easier
     //            aofData = aofData.right(aofData.length() - 2);
 
@@ -394,6 +394,16 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             }
             else    ///< Measurement mode on
             {
+                /// Check if there already is data from this beacon in the map
+                foreach(QVariant map, m_b2bMeasurementData)
+                {
+                    if(map.toMap().value("DeviceId") == senderId)
+                    {
+                        /// A beacon send its data twice, ignore
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
+                        return;
+                    }
+                }
                 /// Start the measurement timer if not yet running
                 if(!m_b2bMeasurementTimer->isActive())
                 {
@@ -414,7 +424,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon VID:" << beaconVid << "Beacon to Beacon RSSI:" << beaconRssi;
                     map.insert("BeaconId", beaconVid);
-                    map.insert("BeaconRssi", beaconRssi);
+                    map.insert("BeaconRSSI", beaconRssi);
                     beaconList.append(map);
                 }
                 beaconMap.insert("Beacons", beaconList);
@@ -736,14 +746,14 @@ bool RtlsCore::sendB2BMeasurementDataToBackend()
 {
     if(!m_b2bMeasurementData.isEmpty())
     {
-//        if(m_backend->asdfg)
+//        if(m_backend->postB2BMeasurementResults(m_b2bMeasurementData))
 //        {
 //            m_b2bMeasurementData.clear();
 //            return true;
 //        }
 //        return false;
 
-//        m_backend->putB2Bdata(m_b2bMeasurementData);
+//        m_backend->postB2BMeasurementResults(m_b2bMeasurementData);
         m_b2bMeasurementData.clear();
         return true;
     }
