@@ -270,7 +270,7 @@ void SC1_Core::backendResponseHandler(BackendRestConnection::RestRequestType req
 //    }
 //}
 
-
+/// @todo The connection of the Action signals should be done in the Action constructors so that the user won't forget to do them!
 void SC1_Core::newActions(const QVariant &actionsJSON)
 {
     foreach(QVariant var, actionsJSON.toList())
@@ -1456,8 +1456,9 @@ void SC1_Core::commTimeout(int timeoutCount)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA1, m_A1Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
+            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
             m_apActions.append(action);
         }
@@ -1481,8 +1482,9 @@ void SC1_Core::commTimeout(int timeoutCount)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA2, m_A2Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
+            QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-            QObject::connect(action, SIGNAL(actionFailed(QString,bool,QString,QString)), this, SLOT(apActionFailed(QString,bool,QString,QString)));
+            QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
             m_apActions.append(action);
         }
