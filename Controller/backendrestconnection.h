@@ -167,7 +167,7 @@ public slots:
     bool putApStatus(const QVariantMap &status);
 
     bool postRtls(QVariantList &rtlsData);
-    bool postB2BMeasurementResults(QVariantList &rssiData);
+    bool postBeaconRssiMeasurementResults(QVariantList &rssiData);
 
     /// Obsolete ecoSign request
     bool getApTags();

@@ -910,7 +910,7 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     return true;
 }
 
-bool BackendRestConnection::postB2BMeasurementResults(QVariantList &rssiData)
+bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiData)
 {
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
