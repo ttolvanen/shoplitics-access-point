@@ -45,6 +45,29 @@ BeaconRssiMeasurementAction::BeaconRssiMeasurementAction(const QMap<QString, QVa
     m_message = new MPipe_Agaidi_StartB2BRssiMeasurement(b2bTime, b2aTime, transmissions, b2bChan, b2aChan, true);
 }
 
+QVariantMap BeaconRssiMeasurementAction::toMap() const
+{
+    QVariantMap map = ClientAction::toMap();
+
+    int b2bTime, b2aTime, transmissions, b2bChan, b2aChan = 0;
+    b2bTime = m_message->b2bTime();
+    b2aTime = m_message->b2aTime();
+    transmissions = m_message->transmissions();
+    b2bChan = m_message->b2bChannel();
+    b2aChan = m_message->b2aChannel();
+    if(b2bTime < 0 || b2aTime < 0 || transmissions < 0 || b2bChan < 0 || b2aChan < 0)
+    {
+        /// Message corrupted, return empty map
+        map.clear();
+        return map;
+    }
+    map.insert("B2BTime", b2bTime);
+    map.insert("B2ATime", b2aTime);
+    map.insert("Transmissions", transmissions);
+    map.insert("B2BChannel", b2bChan);
+    map.insert("B2AChannel", b2aChan);
+    return map;
+}
 
 BeaconRssiMeasurementAction::BeaconRssiMeasurementAction(const QString &id, quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, const QString &apID)
     : ClientAction(id, Action::StartRssiMeasurementActionType, apID)

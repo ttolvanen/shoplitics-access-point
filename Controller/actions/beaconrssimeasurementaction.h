@@ -31,6 +31,8 @@ public:
     ~BeaconRssiMeasurementAction();
 
     int duration() const;
+    QVariantMap toMap() const;
+
 public slots:
     void run();
 
