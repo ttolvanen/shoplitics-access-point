@@ -375,7 +375,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
     //            aofData = aofData.right(aofData.length() - 2);
 
                 /// Parse the (possible) tag data from the message
-                int tagRowCount = (aofData.length() - 2) / 5;
+                int tagRowCount = (aofData.length() - 2) / 6;
 
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
 
@@ -449,7 +449,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             QByteArray data = logISF->fileData();
 
             /// Parse the (possible) tag data from the message
-            int tagRowCount = (data.length() - 2) / 5;
+            int tagRowCount = (data.length() - 2) / 6;
 
             QVariantMap apMap;
             apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
