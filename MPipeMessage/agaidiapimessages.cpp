@@ -365,19 +365,45 @@ MPipe_Agaidi_StartB2BRssiMeasurement::MPipe_Agaidi_StartB2BRssiMeasurement(quint
 
 int MPipe_Agaidi_StartB2BRssiMeasurement::b2bTime()
 {
-    if(m_payload.length() >= 3)
+    if(m_payload.length() >= 8)
     {
         return qFromBigEndian<quint16>((uchar*)(m_payload.data()+1));
     }
     else return -1;
 }
 
-quint16 MPipe_Agaidi_StartB2BRssiMeasurement::b2aTime()
+int MPipe_Agaidi_StartB2BRssiMeasurement::b2aTime()
 {
-    if(m_payload.length() >= 5)
+    if(m_payload.length() >= 8)
     {
         return qFromBigEndian<quint16>((uchar*)(m_payload.data()+3));
     }
     else return -1;
 }
 
+int MPipe_Agaidi_StartB2BRssiMeasurement::transmissions()
+{
+    if(m_payload.length() >= 8)
+    {
+        return m_payload.data()[5];
+    }
+    else return -1;
+}
+
+int MPipe_Agaidi_StartB2BRssiMeasurement::b2bChannel()
+{
+    if(m_payload.length() >= 8)
+    {
+        return m_payload.data()[6];
+    }
+    else return -1;
+}
+
+int MPipe_Agaidi_StartB2BRssiMeasurement::b2aChannel()
+{
+    if(m_payload.length() >= 8)
+    {
+        return m_payload.data()[7];
+    }
+    else return -1;
+}

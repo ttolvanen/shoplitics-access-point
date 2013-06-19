@@ -159,8 +159,10 @@ public:
     MPipe_Agaidi_StartB2BRssiMeasurement(quint16 b2bTime, quint16 b2aTime, quint8 transmissions, quint8 b2bChannel, quint8 b2aChannel, bool respond);
 
     int b2bTime();
-    quint16 b2aTime();
-
+    int b2aTime();
+    int transmissions();
+    int b2aChannel();
+    int b2bChannel();
 private:
     MPipe_Agaidi_StartB2BRssiMeasurement();
 };
