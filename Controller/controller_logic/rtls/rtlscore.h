@@ -34,7 +34,7 @@ protected slots:
 
     bool setParameters(const QVariantMap &parameters);
 
-    void sendHeartbeat();
+    void sendHeartbeat() const;
 
     /**
      * @brief errorHandler This slot is needed to suppress a warning message when we call m_client->reserveMPipe in the sendHeartbeat method
