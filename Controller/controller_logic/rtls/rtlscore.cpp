@@ -349,7 +349,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 return;
             }
             /// Parse the beacon data from the message
-            float beaconVoltage = quint8(aofData.at(0)) * m_beaconVoltageBase;
+            double beaconVoltage = quint8(aofData.at(0)) * m_beaconVoltageBase;
             quint8 flags        = quint8(aofData.at(1));
 
             QVariantMap beaconMap;
