@@ -26,8 +26,8 @@ BeaconRssiMeasurementAction::BeaconRssiMeasurementAction(const QMap<QString, QVa
 
     m_message = NULL;
     /// Check if all the parameters are present in the map (should always be!)
-    if(!actionData.contains("B2BTime") || !actionData.contains("B2ATime") || !actionData.contains("Transmissions")
-            || !actionData.contains("B2BChannel") || !actionData.contains("B2AChannel"))
+    if(!actionData.contains("BeaconToBeaconTime") || !actionData.contains("BeaconToAccesspointTime") || !actionData.contains("Transmissions")
+            || !actionData.contains("BeaconToBeaconChannel") || !actionData.contains("BeaconToAccesspointChannel"))
     {
         return;
     }
@@ -36,11 +36,11 @@ BeaconRssiMeasurementAction::BeaconRssiMeasurementAction(const QMap<QString, QVa
     quint8 transmissions, b2bChan, b2aChan = 0;
 
     /// Parse parameters
-    b2bTime         = actionData.value("B2BTime").toUInt();
-    b2aTime         = actionData.value("B2ATime").toUInt();
+    b2bTime         = actionData.value("BeaconToBeaconTime").toUInt();
+    b2aTime         = actionData.value("BeaconToAccesspointTime").toUInt();
     transmissions   = actionData.value("Transmissions").toUInt();
-    b2bChan         = actionData.value("B2BChannel").toUInt();
-    b2aChan         = actionData.value("B2AChannel").toUInt();
+    b2bChan         = actionData.value("BeaconToBeaconChannel").toUInt();
+    b2aChan         = actionData.value("BeaconToAccesspointChannel").toUInt();
 
     m_message = new MPipe_Agaidi_StartB2BRssiMeasurement(b2bTime, b2aTime, transmissions, b2bChan, b2aChan, true);
 }
@@ -61,11 +61,11 @@ QVariantMap BeaconRssiMeasurementAction::toMap() const
         map.clear();
         return map;
     }
-    map.insert("B2BTime", b2bTime);
-    map.insert("B2ATime", b2aTime);
+    map.insert("BeaconToBeaconTime", b2bTime);
+    map.insert("BeaconToAccesspointTime", b2aTime);
     map.insert("Transmissions", transmissions);
-    map.insert("B2BChannel", b2bChan);
-    map.insert("B2AChannel", b2aChan);
+    map.insert("BeaconToBeaconChannel", b2bChan);
+    map.insert("BeaconToAccesspointChannel", b2aChan);
     return map;
 }
 
