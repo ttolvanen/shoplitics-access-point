@@ -877,7 +877,7 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
         if(m_requestQueue.at(i)->type() == BackendRestConnection::PutApStatus)
         {
             delete m_requestQueue.takeAt(i);    /// Delete obsolete request object
-            i--;    /// Decrement because we removed one request from the queue
+            i--;    /// Decrement because we removed one request from the queue @todo Should change this to a while loop...
         }
     }
 
@@ -921,7 +921,7 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
     temp.insert("Beacons", rssiData);
     temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
 
-    QUrl url(urlBase() + "/???");
+    QUrl url(urlBase() + "/BeaconRssiMeasurement");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
