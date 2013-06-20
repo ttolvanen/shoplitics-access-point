@@ -377,7 +377,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 /// Parse the (possible) tag data from the message
                 int tagRowCount = (aofData.length() - 2) / 6;
 
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
 
                 QVariantList tagList;
                 if(tagRowCount)
@@ -455,7 +455,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
             //apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
 
             QVariantList tagList;
             if(tagRowCount)
@@ -485,7 +485,7 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
         qint8 apToTagRssi = data[4 + (i * offset)];
         quint8 tagVoltage = quint8(data[5 + (i * offset)]);
 
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
         map.insert("TagId", tagVid);
         map.insert("ApToTagRSSI", apToTagRssi);
         map.insert("TagToBeaconRSSI", tagToBRssi);
