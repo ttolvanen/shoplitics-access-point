@@ -422,7 +422,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon VID:" << beaconVid << "Beacon to Beacon RSSI:" << beaconRssi;
                     map.insert("BeaconId", beaconVid);
-                    map.insert("BeaconRSSI", beaconRssi);
+                    map.insert("BeaconToBeaconRSSI", beaconRssi);
                     beaconList.append(map);
                 }
                 beaconMap.insert("Beacons", beaconList);
