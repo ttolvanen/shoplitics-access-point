@@ -263,8 +263,8 @@ void ApFirmwareAction::updateGW()
         m_client->openSerialport();
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
         /// Go to next phase
-        pauseAction();
         phaseDone();
+        pauseAction();
     }
     else
     {
