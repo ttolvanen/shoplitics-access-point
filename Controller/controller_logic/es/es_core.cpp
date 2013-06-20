@@ -398,6 +398,7 @@ QVariantMap ES_Core::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
     map.insert("CoreType", "ES");
+    return map;
 }
 
 void ES_Core::actionDeletedFromBackend(const QString &actionID)
