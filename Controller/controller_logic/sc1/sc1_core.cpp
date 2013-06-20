@@ -76,10 +76,10 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
 SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                    BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("SC1_Core").toMap(), parent),
-    m_contentList(data.value("SC1_Core").toMap().value("ContentList").toMap())
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("Core").toMap(), parent),
+    m_contentList(data.value("Core").toMap().value("ContentList").toMap())
 {
-    QVariantMap coreData = data.value("SC1_Core").toMap();
+    QVariantMap coreData = data.value("Core").toMap();
     m_tagVoltageBase = 74.0 / 935.0;
 
     /// Write UID to gateway
@@ -1295,7 +1295,7 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
 QVariantMap SC1_Core::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
-//    map.insert("CoreType", "SC1");
+    map.insert("CoreType", "SC1");
     map.insert("ContentList", m_contentList.toMap());
     map.insert("MaxPacketsPerCycle", m_maxPacketsPerCycle);
 
@@ -1395,7 +1395,7 @@ void SC1_Core::saveControllerData() const
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
-    data.insert("SC1_Core", this->toMap());
+    data.insert("Core", this->toMap());
     data.insert("ApplicationStateMachine", m_appStateMachine->toMap());
     QJson::Serializer ser;
 #if defined(Q_WS_QWS)
