@@ -750,7 +750,7 @@ bool RtlsCore::sendB2BMeasurementDataToBackend()
 //        }
 //        return false;
 
-//        m_backend->postB2BMeasurementResults(m_b2bMeasurementData);
+        m_backend->postBeaconRssiMeasurementResults(m_b2bMeasurementData);
         m_b2bMeasurementData.clear();
         return true;
     }
