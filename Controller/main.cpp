@@ -162,7 +162,7 @@ int main(int argc, char *argv[])
             else
             {
                 /// Do we call qFatal or not?
-//                qFatal("NO UID!");
+                qFatal("NO UID!");
             }
         }
 
@@ -236,7 +236,7 @@ noSavedData:
         if(apid.isEmpty())
         {
             /// Do we call qFatal or not?
-//                qFatal("NO UID!");
+            qFatal("NO UID!");
         }
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A3";
@@ -337,30 +337,32 @@ QByteArray readMac(const QString &fileName)
     {
         addr.resize(17);
 
-        int bytesRead, i = 0;
+        int bytesRead = 0;
+        int i = 0;
         do
         {
             bytesRead += read(macAddr, addr.data() + bytesRead, 17 - bytesRead);
         }
         while(bytesRead < 17 && ++i < 10);
+        close(macAddr);
+
+        qDebug() << "Read MAC address:" << addr << " Length:" << addr.length();
 
         if(bytesRead == 17)
         {
             /// Remove the colons
             addr = addr.replace(':', "");
-            /// Remove whitespace (unnecessary?)
-            addr = addr.trimmed();
             /// Prepend zeroes to make the id long enough (16 chars)
             while(addr.length() < 16)
             {
                 addr.prepend("0");
             }
+            addr.toUpper();
         }
         else
         {
             addr.clear();
         }
-        close(macAddr);
     }
     return addr;
 }
