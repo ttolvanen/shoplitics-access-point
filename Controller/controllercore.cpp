@@ -222,7 +222,7 @@ void ControllerCore::updateDefaultTagParameters(QHash<QString, QHash<int, QByteA
 void ControllerCore::apActionStopped(Action *action)
 {
     /// Reset m_pendingAction
-    /// @todo What if the Action don't match?! :O
+    /// @todo What if the Actions don't match?! :O
     if(m_pendingAction && m_pendingAction == action) m_pendingAction = NULL;
 
     /// Local Actions should be deleted immediately
@@ -245,7 +245,8 @@ void ControllerCore::apActionStopped(Action *action)
 void ControllerCore::apActionPaused(Action *action)
 {
     /// Rerun if m_pendingAction
-    /// @todo What if the Action don't match?! :O
+    /// @todo Is this OK? Do we want to rerun the action always?
+    /// @todo What if the Actions don't match?! :O
     if(m_pendingAction && m_pendingAction == action) 
     {
         m_pendingAction->run();

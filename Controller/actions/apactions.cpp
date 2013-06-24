@@ -20,7 +20,7 @@ ApAction::ApAction(const QMap<QString, QVariant> &actionData) : Action(actionDat
 
 ResetApAction::ResetApAction(const QMap<QString, QVariant> &actionData) : ApAction(actionData)
 {
-    m_state = Done; /// We set the state to done as a default because this is just a dummy Action and should not actually be "run" at all. The actual resetting is done elsewhere.
+    m_state = Done; /// We set the state to done as a default because this is just a dummy Action and should not actually be "run" at all. The actual resetting is done elsewhere (Core).
 }
 
 void ResetApAction::run()
@@ -45,10 +45,10 @@ void GetContentAction::run()
         switch(m_phase)
         {
             case 1:
-                /// @todo Start the timer!
                 if(m_backend->getContent(m_latestContentNum))
                 {
                     m_state = Running;
+                    m_actionTimer->start();
                 }
                 else
                 {
@@ -71,6 +71,7 @@ void GetContentAction::contentReceived()
 {
     if(m_state == Running)
     {
+        m_actionTimer->stop();
         m_state = Paused;
         phaseDone();
         run();
@@ -95,6 +96,7 @@ void GetParametersAction::run()
                 if(m_backend->getAp())
                 {
                     m_state = Running;
+                    m_actionTimer->start();
                 }
                 else
                 {
@@ -117,6 +119,7 @@ void GetParametersAction::parametersReceived()
 {
     if(m_state == Running)
     {
+        m_actionTimer->stop();
         m_state = Paused;
         phaseDone();
         run();

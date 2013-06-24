@@ -311,6 +311,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(contentReceived()), action, SLOT(contentReceived()));
+                /// Set custom timeout interval
+                action->setTimeoutInterval(60000);
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
@@ -321,6 +323,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(parametersReceived()), action, SLOT(parametersReceived()));
+                /// Set custom timeout interval
+                action->setTimeoutInterval(60000);
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
@@ -378,8 +382,6 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     ResetApAction *action = new ResetApAction(a.toMap());
                     m_apActions.append(action); /// Add Action to Actions list
                     this->resetContent();
-                    // /// Should we not add this to the dummy list?
-                    //m_dummyActions.insert(actionID, qMakePair(Action::ResetAPContentActionType, true));
                 }
                 else continue;
             }
