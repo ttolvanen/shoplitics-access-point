@@ -233,7 +233,11 @@ noSavedData:
 
         /// Default APID
         QString apid = readMac("/sys/class/net/eth0/address");
-
+        if(apid.isEmpty())
+        {
+            /// Do we call qFatal or not?
+//                qFatal("NO UID!");
+        }
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A3";
 
@@ -331,12 +335,12 @@ QByteArray readMac(const QString &fileName)
     QByteArray addr;
     if(macAddr > 0)
     {
-        addr.resize(18);
+        addr.resize(17);
 
         int bytesRead, i = 0;
         do
         {
-            bytesRead = read(macAddr, addr.data(), 17);
+            bytesRead += read(macAddr, addr.data() + bytesRead, 17 - bytesRead);
         }
         while(bytesRead < 17 && ++i < 10);
 
@@ -344,6 +348,8 @@ QByteArray readMac(const QString &fileName)
         {
             /// Remove the colons
             addr = addr.replace(':', "");
+            /// Remove whitespace (unnecessary?)
+            addr = addr.trimmed();
             /// Prepend zeroes to make the id long enough (16 chars)
             while(addr.length() < 16)
             {
