@@ -357,7 +357,7 @@ QByteArray readMac(const QString &fileName)
             {
                 addr.prepend("0");
             }
-            addr.toUpper();
+            addr = addr.toUpper();
         }
         else
         {

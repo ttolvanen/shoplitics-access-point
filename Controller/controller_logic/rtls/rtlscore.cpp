@@ -127,6 +127,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
                     /// Action was already in the list, start next loop iteration
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error, Action already in the AP Actions list";
                     continue;
                 }
             }
@@ -210,6 +211,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
         else
         {
             /// No tag specific actions for this Controller type!
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. No tag specific actions supported by this Controller type!";
         }
     }
     /// Call action handler(?)
