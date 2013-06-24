@@ -2,7 +2,7 @@
 #define GUI_H
 
 #include <QObject>
-#include <QImage>
+//#include <QImage>
 #include <QQueue>
 #include <QList>
 #include <QDebug>
