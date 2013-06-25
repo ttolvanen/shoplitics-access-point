@@ -14,6 +14,12 @@ TARGET    = Controller
 CONFIG   += console
 CONFIG   -= app_bundle
 
+#CONFIG   += core_sc1
+#CONFIG   += core_sc2
+#CONFIG   += core_es
+#CONFIG   += core_p2d
+CONFIG   += core_rtls
+
 TEMPLATE  = app
 
 INCLUDEPATH += ../Common/ \
@@ -50,19 +56,28 @@ SOURCES  += main.cpp \
     actions/action.cpp \
     tag.cpp \
     controllercore.cpp \
-    actions/contentactions.cpp \
-    controller_logic/sc1/sc1_core.cpp \
+    actions/contentactions.cpp
+core_sc1 {
+SOURCES  += controller_logic/sc1/sc1_core.cpp \
     controller_logic/sc1/contentlist.cpp \
-    controller_logic/es/es_core.cpp \
     controller_logic/sc1/dash7communicationstatemachine.cpp \
     controller_logic/sc1/applicationstatemachine.cpp \
     controller_logic/sc1/outdateddevices.cpp \
     controller_logic/sc1/newcontenttransitions.cpp \
-    controller_logic/p2d/p2d_core.cpp \
-    controller_logic/sc1/temporarycontentlist.cpp \
-    actions/beaconactions.cpp \
-    controller_logic/p2d/beeper.cpp \
-    controller_logic/rtls/rtlscore.cpp \
+    controller_logic/sc1/temporarycontentlist.cpp
+}
+core_sc2{}
+core_es {
+SOURCES  += controller_logic/es/es_core.cpp
+}
+core_p2d {
+SOURCES  += controller_logic/p2d/p2d_core.cpp \
+    controller_logic/p2d/beeper.cpp
+}
+core_rtls {
+SOURCES  += controller_logic/rtls/rtlscore.cpp
+}
+SOURCES  += actions/beaconactions.cpp \
     actions/clientaction.cpp \
     actions/isfbaction.cpp \
     actions/firmwareactions.cpp \
@@ -81,19 +96,28 @@ HEADERS  += \
     tag.h \
     controller_conf.h \
     controllercore.h \
-    actions/contentactions.h \
-    controller_logic/sc1/sc1_core.h \
+    actions/contentactions.h
+core_sc1 {
+HEADERS  += controller_logic/sc1/sc1_core.h \
     controller_logic/sc1/contentlist.h \
-    controller_logic/es/es_core.h \
     controller_logic/sc1/dash7communicationstatemachine.h \
     controller_logic/sc1/applicationstatemachine.h \
     controller_logic/sc1/outdateddevices.h \
     controller_logic/sc1/newcontenttransitions.h \
-    controller_logic/p2d/p2d_core.h \
-    controller_logic/sc1/temporarycontentlist.h \
-    actions/beaconactions.h \
-    controller_logic/p2d/beeper.h \
-    controller_logic/rtls/rtlscore.h \
+    controller_logic/sc1/temporarycontentlist.h
+}
+core_sc1 {}
+core_es {
+HEADERS  += controller_logic/es/es_core.h
+}
+core_p2d {
+HEADERS  += controller_logic/p2d/p2d_core.h \
+    controller_logic/p2d/beeper.h
+}
+core_rtls {
+HEADERS  += controller_logic/rtls/rtlscore.h
+}
+HEADERS  += actions/beaconactions.h \
     actions/clientaction.h \
     actions/isfbaction.h \
     actions/firmwareactions.h \
@@ -111,12 +135,16 @@ unix:LIBS  += -L../NMEAReader -lNMEAReader
 
 CONFIG(debug, debug|release) {
     win32:LIBS += -L../Client/debug -lClient
+core_p2d {
     win32:LIBS += -L../NMEAReader/debug -lNMEAReader
+}
     win32:LIBS += -L../../qextserialport-build-desktop/src/build -lqextserialportd
     unix:LIBS  += -lqextserialportd
 } else {
     win32:LIBS += -L../Client/release -lClient
-    win32:LIBS += -L../NMEAReader/debu/ -lNMEAReader
+core_p2d {
+    win32:LIBS += -L../NMEAReader/debug/ -lNMEAReader
+}
     win32:LIBS += -L../../qextserialport-build-desktop/src/build -lqextserialport
     unix:LIBS  += -lqextserialport
 }
