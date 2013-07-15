@@ -1156,7 +1156,7 @@ bool BackendRestConnection::startNextRequest()
         if(m_runningRequestsList.isEmpty())
         {
             /// Check when the last request was sent
-            if(m_lastRequestSent > QDateTime::currentDateTimeUtc().addSecs(m_minAllowedRequestInterval))
+            if(m_lastRequestSent.addSecs(m_minAllowedRequestInterval) < QDateTime::currentDateTimeUtc())
             {
                 /// @todo Add the Controller's current status in the details field of the event
                 postApEvent(Client::ErrorEvent, "Error situation in AP. No requests sent in " + QString::number(m_minAllowedRequestInterval)
