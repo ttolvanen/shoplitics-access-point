@@ -414,7 +414,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 int offset = 4;
 
                 char *beaconData = aofData.data() + 2;
-
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon to Beacon measurement msg received from Beacon:" << senderId;
                 for(int i = 0; i < rowCount; i++)
                 {
                     QVariantMap map;
