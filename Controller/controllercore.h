@@ -58,7 +58,6 @@ protected slots:
     /// Removes done and deleted Actions from the owner's action queue
     virtual void actionDeletedFromBackend(const QString &actionID);
 
-    void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
     /// Used to parse the Get AP Parameters response
     virtual bool setParameters(const QVariantMap &parameters);
 

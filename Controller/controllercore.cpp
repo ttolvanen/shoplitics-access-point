@@ -15,7 +15,6 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_lastActionQuery   = QDateTime::currentDateTimeUtc();
 
 //    m_pendingAction     = NULL;
-    m_defaultTagParams  = NULL;
     /// Try to read APID from radio ISFB 0x01
 //    m_apID              = QString::number(m_server->UID(), 16).toUpper();
 //    if(m_apID.length() < 16)
@@ -124,7 +123,6 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
 
 //    m_pendingAction     = NULL;
-    m_defaultTagParams  = NULL;
 
     /// Inform the backend that the software has started
     /// @todo Somehow get the reason of the (re)start
