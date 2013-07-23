@@ -174,7 +174,6 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
 
     default:
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received a response to an unknown/unsupported RestRequest:" << static_cast<int>(requestType);
-        /// @todo Do we delete this request or not?
         break;
     }
 }
@@ -218,15 +217,6 @@ void ControllerCore::actionDeletedFromBackend(const QString &actionID)
 {
     /// This apparently was not a Tag action, search AP Actions
     this->removeDoneAPAction(actionID);
-}
-
-void ControllerCore::updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams)
-{
-    if(m_defaultTagParams != NULL)
-    {
-        delete m_defaultTagParams;
-        m_defaultTagParams = defaultTagParams;
-    }
 }
 
 void ControllerCore::apActionStopped(Action *action)

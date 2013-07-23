@@ -107,10 +107,7 @@ protected:
     /// Currently pending AP Action
     QPointer<Action> m_pendingAction;
 
-    /// Default Tag parameters
-    QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
-
-    /// D-BUS interface classes
+    /// Client interface classes
     BasicCommunication *m_comm;
     DASH7Endpoint *m_endpoint;
     DASH7Client *m_client;
