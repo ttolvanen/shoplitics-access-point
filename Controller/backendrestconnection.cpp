@@ -664,7 +664,6 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
     }
 
     /// Check if there are already enough requests running
-    /// @todo Can we increment the variable here or only after the actual request has been made?
     if(!bypassRequestCountCheck)
     {
         if(m_runningRequestsList.size() >= m_maxRunningRequests) return false;
@@ -677,6 +676,16 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
 //    }
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+
+#ifdef HTTP_COMPRESS
+    /// Set encoding for POSTs & PUTs
+    if(request.operation() == QNetworkAccessManager::PostOperation ||
+            request.operation() == QNetworkAccessManager::PupOperation)
+    {
+//        request.setRawHeader("Accept-Encoding", "gzip,deflate");
+        request.setRawHeader("Content-Encoding", "gzip,deflate");
+    }
+#endif
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
     return true;
 }

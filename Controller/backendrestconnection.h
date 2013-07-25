@@ -235,7 +235,12 @@ public:
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
+#ifdef HTTP_COMPRESS
+        m_data = qCompress(requestData).mid(4); /// Remove unstandard header
+        /// @todo Add zlib header & trailer (or gzip)?
+#else
         m_data = requestData;
+#endif
         m_bypassRequestCountCheck = false;
     }
 
@@ -245,7 +250,12 @@ public:
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
+#ifdef HTTP_COMPRESS
+        m_data = qCompress(requestData).mid(4); /// Remove unstandard header
+        /// @todo Add zlib header & trailer (or gzip)?
+#else
         m_data = requestData;
+#endif
         m_bypassRequestCountCheck = bypassRequestCountCheck;
     }
 
