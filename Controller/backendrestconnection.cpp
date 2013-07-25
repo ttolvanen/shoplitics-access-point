@@ -677,6 +677,8 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
 //    }
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    /// Set encoding
+    request.setRawHeader("Accept-Encoding", "gzip,deflate");
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
     return true;
 }
