@@ -677,15 +677,6 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
-#ifdef HTTP_COMPRESS
-    /// Set encoding for POSTs & PUTs
-    if(request.operation() == QNetworkAccessManager::PostOperation ||
-            request.operation() == QNetworkAccessManager::PupOperation)
-    {
-//        request.setRawHeader("Accept-Encoding", "gzip,deflate");
-        request.setRawHeader("Content-Encoding", "gzip,deflate");
-    }
-#endif
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
     return true;
 }
@@ -1182,6 +1173,7 @@ bool BackendRestConnection::startNextRequest()
         /// Get the first RestRequest object pointer from the queue
         RestRequest *request = m_requestQueue.dequeue();
         /// Check if we have tried this request too many times
+        /// @todo Should we do this check in the response handlers?
         if(request->requestCount() > m_maxRequestTries)
         {
             if(request->type() == DeleteAPAction)   ///< Assume that the Action has been deleted and inform the Core
@@ -1208,6 +1200,10 @@ bool BackendRestConnection::startNextRequest()
             break;
 
         case QNetworkAccessManager::PutOperation:
+#ifdef HTTP_COMPRESS
+            /// Set encoding header
+            netreq.setRawHeader("Content-Encoding", "gzip,deflate");
+#endif
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "PUT started";
             reply = m_network->put(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(putRequestFinished()));
@@ -1215,6 +1211,10 @@ bool BackendRestConnection::startNextRequest()
             break;
 
         case QNetworkAccessManager::PostOperation:
+#ifdef HTTP_COMPRESS
+            /// Set encoding header
+            netreq.setRawHeader("Content-Encoding", "gzip,deflate");
+#endif
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "POST started";
             reply = m_network->post(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(postRequestFinished()));
