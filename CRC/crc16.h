@@ -54,6 +54,6 @@ namespace CRC16
     /*static*/ void CRC16_UpdateChecksum( unsigned short &crcvalue, const void *data, int length );
     /*static*/ void CRC16_FinishChecksum( unsigned short &crcvalue );
     /*static*/ unsigned short CRC16_BlockChecksum( const void *data, int length );
-};
+}
 
 #endif // CRC16_H
