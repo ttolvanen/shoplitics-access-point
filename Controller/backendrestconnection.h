@@ -19,6 +19,7 @@
 #include <QPointer>
 #include <parser.h>
 #include <serializer.h>
+#include "crc32.h"
 #include "common.h"
 
 class RestRequest;
@@ -236,10 +237,21 @@ public:
         m_requestType = requestType;
         m_url = url;
 #ifdef HTTP_COMPRESS
-        m_data = qCompress(requestData).mid(4); /// Remove unstandard header
-        /// @todo Add zlib header & trailer (or gzip)?
+        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
+        /// Check if the result is bigger than the original, in which case just use the original data
+        if(m_data.length() + 12 >= requestData.length())
+        {
+            m_data = requestData;
+            m_dataCompression = false;
+        }
+        else
+        {
+            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
+            m_dataCompression = true;
+        }
 #else
         m_data = requestData;
+        m_dataCompression = false;
 #endif
         m_bypassRequestCountCheck = false;
     }
@@ -251,10 +263,21 @@ public:
         m_requestType = requestType;
         m_url = url;
 #ifdef HTTP_COMPRESS
-        m_data = qCompress(requestData).mid(4); /// Remove unstandard header
-        /// @todo Add zlib header & trailer (or gzip)?
+        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
+        /// Check if the result is bigger than the original, in which case just use the original data
+        if(m_data.length() + 12 >= requestData.length())
+        {
+            m_data = requestData;
+            m_dataCompression = false;
+        }
+        else
+        {
+            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
+            m_dataCompression = true;
+        }
 #else
         m_data = requestData;
+        m_dataCompression = false;
 #endif
         m_bypassRequestCountCheck = bypassRequestCountCheck;
     }
@@ -267,6 +290,7 @@ public:
         m_requestType = requestType;
         m_url = url;
         m_bypassRequestCountCheck = false;
+        m_dataCompression = false;
     }
 
     RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, bool bypassRequestCountCheck)
@@ -276,6 +300,7 @@ public:
         m_requestType = requestType;
         m_url = url;
         m_bypassRequestCountCheck = bypassRequestCountCheck;
+        m_dataCompression = false;
     }
 
     RestRequest(const QVariantMap map)
@@ -296,6 +321,7 @@ public:
         m_url = map.value("Url").toString();
         m_metaData = map.value("MetaData");
         m_bypassRequestCountCheck = map.value("BypassRequestCountCheck").toBool();
+        m_dataCompression = map.value("DataCompression").toBool();
     }
 
     QVariantMap toMap() const
@@ -308,6 +334,7 @@ public:
         map.insert("Url", m_url);
         map.insert("MetaData", m_metaData);
         map.insert("BypassRequestCountCheck", m_bypassRequestCountCheck);
+        map.insert("DataCompression", m_dataCompression);
         return map;
     }
 
@@ -405,6 +432,11 @@ public:
         return m_requestCounter;
     }
 
+    bool dataCompression() const
+    {
+        return m_dataCompression;
+    }
+
 private slots:
     void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
     {
@@ -444,6 +476,7 @@ private:
     QPointer<QTimer>                        m_timer;
     QVariant                                m_metaData;     ///< Used to store important request specific data. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
     bool                                    m_bypassRequestCountCheck;
+    bool                                    m_dataCompression;
 };
 
 #endif // BACKENDRESTCONNECTION_H

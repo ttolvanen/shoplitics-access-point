@@ -1190,6 +1190,11 @@ bool BackendRestConnection::startNextRequest()
         timer->setSingleShot(true);
         /// Attach the timer to the RestRequest object
         request->attachTimer(timer);
+        /// Check if the request data is compressed and set appropriate header if it is
+        if(request->dataCompression())
+        {
+            netreq.setRawHeader("Content-Encoding", "gzip,deflate");
+        }
         switch(request->operation())
         {
         case QNetworkAccessManager::GetOperation:
@@ -1200,10 +1205,6 @@ bool BackendRestConnection::startNextRequest()
             break;
 
         case QNetworkAccessManager::PutOperation:
-#ifdef HTTP_COMPRESS
-            /// Set encoding header
-            netreq.setRawHeader("Content-Encoding", "gzip,deflate");
-#endif
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "PUT started";
             reply = m_network->put(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(putRequestFinished()));
@@ -1211,10 +1212,6 @@ bool BackendRestConnection::startNextRequest()
             break;
 
         case QNetworkAccessManager::PostOperation:
-#ifdef HTTP_COMPRESS
-            /// Set encoding header
-            netreq.setRawHeader("Content-Encoding", "gzip,deflate");
-#endif
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "POST started";
             reply = m_network->post(netreq, request->data());
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(postRequestFinished()));
@@ -1239,7 +1236,7 @@ bool BackendRestConnection::startNextRequest()
         /// Attach the QNetworkReply object to the RestRequest object and increment request counter
         request->attachQNetworkReply(reply);
         request->incrementRequestCount();
-        /// Connect timer signals and slots and start the timer
+        /// Connect finished signal to timer slot and start the timer
         QObject::connect(reply, SIGNAL(finished()), timer, SLOT(stop()));
         request->startTimer();
         /// Insert request to the m_runningRequestsList
