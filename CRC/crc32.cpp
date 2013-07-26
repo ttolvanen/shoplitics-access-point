@@ -5,7 +5,7 @@
 
 quint32 CRC32::calculateCRC32(const QByteArray &data)
 {
-     char *buf = data.data();
+     const char *buf = data.data();
      quint32 crc32 = 0;
      int i = 0;
 
@@ -13,7 +13,7 @@ quint32 CRC32::calculateCRC32(const QByteArray &data)
 
      for(i = 0; i < data.length(); i++)
      {
-         crc32 = (crc32 >> 8) ^ crc32_tab[(crc32 & 0xff) ^ (buf[i] & 0xff)];
+         crc32 = (crc32 >> 8) ^ crctable[(crc32 & 0xff) ^ (buf[i] & 0xff)];
      }
 
      crc32 ^= CRC32_XOR_VALUE;
