@@ -3,9 +3,8 @@
 #define CRC32_INIT_VALUE	0xffffffff
 #define CRC32_XOR_VALUE		0xffffffff
 
-quint32 calculateCRC32(const QByteArray &data)
+quint32 CRC32::calculateCRC32(const QByteArray &data)
 {
-//    char buf[BUFSIZE];
      char *buf = data.data();
      quint32 crc32 = 0;
      int i = 0;
