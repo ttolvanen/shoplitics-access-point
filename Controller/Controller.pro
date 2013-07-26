@@ -24,7 +24,7 @@ TEMPLATE  = app
 
 INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \
-               ../CRC16 \
+               ../CRC \
                ../Client \
                ../NMEAReader \
                controller_logic \
@@ -43,7 +43,7 @@ SOURCES  += main.cpp \
     lzg/decode.c \
     lzg/checksum.c \
     lzg/datacompressor.cpp \
-    ../CRC16/crc16.cpp \
+    ../CRC/crc16.cpp \
     #Message classes
     ../MPipeMessage/mpipemessage.cpp \
     ../MPipeMessage/filesystemmessages.cpp \

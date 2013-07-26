@@ -1,7 +1,7 @@
 
 TEMPLATE = subdirs
 CONFIG   += ordered
-SUBDIRS  = CRC16 \
+SUBDIRS  = CRC \
            MPipeMessage \
  #          APMaster \
     Client \
