@@ -12,10 +12,12 @@ CONFIG   -= app_bundle
 
 
 SOURCES += \
-    crc16.cpp
+    crc16.cpp \
+    crc32.cpp
 
 HEADERS += \
-    crc16.h
+    crc16.h \
+    crc32.h
 
 
 CONFIG(debug, debug|release) {
