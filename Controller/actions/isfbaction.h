@@ -54,6 +54,11 @@ public:
         return m_data;
     }
 
+    quint8 fileId() const
+    {
+        return m_fileId;
+    }
+
 signals:
     void readResult(quint8 fileId, const QByteArray &data); /// @todo Add tag & Action ID(s)?
 

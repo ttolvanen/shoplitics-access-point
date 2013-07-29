@@ -349,7 +349,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 m_apActions.append(action);
 
                 /// If this was a write ISFB 0xA1 or 0xA2 Action, then we need to store the data
-                if(a.toMap().value("FileId").toInt() == 0xA1)
+//                if(a.toMap().value("FileId").toInt() == 0xA1)
+                if(action->fileId() == 0xA1)
                 {
                     m_A1Data.clear();
                     m_A1Data = action->payload();
@@ -358,7 +359,8 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 //                        m_A1Data.append(var.toUInt());
 //                    }
                 }
-                else if(a.toMap().value("FileId").toInt() == 0xA2)
+//                else if(a.toMap().value("FileId").toInt() == 0xA2)
+                else if(action->fileId() == 0xA2)
                 {
                     m_A2Data.clear();
                     m_A2Data = action->payload();

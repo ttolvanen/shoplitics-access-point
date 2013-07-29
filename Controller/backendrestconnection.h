@@ -61,7 +61,7 @@ public:
         InvalidType
     };
 
-    QVariantMap toMap() const; /// Used when saving class data to disk
+    QVariantMap toMap() const; ///< Used when saving class data to disk
 
     void setApId(const QString &apId)
     {
@@ -93,54 +93,6 @@ public:
     {
         return m_requestQueue.size();
     }
-
-private:
-    /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when a GetAction(s) request has failed
-    /// A hack, yes, but this was the simplest way to do this :/
-    int *m_actionQueryInterval;
-
-    QString m_apId;
-
-    QTimer *m_requestTimer;     /// Used to periodically send rest requests
-
-    QNetworkAccessManager *m_network;
-    QString m_serverAddress;
-    QString m_serverPath;
-    int m_serverPort;
-
-    /// Used to disable/enable OAuth
-    bool m_useOAuth;
-    QByteArray m_token;
-    QDateTime m_tokenTimeStamp;
-    /// Used to check if there is already a pending token request
-    bool m_tokenRequestPending;
-
-    int m_maxRunningRequests;
-
-    QUrl m_authServerUrl;
-    QString m_authClientID;
-    QString m_authClientSecret;
-
-    QQueue<RestRequest *> m_requestQueue;
-    /// Contains all the running RestRequests
-    QList<RestRequest *> m_runningRequestsList;
-    /// The maximum amount of backend requests allowed in the m_requestQueue
-    int m_maxPendingBackendRequests;
-    int m_restRequestTimeout;
-    int m_maxRequestTries;
-
-    /// Prepares a QNetworkRequest object for a request
-    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck);
-    /// Used to check if a REST request was successful
-    bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
-
-    QString urlBase()
-    {
-        return m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId;
-    }
-
-    QDateTime m_lastRequestSent;
-    int m_minAllowedRequestInterval;    ///< This is the time in seconds when we should send a Controller status log to backend if no requests have been sent
 
 signals:
     void response(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
@@ -222,6 +174,56 @@ private slots:
     void requestSslError(QList<QSslError> errorList);
 
     bool unCompressResponse(QByteArray &data);
+
+private:
+    /// Pointer to the ControllerCore m_backendQueryInterval variable used (only) when a GetAction(s) request has failed
+    /// It's used to check if we should manually retry the request or let the timer in the Core class handle the retrying
+    /// A hack, yes, but this was the simplest way to do this :/
+    int *m_actionQueryInterval;
+
+    QString m_apId;
+
+    QTimer *m_requestTimer;     /// Used to periodically send rest requests
+
+    QNetworkAccessManager *m_network;
+    QString m_serverAddress;
+    QString m_serverPath;
+    int m_serverPort;
+
+    /// Used to disable/enable OAuth
+    bool m_useOAuth;
+    QByteArray m_token;
+    QDateTime m_tokenTimeStamp;
+    /// Used to check if there is already a pending token request
+    bool m_tokenRequestPending;
+
+    int m_maxRunningRequests;
+
+    QUrl m_authServerUrl;
+    QString m_authClientID;
+    QString m_authClientSecret;
+
+    QQueue<RestRequest *> m_requestQueue;
+    /// Contains all the running RestRequests
+    QList<RestRequest *> m_runningRequestsList;
+    /// The maximum amount of backend requests allowed in the m_requestQueue
+    int m_maxPendingBackendRequests;
+    int m_restRequestTimeout;
+    int m_maxRequestTries;
+
+    /// Prepares a QNetworkRequest object for a request
+    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck);
+    /// Used to check if a REST request was successful
+    bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
+
+    QString urlBase()
+    {
+        return m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId;
+    }
+
+    QDateTime m_lastRequestSent;
+    int m_minAllowedRequestInterval;    ///< This is the time in seconds when we should send a Controller status log to backend if no requests have been sent
+
 };
 
 /**

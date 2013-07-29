@@ -166,7 +166,8 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
 
 
                 /// If this was a write ISFB 0xD0 Action, then we need to store the data
-                if(a.toMap().value("FileId").toInt() == 0xD0)
+//                if(a.toMap().value("FileId").toInt() == 0xD0)
+                if(action->fileId() == 0xD0)
                 {
                     m_d0Data.clear();
                     m_d0Data = action->payload();
