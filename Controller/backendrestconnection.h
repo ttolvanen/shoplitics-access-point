@@ -22,6 +22,8 @@
 #include "crc32.h"
 #include "common.h"
 
+#define HTTP_REQUEST_COMPRESS
+
 class RestRequest;
 
 class BackendRestConnection : public QObject
@@ -236,7 +238,7 @@ public:
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
-#ifdef HTTP_COMPRESS
+#ifdef HTTP_REQUEST_COMPRESS
         m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
         /// Check if the result is bigger than the original, in which case just use the original data
         if(m_data.length() + 12 >= requestData.length())
@@ -262,7 +264,7 @@ public:
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
-#ifdef HTTP_COMPRESS
+#ifdef HTTP_REQUEST_COMPRESS
         m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
         /// Check if the result is bigger than the original, in which case just use the original data
         if(m_data.length() + 12 >= requestData.length())
@@ -474,7 +476,7 @@ private:
     QPointer<QNetworkReply>                 m_reply;
     quint8                                  m_requestCounter;
     QPointer<QTimer>                        m_timer;
-    QVariant                                m_metaData;     ///< Used to store important request specific data. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
+    QVariant                                m_metaData;     ///< Used to store important request specific data that is needed when handling the response. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
     bool                                    m_bypassRequestCountCheck;
     bool                                    m_dataCompression;
 };

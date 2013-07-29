@@ -6,8 +6,6 @@
 
 #define VERSION "1.1.0 Beta"
 
-#define HTTP_COMPRESS
-
 namespace Client
 {
     enum ErrorCode

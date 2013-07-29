@@ -382,8 +382,7 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     /// If this was a delete operation and the status code was 404 (or 410?) we return true because there is nothing to delete
     /// @todo Should we check if reply->error() == QNetworkReply::ContentNotFoundError ?
     /// @note What happens if the backend is down or something else? This seems a bit dangerous.
-    /// @note We check status code 400 here at the moment as well, because the current REST interface cannot give proper status codes. This check should be removed when the cloud people have refactored the REST.
-    if(operation == QNetworkAccessManager::DeleteOperation && (/*status == 400 ||*/ status == 404 || status == 410))
+    if(operation == QNetworkAccessManager::DeleteOperation && (status == 404 || status == 410))
     {
         return true;
     }
