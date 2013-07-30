@@ -131,8 +131,9 @@ unix:LIBS  += -lqjson
 win32:LIBS += -L../../qjson-0.7.1/build/lib/ -lqjson
 unix:LIBS  += -L../Client -lClient
 #unix:embedded {
+core_p2d {
 unix:LIBS  += -L../NMEAReader -lNMEAReader
-#}
+}
 
 CONFIG(debug, debug|release) {
     win32:LIBS += -L../Client/debug -lClient
