@@ -242,7 +242,7 @@ public:
         m_url = url;
 #ifdef HTTP_REQUEST_COMPRESS
         m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
-        /// Check if the result is bigger than the original, in which case just use the original data
+        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
         if(m_data.length() + 12 >= requestData.length())
         {
             m_data = requestData;
@@ -268,7 +268,7 @@ public:
         m_url = url;
 #ifdef HTTP_REQUEST_COMPRESS
         m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
-        /// Check if the result is bigger than the original, in which case just use the original data
+        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
         if(m_data.length() + 12 >= requestData.length())
         {
             m_data = requestData;
