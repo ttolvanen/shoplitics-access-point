@@ -1192,7 +1192,7 @@ bool BackendRestConnection::startNextRequest()
         /// Check if the request data is compressed and set appropriate header if it is
         if(request->dataCompression())
         {
-            netreq.setRawHeader("Content-Encoding", "gzip,deflate");
+            netreq.setRawHeader("Content-Encoding", "gzip");
         }
         switch(request->operation())
         {
