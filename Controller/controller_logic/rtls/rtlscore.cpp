@@ -27,6 +27,30 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     QObject::connect(m_b2bMeasurementTimer, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
     m_b2bMeasurementTimer->setSingleShot(true);
 
+    /// Write UID to gateway
+    int i = 0;
+    while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+    }
+
+    /// Write VID to gateway
+    i = 0;
+    while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
+    }
+
     sendHeartbeat();
 }
 
@@ -78,6 +102,31 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_b2bMeasurementTimer->setSingleShot(true);
 
 	m_beaconVoltageBase = 4.0 / 0xFF;
+
+    /// Write UID to gateway
+    int i = 0;
+    while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+    }
+
+    /// Write VID to gateway
+    i = 0;
+    while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
+    }
+
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
     /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
     this->newActions(coreData.value("APActions"));
