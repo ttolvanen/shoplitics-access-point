@@ -51,11 +51,14 @@ public:
         GetAp,
         PostApEvent,
         PutApStatus,
+
+        PostRtls,
+        PostBeaconRssiMeasurementResults,
+
         /// This is for ecoSign(?)
         GetApTags,
 
-        /// These two are for p2d compatibility
-        PostRtls,
+        /// This is used only in p2d
         PutGPSFix,
 
         InvalidType
@@ -241,18 +244,28 @@ public:
         m_requestType = requestType;
         m_url = url;
 #ifdef HTTP_REQUEST_COMPRESS
-        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
-        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
-        if(m_data.length() + 12 >= requestData.length())
+        m_data = qCompress(requestData);
+        if(m_data.length() >= requestData.length())
         {
             m_data = requestData;
             m_dataCompression = false;
         }
         else
         {
-            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
             m_dataCompression = true;
         }
+//        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
+//        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
+//        if(m_data.length() + 12 >= requestData.length())
+//        {
+//            m_data = requestData;
+//            m_dataCompression = false;
+//        }
+//        else
+//        {
+//            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
+//            m_dataCompression = true;
+//        }
 #else
         m_data = requestData;
         m_dataCompression = false;
@@ -267,18 +280,28 @@ public:
         m_requestType = requestType;
         m_url = url;
 #ifdef HTTP_REQUEST_COMPRESS
-        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
-        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
-        if(m_data.length() + 12 >= requestData.length())
+        m_data = qCompress(requestData);
+        if(m_data.length() >= requestData.length())
         {
             m_data = requestData;
             m_dataCompression = false;
         }
         else
         {
-            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
             m_dataCompression = true;
         }
+//        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
+//        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
+//        if(m_data.length() + 12 >= requestData.length())
+//        {
+//            m_data = requestData;
+//            m_dataCompression = false;
+//        }
+//        else
+//        {
+//            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
+//            m_dataCompression = true;
+//        }
 #else
         m_data = requestData;
         m_dataCompression = false;
@@ -367,9 +390,62 @@ public:
         return m_url;
     }
 
-    const QByteArray &data() const
+    const QByteArray data() const
     {
+#ifdef HTTP_REQUEST_COMPRESS
+        if(m_dataCompression)
+        {
+            /// Return just the data, without the qt & zlib headers & footer
+            return m_data.mid(6, m_data.length() - 4);
+        }
+        else
+        {
+            return m_data;
+        }
+#else
         return m_data;
+#endif
+    }
+
+    const QByteArray uncompressedData() const
+    {
+        if(!m_dataCompression) return m_data;
+        else
+        {
+            return qUncompress(m_data);
+        }
+    }
+
+    void setData(const QByteArray &requestData)
+    {
+#ifdef HTTP_REQUEST_COMPRESS
+        m_data = qCompress(requestData);
+        if(m_data.length() >= requestData.length())
+        {
+            m_data = requestData;
+            m_dataCompression = false;
+        }
+        else
+        {
+            m_dataCompression = true;
+        }
+
+//        m_data = qCompress(data).mid(4); ///< Compress data & remove unstandard Qt header
+//        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
+//        if(m_data.length() + 12 >= data.length())
+//        {
+//            m_data = data;
+//            m_dataCompression = false;
+//        }
+//        else
+//        {
+//            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
+//            m_dataCompression = true;
+//        }
+#else
+        m_data = requestData;
+        m_dataCompression = false;
+#endif
     }
 
     bool bypassRequestCountCheck() const
@@ -472,6 +548,13 @@ private slots:
 private:
     BackendRestConnection::RestRequestType  m_requestType;
     QNetworkAccessManager::Operation        m_operation;
+
+    /// The (possible) request data is stored in this QByteArray.
+    /// If HTTP_REQUEST_COMPRESS is defined this data is automatically compressed when set, either in the constructor or in the setData method,
+    /// and the m_dataCompression variable is set to true.
+    /// The compressed data is stored in the format returned by qCompress and when the data getter method is called it returns just the DEFLATE
+    /// compressed data without the header & footer
+    /// If the compressed data is larger than the original data then the original data is stored in this variable instead and m_dataCompression is set to false
     QByteArray                              m_data;
 //        QDateTime                               timestamp;
     QUrl                                    m_url;
@@ -480,6 +563,7 @@ private:
     QPointer<QTimer>                        m_timer;
     QVariant                                m_metaData;     ///< Used to store important request specific data that is needed when handling the response. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
     bool                                    m_bypassRequestCountCheck;
+    /// When HTTP_REQUEST_COMPRESS is defined this variable is the used to indicate if the data in the m_data variable is actually compressed or not
     bool                                    m_dataCompression;
 };
 

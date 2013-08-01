@@ -895,16 +895,41 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
+    QVariantList dataList;
+    RestRequest *request = 0;
+    /// Check if there is a pending Rtls Request
+    foreach (RestRequest *req, m_requestQueue)
+    {
+        if(req->type() == BackendRestConnection::PostRtls)
+        {
+            /// Parse the JSON to a QVariantList so we can append new data to it
+            QJson::Parser jsonParser;
+            dataList = jsonParser.parse(req->uncompressedData()).toList();
+            request = req;
+            break;
+        }
+    }
+
     QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
     temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
+    dataList.append(temp);
 
     QUrl url(urlBase() + "/rtls");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
-    m_requestQueue.enqueue(request);
+    /// If a pending request was not found create a new one and add it to the queue
+    if(request == 0)
+    {
+        request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(dataList));
+        m_requestQueue.enqueue(request);
+    }
+    else
+    {
+        /// If a pending request was found replace the data
+        request->setData(serializer.serialize(dataList));
+    }
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
 }
@@ -922,7 +947,7 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
 
     QUrl url(urlBase() + "/BeaconRssiMeasurement");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostBeaconRssiMeasurementResults, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -1192,7 +1217,8 @@ bool BackendRestConnection::startNextRequest()
         /// Check if the request data is compressed and set appropriate header if it is
         if(request->dataCompression())
         {
-            netreq.setRawHeader("Content-Encoding", "gzip");
+//            netreq.setRawHeader("Content-Encoding", "gzip");
+            netreq.setRawHeader("Content-Encoding", "deflate");
         }
         switch(request->operation())
         {
