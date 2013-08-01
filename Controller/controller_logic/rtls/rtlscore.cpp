@@ -37,6 +37,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     if(i >= 10)
     {
         m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+        qDebug() << "Could not write UID to the gateway during startup";
     }
 
     /// Write VID to gateway
@@ -49,6 +50,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     if(i >= 10)
     {
         m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
+        qDebug() << "Could not write VID to the gateway during startup";
     }
 
     sendHeartbeat();
@@ -113,6 +115,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     if(i >= 10)
     {
         m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+        qDebug() << "Could not write UID to the gateway during startup";
     }
 
     /// Write VID to gateway
@@ -125,6 +128,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     if(i >= 10)
     {
         m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
+        qDebug() << "Could not write VID to the gateway during startup";
     }
 
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
