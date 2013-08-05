@@ -895,6 +895,7 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
+    QVariantMap root;
     QVariantList dataList;
     RestRequest *request = 0;
     /// Check if there is a pending Rtls Request
@@ -904,7 +905,7 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
         {
             /// Parse the JSON to a QVariantList so we can append new data to it
             QJson::Parser jsonParser;
-            dataList = jsonParser.parse(req->uncompressedData()).toList();
+            dataList = jsonParser.parse(req->uncompressedData()).toMap().value("RtlsMessages").toList();
             request = req;
             break;
         }
@@ -916,19 +917,20 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     temp.insert("Beacons", rtlsData);
     temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
     dataList.append(temp);
+    root.insert("RtlsMessages", dataList);
 
     QUrl url(urlBase() + "/rtls");
 
     /// If a pending request was not found create a new one and add it to the queue
     if(request == 0)
     {
-        request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(dataList));
+        request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(root));
         m_requestQueue.enqueue(request);
     }
     else
     {
         /// If a pending request was found replace the data
-        request->setData(serializer.serialize(dataList));
+        request->setData(serializer.serialize(root));
     }
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;

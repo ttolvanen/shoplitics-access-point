@@ -253,18 +253,6 @@ public:
         {
             m_dataCompression = true;
         }
-//        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
-//        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
-//        if(m_data.length() + 12 >= requestData.length())
-//        {
-//            m_data = requestData;
-//            m_dataCompression = false;
-//        }
-//        else
-//        {
-//            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
-//            m_dataCompression = true;
-//        }
 #else
         m_data = requestData;
         m_dataCompression = false;
@@ -289,18 +277,6 @@ public:
         {
             m_dataCompression = true;
         }
-//        m_data = qCompress(requestData).mid(4); ///< Compress data & remove unstandard Qt header
-//        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
-//        if(m_data.length() + 12 >= requestData.length())
-//        {
-//            m_data = requestData;
-//            m_dataCompression = false;
-//        }
-//        else
-//        {
-//            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
-//            m_dataCompression = true;
-//        }
 #else
         m_data = requestData;
         m_dataCompression = false;
@@ -428,19 +404,6 @@ public:
         {
             m_dataCompression = true;
         }
-
-//        m_data = qCompress(data).mid(4); ///< Compress data & remove unstandard Qt header
-//        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
-//        if(m_data.length() + 12 >= data.length())
-//        {
-//            m_data = data;
-//            m_dataCompression = false;
-//        }
-//        else
-//        {
-//            Client::zlibToGzip(m_data, CRC32::calculateCRC32(requestData), requestData.length()); ///< Convert from zlib to gzip
-//            m_dataCompression = true;
-//        }
 #else
         m_data = requestData;
         m_dataCompression = false;
