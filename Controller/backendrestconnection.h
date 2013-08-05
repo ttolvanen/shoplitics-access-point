@@ -19,7 +19,6 @@
 #include <QPointer>
 #include <parser.h>
 #include <serializer.h>
-#include "crc32.h"
 #include "common.h"
 
 #define HTTP_REQUEST_COMPRESS

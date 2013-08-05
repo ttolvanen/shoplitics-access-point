@@ -44,7 +44,6 @@ SOURCES  += main.cpp \
     lzg/checksum.c \
     lzg/datacompressor.cpp \
     ../CRC/crc16.cpp \
-    ../CRC/crc32.cpp \
     #Message classes
     ../MPipeMessage/mpipemessage.cpp \
     ../MPipeMessage/filesystemmessages.cpp \
