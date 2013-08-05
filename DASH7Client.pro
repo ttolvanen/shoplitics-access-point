@@ -6,10 +6,10 @@ SUBDIRS  = CRC \
  #          APMaster \
     Client \
     NMEAReader \
-    TagConfigurator
+    TagConfigurator \
+    Controller
 unix {
-SUBDIRS  += CC430Programmer \
-            Controller
+SUBDIRS  += CC430Programmer
 }
 
  
