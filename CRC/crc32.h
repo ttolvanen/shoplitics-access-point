@@ -75,11 +75,6 @@ namespace CRC32
     };
 
     quint32 calculateCRC32(const QByteArray &data);
-// void CRC32_InitChecksum( unsigned short &crcvalue );
-// void CRC32_Update( quint32 &crcvalue, const quint8 data );
-// void CRC32_UpdateChecksum( unsigned short &crcvalue, const void *data, int length );
-// void CRC32_FinishChecksum( unsigned short &crcvalue );
-// unsigned short CRC32_BlockChecksum( const void *data, int length );
 }
 
 #endif // CRC32_H
