@@ -17,7 +17,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_heartbeatTimer->start();
 
     m_watchdog = new QTimer(this);
-    m_watchdog->setInterval(20000);   ///< 20 seconds
+    m_watchdog->setInterval(30000);   ///< 20 seconds
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
@@ -89,7 +89,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        m_watchdog->setInterval(20000);   ///< 20 seconds
+        m_watchdog->setInterval(30000);   ///< 20 seconds
     }
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
@@ -254,8 +254,8 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
-                /// Set custom timeout interval
-                action->setTimeoutInterval(10000);
+//                /// Set custom timeout interval
+//                action->setTimeoutInterval(6000);
                 /// Get the measurement duration and set the timer interval
                 int interval = action->duration();
                 if(interval >= 0)   /// This should be something more than 0, it's not a sane value
