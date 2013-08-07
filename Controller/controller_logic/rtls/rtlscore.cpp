@@ -169,17 +169,19 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
 //        if(targetID == m_apID)
         if(a.toMap().value("AccessPoint").toString() == m_apId)
         {
-
+            bool newAction = true;
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
                 if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
+                    newAction = false;
                     /// Action was already in the list, start next loop iteration
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error, Action already in the AP Actions list";
-                    continue;
+                    break;
                 }
             }
+            if(!newAction) continue;
 
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
@@ -236,6 +238,17 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::StartRssiMeasurementActionType)
             {
+                newAction = true;
+                foreach(Action* a, m_apActions)
+                {
+                    if(a->type() == Action::StartRssiMeasurementActionType)
+                    {
+                        newAction = false;
+                        break;
+                    }
+                }
+                if(!newAction) continue;
+
                 BeaconRssiMeasurementAction *action = new BeaconRssiMeasurementAction(a.toMap());
                 action->setClientInterfaceObjects(m_comm, m_client, m_server);
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
