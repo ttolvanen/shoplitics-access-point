@@ -289,17 +289,20 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 //        if(targetID.toULongLong(NULL, 16) == m_apID)
         if(a.toMap().value("AccessPoint").toString() == m_apId)
         {
-            /// Check if we already we have this Action
+            /// Check if we already we have this Action in the queue
+            bool newAction = true;
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(actionId == apAction->actionId())
+                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
+                    newAction = false;
                     /// Action was already in the list, start next loop iteration
-                    continue;
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error, Action already in the AP Actions list";
+                    break;
                 }
             }
-
+            if(!newAction) continue;
             if(m_commStateMachine->hasResetTagAction(actionId)) continue;
 
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
@@ -388,16 +391,19 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
             {
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetBeaconAction received from backend";
-                /// Check if we have this Action already
+                /// Check if we have this type of Action already
+                newAction = true;
                 foreach(Action *ac, m_beaconActionList)
                 {
                     /// Check if we already have this action in the list
                     if(actionId == ac->actionId())
                     {
                         /// Action was already in the list, start next loop iteration
-                        continue;
+                        newAction = false;
+                        break;
                     }
                 }
+                if(!newAction) continue;
                 ClientAction *action = new ResetBeaconAction(a.toMap());
                 /// Set interface objects
                 action->setClientInterfaceObjects(m_comm, NULL, NULL);
