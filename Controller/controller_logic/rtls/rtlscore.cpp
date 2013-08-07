@@ -238,6 +238,8 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::StartRssiMeasurementActionType)
             {
+                /// Only allow one of these actions running or in the queue at the same time
+                if(m_b2bMeasurementTimer->isActive()) continue;
                 newAction = true;
                 foreach(Action* a, m_apActions)
                 {
