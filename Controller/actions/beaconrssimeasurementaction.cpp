@@ -85,7 +85,7 @@ int BeaconRssiMeasurementAction::duration() const
 {
     /// Check if the values are set in the messge object
     int b2bTime = m_message->b2bTime();
-    int b2aTime = m_message->b2bTime();
+    int b2aTime = m_message->b2aTime();
     if(b2bTime < 0 || b2aTime < 0)
     {
         return -1;
