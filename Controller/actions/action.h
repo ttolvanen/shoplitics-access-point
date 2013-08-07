@@ -54,7 +54,7 @@ public:
         ResetBeaconActionType     = 6,
         ResetTagActionType        = 7,
 
-        StartRssiMeasurementActionType,
+        StartRssiMeasurementActionType = 8,
 
         InvalidType
     };
