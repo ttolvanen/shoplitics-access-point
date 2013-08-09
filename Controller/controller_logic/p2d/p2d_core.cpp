@@ -254,17 +254,11 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             }
             else
             {
-                /// ERROR
+                /// ERROR, Unknown or unsupported Action. Delete it from the backend
+                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
                 continue;
             }
-
-//            /// Update m_latestActionID
-//            /// @todo HANDLE INT OVERFLOW!
-//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong() >= m_latestActionID + 1)
-//            {
-//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-//            }
         }
         else
         {

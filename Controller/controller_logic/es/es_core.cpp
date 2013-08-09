@@ -67,12 +67,6 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling is not yet implemented in ES_Core";
 
-//            /// Update m_latestActionID
-//            /// @todo HANDLE INT OVERFLOW!
-//            if(a.toMap().value("ActionSerialNumber").toString().toULongLong(/*0,16*/) >= m_latestActionID + 1)
-//            {
-//                m_latestActionID = a.toMap().value("ActionSerialNumber").toString().toULongLong();
-//            }
         }
         else
         {
@@ -104,13 +98,16 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 }
                 else
                 {
+                    /// ERROR, Unknown or unsupported Action. Delete it from the backend
+                    m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported ContentAction received";
                     continue;
                 }
             }
             else
             {
-                /// Unsupported Action for this type of Controller, ignore.
+                /// ERROR, Unknown or unsupported Action. Delete it from the backend
+                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported Action received";
                 continue;
             }

@@ -268,8 +268,9 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             }
             else
             {
-                /// ERROR
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+                /// ERROR, Unknown or unsupported Action. Delete it from the backend
+                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend.";
                 continue;
             }
         }
