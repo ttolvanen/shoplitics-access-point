@@ -17,7 +17,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_heartbeatTimer->start();
 
     m_watchdog = new QTimer(this);
-    m_watchdog->setInterval(30000);   ///< 20 seconds
+    m_watchdog->setInterval(30000);   ///< 30 seconds
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
@@ -89,7 +89,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        m_watchdog->setInterval(30000);   ///< 20 seconds
+        m_watchdog->setInterval(30000);   ///< 30 seconds
     }
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
@@ -183,7 +183,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             }
             if(!newAction) continue;
 
-            /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
+            /// Check if this is a proper accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
                 ApAction *action = new GetParametersAction(a.toMap());
