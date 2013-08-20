@@ -553,17 +553,20 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
     for(int i = 0; i < rowCount; i++)
     {
         QVariantMap map;
-        QString tagVid    = QByteArray(data + (i * offset), 2).toHex().toUpper();
+        QString tagVid     = QByteArray(data + (i * offset), 2).toHex().toUpper();
         while(tagVid.size() < 4) tagVid.prepend('0');
-        qint8 tagToBRssi  = data[2 + (i * offset)];
-        qint8 apToTagRssi = data[4 + (i * offset)];
-        quint8 tagVoltage = quint8(data[5 + (i * offset)]);
+        qint8 tagToBRssi   = data[2 + (i * offset)];
+        qint8 apToTagRssi  = data[4 + (i * offset)];
+        quint8 tagVoltage  = quint8(data[5 + (i * offset)]);
+        bool tagStationary = tagVoltage & 0x01;
+        tagVoltage = tagVoltage >> 1;
 
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
         map.insert("TagId", tagVid);
         map.insert("ApToTagRSSI", apToTagRssi);
         map.insert("TagToBeaconRSSI", tagToBRssi);
         map.insert("TagVoltage", tagVoltage);
+        map.insert("TagStationary", tagStationary);
 
         list.append(map);
     }
