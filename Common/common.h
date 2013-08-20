@@ -92,10 +92,10 @@ namespace Client
         SecurityEvent = 2
     };
 
-    /// \brief zlibtoGzip will remove zlib header & footer from and add gzip header & footer to the given data
-    /// \note Only use this with (deflate) compressed data
+    /// \brief zlibToGzip will remove zlib header & footer from the given data and replaces them with a  gzip header & footer
+    /// \note Only use this with compressed data
     /// \todo Check the checksum in the given data
-    inline void zlibToGzip(QByteArray &data, quint32 crc32, quint32 originalSize)
+    inline void zlibToGzip(QByteArray &data, quint32 crc32OfOriginal, quint32 originalSize)
     {
         /// Get compression level from zlib header
         char compLevel = data.data()[1] >> 6;
@@ -129,7 +129,7 @@ namespace Client
 
         /// Construct footer
         temp.clear();
-        temp.append((char *)&crc32, 4);
+        temp.append((char *)&crc32OfOriginal, 4);
         temp.append((char *)&originalSize, 4);
 
         /// Add footer to data

@@ -903,7 +903,7 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
 
     QUrl url(urlBase() + "/rtls");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -922,7 +922,7 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
 
     QUrl url(urlBase() + "/BeaconRssiMeasurement");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostBeaconRssiMeasurementResults, url, serializer.serialize(temp));
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -1192,7 +1192,7 @@ bool BackendRestConnection::startNextRequest()
         /// Check if the request data is compressed and set appropriate header if it is
         if(request->dataCompression())
         {
-            netreq.setRawHeader("Content-Encoding", "gzip");
+            netreq.setRawHeader("Content-Encoding", "deflate");
         }
         switch(request->operation())
         {
