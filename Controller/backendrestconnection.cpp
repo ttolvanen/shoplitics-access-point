@@ -915,8 +915,9 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
-    temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
-    dataList.append(temp);
+//    temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
+    temp.insert("UnixTime",  QDateTime::currentMSecsSinceEpoch());
+    dataList.append(temp);    
     root.insert("RtlsMessages", dataList);
 
     QUrl url(urlBase() + "/rtls");
