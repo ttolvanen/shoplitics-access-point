@@ -191,7 +191,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
 
-       }
+        }
         else if(receivedMsg.directiveCmd() == ALP::DirCMD_LogApEvent)
         {
             MPipe_Logger_APEvent *apEventMsg = (MPipe_Logger_APEvent*)&receivedMsg;

@@ -7,7 +7,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
-    m_beaconVoltageBase = 4.0 / 0xFF;
+    m_deviceVoltageBase = 4.0 / 0xFF;
 
     m_heartbeatTimer = new QTimer(this);
     m_heartbeatTimer->setInterval(60000);   ///< 1 minute
@@ -103,7 +103,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     QObject::connect(m_b2bMeasurementTimer, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
     m_b2bMeasurementTimer->setSingleShot(true);
 
-	m_beaconVoltageBase = 4.0 / 0xFF;
+    m_deviceVoltageBase = 4.0 / 0xFF;
 
     /// Write UID to gateway
     int i = 0;
@@ -423,7 +423,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 return;
             }
             /// Parse the beacon data from the message
-            double beaconVoltage = quint8(aofData.at(0)) * m_beaconVoltageBase;
+            double beaconVoltage = quint8(aofData.at(0)) * m_deviceVoltageBase;
             quint8 flags        = quint8(aofData.at(1));
 
             QVariantMap beaconMap;
@@ -557,9 +557,10 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
         while(tagVid.size() < 4) tagVid.prepend('0');
         qint8 tagToBRssi   = data[2 + (i * offset)];
         qint8 apToTagRssi  = data[4 + (i * offset)];
-        quint8 tagVoltage  = quint8(data[5 + (i * offset)]);
-        bool tagStationary = tagVoltage & 0x01;
-        tagVoltage = tagVoltage >> 1;
+        quint8 tagRawVoltage  = quint8(data[5 + (i * offset)]);
+        bool tagStationary = tagRawVoltage & 0x01;
+        tagRawVoltage = tagRawVoltage >> 1;
+        double tagVoltage = tagRawVoltage * m_deviceVoltageBase;
 
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
         map.insert("TagId", tagVid);

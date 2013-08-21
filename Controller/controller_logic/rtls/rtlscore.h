@@ -58,7 +58,7 @@ private:
     QTimer *m_watchdog;         ///< A watchdog timer for the gateway
     int m_watchdogTimeoutCount; ///< Used to count how many times has the above timer has timed out
 
-    float m_beaconVoltageBase;
+    float m_deviceVoltageBase;
 
     /// Used to indicate how long we wait for B2B RSSI measurement messages until we send them all to the backend
     /// The timeout value is calculated from the parameters from the StartRssiMeasurementActions received from the backend
