@@ -526,7 +526,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             int tagRowCount = (data.length() - 2) / 6;
 
             QVariantMap apMap;
-            apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
+            apMap.insert("DeviceId", vid());    ///< @todo Should we use UID here?
             //apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
@@ -594,19 +594,6 @@ bool RtlsCore::setParameters(const QVariantMap &parameters)
 
 void RtlsCore::sendHeartbeat() const
 {
-//    /// @test Testing the StartRSSIMeasurement command/Action
-//    {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Creating a test rssi measurement action";
-//        BeaconRssiMeasurementAction *action = new BeaconRssiMeasurementAction(QUuid::createUuid().toString(), 3000, 3000, 3, 0x16, 0x16, m_apId);
-//        action->setClientInterfaceObjects(m_comm, m_client, m_server);
-//        QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
-//        QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-//        QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
-//        m_apActions.append(action);
-//        actionHandler();
-//        return;
-//    }
-
     /// Send ACK as a heartbeat message
     MPipe_ACK ack(true);
     bool ok;
@@ -813,6 +800,7 @@ bool RtlsCore::reportAPStatus()
         status.insert("VPNStatus", "Disconnected");
     }
 
+    status.insert("AccessPointId", m_apId);
     /// Create a new request
     return m_backend->putApStatus(status);
 }

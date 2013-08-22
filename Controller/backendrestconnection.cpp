@@ -843,6 +843,7 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QVariantMap temp;
+    temp.insert("AccessPointId", m_apId);
     temp.insert("EventType", int(eventType));
     temp.insert("Message", message);
     if(!details.isEmpty())
