@@ -780,13 +780,12 @@ bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords)
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
-    QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("RssiRecords", rssiRecords);
 
     QUrl url(urlBase() + "/rssirecord");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRssiRecords, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRssiRecords, url, temp);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -797,11 +796,9 @@ bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
-    QJson::Serializer serializer;
-
     QUrl url(urlBase() + "/tags/" + tagID.toUpper() + "/status");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutTagStatus, url, serializer.serialize(status));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutTagStatus, url, status);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -812,7 +809,6 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
-    QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("EventType", int(eventType));
@@ -824,7 +820,7 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
 
     QUrl url(urlBase() + "/tags/" + tagID.toUpper() + "/log");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostTagEvent, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostTagEvent, url, temp);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -846,7 +842,6 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
-    QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("EventType", int(eventType));
     temp.insert("Message", message);
@@ -857,7 +852,7 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 
     QUrl url(urlBase() + "/log");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, temp);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -880,11 +875,9 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
         }
     }
 
-    QJson::Serializer serializer;
-
     QUrl url(urlBase() + "/status");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, serializer.serialize(status));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, status);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -898,20 +891,17 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     QVariantMap root;
     QVariantList dataList;
     RestRequest *request = 0;
-    /// Check if there is a pending Rtls Request
+    /// Check if there is a pending Rtls Request that we could add the new data to
     foreach (RestRequest *req, m_requestQueue)
     {
         if(req->type() == BackendRestConnection::PostRtls)
         {
-            /// Parse the JSON to a QVariantList so we can append new data to it
-            QJson::Parser jsonParser;
-            dataList = jsonParser.parse(req->uncompressedData()).toMap().value("RtlsMessages").toList();
+            dataList = req->rawData().toMap().value("RtlsMessages").toList();
             request = req;
             break;
         }
     }
 
-    QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
@@ -925,13 +915,13 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     /// If a pending request was not found create a new one and add it to the queue
     if(request == 0)
     {
-        request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(root));
+        request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, root);
         m_requestQueue.enqueue(request);
     }
     else
     {
         /// If a pending request was found replace the data
-        request->setData(serializer.serialize(root));
+        request->setData(root);
     }
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -942,7 +932,6 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
-    QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rssiData);
@@ -950,7 +939,7 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
 
     QUrl url(urlBase() + "/BeaconRssiMeasurement");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostBeaconRssiMeasurementResults, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostBeaconRssiMeasurementResults, url, temp);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -974,7 +963,6 @@ bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, con
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
-    QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("TagId", tagID);
@@ -984,7 +972,7 @@ bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, con
 
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + "/api/rtls");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, temp);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -995,7 +983,6 @@ bool BackendRestConnection::putGpsFix(const QString &latitude, const QString &lo
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
-    QJson::Serializer serializer;
     QVariantMap temp;
     temp.insert("Latitude", latitude);
     temp.insert("Longitude", longitude);
@@ -1004,7 +991,7 @@ bool BackendRestConnection::putGpsFix(const QString &latitude, const QString &lo
 
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId + "/GpsFix");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, serializer.serialize(temp));
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, temp);
     m_requestQueue.enqueue(request);
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     return true;
@@ -1217,11 +1204,18 @@ bool BackendRestConnection::startNextRequest()
         timer->setSingleShot(true);
         /// Attach the timer to the RestRequest object
         request->attachTimer(timer);
+        QByteArray data;
+#ifdef HTTP_REQUEST_COMPRESS
+        bool compressed = false;
+        data = request->compressedData(&compressed);
         /// Check if the request data is compressed and set appropriate header if it is
-        if(request->dataCompression())
+        if(compressed)
         {
             netreq.setRawHeader("Content-Encoding", "deflate");
         }
+#else
+        data = request->data();
+#endif
         switch(request->operation())
         {
         case QNetworkAccessManager::GetOperation:
@@ -1233,14 +1227,14 @@ bool BackendRestConnection::startNextRequest()
 
         case QNetworkAccessManager::PutOperation:
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "PUT started";
-            reply = m_network->put(netreq, request->data());
+            reply = m_network->put(netreq, data);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(putRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
             break;
 
         case QNetworkAccessManager::PostOperation:
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "POST started";
-            reply = m_network->post(netreq, request->data());
+            reply = m_network->post(netreq, data);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(postRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
             break;

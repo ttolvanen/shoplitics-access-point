@@ -236,53 +236,23 @@ class RestRequest : public QObject
 {
     Q_OBJECT
 public:
-    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QByteArray &requestData)
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QVariant &requestData)
     {
         m_requestCounter = 0;
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
-#ifdef HTTP_REQUEST_COMPRESS
-        m_data = qCompress(requestData); ///< Compress data
-        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
-        if(m_data.length() >= requestData.length())
-        {
-            m_data = requestData;
-            m_dataCompression = false;
-        }
-        else
-        {
-            m_dataCompression = true;
-        }
-#else
         m_data = requestData;
-        m_dataCompression = false;
-#endif
         m_bypassRequestCountCheck = false;
     }
 
-    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QByteArray &requestData, bool bypassRequestCountCheck)
+    RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, const QVariant &requestData, bool bypassRequestCountCheck)
     {
         m_requestCounter = 0;
         m_operation = operation;
         m_requestType = requestType;
         m_url = url;
-#ifdef HTTP_REQUEST_COMPRESS
-        m_data = qCompress(requestData); ///< Compress data
-        /// Check if the result is bigger than the original, in which case just use the original uncompressed data
-        if(m_data.length() >= requestData.length())
-        {
-            m_data = requestData;
-            m_dataCompression = false;
-        }
-        else
-        {
-            m_dataCompression = true;
-        }
-#else
         m_data = requestData;
-        m_dataCompression = false;
-#endif
         m_bypassRequestCountCheck = bypassRequestCountCheck;
     }
 
@@ -294,7 +264,6 @@ public:
         m_requestType = requestType;
         m_url = url;
         m_bypassRequestCountCheck = false;
-        m_dataCompression = false;
     }
 
     RestRequest(QNetworkAccessManager::Operation operation, BackendRestConnection::RestRequestType requestType, const QUrl &url, bool bypassRequestCountCheck)
@@ -304,7 +273,6 @@ public:
         m_requestType = requestType;
         m_url = url;
         m_bypassRequestCountCheck = bypassRequestCountCheck;
-        m_dataCompression = false;
     }
 
     RestRequest(const QVariantMap map)
@@ -321,11 +289,10 @@ public:
         }
 
         m_operation = static_cast<QNetworkAccessManager::Operation>(map.value("Operation").toInt());
-        m_data = map.value("RequestData").toByteArray();
+        m_data = map.value("RequestData");
         m_url = map.value("Url").toString();
         m_metaData = map.value("MetaData");
         m_bypassRequestCountCheck = map.value("BypassRequestCountCheck").toBool();
-        m_dataCompression = map.value("DataCompression").toBool();
     }
 
     QVariantMap toMap() const
@@ -338,7 +305,6 @@ public:
         map.insert("Url", m_url);
         map.insert("MetaData", m_metaData);
         map.insert("BypassRequestCountCheck", m_bypassRequestCountCheck);
-        map.insert("DataCompression", m_dataCompression);
         return map;
     }
 
@@ -367,49 +333,42 @@ public:
         return m_url;
     }
 
-    const QByteArray data() const
+    QVariant rawData() const
     {
-#ifdef HTTP_REQUEST_COMPRESS
-        if(m_dataCompression)
-        {
-            /// Return just the data, without the qt & zlib headers & footer
-            return m_data.mid(6, m_data.length() - 4);
-        }
-        else
-        {
-            return m_data;
-        }
-#else
         return m_data;
-#endif
     }
 
-    const QByteArray uncompressedData() const
+    QByteArray data() const
     {
-        if(!m_dataCompression) return m_data;
+        /// Serialize data to a QByteArray
+        QJson::Serializer serializer;
+        QByteArray temp = serializer.serialize(m_data);
+        return temp;
+    }
+
+    QByteArray compressedData(bool *compressed) const
+    {
+        /// Serialize data to a QByteArray
+        QJson::Serializer serializer;
+        QByteArray temp = serializer.serialize(m_data);
+
+        QByteArray compData = qCompress(temp).mid(6, temp.length() - 4); ///< Compress data and remove the qt & zlib headers & footer
+        /// Check if the result is bigger than the original, in which case just return the original uncompressed data
+        if(compData.length() >= temp.length())
+        {
+            *compressed = false;
+            return temp;
+        }
         else
         {
-            return qUncompress(m_data);
+            *compressed = true;
+            return compData;
         }
     }
 
-    void setData(const QByteArray &requestData)
+    void setData(const QVariant &requestData)
     {
-#ifdef HTTP_REQUEST_COMPRESS
-        m_data = qCompress(requestData);
-        if(m_data.length() >= requestData.length())
-        {
-            m_data = requestData;
-            m_dataCompression = false;
-        }
-        else
-        {
-            m_dataCompression = true;
-        }
-#else
         m_data = requestData;
-        m_dataCompression = false;
-#endif
     }
 
     bool bypassRequestCountCheck() const
@@ -476,11 +435,6 @@ public:
         return m_requestCounter;
     }
 
-    bool dataCompression() const
-    {
-        return m_dataCompression;
-    }
-
 private slots:
     void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
     {
@@ -513,13 +467,9 @@ private:
     BackendRestConnection::RestRequestType  m_requestType;
     QNetworkAccessManager::Operation        m_operation;
 
-    /// The (possible) request data is stored in this QByteArray.
-    /// If HTTP_REQUEST_COMPRESS is defined this data is automatically compressed when set, either in the constructor or in the setData method,
-    /// and the m_dataCompression variable is set to true.
-    /// The compressed data is stored in the format returned by qCompress and when the data getter method is called it returns just the DEFLATE
-    /// compressed data without the header & footer
-    /// If the compressed data is larger than the original data then the original data is stored in this variable instead and m_dataCompression is set to false
-    QByteArray                              m_data;
+    /// The (possible) request data is stored in this QVariant
+    QVariant                                m_data;
+//    QByteArray                              m_data;
 //        QDateTime                               timestamp;
     QUrl                                    m_url;
     QPointer<QNetworkReply>                 m_reply;
@@ -527,8 +477,6 @@ private:
     QPointer<QTimer>                        m_timer;
     QVariant                                m_metaData;     ///< Used to store important request specific data that is needed when handling the response. (A bit of a hack maybe, but it's works at least until I figure out a better way.)
     bool                                    m_bypassRequestCountCheck;
-    /// When HTTP_REQUEST_COMPRESS is defined this variable is the used to indicate if the data in the m_data variable is actually compressed or not
-    bool                                    m_dataCompression;
 };
 
 #endif // BACKENDRESTCONNECTION_H
