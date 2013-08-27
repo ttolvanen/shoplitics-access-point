@@ -449,7 +449,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
     //            aofData = aofData.right(aofData.length() - 2);
 
                 /// Parse the (possible) tag data from the message
-                int tagRowCount = (aofData.length() - 2) / 6;
+                int tagRowCount = (aofData.length() - 2) / 4;
 
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
 
@@ -523,7 +523,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             QByteArray data = logISF->fileData();
 
             /// Parse the (possible) tag data from the message
-            int tagRowCount = (data.length() - 2) / 6;
+            int tagRowCount = (data.length() - 2) / 4;
 
             QVariantMap apMap;
             apMap.insert("DeviceId", vid());    ///< @todo Should we use UID here?
@@ -549,22 +549,22 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
 {
     QVariantList list;
-    int offset = 6;
+    int offset = 4;
     for(int i = 0; i < rowCount; i++)
     {
         QVariantMap map;
         QString tagVid     = QByteArray(data + (i * offset), 2).toHex().toUpper();
         while(tagVid.size() < 4) tagVid.prepend('0');
         qint8 tagToBRssi   = data[2 + (i * offset)];
-        qint8 apToTagRssi  = data[4 + (i * offset)];
-        quint8 tagRawVoltage  = quint8(data[5 + (i * offset)]);
+//        qint8 apToTagRssi  = data[4 + (i * offset)];
+        quint8 tagRawVoltage  = quint8(data[3 + (i * offset)]);
         bool tagStationary = tagRawVoltage & 0x01;
         tagRawVoltage = tagRawVoltage >> 1;
         double tagVoltage = tagRawVoltage * m_deviceVoltageBase;
 
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
         map.insert("TagId", tagVid);
-        map.insert("ApToTagRSSI", apToTagRssi);
+//        map.insert("ApToTagRSSI", 0);
         map.insert("TagToBeaconRSSI", tagToBRssi);
         map.insert("TagVoltage", tagVoltage);
         map.insert("TagStationary", tagStationary);
