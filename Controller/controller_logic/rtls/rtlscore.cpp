@@ -597,17 +597,22 @@ void RtlsCore::sendHeartbeat() const
     /// Send ACK as a heartbeat message
     MPipe_ACK ack(true);
     bool ok;
-    m_client->reserveMPipe(this, 100, ok);
+    int i = 0;
+    m_client->reserveMPipe(this, 500, ok);
 
     if(ok)
     {
-        if(m_client->sendMessage(this, ack))
+        while(++i < 10 && !m_client->sendMessage(this, ack))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not send the hearbeat message to MPipe, retrying";
+        }
+        if(i < 10)
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Heartbeat message sent to MPipe";
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not send the hearbeat message to MPipe";
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send the hearbeat message to MPipe";
         }
         m_client->releaseMPipe(this);
     }
