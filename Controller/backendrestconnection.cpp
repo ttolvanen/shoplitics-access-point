@@ -899,7 +899,8 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
         {
             dataList = req->rawData().toMap().value("RtlsMessages").toList();
             /// Check if there is room for more data in the request
-            if(dataList.length() < 10)
+            /// @todo check the data size instead of the list length
+            if(dataList.length() < 6)
             {
                 request = req;
                 break;      /// Get out of foreach
