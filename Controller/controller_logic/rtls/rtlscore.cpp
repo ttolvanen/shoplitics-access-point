@@ -559,7 +559,7 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
 //        qint8 apToTagRssi  = data[4 + (i * offset)];
         quint8 tagRawVoltage  = quint8(data[3 + (i * offset)]);
         bool tagStationary = tagRawVoltage & 0x01;
-        tagRawVoltage = tagRawVoltage >> 1;
+        tagRawVoltage = tagRawVoltage & 0xFE;   /// set 0 bit to 0 for voltage calculation
         double tagVoltage = tagRawVoltage * m_deviceVoltageBase;
 
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
