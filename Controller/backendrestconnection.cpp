@@ -1113,7 +1113,7 @@ bool BackendRestConnection::getContent(QString apID, quint16 minSerialNo, RestRe
     else return false;
 }
 
-bool BackendRestConnection::postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData, RestRequest *request)
+bool BackendRestConnection::postRTLS(const QString &apID, const QString &tagID, const qint8 rssi, const int voltage, const QVariantMap &RTLSData, RestRequest *request)
 {
     if(request != 0)
     {
@@ -1133,7 +1133,7 @@ bool BackendRestConnection::postRTLS(const QString &apID, const QString &tagID, 
     QVariantMap temp;
     temp.insert("AccessPointId", apID);
     temp.insert("TagId", tagID);
-    temp.insert("Voltage", voltage);
+    if(voltage > 0) temp.insert("Voltage", voltage);
     temp.insert("Rssi", rssi);
     temp.insert("NmeaMessage", RTLSData);
 
