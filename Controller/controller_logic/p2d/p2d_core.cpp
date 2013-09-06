@@ -34,6 +34,8 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_magneticVariation = ",";
     m_checksum = "";
 
+    m_mode = NormalMode;
+
     m_comm->setChannelID(0x12);
     m_comm->setSessionTimeout(220);
     m_comm->setDialogResponseTimeout(200);
@@ -76,6 +78,7 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 //        qDebug() << "UID read from gateway" << QByteArray::number(uid, 16);
 //    }
 
+
     m_rtlsBackend = rtlsBackend;
     m_rtlsBackend->requestToken();
 
@@ -92,6 +95,15 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_checksum = "";
 
     /// Load parameters from "data"
+
+    if(p2dSettings.contains("OperationMode"))
+    {
+        m_mode = p2dSettings.value("OperationMode").toInt();
+    }
+    else
+    {
+        m_mode = NormalMode;
+    }
 
     if(p2dSettings.contains("SessionTimeout"))
     {
@@ -309,6 +321,8 @@ QVariantMap P2D_Core::toMap() const
 
     map.insert("QueryInterval", m_queryInterval);
 
+    map.insert("OperationMode", m_mode);
+
     return map;
 }
 
@@ -336,8 +350,130 @@ void P2D_Core::queryForTags()
     time.append(*((quint8*)(&currentTime)+1));
     time.append(*(quint8*)&currentTime);
 
-    /// We don't connect any callbacks, because the waitForRadioResponse variable is false. This means that all possible responses will be sent by the DASH7Client object using the messageToController that is connected to this object's messageHandler slot (Super confusing! :( )
-    m_comm->anycastRead(NULL, 0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
+    /// Check operation mode and send corresponding message
+    if(m_mode == NormalMode)
+    {
+        /// We don't connect any callbacks, because the waitForRadioResponse variable is false. This means that all possible responses will be sent by the DASH7Client object using the messageToController that is connected to this object's messageHandler slot (Super confusing! :( )
+        m_comm->anycastRead(NULL, 0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
+    }
+    else if(m_mode == SeekerMode)
+    {
+        /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
+        uint jobNo = m_comm->addJob(0, Job::inventoryJob, false);
+
+        /// New session
+        MPipe_System_NewSession *sessionMsg = new MPipe_System_NewSession(true);
+        sessionMsg->setSessionData(setting.channel, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
+        if(!m_comm->addMessageToJob(jobNo, sessionMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
+            delete sessionMsg;
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+        /// Open request
+        MPipe_System_OpenRequest *requestMsg = new MPipe_System_OpenRequest(SystemAPI::ANYCAST, true);
+        requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
+        if(!m_comm->addMessageToJob(jobNo, requestMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+        /// Command template
+        MPipe_Query_PutCommand *commandMsg = new MPipe_Query_PutCommand(true);
+        commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_InvFromFile, QueryAPI::CAType_RAIND, false, false);
+        if(!m_comm->addMessageToJob(jobNo, commandMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
+            delete commandMsg;
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+        /// Dialog template
+        QByteArray tempRespChanList;
+        MPipe_Query_PutDialog *dialogMsg = new MPipe_Query_PutDialog(true);
+        /// Dialog timeout should be the same or less than the session timeout!
+        dialogMsg->setDialogData(200, tempRespChanList);
+        if(!m_comm->addMessageToJob(jobNo, dialogMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
+            delete dialogMsg;
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+        /// ISF Query template
+        /// @note This needs to be updated for every query!
+        MPipe_Query_PutQuery *queryMsg = new MPipe_Query_PutQuery(true);
+        queryMsg->setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time);
+        if(!m_comm->addMessageToJob(jobNo, queryMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
+            delete queryMsg;
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+        /// ISF comparison template
+        /// Compare UID
+        MPipe_Query_PutISFComp *isfCompMsg = new MPipe_Query_PutISFComp(true);
+        isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
+        if(!m_comm->addMessageToJob(jobNo, isfCompMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
+            delete isfCompMsg;
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+        /// ISF call template
+        //m_isfCallMsg = new MPipe_Query_PutISFCall(true);
+        //m_isfCallMsg->setCallData(false, 0xD2, 2, 0);   /// 0xD2 == ag_voltage_file
+//        if(!m_comm->addMessageToJob(jobNo, isfCallMsg))
+//        {
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
+//            m_comm->removeJob(jobNo);
+//            return false;
+//        }
+
+        /// Close request
+        MPipe_System_CloseRequest *closeRequestMsg = new MPipe_System_CloseRequest(true);
+        if(!m_comm->addMessageToJob(jobNo, closeRequestMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+            delete closeRequestMsg;
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+
+        /// Begin dialog
+        MPipe_System_StartFlood *startFloodMsg = new MPipe_System_StartFlood(setting.preambleLength, false);
+        if(!m_comm->addMessageToJob(jobNo, startFloodMsg))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+            delete startFloodMsg;
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+
+        /// Run job
+        if(!m_comm->runJob(jobNo))
+        {
+            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to start the BasicCommunication Job";
+            m_comm->removeJob(jobNo);
+            return false;
+        }
+    }
+    else
+    {
+        /// @todo Log event to backend
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Unknown/unsupported operation mode!";
+    }
 }
 
 
@@ -345,14 +481,14 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 {
     /// Call base class handler first
     ControllerCore::messageHandler(receivedMsg);
-
+    QString tagID;
+    qint8 rssi;
+    int voltage;
     /// Check if this was an ISF Query Response
     if(receivedMsg.directiveId() == ALP::DirID_Response && receivedMsg.directiveCmd() == ALP::DirCMD_ISFQueryResponse)
     {
         MPipe_Response_ISFQuery *responseMsg = (MPipe_Response_ISFQuery*)&receivedMsg;
 
-        QString tagID = responseMsg->getSenderId();
-        qint8 rssi = responseMsg->getRSSI();
         quint8 fileID, offset;
         QByteArray data;
 
@@ -364,78 +500,92 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 m_beeper->stopBeep();
                 m_beeper->startBeep();
 #endif
+                tagID = responseMsg->getSenderId();
+                rssi = responseMsg->getRSSI();
                 /// Parse dada
-                quint8 voltage = data.data()[0];
-
-                QVariantMap nmeaMsg;
-                nmeaMsg.insert("Alias", "ALIAS");
-                if(m_status == "V")
-                {
-                    /// Calculate checksum
-                    QByteArray tempNMEA = "GPRMC,";
-                    QDateTime currentTimestamp = QDateTime::currentDateTimeUtc();
-                    tempNMEA.append(currentTimestamp.time().toString("HHmmss"));
-                    tempNMEA.append(",V,,,,,,,");
-                    tempNMEA.append(currentTimestamp.date().toString("ddMMyy"));
-                    tempNMEA.append(",,");
-                    QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
-                    while(checksum.length() < 2) checksum.prepend("0");
-
-//                    qDebug() << "Current timestamp:" << currentTimestamp.toString(Qt::ISODate);
-                    nmeaMsg.insert("Timestamp", currentTimestamp.toString(Qt::ISODate));
-                    nmeaMsg.insert("Status", "V");
-                    nmeaMsg.insert("Latitude", "");
-                    nmeaMsg.insert("Longitude", "");
-                    nmeaMsg.insert("SpeedInKnots", "");
-                    nmeaMsg.insert("Course", "");
-                    nmeaMsg.insert("MagneticVariation", "");
-                    nmeaMsg.insert("Checksum", checksum);
-                }
-                else
-                {
-                    /// Calculate checksum
-                    QByteArray tempNMEA = "GPRMC,";
-                    tempNMEA.append(m_timestamp + ",");
-                    tempNMEA.append("A,");
-                    if(m_latitude.isEmpty())
-                    {
-                        m_latitude = ",";
-                    }
-                    tempNMEA.append(m_latitude + ",");
-                    if(m_longitude.isEmpty())
-                    {
-                        m_longitude = ",";
-                    }
-                    tempNMEA.append(m_longitude + ",");
-                    tempNMEA.append(m_speedInKnots + ",");
-                    tempNMEA.append(m_course + ",");
-                    tempNMEA.append(m_datestamp + ",");
-                    if(m_magneticVariation.isEmpty())
-                    {
-                        m_magneticVariation = ",";
-                    }
-                    tempNMEA.append(m_magneticVariation);
-                    QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
-                    while(checksum.length() < 2) checksum.prepend("0");
-
-                    QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
-                    timestampToBackend.setTimeSpec(Qt::UTC);
-                    if(timestampToBackend.date().year() < 2000) timestampToBackend = timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
-//                    qDebug() << "Current timestamp:" << timestampToBackend.toString(Qt::ISODate);
-                    nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
-                    nmeaMsg.insert("Status", m_status);
-                    nmeaMsg.insert("Latitude", m_latitude);
-                    nmeaMsg.insert("Longitude", m_longitude);
-                    nmeaMsg.insert("SpeedInKnots", m_speedInKnots);
-                    nmeaMsg.insert("Course", m_course);
-                    nmeaMsg.insert("MagneticVariation", m_magneticVariation);
-                    nmeaMsg.insert("Checksum", checksum);
-                }
-
-                m_rtlsBackend->postRtls(tagID, rssi, voltage, nmeaMsg);
+                voltage = data.data()[0];
             }
         }
     }
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_InventoryResponse)
+    {
+        MPipe_Response_Inventory *responseMSG = (MPipe_Response_Inventory *)&receivedMsg;
+
+        tagID = responseMSG->getSenderID();
+        rssi = responseMSG->getRSSI();
+        voltage = -1;
+    }
+    else
+    {
+        /// Unknown/unsupported message, ignore
+        return;
+    }
+
+    QVariantMap nmeaMsg;
+    nmeaMsg.insert("Alias", "ALIAS");
+    if(m_status == "V")
+    {
+        /// Calculate checksum
+        QByteArray tempNMEA = "GPRMC,";
+        QDateTime currentTimestamp = QDateTime::currentDateTimeUtc();
+        tempNMEA.append(currentTimestamp.time().toString("HHmmss"));
+        tempNMEA.append(",V,,,,,,,");
+        tempNMEA.append(currentTimestamp.date().toString("ddMMyy"));
+        tempNMEA.append(",,");
+        QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
+        while(checksum.length() < 2) checksum.prepend("0");
+
+        nmeaMsg.insert("Timestamp", currentTimestamp.toString(Qt::ISODate));
+        nmeaMsg.insert("Status", "V");
+        nmeaMsg.insert("Latitude", "");
+        nmeaMsg.insert("Longitude", "");
+        nmeaMsg.insert("SpeedInKnots", "");
+        nmeaMsg.insert("Course", "");
+        nmeaMsg.insert("MagneticVariation", "");
+        nmeaMsg.insert("Checksum", checksum);
+    }
+    else
+    {
+        /// Calculate checksum
+        QByteArray tempNMEA = "GPRMC,";
+        tempNMEA.append(m_timestamp + ",");
+        tempNMEA.append("A,");
+        if(m_latitude.isEmpty())
+        {
+            m_latitude = ",";
+        }
+        tempNMEA.append(m_latitude + ",");
+        if(m_longitude.isEmpty())
+        {
+            m_longitude = ",";
+        }
+        tempNMEA.append(m_longitude + ",");
+        tempNMEA.append(m_speedInKnots + ",");
+        tempNMEA.append(m_course + ",");
+        tempNMEA.append(m_datestamp + ",");
+        if(m_magneticVariation.isEmpty())
+        {
+            m_magneticVariation = ",";
+        }
+        tempNMEA.append(m_magneticVariation);
+        QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
+        while(checksum.length() < 2) checksum.prepend("0");
+
+        QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
+        timestampToBackend.setTimeSpec(Qt::UTC);
+        if(timestampToBackend.date().year() < 2000) timestampToBackend = timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
+    //                    qDebug() << "Current timestamp:" << timestampToBackend.toString(Qt::ISODate);
+        nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
+        nmeaMsg.insert("Status", m_status);
+        nmeaMsg.insert("Latitude", m_latitude);
+        nmeaMsg.insert("Longitude", m_longitude);
+        nmeaMsg.insert("SpeedInKnots", m_speedInKnots);
+        nmeaMsg.insert("Course", m_course);
+        nmeaMsg.insert("MagneticVariation", m_magneticVariation);
+        nmeaMsg.insert("Checksum", checksum);
+    }
+
+    m_rtlsBackend->postRtls(tagID, rssi, voltage, nmeaMsg);
 }
 
 bool P2D_Core::setParameters(const QVariantMap &parameters)
@@ -445,6 +595,13 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
     if(parameters.contains("RtlsParameters"))
     {
         QVariantMap rtlsParams = parameters.value("RtlsParameters").toMap();
+
+        if(rtlsParams.contains("OperationMode"))
+        {
+            m_mode = rtlsParams.value("OperationMode").toInt();
+            settingsChanged = true;
+        }
+
         if(rtlsParams.contains("DialogTimeout"))
         {
             m_comm->setDialogResponseTimeout(rtlsParams.value("DialogTimeout").toUInt());

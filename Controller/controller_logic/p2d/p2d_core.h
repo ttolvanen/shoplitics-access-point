@@ -32,6 +32,12 @@ protected slots:
     int calculateNMEAChecksum(const QByteArray &data);
 
 private:
+    enum OperationMode
+    {
+        NormalMode,
+        SeekerMode
+    };
+
     bool isValidNMEA(const QVariantMap &nmea);
 
     QTimer *m_queryTimer;
@@ -55,6 +61,7 @@ private:
     int m_queryCounter;     /// Used to count how many times we have failed to send the query
 
     Beeper *m_beeper;
+    OperationMode m_mode;
 };
 
 #endif // P2D_CORE_H
