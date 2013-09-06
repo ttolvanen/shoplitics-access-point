@@ -969,7 +969,7 @@ bool BackendRestConnection::getApTags()
     return true;
 }
 
-bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData)
+bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, const int voltage, const QVariantMap &RTLSData)
 {
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
@@ -977,7 +977,7 @@ bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, con
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("TagId", tagID);
-    temp.insert("Voltage", voltage);
+    if(voltage > 0) temp.insert("Voltage", voltage);
     temp.insert("Rssi", rssi);
     temp.insert("NmeaMessage", RTLSData);
 

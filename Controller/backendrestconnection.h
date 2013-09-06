@@ -130,7 +130,7 @@ public slots:
     bool getApTags();
 
     /// P2D requests
-    bool postRtls(const QString &tagID, const qint8 rssi, const quint8 voltage, const QVariantMap &RTLSData);
+    bool postRtls(const QString &tagID, const qint8 rssi, const int voltage, const QVariantMap &RTLSData);
     bool putGpsFix(const QString &latitude, const QString &longitude, int fix, const QString &timestamp);
 
     void setMaxRunningRequests(const int maxRequests)
