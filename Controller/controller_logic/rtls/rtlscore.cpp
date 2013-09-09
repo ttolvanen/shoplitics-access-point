@@ -613,12 +613,14 @@ void RtlsCore::sendHeartbeat() const
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send the hearbeat message to MPipe";
+            system("logger ERROR: Failed to send the hearbeat message to MPipe");
         }
         m_client->releaseMPipe(this);
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not reserve MPipe to send the hearbeat message";
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not reserve MPipe to send the hearbeat message";
+        system("logger ERROR: Could not reserve MPipe to send the hearbeat message");
     }
 }
 
