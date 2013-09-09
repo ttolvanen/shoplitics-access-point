@@ -34,7 +34,7 @@ protected slots:
 private:
     enum OperationMode
     {
-        NormalMode,
+        NormalMode = 0,
         SeekerMode
     };
 
