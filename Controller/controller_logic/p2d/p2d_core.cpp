@@ -34,6 +34,8 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_magneticVariation = ",";
     m_checksum = "";
 
+    m_mode = NormalMode;
+
     m_comm->setChannelID(0x12);
     m_comm->setSessionTimeout(220);
     m_comm->setDialogResponseTimeout(200);
@@ -92,6 +94,15 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
     m_checksum = "";
 
     /// Load parameters from "data"
+
+    if(p2dSettings.contains("OperationMode"))
+    {
+        m_mode = p2dSettings.value("OperationMode").toInt();
+    }
+    else
+    {
+        m_mode = NormalMode;
+    }
 
     if(p2dSettings.contains("SessionTimeout"))
     {
@@ -392,6 +403,8 @@ QVariantMap P2D_Core::toMap() const
 
     map.insert("QueryInterval", m_queryInterval);
 
+    map.insert("OperationMode", m_mode);
+
     return map;
 }
 
@@ -551,13 +564,15 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
     /// Call base class handler first
     ControllerCore::messageHandler(receivedMsg);
 
+    QString tagID;
+    qint8 rssi;
+    int voltage;
+
     /// Check if this was an ISF Query Response
     if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ISFQueryResponse)
     {
         MPipe_Response_ISFQuery *responseMsg = (MPipe_Response_ISFQuery*)&receivedMsg;
 
-        QString tagID = responseMsg->getSenderID();
-        qint8 rssi = responseMsg->getRSSI();
         quint8 fileID, offset;
         QByteArray data;
 
@@ -570,84 +585,99 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 m_beeper->startBeep();
 #endif
                 /// Parse dada
-                quint8 voltage = data.data()[0];
-
-                QVariantMap nmeaMsg;
-                nmeaMsg.insert("Alias", "ALIAS");
-                if(m_status == "V")
-                {
-                    /// Calculate checksum
-                    QByteArray tempNMEA = "GPRMC,";
-                    QDateTime currentTimestamp = QDateTime::currentDateTimeUtc();
-                    tempNMEA.append(currentTimestamp.time().toString("HHmmss"));
-                    tempNMEA.append(",V,,,,,,,");
-                    tempNMEA.append(currentTimestamp.date().toString("ddMMyy"));
-                    tempNMEA.append(",,");
-                    QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
-                    while(checksum.length() < 2) checksum.prepend("0");
-
-//                    qDebug() << "Current timestamp:" << currentTimestamp.toString(Qt::ISODate);
-                    nmeaMsg.insert("Timestamp", currentTimestamp.toString(Qt::ISODate));
-                    nmeaMsg.insert("Status", "V");
-                    nmeaMsg.insert("Latitude", "");
-                    nmeaMsg.insert("Longitude", "");
-                    nmeaMsg.insert("SpeedInKnots", "");
-                    nmeaMsg.insert("Course", "");
-                    nmeaMsg.insert("MagneticVariation", "");
-                    nmeaMsg.insert("Checksum", checksum);
-                }
-                else
-                {
-                    /// Calculate checksum
-                    QByteArray tempNMEA = "GPRMC,";
-                    tempNMEA.append(m_timestamp + ",");
-                    tempNMEA.append("A,");
-                    if(m_latitude.isEmpty())
-                    {
-                        m_latitude = ",";
-                    }
-                    tempNMEA.append(m_latitude + ",");
-                    if(m_longitude.isEmpty())
-                    {
-                        m_longitude = ",";
-                    }
-                    tempNMEA.append(m_longitude + ",");
-                    tempNMEA.append(m_speedInKnots + ",");
-                    tempNMEA.append(m_course + ",");
-                    tempNMEA.append(m_datestamp + ",");
-                    if(m_magneticVariation.isEmpty())
-                    {
-                        m_magneticVariation = ",";
-                    }
-                    tempNMEA.append(m_magneticVariation);
-                    QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
-                    while(checksum.length() < 2) checksum.prepend("0");
-
-                    QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
-                    timestampToBackend.setTimeSpec(Qt::UTC);
-                    if(timestampToBackend.date().year() < 2000) timestampToBackend = timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
-//                    qDebug() << "Current timestamp:" << timestampToBackend.toString(Qt::ISODate);
-                    nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
-                    nmeaMsg.insert("Status", m_status);
-                    nmeaMsg.insert("Latitude", m_latitude);
-                    nmeaMsg.insert("Longitude", m_longitude);
-                    nmeaMsg.insert("SpeedInKnots", m_speedInKnots);
-                    nmeaMsg.insert("Course", m_course);
-                    nmeaMsg.insert("MagneticVariation", m_magneticVariation);
-                    nmeaMsg.insert("Checksum", checksum);
-                }
-
-                if(m_rtlsRequests.count() < m_maxBackendRequests)
-                {
-                    RestRequest *request = new RestRequest(m_restRequestTimeout);
-                    m_rtlsBackend->postRTLS(m_apId, tagID, rssi, voltage, nmeaMsg, request);
-                    QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
-                    request->timer.start();
-                    m_rtlsRequests.append(request);
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
-                }
+                tagID = responseMsg->getSenderId();
+                rssi = responseMsg->getRSSI();
+                voltage = data.data()[0];
             }
         }
+    }
+    else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_InventoryResponse)
+    {
+        MPipe_Response_Inventory *responseMSG = (MPipe_Response_Inventory *)&receivedMsg;
+
+        tagID = responseMSG->getSenderID();
+        rssi = responseMSG->getRSSI();
+        voltage = -1;
+    }
+    else
+    {
+        /// Unknown/unsupported message, ignore
+        return;
+    }
+
+    QVariantMap nmeaMsg;
+    nmeaMsg.insert("Alias", "ALIAS");
+    if(m_status == "V")
+    {
+        /// Calculate checksum
+        QByteArray tempNMEA = "GPRMC,";
+        QDateTime currentTimestamp = QDateTime::currentDateTimeUtc();
+        tempNMEA.append(currentTimestamp.time().toString("HHmmss"));
+        tempNMEA.append(",V,,,,,,,");
+        tempNMEA.append(currentTimestamp.date().toString("ddMMyy"));
+        tempNMEA.append(",,");
+        QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
+        while(checksum.length() < 2) checksum.prepend("0");
+
+//                    qDebug() << "Current timestamp:" << currentTimestamp.toString(Qt::ISODate);
+        nmeaMsg.insert("Timestamp", currentTimestamp.toString(Qt::ISODate));
+        nmeaMsg.insert("Status", "V");
+        nmeaMsg.insert("Latitude", "");
+        nmeaMsg.insert("Longitude", "");
+        nmeaMsg.insert("SpeedInKnots", "");
+        nmeaMsg.insert("Course", "");
+        nmeaMsg.insert("MagneticVariation", "");
+        nmeaMsg.insert("Checksum", checksum);
+    }
+    else
+    {
+        /// Calculate checksum
+        QByteArray tempNMEA = "GPRMC,";
+        tempNMEA.append(m_timestamp + ",");
+        tempNMEA.append("A,");
+        if(m_latitude.isEmpty())
+        {
+            m_latitude = ",";
+        }
+        tempNMEA.append(m_latitude + ",");
+        if(m_longitude.isEmpty())
+        {
+            m_longitude = ",";
+        }
+        tempNMEA.append(m_longitude + ",");
+        tempNMEA.append(m_speedInKnots + ",");
+        tempNMEA.append(m_course + ",");
+        tempNMEA.append(m_datestamp + ",");
+        if(m_magneticVariation.isEmpty())
+        {
+            m_magneticVariation = ",";
+        }
+        tempNMEA.append(m_magneticVariation);
+        QString checksum = QString::number(calculateNMEAChecksum(tempNMEA),16).toUpper();
+        while(checksum.length() < 2) checksum.prepend("0");
+
+        QDateTime timestampToBackend = QDateTime::fromString(m_timestamp + m_datestamp, "HHmmssddMMyy");
+        timestampToBackend.setTimeSpec(Qt::UTC);
+        if(timestampToBackend.date().year() < 2000) timestampToBackend = timestampToBackend.addYears(100);   /// Add 100 years, because Qt parses two digit years as 1900-1999
+//                    qDebug() << "Current timestamp:" << timestampToBackend.toString(Qt::ISODate);
+        nmeaMsg.insert("Timestamp", timestampToBackend.toString(Qt::ISODate));
+        nmeaMsg.insert("Status", m_status);
+        nmeaMsg.insert("Latitude", m_latitude);
+        nmeaMsg.insert("Longitude", m_longitude);
+        nmeaMsg.insert("SpeedInKnots", m_speedInKnots);
+        nmeaMsg.insert("Course", m_course);
+        nmeaMsg.insert("MagneticVariation", m_magneticVariation);
+        nmeaMsg.insert("Checksum", checksum);
+    }
+
+    if(m_rtlsRequests.count() < m_maxBackendRequests)
+    {
+        RestRequest *request = new RestRequest(m_restRequestTimeout);
+        m_rtlsBackend->postRTLS(m_apId, tagID, rssi, voltage, nmeaMsg, request);
+        QObject::connect(request, SIGNAL(requestTimedOut(RestRequest*)), this, SLOT(retryRequest(RestRequest*)));
+        request->timer.start();
+        m_rtlsRequests.append(request);
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current rtls request count:" << m_rtlsRequests.count();
     }
 }
 
@@ -658,6 +688,13 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
     if(parameters.contains("RtlsParameters"))
     {
         QVariantMap rtlsParams = parameters.value("RtlsParameters").toMap();
+
+        if(rtlsParams.contains("OperationMode"))
+        {
+            m_mode = rtlsParams.value("OperationMode").toInt();
+            settingsChanged = true;
+        }
+
         if(rtlsParams.contains("DialogTimeout"))
         {
             m_comm->setDialogResponseTimeout(rtlsParams.value("DialogTimeout").toUInt());
