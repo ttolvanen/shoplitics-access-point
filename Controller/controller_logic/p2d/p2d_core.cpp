@@ -97,7 +97,7 @@ P2D_Core::P2D_Core(BasicCommunicationAdaptor *comm, DASH7Endpoint *endpoint, DAS
 
     if(p2dSettings.contains("OperationMode"))
     {
-        m_mode = p2dSettings.value("OperationMode").toInt();
+        m_mode = (OperationMode)p2dSettings.value("OperationMode").toInt();
     }
     else
     {
@@ -436,22 +436,22 @@ void P2D_Core::queryForTags()
     if(m_mode == NormalMode)
     {
         /// We don't connect any callbacks, because the waitForRadioResponse variable is false. This means that all possible responses will be sent by the DASH7Client object using the messageToController that is connected to this object's messageHandler slot (Super confusing! :( )
-        m_comm->anycastRead(NULL, 0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
+        m_comm->anycastRead(0xD2, ALP::ISFB, 0, 2, 0x03, ALP::ISFB, 0, QueryAPI::CAType_RAIND, false, false, QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time, true, false);
     }
     else if(m_mode == SeekerMode)
     {
         /// Create a new ISFQuery Job for BasicCommunication using the "custom Job interface"
-        uint jobNo = m_comm->addJob(0, Job::inventoryJob, false);
+        uint jobNo = m_comm->addJob(Job::inventoryJob, false);
 
         /// New session
         MPipe_System_NewSession *sessionMsg = new MPipe_System_NewSession(true);
-        sessionMsg->setSessionData(setting.channel, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
+        sessionMsg->setSessionData(m_comm->channelID(), 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
         if(!m_comm->addMessageToJob(jobNo, sessionMsg))
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
             delete sessionMsg;
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
         /// Open request
@@ -461,7 +461,7 @@ void P2D_Core::queryForTags()
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
         /// Command template
@@ -472,7 +472,7 @@ void P2D_Core::queryForTags()
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
             delete commandMsg;
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
         /// Dialog template
@@ -485,7 +485,7 @@ void P2D_Core::queryForTags()
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
             delete dialogMsg;
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
         /// ISF Query template
@@ -497,7 +497,7 @@ void P2D_Core::queryForTags()
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
             delete queryMsg;
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
         /// ISF comparison template
@@ -509,7 +509,7 @@ void P2D_Core::queryForTags()
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
             delete isfCompMsg;
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
         /// ISF call template
@@ -519,7 +519,7 @@ void P2D_Core::queryForTags()
 //        {
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Call template message to the BasicCommunication Job";
 //            m_comm->removeJob(jobNo);
-//            return false;
+//            return;
 //        }
 
         /// Close request
@@ -529,18 +529,18 @@ void P2D_Core::queryForTags()
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
             delete closeRequestMsg;
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
 
         /// Begin dialog
-        MPipe_System_StartFlood *startFloodMsg = new MPipe_System_StartFlood(setting.preambleLength, false);
+        MPipe_System_StartFlood *startFloodMsg = new MPipe_System_StartFlood(m_defaultSyncTrainLength, false);
         if(!m_comm->addMessageToJob(jobNo, startFloodMsg))
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
             delete startFloodMsg;
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
 
         /// Run job
@@ -548,7 +548,7 @@ void P2D_Core::queryForTags()
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to start the BasicCommunication Job";
             m_comm->removeJob(jobNo);
-            return false;
+            return;
         }
     }
     else
@@ -585,7 +585,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 m_beeper->startBeep();
 #endif
                 /// Parse dada
-                tagID = responseMsg->getSenderId();
+                tagID = responseMsg->getSenderID();
                 rssi = responseMsg->getRSSI();
                 voltage = data.data()[0];
             }
@@ -691,7 +691,7 @@ bool P2D_Core::setParameters(const QVariantMap &parameters)
 
         if(rtlsParams.contains("OperationMode"))
         {
-            m_mode = rtlsParams.value("OperationMode").toInt();
+            m_mode = (OperationMode)rtlsParams.value("OperationMode").toInt();
             settingsChanged = true;
         }
 
