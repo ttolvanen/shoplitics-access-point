@@ -180,13 +180,11 @@ void MPipe::onReadyRead()
     /// Check if there is enough data in the serial port to read the start byte & payload length
     while(m_serialPort->bytesAvailable() > 4)
     {
-//        errorData.clear();
         /// Check for correct start byte(s)
         while(!startBytesOk(m_serialPort->peek(4).data()))
         {
             if(m_serialPort->bytesAvailable() <= 4)
             {
-//                emit logEvent("MPipe: A proper start byte could not be found in the buffer");
                 qDebug() << "MPipe: A proper start byte could not be found in the buffer";
                 if(!errorData.isEmpty())
                 {
@@ -202,29 +200,18 @@ void MPipe::onReadyRead()
         if(m_serialPort->bytesAvailable() < msgLength)
         {
             /// The whole message is not yet available
-//                if(++timeout > 2000)    //TODO: Remove/change this
-
-//                {
-//                    emit logEvent("MPipe: Timeout while waiting for the whole message to appear in the buffer");
-//                    qDebug() << "MPipe: Timeout while waiting for the whole message to appear in the buffer";
             if(!errorData.isEmpty())
             {
                 qDebug() << "MPipe: Received error data:" << errorData;
             }
             return;
-//                }
-//                else
-//                {
-//                    /// Go back to the start of the while-loop
-//                    continue;
-//                }
         }
 
-        /// Read the whole message
         int dataRead = 0;
         int dataLeft = msgLength;
         /// Reset timeout
         timeout = 0;
+        /// Read the message
         do
         {
             dataRead = m_serialPort->read(temp + (msgLength - dataLeft), dataLeft);
@@ -255,7 +242,6 @@ void MPipe::onReadyRead()
                 else
                 {
                     qDebug() << "Received NACK from mpipe (seqnum " << msg.sequenceNumber() << "), resending last message";
-//                        emit logEvent("MPipe: Received NACK from mpipe (seqnum " + QString::number(msg.sequenceNumber()) + "), resending last message");
                     /// NACK received, resend last message (change seqnum & recalculate crc?)
                     /// @todo Add some sort of timeout
                     m_serialPort->write(m_lastSentMsg->toByteArray());
@@ -268,11 +254,6 @@ void MPipe::onReadyRead()
                     qDebug() << "Received message from mpipe (seqnum "   << msg.sequenceNumber() << "DirID: "
                              << QString::number(msg.DirectiveID(), 16)  << " DirCMD: "
                              << QString::number(msg.DirectiveCMD(), 16) << "), sending ACK";
-                    /// TESTING
-//                    if(msg.sequenceNumber() == 6)
-//                    {
-//                      qDebug() << "TEST";
-//                    }
 
                     /// CRC OK, send ACK and relay message to higher levels
                     m_ackMsg->setACKState(true);
@@ -284,7 +265,6 @@ void MPipe::onReadyRead()
                 else
                 {
                     qDebug() << "CRC failed (seqnum " << msg.sequenceNumber() << "), sending NACK";
-//                    emit logEvent("MPipe: CRC failed (seqnum " + QString::number(msg.sequenceNumber()) + "), sending NACK");
                     /// CRC Failed, send NACK
                     /// @todo Add some sort of timeout
                     m_ackMsg->setACKState(false);
@@ -314,7 +294,6 @@ void MPipe::onReadyRead()
             else
             {
                 qDebug() << "MPipe: Received message CRC failed (ACKs disabled)";
-//                emit logEvent("MPipe: Received message CRC failed (ACKs disabled)");
             }
 #endif
         }
@@ -354,7 +333,6 @@ BaudRateType MPipe::baudrate() const
 
 bool MPipe::sendMessage(MPipeMessage& message)
 {
-//    /// @todo Do we need some sort of "ACKPending"-state to let the onReadyRead slot know if we are waiting for an ACK?
     message.setSequenceNumber(m_seqNum++);
     message.calculateCrc();
 #ifdef VERBOSE_MODE
@@ -374,7 +352,6 @@ bool MPipe::sendMessage(MPipeMessage& message)
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
         qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
-//        emit logEvent("Could not write data to serial port. " + m_serialPort->errorString());
         return false;
     }
     else
