@@ -30,6 +30,7 @@ protected slots:
 
     void messageHandler(const MPipeMessage &receivedMsg);
 
+    QVariantList parseApRssiList(const char *data, int rowCount);
     QVariantList parseRssiList(const char *data, int rowCount);
 
     bool setParameters(const QVariantMap &parameters);

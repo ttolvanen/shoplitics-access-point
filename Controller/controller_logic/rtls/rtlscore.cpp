@@ -449,7 +449,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
     //            aofData = aofData.right(aofData.length() - 2);
 
                 /// Parse the (possible) tag data from the message
-                int tagRowCount = (aofData.length() - 2) / 4;
+                int tagRowCount = (aofData.length() - 2) / 3;
 
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
 
@@ -513,7 +513,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
     {
         const MPipe_Agaidi_LogISFFile *logISF = static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg);
 
-        /// Check if this is the tag rssi list file
+        /// Check if this is the tag rssi list file from the AP
         if(logISF->isfId() == 0xC2 && logISF->offset() == 0)
         {
             /// Reset watchdog
@@ -534,7 +534,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             QVariantList tagList;
             if(tagRowCount)
             {
-                tagList = parseRssiList(data.data() + 2, tagRowCount);
+                tagList = parseApRssiList(data.data() + 2, tagRowCount);
             }
 
             apMap.insert("Tags", tagList);
@@ -546,7 +546,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
     }
 }
 
-QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
+QVariantList RtlsCore::parseApRssiList(const char* data, int rowCount)
 {
     QVariantList list;
     int offset = 4;
@@ -567,6 +567,31 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
 //        map.insert("ApToTagRSSI", 0);
         map.insert("TagToBeaconRSSI", tagToBRssi);
         map.insert("TagVoltage", tagVoltage);
+        map.insert("TagStationary", tagStationary);
+
+        list.append(map);
+    }
+    return list;
+}
+
+QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
+{
+    QVariantList list;
+    int offset = 3;
+    for(int i = 0; i < rowCount; i++)
+    {
+        QVariantMap map;
+        QString tagVid     = QByteArray(data + (i * offset), 2).toHex().toUpper();
+        while(tagVid.size() < 4) tagVid.prepend('0');
+        qint8 tagToBRssi   = data[2 + (i * offset)];
+//        quint8 tagRawVoltage  = quint8(data[3 + (i * offset)]);
+//        bool tagStationary = tagRawVoltage & 0x01;
+//        tagRawVoltage = tagRawVoltage & 0xFE;   /// set 0 bit to 0 for voltage calculation
+//        double tagVoltage = tagRawVoltage * m_deviceVoltageBase;
+
+        map.insert("TagId", tagVid);
+        map.insert("TagToBeaconRSSI", tagToBRssi);
+//        map.insert("TagVoltage", tagVoltage);
         map.insert("TagStationary", tagStationary);
 
         list.append(map);
