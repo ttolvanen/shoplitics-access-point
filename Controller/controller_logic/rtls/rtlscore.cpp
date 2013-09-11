@@ -592,7 +592,7 @@ QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
         map.insert("TagId", tagVid);
         map.insert("TagToBeaconRSSI", tagToBRssi);
 //        map.insert("TagVoltage", tagVoltage);
-        map.insert("TagStationary", tagStationary);
+//        map.insert("TagStationary", tagStationary);
 
         list.append(map);
     }
