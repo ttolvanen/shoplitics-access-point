@@ -566,7 +566,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
     QString tagID;
     qint8 rssi;
-    int voltage;
+    int voltage = -1;
 
     /// Check if this was an ISF Query Response
     if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_ISFQueryResponse)
@@ -575,6 +575,9 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
 
         quint8 fileID, offset;
         QByteArray data;
+        /// Parse ID & RSSI
+        tagID = responseMsg->getSenderID();
+        rssi = responseMsg->getRSSI();
 
         if(responseMsg->getPayloadData(fileID, offset, data))
         {
@@ -584,20 +587,17 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
                 m_beeper->stopBeep();
                 m_beeper->startBeep();
 #endif
-                /// Parse dada
-                tagID = responseMsg->getSenderID();
-                rssi = responseMsg->getRSSI();
+                /// Parse voltage
                 voltage = data.data()[0];
             }
         }
     }
     else if(receivedMsg.DirectiveID() == ALP::DirID_Response && receivedMsg.DirectiveCMD() == ALP::DirCMD_InventoryResponse)
     {
-        MPipe_Response_Inventory *responseMSG = (MPipe_Response_Inventory *)&receivedMsg;
+        MPipe_Response_Inventory *responseMsg = (MPipe_Response_Inventory *)&receivedMsg;
 
-        tagID = responseMSG->getSenderID();
-        rssi = responseMSG->getRSSI();
-        voltage = -1;
+        tagID = responseMsg->getSenderID();
+        rssi = responseMsg->getRSSI();
     }
     else
     {
