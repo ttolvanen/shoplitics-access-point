@@ -537,11 +537,17 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 tagList = parseApRssiList(data.data() + 2, tagRowCount);
             }
 
-            apMap.insert("Tags", tagList);
-            m_rtlsDataList.append(apMap);
-            /// Send gathered data to backend and clear the list
-            m_backend->postRtls(m_rtlsDataList);
-            m_rtlsDataList.clear();
+            if(!tagList.isEmpty())
+            {
+                apMap.insert("Tags", tagList);
+                m_rtlsDataList.append(apMap);
+            }
+            /// If there is any gathered data, send it to backend and clear the list
+            if(!m_rtlsDataList.isEmpty())
+            {
+                m_backend->postRtls(m_rtlsDataList);
+                m_rtlsDataList.clear();
+            }
         }
     }
 }
