@@ -7,7 +7,8 @@ SUBDIRS  = CRC \
     Client \
     NMEAReader \
     TagConfigurator \
-    Controller
+    Controller \
+    UI
 unix {
 SUBDIRS  += CC430Programmer
 }
