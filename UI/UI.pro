@@ -4,7 +4,9 @@
 #
 #-------------------------------------------------
 
-QT       += core
+QT       += core \
+            network
+
 QT       -= gui
 
 TARGET    = UI
@@ -18,7 +20,19 @@ TEMPLATE = lib
 SOURCES += \
     ui.cpp
 
-LIBS += -lncurses
+LIBS += -lncurses \
+        -ltinfo \
+        -lqjson
 
 HEADERS += \
     ui.h
+
+INCLUDEPATH += ../Controller \
+               ../Common/
+linux-arm-angstrom-gnueabi-g++ {
+INCLUDEPATH += /home/agaidi/Code/qjson-master/src
+} else {
+#Use unix:embedded:INCLUDEPATH here instead of the above check?
+unix:INCLUDEPATH  += /usr/include/qjson/
+win32:INCLUDEPATH += ../../qjson-0.7.1/src/
+}
