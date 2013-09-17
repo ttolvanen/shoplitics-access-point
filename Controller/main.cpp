@@ -115,7 +115,7 @@ int main(int argc, char *argv[])
     QObject::connect(comm,     SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
 
     /** UI **/
-    UI ui;
+    UI *ui;
 
     /** Controller classes **/
     ControllerCore *core;
@@ -171,6 +171,8 @@ int main(int argc, char *argv[])
             }
         }
 
+        ui = new UI();
+
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(comm, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
@@ -223,8 +225,8 @@ int main(int argc, char *argv[])
     #endif
 #elif CONTROLLER_LOGIC == CL_RTLS
         core = new RtlsCore(comm, endpoint, client, server, display, backend, data, &a);
-        QObject::connect(core, SIGNAL(status(int, int)), &ui, SLOT(rtlsCoreStatus(int,int)));
-        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), &ui, SLOT(backendStatus(int,QList<RestRequest*>*)));
+        QObject::connect(core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
+        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), ui, SLOT(backendStatus(int,QList<RestRequest*>*)));
 #endif
     }
     else
@@ -248,6 +250,7 @@ noSavedData:
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A3";
 
+        ui = new UI();
 #if CONTROLLER_LOGIC == CL_SC1
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(comm, endpoint, client, server, display, backend, apid, &a);
@@ -287,13 +290,10 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_RTLS
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
-        QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), &ui, SLOT(rtlsCoreStatus(int,int)));
-        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), &ui, SLOT(backendStatus(int,int,QList<RestRequest*>*)));
+        QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
+        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), ui, SLOT(backendStatus(int,int,QList<RestRequest*>*)));
 #endif
     }
-
-//    qDebug() << "apid" << apid;
-//    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
     /// Client logging signals
     QObject::connect(mpipe,  SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
@@ -305,14 +305,10 @@ noSavedData:
     /// Default client callback signals
     QObject::connect(client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));
     QObject::connect(client, SIGNAL(messageToController(MPipeMessage)), core, SLOT(messageHandler(MPipeMessage)));
-//    QObject::connect(&comm,   SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
-
 
 
     /// Backend response signal
     QObject::connect(backend, SIGNAL(response(BackendRestConnection::RestRequestType,QVariant)), core, SLOT(backendResponseHandler(BackendRestConnection::RestRequestType,QVariant)));
-//    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
-//                     Qt::QueuedConnection);
 
     /// Connect exitEventLoop signal
     QObject::connect(core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
