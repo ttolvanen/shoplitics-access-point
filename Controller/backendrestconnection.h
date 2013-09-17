@@ -435,6 +435,61 @@ public:
         return m_requestCounter;
     }
 
+    QString requestTypeToString() const
+    {
+        switch(m_requestType)
+        {
+            case BackendRestConnection::GetAPActions:
+                return QString("Get AP Actions");
+
+            case BackendRestConnection::GetAllAPActions:
+                return QString("Get All AP Actions");
+
+            case BackendRestConnection::DeleteAPAction:
+                return QString("Delete Action");
+
+            case BackendRestConnection::GetContent:
+                return QString("Get Content");
+
+            case BackendRestConnection::GetAllContent:
+                return QString("Get All Content");
+
+            case BackendRestConnection::PostRssiRecords:
+                return QString("Post Rssi Records");
+
+            case BackendRestConnection::PutTagStatus:
+                return QString("Put Tag Status");
+
+            case BackendRestConnection::PostTagEvent:
+                return QString("Post Tag Event");
+
+            case BackendRestConnection::GetAp:
+                return QString("Get AP Parameters");
+
+            case BackendRestConnection::PostApEvent:
+                return QString("Post AP Event");
+
+            case BackendRestConnection::PutApStatus:
+                return QString("Put AP Status");
+
+            case BackendRestConnection::PostRtls:
+                return QString("Post Rtls Message");
+
+            case BackendRestConnection::PostBeaconRssiMeasurementResults:
+                return QString("Post Beacon Rssi Measurement Results");
+
+            case BackendRestConnection::GetApTags:
+                return QString("Get AP Tags");
+
+            case BackendRestConnection::PutGPSFix:
+                return QString("Put GPS Fix");
+
+            case BackendRestConnection::InvalidType:
+            default:
+                return QString("Invalid/Unknown type");
+        }
+    }
+
 private slots:
     void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
     {
