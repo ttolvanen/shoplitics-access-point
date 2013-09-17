@@ -1307,7 +1307,7 @@ bool DASH7Server::getChannel(int index,
 bool DASH7Server::removeChannel(int /*index*/)
 {
     /// @todo Everything!
-    qDebug() << "DASH7Server: ERROR. removeChannel not implemented!";
+//    qDebug() << "DASH7Server: ERROR. removeChannel not implemented!";
     return false;
 }
 
@@ -1565,7 +1565,7 @@ bool DASH7Server::getSleepScanChannel(int index,
 bool DASH7Server::removeSleepScanChannel(int /*index*/)
 {
     /// @todo: Is it possible to remove a channel from the middle or the beginning?
-    qDebug() << "DASH7Server: ERROR. removeSleepScanChannel not implemented!";
+//    qDebug() << "DASH7Server: ERROR. removeSleepScanChannel not implemented!";
     return false;
 }
 
@@ -1671,7 +1671,7 @@ bool DASH7Server::getHoldScanChannel(int index,
 bool DASH7Server::removeHoldScanChannel(int /*index*/)
 {
     /// @todo: Is it possible to remove a channel from the middle or the beginning?
-    qDebug() << "DASH7Server: ERROR. removeHoldScanChannel not implemented!";
+//    qDebug() << "DASH7Server: ERROR. removeHoldScanChannel not implemented!";
     return false;
 }
 

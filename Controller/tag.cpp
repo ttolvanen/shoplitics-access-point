@@ -126,7 +126,7 @@ void ESTag::actionDone(const QString &actionID, bool local)
 
 void ESTag::actionFailed(const QString &actionID, bool local, const QString &failMessage, const QString &actionDetails)
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An action has failed!";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An action has failed!";
     m_currentAction = NULL;
     emit releaseCore(m_uid);
 
@@ -221,7 +221,7 @@ bool ESTag::removeDoneAction(const QString &actionID)
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
                 retval = false;
                 break;
             }
@@ -250,7 +250,7 @@ bool ESTag::removeDoneAction(const QString &actionID)
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
                 retval = false;
                 break;
             }

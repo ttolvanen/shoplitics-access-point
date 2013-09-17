@@ -38,7 +38,7 @@ void VpnAction::run()
                     if(!QProcess::startDetached("openvpn /etc/openvpn/client.conf"))
                     {
                         /// @note this branch might be unnecessary. startDetached should always return true as long as the AP has the openvpn daemon installed
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to start openvpn";
+//                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to start openvpn";
                         if(actionFailed("VpnAction, failed to start openvpn"))
                         {
                             /// Pause the Action
@@ -60,7 +60,7 @@ void VpnAction::run()
                     if(!kill.waitForFinished(10000))
                     {
                         /// Can this ever happen? killall should _always_ return immediately?
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to kill openvpn";
+//                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to kill openvpn";
                         if(actionFailed("VpnAction, failed to kill openvpn"))
                         {
                             /// Pause the Action
@@ -87,12 +87,12 @@ void VpnAction::run()
             break;
 
             case -1:
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction missing the \"Operation\" parameter";
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction missing the \"Operation\" parameter";
                 actionFailed("VpnAction missing the \"Operation\" parameter", true);
             break;
 
             default:
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction in an unknown phase!";
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction in an unknown phase!";
                 actionFailed("VpnAction in an unknown phase!", true);
             break;
         }

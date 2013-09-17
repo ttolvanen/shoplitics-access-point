@@ -68,14 +68,14 @@ bool MPipe::open()
         else
         {
             QString temp = m_serialPort->errorString();
-            qDebug() << temp;
+//            qDebug() << temp;
 //            emit logEvent("MPipe: Serial port failed to open: " + m_serialPort->errorString());
             return false;
         }
     }
     else
     {
-        qDebug() << "connection already open";
+//        qDebug() << "connection already open";
         return true;
     }
 }
@@ -86,7 +86,7 @@ void MPipe::close()
     QObject::disconnect(m_serialPort);
     m_serialPort->close();
     m_readTryCount = 0;
-    qDebug() << "MPipe: Connection closed";
+//    qDebug() << "MPipe: Connection closed";
 }
 
 bool MPipe::isOpen()
@@ -150,7 +150,7 @@ void MPipe::onReadyRead()
     {
         if(++m_readTryCount > 50)
         {
-            qDebug() << "MPipe: readFailCount > 50, flushing serial port & resetting CC430";
+//            qDebug() << "MPipe: readFailCount > 50, flushing serial port & resetting CC430";
             emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 50 times unsuccessfully");
             m_readTryCount = 0;
             close();
@@ -163,7 +163,7 @@ void MPipe::onReadyRead()
     }
     else if(++m_readTryCount > 500)
     {
-        qDebug() << "MPipe: readFailCount > 500, flushing serial port & resetting CC430";
+//        qDebug() << "MPipe: readFailCount > 500, flushing serial port & resetting CC430";
         emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 500 times unsuccessfully");
         m_readTryCount = 0;
         close();
@@ -185,10 +185,10 @@ void MPipe::onReadyRead()
         {
             if(m_serialPort->bytesAvailable() <= 4)
             {
-                qDebug() << "MPipe: A proper start byte could not be found in the buffer";
+//                qDebug() << "MPipe: A proper start byte could not be found in the buffer";
                 if(!errorData.isEmpty())
                 {
-                    qDebug() << "MPipe: Received error data:" << errorData;
+//                    qDebug() << "MPipe: Received error data:" << errorData;
                 }
                 return;
             }
@@ -202,7 +202,7 @@ void MPipe::onReadyRead()
             /// The whole message is not yet available
             if(!errorData.isEmpty())
             {
-                qDebug() << "MPipe: Received error data:" << errorData;
+//                qDebug() << "MPipe: Received error data:" << errorData;
             }
             return;
         }
@@ -236,12 +236,12 @@ void MPipe::onReadyRead()
             {
                 if(msg.DirectiveCMD() == ALP::DirCMD_ACK)
                 {
-                    qDebug() << "Received ACK from mpipe (seqnum " << msg.sequenceNumber() << ")";
+//                    qDebug() << "Received ACK from mpipe (seqnum " << msg.sequenceNumber() << ")";
                     /// @todo report ACK OK?
                 }
                 else
                 {
-                    qDebug() << "Received NACK from mpipe (seqnum " << msg.sequenceNumber() << "), resending last message";
+//                    qDebug() << "Received NACK from mpipe (seqnum " << msg.sequenceNumber() << "), resending last message";
                     /// NACK received, resend last message (change seqnum & recalculate crc?)
                     /// @todo Add some sort of timeout
                     m_serialPort->write(m_lastSentMsg->toByteArray());
@@ -251,9 +251,9 @@ void MPipe::onReadyRead()
             {
                 if(msg.checkCrc())
                 {
-                    qDebug() << "Received message from mpipe (seqnum "   << msg.sequenceNumber() << "DirID: "
-                             << QString::number(msg.DirectiveID(), 16)  << " DirCMD: "
-                             << QString::number(msg.DirectiveCMD(), 16) << "), sending ACK";
+//                    qDebug() << "Received message from mpipe (seqnum "   << msg.sequenceNumber() << "DirID: "
+//                             << QString::number(msg.DirectiveID(), 16)  << " DirCMD: "
+//                             << QString::number(msg.DirectiveCMD(), 16) << "), sending ACK";
 
                     /// CRC OK, send ACK and relay message to higher levels
                     m_ackMsg->setACKState(true);
@@ -264,7 +264,7 @@ void MPipe::onReadyRead()
                 }
                 else
                 {
-                    qDebug() << "CRC failed (seqnum " << msg.sequenceNumber() << "), sending NACK";
+//                    qDebug() << "CRC failed (seqnum " << msg.sequenceNumber() << "), sending NACK";
                     /// CRC Failed, send NACK
                     /// @todo Add some sort of timeout
                     m_ackMsg->setACKState(false);
@@ -281,31 +281,31 @@ void MPipe::onReadyRead()
                 errorData.clear();
                 m_readTryCount = 0;
 #ifdef VERBOSE_MODE
-                QString msghex;
-                for(int i = 0; i < msg.length() - 4; i++)
-                {
-                    msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
-                }
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
+//                QString msghex;
+//                for(int i = 0; i < msg.length() - 4; i++)
+//                {
+//                    msghex.append("0x" + QString::number((quint8)msg.toByteArray().data()[i], 16) + " ");
+//                }
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Received message from mpipe (seqnum " << msg.sequenceNumber() << "): " << msghex;
 #endif
 
                 emit messageReceived(msg);
             }
             else
             {
-                qDebug() << "MPipe: Received message CRC failed (ACKs disabled)";
+//                qDebug() << "MPipe: Received message CRC failed (ACKs disabled)";
             }
 #endif
         }
         else
         {
-            qDebug() << "MPipe: Failed to read all available data from the serial port";
+//            qDebug() << "MPipe: Failed to read all available data from the serial port";
         }
     }
 
     if(!errorData.isEmpty())
     {
-        qDebug() << "MPipe: Received error data:" << errorData;
+//        qDebug() << "MPipe: Received error data:" << errorData;
     }
 }
 
@@ -313,7 +313,7 @@ void MPipe::onReadyRead()
 void MPipe::setPortName(const QString& port)
 {
     this->m_serialPort->setPortName(port);
-    qDebug() << "Port set to:" << port;
+//    qDebug() << "Port set to:" << port;
 }
 
 QString MPipe::portName(void) const
@@ -336,12 +336,12 @@ bool MPipe::sendMessage(MPipeMessage& message)
     message.setSequenceNumber(m_seqNum++);
     message.calculateCrc();
 #ifdef VERBOSE_MODE
-    QString msg;
-    for(int i = 0; i < message.length() - 4; i++)
-    {
-        msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
-    }
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
+//    QString msg;
+//    for(int i = 0; i < message.length() - 4; i++)
+//    {
+//        msg.append("0x" + QString::number((quint8)message.toByteArray().data()[i], 16) + " ");
+//    }
+//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Sending message to mpipe (seqnum " << message.sequenceNumber() << ")   : " << msg;
 #endif
 
 /// Looks like the QextSerialPort::write returns zero every time on Windows platforms so we can't check the return value
@@ -351,7 +351,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
 #else
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
-        qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
+//        qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
         return false;
     }
     else

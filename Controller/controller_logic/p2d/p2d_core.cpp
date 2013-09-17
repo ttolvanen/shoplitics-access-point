@@ -111,7 +111,7 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SessionTimeout\" parameter not found in the parameter file, using default value";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SessionTimeout\" parameter not found in the parameter file, using default value";
         m_comm->setSessionTimeout(220);
     }
 
@@ -121,7 +121,7 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"DialogTimeout\" parameter not found in the parameter file, using default value";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"DialogTimeout\" parameter not found in the parameter file, using default value";
         m_comm->setDialogResponseTimeout(200);
     }
 
@@ -131,7 +131,7 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"Subnet\" parameter not found in the parameter file, using default value";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"Subnet\" parameter not found in the parameter file, using default value";
         m_comm->setSubnet(0xFF);
     }
 
@@ -141,7 +141,7 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SubnetMask\" parameter not found in the parameter file, using default value";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SubnetMask\" parameter not found in the parameter file, using default value";
         m_comm->setSubnetMask(0xFF);
     }
 
@@ -151,7 +151,7 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"QueryChannel\" parameter not found in the parameter file, using default value";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"QueryChannel\" parameter not found in the parameter file, using default value";
         m_comm->setChannelID(0x12);
     }
 
@@ -161,7 +161,7 @@ P2D_Core::P2D_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"QueryInterval\" parameter not found in the parameter file, using default value";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"QueryInterval\" parameter not found in the parameter file, using default value";
         m_queryInterval = 1015;
     }
 
@@ -268,7 +268,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
             {
                 /// ERROR, Unknown or unsupported Action. Delete it from the backend
                 m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
                 continue;
             }
         }
@@ -284,7 +284,7 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
 
 void P2D_Core::saveControllerData() const
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
@@ -298,7 +298,7 @@ void P2D_Core::saveControllerData() const
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
         return;
     }
 
@@ -337,7 +337,7 @@ void P2D_Core::queryForTags()
             /// Purge the BasicCommunication Job Queue
             m_comm->flushJobQueue();
         }
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Couldn't start new query, there already was a pending queries";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Couldn't start new query, there already was a pending queries";
         return;
     }
     m_queryCounter = 0;
@@ -366,7 +366,7 @@ void P2D_Core::queryForTags()
         sessionMsg->setSessionData(setting.channel, 0xFF, 0xFF, 0x40, 0x40, 220, QByteArray(1,(char)0x01));
         if(!m_comm->addMessageToJob(jobNo, sessionMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add New Session message to the BasicCommunication Job";
             delete sessionMsg;
             m_comm->removeJob(jobNo);
             return false;
@@ -377,7 +377,7 @@ void P2D_Core::queryForTags()
         requestMsg->setAnycastData(0, 0, QByteArray(), QByteArray());
         if(!m_comm->addMessageToJob(jobNo, requestMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Open Request message to the BasicCommunication Job";
             m_comm->removeJob(jobNo);
             return false;
         }
@@ -387,7 +387,7 @@ void P2D_Core::queryForTags()
         commandMsg->setCommandData(QueryAPI::CmdType_NA2PRequest, QueryAPI::Opcode_InvFromFile, QueryAPI::CAType_RAIND, false, false);
         if(!m_comm->addMessageToJob(jobNo, commandMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Command template message to the BasicCommunication Job";
             delete commandMsg;
             m_comm->removeJob(jobNo);
             return false;
@@ -400,7 +400,7 @@ void P2D_Core::queryForTags()
         dialogMsg->setDialogData(200, tempRespChanList);
         if(!m_comm->addMessageToJob(jobNo, dialogMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put Dialog template message to the BasicCommunication Job";
             delete dialogMsg;
             m_comm->removeJob(jobNo);
             return false;
@@ -412,7 +412,7 @@ void P2D_Core::queryForTags()
         queryMsg->setQueryData(QueryAPI::CompType_Arithmetic, QueryAPI::CompParam_GreaterThan, time);
         if(!m_comm->addMessageToJob(jobNo, queryMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Query template message to the BasicCommunication Job";
             delete queryMsg;
             m_comm->removeJob(jobNo);
             return false;
@@ -424,7 +424,7 @@ void P2D_Core::queryForTags()
         isfCompMsg->setCompareData(false, 0x03, 0);   /// 0x03 == Real Time Scheduler
         if(!m_comm->addMessageToJob(jobNo, isfCompMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Put ISF Comparison template message to the BasicCommunication Job";
             delete isfCompMsg;
             m_comm->removeJob(jobNo);
             return false;
@@ -444,7 +444,7 @@ void P2D_Core::queryForTags()
         MPipe_System_CloseRequest *closeRequestMsg = new MPipe_System_CloseRequest(true);
         if(!m_comm->addMessageToJob(jobNo, closeRequestMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
             delete closeRequestMsg;
             m_comm->removeJob(jobNo);
             return false;
@@ -455,7 +455,7 @@ void P2D_Core::queryForTags()
         MPipe_System_StartFlood *startFloodMsg = new MPipe_System_StartFlood(setting.preambleLength, false);
         if(!m_comm->addMessageToJob(jobNo, startFloodMsg))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to add Close Request message to the BasicCommunication Job";
             delete startFloodMsg;
             m_comm->removeJob(jobNo);
             return false;
@@ -464,7 +464,7 @@ void P2D_Core::queryForTags()
         /// Run job
         if(!m_comm->runJob(jobNo))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to start the BasicCommunication Job";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss") << ":" << "ERROR. Failed to start the BasicCommunication Job";
             m_comm->removeJob(jobNo);
             return false;
         }
@@ -472,7 +472,7 @@ void P2D_Core::queryForTags()
     else
     {
         /// @todo Log event to backend
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Unknown/unsupported operation mode!";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Unknown/unsupported operation mode!";
     }
 }
 
@@ -691,7 +691,7 @@ void P2D_Core::parseNMEA(const QVariantMap &nmea)
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Erroneous Status value received from NMEAReader";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Erroneous Status value received from NMEAReader";
         }
         /// Check if fix status has changed or 300 nmea messages with the same status have been received
         if(nmea.value("Validity").toString() != m_status || ++m_nmeaDataCounter >=300)

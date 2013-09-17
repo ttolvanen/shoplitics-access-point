@@ -38,7 +38,7 @@ namespace DataCompressor
         }
         else
         {
-            qDebug() << "Unsupported compression type!";
+//            qDebug() << "Unsupported compression type!";
             return false;
         }
     }

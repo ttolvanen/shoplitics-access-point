@@ -122,7 +122,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxPacketsPerCycle\" parameter not found in the parameter file, using default value";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxPacketsPerCycle\" parameter not found in the parameter file, using default value";
         m_maxPacketsPerCycle = 5;
     }
 
@@ -154,7 +154,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
         if(m_server->writeToISF(0xA1, 0, m_A1Data))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA1";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA1";
         }
     }
     else
@@ -169,7 +169,7 @@ SC1_Core::SC1_Core(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
         if(m_server->writeToISF(0xA2, 0, m_A2Data))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA2";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Successfully wrote data to ISFB file 0xA2";
         }
     }
     else
@@ -298,7 +298,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 {
                     newAction = false;
                     /// Action was already in the list, start next loop iteration
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error, Action already in the AP Actions list";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error, Action already in the AP Actions list";
                     break;
                 }
             }
@@ -375,7 +375,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
 
                 /// Try to delete the Action immediately and if the Request creation succeeds then reset the AP
                 /// (If the deleteAction fails (too many requests) we just try this again when we Get Actions again)
@@ -392,7 +392,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetBeaconActionType)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetBeaconAction received from backend";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetBeaconAction received from backend";
                 /// Check if we have this type of Action already
                 newAction = true;
                 foreach(Action *ac, m_beaconActionList)
@@ -417,7 +417,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             }
             else if(a.toMap().value("ActionType").toInt() == Action::ResetTagActionType)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetTagAction received from backend";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetTagAction received from backend";
                 ResetTagAction *action = new ResetTagAction(a.toMap());
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
@@ -432,7 +432,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             {
                 /// ERROR, Unknown or unsupported Action. Delete it from the backend
                 m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend.";
                 continue;
             }
         }
@@ -492,7 +492,7 @@ void SC1_Core::actionHandler()
                         }
                         else
                         {
-                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA2";
+                            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA2";
 //                            /// Skip the Action(?)
 //                            delete action1;
 //                            continue;
@@ -521,7 +521,7 @@ void SC1_Core::actionHandler()
                         }
                         else
                         {
-                            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA1";
+                            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA1";
 //                            /// Skip the Action(?)
 //                            continue;
                         }
@@ -535,7 +535,7 @@ void SC1_Core::actionHandler()
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
     }
 }
 
@@ -561,7 +561,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(!aof->getPayloadData(fileID, offset, aofData))
         {
             /// Failed to extract AoF data from message (erroneous message?). Ignore message
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << id << "Ignoring";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << id << "Ignoring";
             return;
         }
 
@@ -571,7 +571,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Check if there is enough data in the message to parse from
             if(aofData.length() < 8)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "RSSI record/Beacon list AOF corrupted, not enough data to parse from.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "RSSI record/Beacon list AOF corrupted, not enough data to parse from.";
                 return;
             }
 
@@ -596,7 +596,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     if(record.toMap().value("DeviceId") == rssiRecord.value("DeviceId"))
                     {
                         /// Duplicate found, clear rssiRecord and exit foreach loop
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Duplicate data found in a RSSI record/Beacon list message";
+                        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Duplicate data found in a RSSI record/Beacon list message";
                         rssiRecord.clear();
                         break;
                     }
@@ -610,12 +610,12 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
 
             if(!rssiList.isEmpty())
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Parsed" << rssiList.count() << "beacons from the RSSI record/Beacon list message";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Parsed" << rssiList.count() << "beacons from the RSSI record/Beacon list message";
                 m_backend->postRssiRecords(rssiList);
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Could not parse any data from the RSSI record/Beacon list message";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Could not parse any data from the RSSI record/Beacon list message";
             }
         }
         else if(fileID == 0xB3) /// Tag status message
@@ -623,14 +623,14 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Check if there is enough data in the message to parse from
             if(aofData.length() < 5)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
                 return;
             }
 
             /// Get the tag's current content serial number from the message data
             quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
 
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
 
             /// Check states
             QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
@@ -659,7 +659,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Compare it to the location count in the message
             if(locationCount != ((quint8)aofData.data()[3] & 0xF0) >> 4)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Location count value was different than the actual amount of location data in the location AoF message.";
             }
             float voltage = (quint8)aofData.data()[4] * m_tagVoltageBase;
             QVariantList locations;
@@ -688,7 +688,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     percent = percent & (quint8)0x7F;
                     QString beaconVID = aofData.mid(nextRow * 4+2, 2).toHex().toUpper();
 
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum << " onLocation:" << onLocation;
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location" << i+1 << ":" << areaNum << " onLocation:" << onLocation;
 
                     /// insert data to map
                     tempMap.insert("AreaNumber", areaNum);
@@ -704,7 +704,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location data empty";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Tag location data empty";
             }
 
             /// Get the current location from the location list
@@ -734,7 +734,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     if(tag->latestStatusReport().addSecs(15) >= QDateTime::currentDateTimeUtc())
                     {
                         /// Discard the status report, important data hasn't changed
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Discard the Tag status report, important data hasn't changed";
+                        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Discard the Tag status report, important data hasn't changed";
                         return;
                     }
                 }
@@ -769,13 +769,13 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Check if there is enough data in the message to parse from
             if(aofData.length() < 6)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag location AOF corrupted, not enough data to parse from.";
                 return;
             }
             /// Get the tag's current content serial number from the message data
             quint16 contentRevNo = qFromBigEndian<quint16>((uchar*)aofData.data());
 
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tag current revision:" << contentRevNo;
 
             /// Check states
             QSet<QAbstractState*> currentCommState = m_commStateMachine->m_commStateMachine->configuration();
@@ -838,7 +838,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
                     if(tag->latestStatusReport().addSecs(15) >= QDateTime::currentDateTimeUtc())
                     {
                         /// Discard the status report, important data hasn't changed
-                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Discard the Tag status report, important data hasn't changed";
+                        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Discard the Tag status report, important data hasn't changed";
                         return;
                     }
                 }
@@ -879,12 +879,12 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
             /// Check if this id was not the id of this AP (should never be in normal situations)
             if(id.length() == 2 && Q_UNLIKELY(id == this->vid()))
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Received an ATT from an AP with the same VID! Ignoring.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Received an ATT from an AP with the same VID! Ignoring.";
                 return;
             }
             else if(Q_UNLIKELY(id.length() == 8) && Q_UNLIKELY(id == m_apId))   ///< This is even more unlikely than the above, because ATT's are not sent with UID (actually none of the messages in the SC case are)
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Received an ATT from an AP with the same UID! Ignoring.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Received an ATT from an AP with the same UID! Ignoring.";
                 return;
             }
             /// Store data to the rssi list
@@ -899,19 +899,19 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_AoF
            && static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->commandData() == 0xA0)     /// Sync message
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done Sync";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done Sync";
             emit syncSent();
         }
         else if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_AoF
                 && static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->commandData() == 0xA9 )                      /// ATT
 
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done ATT";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done ATT";
         }
         else if(   static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->opCode() == QueryAPI::Opcode_ApplicationShell
                 && static_cast<const MPipe_Agaidi_TXDone *>(&receivedMsg)->commandData() == Client::UploadDataPort)     /// UploadContentMessage
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done UploadContent";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "TX Done UploadContent";
         }
     }
     /// Check if this was a ATT Request message
@@ -924,7 +924,7 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         /// Check if this was a Beacon listen done message
         if(static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg)->isfId() == 0xB0)   /// 0xB0 == List of received beacons
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon data received";
             /// The parsing of this data is now useless according to Antti(?)
             /// Beacon RSSI values are now parsed from the handshake message
 //            QByteArray beaconList = receivedMsg.payload();
@@ -1000,20 +1000,20 @@ void SC1_Core::messageHandler(const MPipeMessage &receivedMsg)
         /// Beacon handshake
         if(sPort == 0x30 && dPort == 0x30)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A beacon handshake received from beacon:" << id;
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A beacon handshake received from beacon:" << id;
             /// Store data to the rssi list
 //            m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentMSecsSinceEpoch() / 1000));
             m_beaconRSSIList.insert(id, qMakePair(rssi, QDateTime::currentDateTimeUtc().toTime_t()));
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A shell command response received. Source port:" << sPort << " Destination port:" << dPort
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "A shell command response received. Source port:" << sPort << " Destination port:" << dPort
                  << " Raw data:" << data.toHex();
         }
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
                  << " DirCMD:" << QString::number(receivedMsg.directiveCmd(), 16);
     }
 }
@@ -1086,7 +1086,7 @@ bool SC1_Core::newContent(const QVariant &content)
 
         if(!currentAppState.contains(m_appStateMachine->m_normalOperationState))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New content wasn't added to contentlist, current AppStateMachine state:" << (*currentAppState.begin())->objectName();
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New content wasn't added to contentlist, current AppStateMachine state:" << (*currentAppState.begin())->objectName();
         }
         /// Add content to temp list QPair object that contains both the active revisions list and the content list
         QPair<QList<quint16>, QMap<quint16, ContentPacket*> > tempPair;
@@ -1136,22 +1136,22 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     QByteArray temp;
     if(tagListen && beaconListen)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits on. Revision" << revision;
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits on. Revision" << revision;
         temp.append(char(0x80 + 0x40));  /// flags, "beacon listen" & "tag listen"-bits on
     }
     else if(tagListen)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen off Tag listen on. Revision" << revision;
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen off Tag listen on. Revision" << revision;
         temp.append(char(0x40));  /// flags, "tag listen"-bit on & "beacon listen"-bit off
     }
     else if(beaconListen)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen on Tag listen off. Revision" << revision;
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon listen on Tag listen off. Revision" << revision;
         temp.append(char(0x80));  /// flags, "beacon listen"-bit on & "tag listen"-bit off
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits off. Revision" << revision;
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG. Writing sync. Beacon & Tag listen bits off. Revision" << revision;
         temp.append(char(0));  /// flags, "beacon listen" & "tag listen"-bits off
     }
     temp.append(*((quint8*)(&revision)+1));
@@ -1178,7 +1178,7 @@ bool SC1_Core::writeSync(bool tagListen, bool beaconListen, quint16 revision)
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write sync data!";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to write sync data!";
         return false;
     }
 }
@@ -1221,7 +1221,7 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command, 
     bool retval = m_server->writeToISF(0xA9, 0, attData);
     if(!retval)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
     }
     return retval;
 }
@@ -1251,7 +1251,7 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, SC1_Core::ATTCommand
     bool retval = m_server->writeToISF(0xA9, 0, attData);
     if(!retval)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
     }
     return retval;
 }
@@ -1273,7 +1273,7 @@ bool SC1_Core::writeATT(quint16 revnum, quint8 packetCount, ATTCommand command)
     bool retval = m_server->writeToISF(0xA9, 0, attData);
     if(!retval)
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING. Failed to write ATT.";
     }
     return retval;
 }
@@ -1286,11 +1286,11 @@ bool SC1_Core::writeContentToSend(const QList<ContentPacket> &data)    /// @todo
     {
         if(m_server->shellDataToSRAM(i, Client::UploadDataPort, Client::UploadDataPort, data.at(i).toByteArray()))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM slot" << i << ", packet revision number" << data.at(i).packetRevisionNumber();
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Wrote shell data to SRAM slot" << i << ", packet revision number" << data.at(i).packetRevisionNumber();
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Failed to write shell data to SRAM slot" << i << ", packet revision number" << data.at(i).packetRevisionNumber();
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Failed to write shell data to SRAM slot" << i << ", packet revision number" << data.at(i).packetRevisionNumber();
         }
     }
     return true;
@@ -1362,7 +1362,7 @@ QVariantMap SC1_Core::toMap() const
 
 void SC1_Core::resetContent()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Resetting the AP contents!";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Resetting the AP contents!";
     m_outDatedDevicesList.clear();
     m_tempContentList.clear();
     m_contentList.clear();
@@ -1394,7 +1394,7 @@ void SC1_Core::resetContent()
 
 void SC1_Core::saveControllerData() const
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
     /// @todo Wait until all running backend requests are done or they time out until writing data to disk?
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());
@@ -1409,11 +1409,11 @@ void SC1_Core::saveControllerData() const
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
         return;
     }
 
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: wrote " << file.write(ser.serialize(data)) << " bytes to controllerconf file";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: wrote " << file.write(ser.serialize(data)) << " bytes to controllerconf file";
     file.close();
 }
 
@@ -1457,7 +1457,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         }
         if(i < 5 && !m_A1Data.isEmpty())
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA1 read successfully";
             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA1, m_A1Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
@@ -1468,7 +1468,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA1";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA1";
         }
 
         i = 0;
@@ -1483,7 +1483,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         }
         if(i < 5 && !m_A2Data.isEmpty())
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: ISFB file 0xA2 read successfully";
             action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xA2, m_A2Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
@@ -1494,7 +1494,7 @@ void SC1_Core::commTimeout(int timeoutCount)
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA2";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xA2";
         }
 
         /// Reprogram the CC430
@@ -1519,11 +1519,11 @@ void SC1_Core::commTimeout(int timeoutCount)
         do
         {
             programmer->start(arguments);
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming started";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming started";
             /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
             if(!programmer->waitForFinished(100000))
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming timed out, retrying";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming timed out, retrying";
                 /// Programmer hanged, call terminate
                 programmer->terminate();
                 if(!programmer->waitForFinished(5000))
@@ -1543,17 +1543,17 @@ void SC1_Core::commTimeout(int timeoutCount)
         /// Check if the update was successful
         if(retval == 0 && status == QProcess::NormalExit)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming successful";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming successful";
             m_backend->postApEvent(Client::ErrorEvent, "CC430 firmware reprogramming successful", "");
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming failed";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming failed";
             m_backend->postApEvent(Client::ErrorEvent, "FATAL ERROR. No firmware in CC430", "CC430 reprogramming failed");
         }
         /// Reconnect MPipe connection
         m_client->openSerialport();
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe connection opened";
 
         /// Wait for a while so the uC boots up
         /// @todo Wait for the "START" logger message that the uC sends after it has booted up
@@ -1658,7 +1658,7 @@ bool SC1_Core::removeDoneBeaconAction(const QString &actionId)
                 }
                 else
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Beacon Action that was not done!";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Beacon Action that was not done!";
                     return false;
                 }
             }
@@ -1697,14 +1697,14 @@ void SC1_Core::queryBackend()
         {
             if(!bAction->isLocal())
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local Beacon Action(s) found. Not querying for more Actions.";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local Beacon Action(s) found. Not querying for more Actions.";
                 return;
             }
         }
         /// Check for non-local ResetTagActions
         if(m_commStateMachine->hasNonLocalResetTagActions())
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local ResetTagAction(s) found. Not querying for more Actions.";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local ResetTagAction(s) found. Not querying for more Actions.";
             return;
         }
     }

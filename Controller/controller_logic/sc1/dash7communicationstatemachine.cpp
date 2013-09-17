@@ -138,7 +138,7 @@ void DASH7CommunicationStateMachine::enteredAofState()
 void DASH7CommunicationStateMachine::exitedAofState()
 {
     QSet<QAbstractState*> currentAppState  = m_appStateMachine->m_appStateMachine->configuration();
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Current AppStateMachine state: " << (*currentAppState.begin())->objectName();
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Current AppStateMachine state: " << (*currentAppState.begin())->objectName();
 
     /// Reset watchdog
     m_timeoutCount = 0;
@@ -172,7 +172,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         /// (Try to) write the ATT
         if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::ResetTagCommand, attData))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, reset tag command for " << attData.count() << "tags";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, reset tag command for " << attData.count() << "tags";
 
             /// If we managed to write the ATT we must increment the resetCounter in the Actions and if an Action has been "run" enough times, delete it
             foreach(int i, actionIndexes)
@@ -185,7 +185,7 @@ void DASH7CommunicationStateMachine::exitedAofState()
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, reset tag command for " << attData.count() << "tags";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, reset tag command for " << attData.count() << "tags";
         }
     }
     /// Write ATT, check if we need to send data
@@ -209,11 +209,11 @@ void DASH7CommunicationStateMachine::exitedAofState()
             /// No data to send
             if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::NoCommand))
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send even though m_revisionToSend < highestRevision";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send even though m_revisionToSend < highestRevision";
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send even though m_revisionToSend < highestRevision";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send even though m_revisionToSend < highestRevision";
             }
             return;
         }
@@ -242,13 +242,13 @@ void DASH7CommunicationStateMachine::exitedAofState()
             {
                 if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::SkipRevisionCommand, attData))
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count() << "Skip on";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+//                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
                 else
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count() << "Skip on";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+//                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
             }
             else
@@ -258,13 +258,13 @@ void DASH7CommunicationStateMachine::exitedAofState()
                 if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::NoCommand))
 //                if(((SC1_Core*)parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), 0x04, &attData))
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count() << "Skip on";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+//                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
                 else
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                             << "packet count:" << dataToSend.count() << "Skip on";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+//                             << "packet count:" << dataToSend.count() << "Skip on";
                 }
             }
         }
@@ -272,13 +272,13 @@ void DASH7CommunicationStateMachine::exitedAofState()
         {
             if(qobject_cast<SC1_Core *>(parent())->writeATT(dataToSend.first().packetRevisionNumber(), dataToSend.count(), SC1_Core::NoCommand))
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count() << "Skip off";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+//                         << "packet count:" << dataToSend.count() << "Skip off";
             }
             else
             {
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
-                         << "packet count:" << dataToSend.count() << "Skip off";
+//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, revnum:" << dataToSend.first().packetRevisionNumber()
+//                         << "packet count:" << dataToSend.count() << "Skip off";
             }
         }
 
@@ -306,11 +306,11 @@ void DASH7CommunicationStateMachine::exitedAofState()
         /// No data to send
         if(qobject_cast<SC1_Core *>(parent())->writeATT(0, 0, SC1_Core::NoCommand))
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send";
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Wrote ATT, no data to send";
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "Failed to write ATT, no data to send";
         }
 
         /// Error handling
@@ -329,7 +329,7 @@ void DASH7CommunicationStateMachine::watchdogTimeout()
     if(m_timeoutCount > 1)
     {
         /// Stop the timer for the duration of the reprogramming and reset the count variable
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine watchdog stopped for the duration of the reprogramming";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "D7CommStateMachine watchdog stopped for the duration of the reprogramming";
         m_watchdog->stop();
         emit commTimeout(m_timeoutCount);
         m_timeoutCount = 0;

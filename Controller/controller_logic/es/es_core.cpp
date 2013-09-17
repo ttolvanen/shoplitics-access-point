@@ -65,7 +65,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             if(!newAction) continue;
 
             /// Check if this is a proper accepted action for this type of AP and if it is then construct it
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling is not yet implemented in ES_Core";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Warning! AP Action handling is not yet implemented in ES_Core";
 
         }
         else
@@ -87,7 +87,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::DeleteContentActionType)
                 {
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! DeleteContentActions not supported yet!";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! DeleteContentActions not supported yet!";
                     continue;
                 }
                 else if((ContentAction::ContentActionType)a.toMap().value("ContentActionType").toInt() == ContentAction::UploadContentActionType
@@ -100,7 +100,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 {
                     /// ERROR, Unknown or unsupported Action. Delete it from the backend
                     m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported ContentAction received";
+                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported ContentAction received";
                     continue;
                 }
             }
@@ -108,7 +108,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
             {
                 /// ERROR, Unknown or unsupported Action. Delete it from the backend
                 m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported Action received";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Unknown or unsupported Action received";
                 continue;
             }
 
@@ -154,7 +154,7 @@ void ES_Core::newActions(const QVariant &actionsJSON)
 //                    m_latestActionID = (quint64)action->actionId().toULongLong();
 //                }
 
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
+                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Action added to tag's list";
             }
             else
             {
@@ -219,7 +219,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         if(!aof->getPayloadData(fileID, offset, aofData))
         {
             /// Failed to extract AoF data from message (erroneous message?). Ignore message
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << id << "Ignoring";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from tag UID:" << id << "Ignoring";
             return;
         }
 
@@ -257,7 +257,7 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << id << "Ignoring";
+            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Announcement of file message received from unknown tag UID:" << id << "Ignoring";
         }
     }
     /// Check if this was a TX Done message
@@ -267,8 +267,8 @@ void ES_Core::messageHandler(const MPipeMessage &receivedMsg)
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
-                 << " DirCMD:" << QString::number(receivedMsg.directiveCmd(), 16);
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Message received from DASH7Client interface. DirID:" << QString::number(receivedMsg.directiveId(), 16)
+//                 << " DirCMD:" << QString::number(receivedMsg.directiveCmd(), 16);
     }
 }
 
@@ -388,7 +388,7 @@ void ES_Core::tagCommunicationTimeout()
 void ES_Core::saveControllerData() const
 {
     /// @todo ALL
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
 }
 
 QVariantMap ES_Core::toMap() const
