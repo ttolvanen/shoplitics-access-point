@@ -79,7 +79,7 @@ void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, in
         {
             textLength = header.length();
         }
-        move(startrow, textLength / 2);
+        move(startrow, (frameWidth / 2) - (textLength / 2));
         attron(A_BOLD);
         addnstr(header.data(), textLength);
         attroff(A_BOLD);
