@@ -9,6 +9,7 @@
 
 class UI : public QObject
 {
+    Q_OBJECT
 public:
     UI();
     ~UI();
@@ -27,7 +28,7 @@ private slots:
     void drawFrame(QByteArray header, int startrow, int startcol, int endrow, int endcol);
 
     /// Data input slots
-    void backendStatus(int pendingRequestCount, int runningRequestCount, QList<RestRequest*> runningRequests);
+    void backendStatus(int pendingRequestCount, QList<RestRequest*> *runningRequests);
     /// @todo Create a separate class for this (and for the other core types as well)
     void rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage);
 private:

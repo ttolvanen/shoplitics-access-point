@@ -20,9 +20,9 @@ TEMPLATE = lib
 SOURCES += \
     ui.cpp
 
-LIBS += -lncurses \
-        -ltinfo \
-        -lqjson
+#LIBS += -lncurses \
+#        -ltinfo \
+#        -lqjson
 
 HEADERS += \
     ui.h

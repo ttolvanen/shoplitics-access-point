@@ -49,6 +49,10 @@ protected slots:
     bool reportAPStatus();
 
     bool sendB2BMeasurementDataToBackend();
+
+signals:
+    void status(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage);
+
 private:
     QByteArray m_d0Data;
 

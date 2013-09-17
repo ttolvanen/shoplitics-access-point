@@ -99,6 +99,8 @@ public:
 signals:
     void response(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 
+    void status(int pendingRequestCount, QList<RestRequest*> *runningRequests);
+
 public slots:
     /// Get all Actions for this AP that are newer than the given ActionID
     bool getActions(const QString &minActionID);

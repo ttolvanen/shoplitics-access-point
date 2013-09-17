@@ -9,6 +9,8 @@
 #include "backendrestconnection.h"
 #include "controllercore.h"
 
+#include "ui.h"
+
 #include "displaydevice.h"
 #include "basiccommunication.h"
 #include "dash7client.h"
@@ -112,6 +114,9 @@ int main(int argc, char *argv[])
     QObject::connect(server,   SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
     QObject::connect(comm,     SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
 
+    /** UI **/
+    UI ui;
+
     /** Controller classes **/
     ControllerCore *core;
     BackendRestConnection *backend;
@@ -182,16 +187,16 @@ int main(int argc, char *argv[])
                 QString apid = imeiFile.readAll().trimmed();
                 if(!apid.isEmpty())
                 {
-                    qDebug() << "IMEI" << apid;
+//                    qDebug() << "IMEI" << apid;
 
                     while(apid.length() < 16)
                     {
                         apid.prepend("0");
                     }
 
-                    qDebug() << "IMEI" << apid;
+//                    qDebug() << "IMEI" << apid;
 
-                    qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
+//                    qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
 
                     /// Check if the APID in the save file is the same as the IMEI if not set the IMEI as the APID
                     if(data.value("P2D_Core").toMap().value("APID").toString() != apid)
@@ -200,7 +205,7 @@ int main(int argc, char *argv[])
                         tempMap.insert("APID", apid);
                         data.insert("Core", tempMap);
 
-                        qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
+//                        qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
 
 //                        qDebug() << data.value("P2D_Core").toMap().value("APID").toString();
                     }
@@ -218,6 +223,8 @@ int main(int argc, char *argv[])
     #endif
 #elif CONTROLLER_LOGIC == CL_RTLS
         core = new RtlsCore(comm, endpoint, client, server, display, backend, data, &a);
+        QObject::connect(core, SIGNAL(status(int, int)), &ui, SLOT(rtlsCoreStatus(int,int)));
+        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), &ui, SLOT(backendStatus(int,QList<RestRequest*>*)));
 #endif
     }
     else
@@ -280,6 +287,8 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_RTLS
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
+        QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), &ui, SLOT(rtlsCoreStatus(int,int)));
+        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), &ui, SLOT(backendStatus(int,int,QList<RestRequest*>*)));
 #endif
     }
 
@@ -322,7 +331,7 @@ noSavedData:
     delete rtlsBackend;
 #endif
 //    delete core;
-    qDebug() << "Software exiting";
+    //qDebug() << "Software exiting";
 
     return retval;
 }
@@ -346,7 +355,7 @@ QByteArray readMac(const QString &fileName)
         while(bytesRead < 17 && ++i < 10);
         close(macAddr);
 
-        qDebug() << "Read MAC address:" << addr << " Length:" << addr.length();
+        //qDebug() << "Read MAC address:" << addr << " Length:" << addr.length();
 
         if(bytesRead == 17)
         {

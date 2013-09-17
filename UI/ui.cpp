@@ -20,6 +20,8 @@ UI::UI()
     atexit(endCurses);  // Make sure endCurses() is called when program ends.
 //    curses_started = true;
 
+    drawFrame("AP Monitor", 0, 0, LINES-1, COLS-1);
+
     selectedTab = 0;
 
     pendingRequestsX = 2;
@@ -29,10 +31,10 @@ UI::UI()
     runningRequestsY = 4;
 
     beaconsX = 2;
-    beaconsY = 200;
+    beaconsY = 25;
 
-    tagsX    = 200;
-    tagsY    = 200;
+    tagsX    = 55;
+    tagsY    = 25;
 }
 
 UI::~UI()
@@ -87,23 +89,33 @@ void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, in
 }
 
 
-void UI::backendStatus(int pendingRequestCount, int runningRequestCount, QList<RestRequest*> runningRequests)
+void UI::backendStatus(int pendingRequestCount, QList<RestRequest *> *runningRequests)
 {
+    /// Clear old data from screen
+    for(int i = 0; i < beaconsY; i++)
+    {
+        move(i, 0);
+        clrtoeol();
+    }
+
+    drawFrame("AP Monitor", 0, 0, LINES-1, COLS-1);
+
     move(pendingRequestsY, pendingRequestsX);
     addstr("Pending REST requests: ");
     addstr(QByteArray::number(pendingRequestCount).data());
 
     move(runningRequestsY, runningRequestsX);
     addstr("Running REST requests: ");
-    addstr(QByteArray::number(runningRequestCount).data());
+    addstr(QByteArray::number(runningRequests->size()).data());
 
-    move(runningRequestsY + 2, runningRequestsX);
-    for(int i = 0; i < runningRequests.size(); i++)
+    for(int i = 0; i < runningRequests->size(); i++)
     {
+        move(runningRequestsY + 2 + i, runningRequestsX);
         addstr(QByteArray::number(i + 1).data());
         addstr(": Request type ");
-        addstr(runningRequests.at(i)->requestTypeToString().toAscii().data());
+        addstr(runningRequests->at(i)->requestTypeToString().toAscii().data());
     }
+    refresh();
 }
 
 void UI::rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage)
@@ -111,10 +123,17 @@ void UI::rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage
     m_heardBeaconsList.enqueue(beaconsHeardLastCycle);
     if(m_heardBeaconsList.size() > 10) m_heardBeaconsList.dequeue();
     move(beaconsY, beaconsX);
-    addstr("Amount of beacons heard in the previous cycles:");
+    /// Clear old data from screen
+    clrtobot();
+    drawFrame("AP Monitor", 0, 0, LINES-1, COLS-1);
+    move(beaconsY, beaconsX);
+
+    attron(A_UNDERLINE);
+    addstr("Amount of beacons heard in the previous cycles");
+    attroff(A_UNDERLINE);
     for(int i = 0; i < m_heardBeaconsList.size(); i++)
     {
-        move(beaconsY+i+1, beaconsX + 2);
+        move(beaconsY+i+1, beaconsX);
         addstr(QByteArray::number(m_heardBeaconsList.at(i)).data());
     }
 
@@ -122,12 +141,15 @@ void UI::rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage
     m_heardTagsList.enqueue(tagsHeardLastCycleAverage);
     if(m_heardTagsList.size() > 10) m_heardTagsList.dequeue();
     move(tagsY, tagsX);
-    addstr("Average of the tags heard in the previous cycles:");
+    attron(A_UNDERLINE);
+    addstr("Average of the tags heard in the previous cycles");
+    attroff(A_UNDERLINE);
     for(int i = 0; i < m_heardTagsList.size(); i++)
     {
-        move(tagsY+i+1, tagsX + 2);
+        move(tagsY+i+1, tagsX);
         addstr(QByteArray::number(m_heardTagsList.at(i)).data());
     }
+    refresh();
 }
 
 /**

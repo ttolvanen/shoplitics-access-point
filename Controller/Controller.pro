@@ -34,6 +34,7 @@ INCLUDEPATH += /home/agaidi/Code/qjson-master/src
 } else {
 #Use unix:embedded:INCLUDEPATH here instead of the above check?
 unix:INCLUDEPATH  += /usr/include/qjson/
+unix:INCLUDEPATH  += ../UI
 win32:INCLUDEPATH += ../../qjson-0.7.1/src/
 }
 
@@ -128,11 +129,14 @@ HEADERS  += actions/beaconactions.h \
 
 unix:LIBS  += -lqjson
 win32:LIBS += -L../../qjson-0.7.1/build/lib/ -lqjson
-unix:LIBS  += -L../Client -lClient
+unix:LIBS  += -L../Client -lClient \
+              -L../UI -lUI
 #unix:embedded {
 core_p2d {
 unix:LIBS  += -L../NMEAReader -lNMEAReader
 }
+
+unix:LIBS += -lncurses
 
 CONFIG(debug, debug|release) {
     win32:LIBS += -L../Client/debug -lClient

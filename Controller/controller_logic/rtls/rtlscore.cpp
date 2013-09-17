@@ -535,10 +535,20 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 tagList = parseApRssiList(data.data() + 2, tagRowCount);
             }
 
+            int beaconCount = 0, tagCount = 0;
+            beaconCount = m_rtlsDataList.size();
             if(!tagList.isEmpty())
             {
                 apMap.insert("Tags", tagList);
                 m_rtlsDataList.append(apMap);
+            }
+            else
+            {
+                for(int i = 0; i < m_rtlsDataList.size(); i++)
+                {
+                    tagCount += m_rtlsDataList.at(i).toMap().value("Tags").toList().size();
+                }
+                tagCount = tagCount / (m_rtlsDataList.size() + 1);
             }
             /// If there is any gathered data, send it to backend and clear the list
             if(!m_rtlsDataList.isEmpty())
@@ -546,6 +556,7 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 m_backend->postRtls(m_rtlsDataList);
                 m_rtlsDataList.clear();
             }
+            emit status(beaconCount, tagCount);
         }
     }
 }
