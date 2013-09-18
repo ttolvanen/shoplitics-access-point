@@ -34,6 +34,9 @@ private slots:
 private:
     int selectedTab;
 
+    int MAX_COLS;
+    int MAX_ROWS;
+
     QQueue<int> m_heardBeaconsList;
     QQueue<int> m_heardTagsList;
     /// Data input coordinates

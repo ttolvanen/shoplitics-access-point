@@ -6,6 +6,8 @@ void endCurses();
 
 UI::UI()
 {
+    MAX_COLS = 157;
+    MAX_ROWS = 46;
     /**
      * This will put the console into curses mode.  If curses mode is being
      * entered for the first time, the screen will be cleared.  If it is
@@ -45,6 +47,9 @@ UI::~UI()
 
 void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, int endcol)
 {
+    /// Check if we are going over the max values
+    if(endrow > MAX_ROWS) endrow = MAX_ROWS;
+    if(endcol > MAX_COLS) endcol = MAX_COLS;
     int saverow, savecol;
     getyx(stdscr,saverow,savecol);
     mvaddch(startrow,startcol,ACS_ULCORNER);
