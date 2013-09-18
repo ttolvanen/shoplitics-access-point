@@ -27,7 +27,8 @@ SOURCES += \
 
 HEADERS += \
     ui.h \
-    userinput.h
+    userinput.h \
+    uitab.h
 
 INCLUDEPATH += ../Controller \
                ../Common/
