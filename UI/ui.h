@@ -8,6 +8,7 @@
 
 #include "userinput.h"
 #include "uitab.h"
+#include "backenduitab.h"
 #include "backendrestconnection.h"
 
 class UI : public QObject
@@ -48,12 +49,6 @@ private:
 
     QByteArray m_uid;
 
-    /// Data input coordinates
-    int pendingRequestsX;
-    int pendingRequestsY;
-
-    int runningRequestsX;
-    int runningRequestsY;
 
 
     int beaconsX;

@@ -19,7 +19,8 @@ TEMPLATE = lib
 
 SOURCES += \
     ui.cpp \
-    userinput.cpp
+    userinput.cpp \
+    backenduitab.cpp 
 
 #LIBS += -lncurses \
 #        -ltinfo \
@@ -28,6 +29,7 @@ SOURCES += \
 HEADERS += \
     ui.h \
     userinput.h \
+    backenduitab.h \
     uitab.h
 
 INCLUDEPATH += ../Controller \

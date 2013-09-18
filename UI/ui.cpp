@@ -115,34 +115,6 @@ void UI::drawFrame()
 }
 
 
-void UI::backendStatus(int pendingRequestCount, QList<RestRequest *> *runningRequests)
-{
-    /// Clear old data from screen
-    for(int i = 0; i < beaconsY; i++)
-    {
-        move(i, 0);
-        clrtoeol();
-    }
-
-    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
-
-    move(pendingRequestsY, pendingRequestsX);
-    addstr("Pending REST requests: ");
-    addstr(QByteArray::number(pendingRequestCount).data());
-
-    move(runningRequestsY, runningRequestsX);
-    addstr("Running REST requests: ");
-    addstr(QByteArray::number(runningRequests->size()).data());
-
-    for(int i = 0; i < runningRequests->size(); i++)
-    {
-        move(runningRequestsY + 2 + i, runningRequestsX);
-        addstr(QByteArray::number(i + 1).data());
-        addstr(": Request type ");
-        addstr(runningRequests->at(i)->requestTypeToString().toAscii().data());
-    }
-    refresh();
-}
 
 void UI::rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage)
 {
