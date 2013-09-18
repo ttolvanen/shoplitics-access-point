@@ -837,6 +837,15 @@ bool BackendRestConnection::getAp()
 {
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+    /// Check if there already is a GetAp request in the queue
+    foreach(RestRequest *req, m_requestQueue)
+    {
+        if(req->type() == BackendRestConnection::GetAp)
+        {
+            return true;
+        }
+    }
+
     QUrl url(urlBase() + "/");
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url);
     m_requestQueue.enqueue(request);
