@@ -4,10 +4,19 @@
 
 void endCurses();
 
-UI::UI()
+UI::UI(const QByteArray &uid)
 {
     MAX_COLS = 157;
     MAX_ROWS = 46;
+
+    inputThread = new QThread(this);
+    input       = new UserInput();
+    input->moveToThread(inputThread);
+    QObject::connect(this, SIGNAL(startInput()), input, SLOT(inputLoop()), Qt::QueuedConnection);
+    QObject::connect(input, SIGNAL(quit()), this, SIGNAL(quit()), Qt::QueuedConnection);
+    inputThread->start();
+
+    m_uid = uid;
     /**
      * This will put the console into curses mode.  If curses mode is being
      * entered for the first time, the screen will be cleared.  If it is
@@ -20,9 +29,10 @@ UI::UI()
     intrflush(stdscr, false);
     keypad(stdscr, true);
     atexit(endCurses);  // Make sure endCurses() is called when program ends.
+    curs_set(0);
 //    curses_started = true;
 
-    drawFrame("AP Monitor", 0, 0, LINES-1, COLS-1);
+    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
 
     selectedTab = 0;
 
@@ -37,10 +47,15 @@ UI::UI()
 
     tagsX    = 55;
     tagsY    = 25;
+
+    /// Start the input loop
+    emit startInput();
 }
 
 UI::~UI()
 {
+    inputThread->quit();
+    inputThread->wait();
     endCurses();
 }
 
@@ -103,7 +118,7 @@ void UI::backendStatus(int pendingRequestCount, QList<RestRequest *> *runningReq
         clrtoeol();
     }
 
-    drawFrame("AP Monitor", 0, 0, LINES-1, COLS-1);
+    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
 
     move(pendingRequestsY, pendingRequestsX);
     addstr("Pending REST requests: ");
@@ -130,7 +145,7 @@ void UI::rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage
     move(beaconsY, beaconsX);
     /// Clear old data from screen
     clrtobot();
-    drawFrame("AP Monitor", 0, 0, LINES-1, COLS-1);
+    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
     move(beaconsY, beaconsX);
 
     attron(A_UNDERLINE);

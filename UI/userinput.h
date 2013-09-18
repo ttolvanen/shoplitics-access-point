@@ -1,0 +1,20 @@
+#ifndef USERINPUT_H
+#define USERINPUT_H
+
+#include <QObject>
+
+class UserInput : public QObject
+{
+    Q_OBJECT
+public:
+    explicit UserInput(QObject *parent = 0);
+    
+signals:
+    void quit();
+    
+private slots:
+    void inputLoop();
+    
+};
+
+#endif // USERINPUT_H

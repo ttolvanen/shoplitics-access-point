@@ -18,14 +18,16 @@ TEMPLATE = lib
 
 
 SOURCES += \
-    ui.cpp
+    ui.cpp \
+    userinput.cpp
 
 #LIBS += -lncurses \
 #        -ltinfo \
 #        -lqjson
 
 HEADERS += \
-    ui.h
+    ui.h \
+    userinput.h
 
 INCLUDEPATH += ../Controller \
                ../Common/

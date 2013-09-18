@@ -4,14 +4,16 @@
 #include <QObject>
 #include <QList>
 #include <QByteArray>
+#include <QThread>
 
+#include "userinput.h"
 #include "backendrestconnection.h"
 
 class UI : public QObject
 {
     Q_OBJECT
 public:
-    UI();
+    UI(const QByteArray &uid);
     ~UI();
 
 private slots:
@@ -31,14 +33,25 @@ private slots:
     void backendStatus(int pendingRequestCount, QList<RestRequest*> *runningRequests);
     /// @todo Create a separate class for this (and for the other core types as well)
     void rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage);
+
+signals:
+    void startInput();
+    void quit();
+
 private:
     int selectedTab;
 
     int MAX_COLS;
     int MAX_ROWS;
 
+    QThread *inputThread;
+    UserInput *input;
+
     QQueue<int> m_heardBeaconsList;
     QQueue<int> m_heardTagsList;
+
+    QByteArray m_uid;
+
     /// Data input coordinates
     int pendingRequestsX;
     int pendingRequestsY;

@@ -171,7 +171,7 @@ int main(int argc, char *argv[])
             }
         }
 
-        ui = new UI();
+        ui = new UI(data.value("Core").toMap().value("APID").toByteArray());
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(comm, endpoint, client, server, display, backend, data, &a);
@@ -225,6 +225,7 @@ int main(int argc, char *argv[])
     #endif
 #elif CONTROLLER_LOGIC == CL_RTLS
         core = new RtlsCore(comm, endpoint, client, server, display, backend, data, &a);
+        QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
         QObject::connect(core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
         QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), ui, SLOT(backendStatus(int,QList<RestRequest*>*)));
 #endif
@@ -250,7 +251,7 @@ noSavedData:
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A3";
 
-        ui = new UI();
+        ui = new UI(apid.toAscii());
 #if CONTROLLER_LOGIC == CL_SC1
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(comm, endpoint, client, server, display, backend, apid, &a);
@@ -290,6 +291,7 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_RTLS
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
+        QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
         QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
         QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), ui, SLOT(backendStatus(int,int,QList<RestRequest*>*)));
 #endif
@@ -326,7 +328,8 @@ noSavedData:
 #if CONTROLLER_LOGIC == CL_P2D
     delete rtlsBackend;
 #endif
-//    delete core;
+    delete ui;
+    delete core;
     //qDebug() << "Software exiting";
 
     return retval;
