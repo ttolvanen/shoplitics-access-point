@@ -3,29 +3,22 @@
 
 #define CTRL_X 24
 
-UserInput::UserInput(QObject *parent) :
-    QObject(parent)
-{
-}
-
 void UserInput::inputLoop()
 {
-    char ch;
+    int key;
     bool done = false;
     while (!done)
     {
-        ch = getch();
-        if(ch != ERR) 
+        key = getch();
+        /// Consume only the exit keypress here, send everything else to the UI class
+        if(key == CTRL_X)
         {
-            switch(ch) 
-            {
-                case CTRL_X:
-                    emit quit();
-                    done = true;
-                    break;
-                default:
-                    break;
-            }
+            emit quit();
+            done = true;
+        }
+        else if(key != ERR)
+        {
+            emit input(key);
         }
     }
 }

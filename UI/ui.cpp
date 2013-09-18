@@ -9,12 +9,12 @@ UI::UI(const QByteArray &uid)
     MAX_COLS = 157;
     MAX_ROWS = 46;
 
-    inputThread = new QThread(this);
-    input       = new UserInput();
-    input->moveToThread(inputThread);
-    QObject::connect(this, SIGNAL(startInput()), input, SLOT(inputLoop()), Qt::QueuedConnection);
-    QObject::connect(input, SIGNAL(quit()), this, SIGNAL(quit()), Qt::QueuedConnection);
-    inputThread->start();
+    m_inputThread = new QThread(this);
+    m_input       = new UserInput();
+    m_input->moveToThread(m_inputThread);
+    QObject::connect(this, SIGNAL(startInput()), m_input, SLOT(inputLoop()), Qt::QueuedConnection);
+    QObject::connect(m_input, SIGNAL(quit()), this, SIGNAL(quit()), Qt::QueuedConnection);
+    m_inputThread->start();
 
     m_uid = uid;
     /**
@@ -28,13 +28,15 @@ UI::UI(const QByteArray &uid)
     noecho();
     intrflush(stdscr, false);
     keypad(stdscr, true);
-    atexit(endCurses);  // Make sure endCurses() is called when program ends.
-    curs_set(0);
+    atexit(endCurses);          ///< Make sure endCurses() is called when program ends.
+    curs_set(0);                ///< Disable cursor
 //    curses_started = true;
 
-    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
+    //drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
+    drawFrame();
 
-    selectedTab = 0;
+    m_selectedTab = 0;
+    m_tabs.append(new BackendUiTab());
 
     pendingRequestsX = 2;
     pendingRequestsY = 2;
@@ -54,19 +56,26 @@ UI::UI(const QByteArray &uid)
 
 UI::~UI()
 {
-    inputThread->quit();
-    inputThread->wait();
+    m_inputThread->quit();
+    m_inputThread->wait();
     endCurses();
 }
 
+void UI::addTab(UiTab *tab)
+{
+    tab->setParent(this);
+    QObject::connect(tab, SIGNAL(drawFrame()), this, SLOT(drawFrame()));
+    m_tabs.append(tab);
+}
 
-void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, int endcol)
+//void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, int endcol)
+void UI::drawFrame()
 {
     /// Check if we are going over the max values
     if(endrow > MAX_ROWS) endrow = MAX_ROWS;
     if(endcol > MAX_COLS) endcol = MAX_COLS;
-    int saverow, savecol;
-    getyx(stdscr,saverow,savecol);
+//    int saverow, savecol;
+//    getyx(stdscr,saverow,savecol);
     mvaddch(startrow,startcol,ACS_ULCORNER);
     for (int i = startcol + 1; i < endcol; i++)
     {
@@ -84,27 +93,24 @@ void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, in
         addch(ACS_HLINE);
     }
     addch(ACS_LRCORNER);
-    /// Write header text to top middle of the frame
-    /// First we check if any text was passed to the method
-    if(!header.isEmpty())
-    {
-        /// Next we check if the text fits in the frame and set the textLength accordingly
-        int frameWidth = endcol - startcol;
-        int textLength;
-        if(header.length() > (frameWidth - 2))
-        {
-            textLength = frameWidth - 2;
-        }
-        else
-        {
-            textLength = header.length();
-        }
-        move(startrow, (frameWidth / 2) - (textLength / 2));
+
+       // /// Next we check if the text fits in the frame and set the textLength accordingly
+       // int frameWidth = endcol - startcol;
+       // int textLength;
+       // if(header.length() > (frameWidth - 2))
+       // {
+       //     textLength = frameWidth - 2;
+       // }
+       // else
+       // {
+       //     textLength = header.length();
+       // }
+       // move(startrow, (frameWidth / 2) - (textLength / 2));
         attron(A_BOLD);
         addnstr(header.data(), textLength);
         attroff(A_BOLD);
-    }
-    move(saverow,savecol);
+
+//    move(saverow,savecol);
     refresh();
 }
 
@@ -170,6 +176,59 @@ void UI::rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage
         addstr(QByteArray::number(m_heardTagsList.at(i)).data());
     }
     refresh();
+}
+
+void UI::input(int key)
+{
+    /// First we pass the input to the selected tab
+    if(m_tabs.at(m_selectedTab)->input(key))
+    {
+        return;
+    }
+    /// If the tab didn't consume the input we check the input here
+    switch(key)
+    {
+        /* This is consumed in the input thread itself
+        case CTRL_X:
+            emit quit();
+            break;*/
+        case '\t':          ///< TAB
+            changeTab(true);
+            break;
+        case KEY_BTAB:      ///< Shift-TAB
+            changeTab(false);
+            break;
+        default:
+            break;
+    }
+}
+
+void UI::draw()
+{
+    /// Draw the contents of the current tab
+    m_tabs.at(m_selectedTab)->draw();
+
+    /// Draw the outer frame
+    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
+}
+
+void UI::changeTab(bool forward)
+{
+    /// Unselect current tab
+    m_tabs.at(m_selectedTab)->unselect();
+    /// Change selected tab according to the forward parameter
+    if(forward)
+    {
+        m_selectedTab++;
+        if(m_selectedTab >= m_tabs.size()) m_selectedTab = 0;
+    }
+    else
+    {
+        m_selectedTab--;
+        if(m_selectedTab < 0) m_selectedTab = m_tabs.size() - 1;
+    }
+    /// Select new tab
+    m_tabs.at(m_selectedTab)->select();
 }
 
 /**
