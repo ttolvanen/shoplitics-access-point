@@ -6,14 +6,12 @@ void endCurses();
 
 UI::UI(const QByteArray &uid)
 {
-    MAX_COLS = 157;
-    MAX_ROWS = 46;
-
     m_inputThread = new QThread(this);
     m_input       = new UserInput();
     m_input->moveToThread(m_inputThread);
     QObject::connect(this, SIGNAL(startInput()), m_input, SLOT(inputLoop()), Qt::QueuedConnection);
     QObject::connect(m_input, SIGNAL(quit()), this, SIGNAL(quit()), Qt::QueuedConnection);
+    QObject::connect(m_input, SIGNAL(input(int)), this, SLOT(input(int)), Qt::QueuedConnection);
     m_inputThread->start();
 
     m_uid = uid;
@@ -36,13 +34,6 @@ UI::UI(const QByteArray &uid)
     drawFrame();
 
     m_selectedTab = 0;
-    m_tabs.append(new BackendUiTab());
-
-    pendingRequestsX = 2;
-    pendingRequestsY = 2;
-
-    runningRequestsX = 2;
-    runningRequestsY = 4;
 
     beaconsX = 2;
     beaconsY = 25;
@@ -64,91 +55,67 @@ UI::~UI()
 void UI::addTab(UiTab *tab)
 {
     tab->setParent(this);
+    /// Connect the signal that is used to command the ui to draw the outer frame of the screen
     QObject::connect(tab, SIGNAL(drawFrame()), this, SLOT(drawFrame()));
+    /// If this is the first tab added, we need to select it
+    if(m_tabs.isEmpty()) tab->select();
     m_tabs.append(tab);
 }
 
 //void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, int endcol)
 void UI::drawFrame()
 {
-    /// Check if we are going over the max values
-    if(endrow > MAX_ROWS) endrow = MAX_ROWS;
-    if(endcol > MAX_COLS) endcol = MAX_COLS;
-//    int saverow, savecol;
-//    getyx(stdscr,saverow,savecol);
+    int startrow = 0, startcol = 0;
     mvaddch(startrow,startcol,ACS_ULCORNER);
-    for (int i = startcol + 1; i < endcol; i++)
+    for (int i = startcol + 1; i < MAX_COLS; i++)
     {
         addch(ACS_HLINE);
     }
     addch(ACS_URCORNER);
-    for (int i = startrow +1; i < endrow; i++) 
+    for (int i = startrow +1; i < MAX_ROWS; i++) 
     {
         mvaddch(i,startcol,ACS_VLINE);
-        mvaddch(i,endcol,ACS_VLINE);
+        mvaddch(i,MAX_COLS,ACS_VLINE);
     }
-    mvaddch(endrow,startcol,ACS_LLCORNER);
-    for (int i = startcol + 1; i < endcol; i++)
+    mvaddch(MAX_ROWS,startcol,ACS_LLCORNER);
+    for (int i = startcol + 1; i < MAX_COLS; i++)
     {
         addch(ACS_HLINE);
     }
     addch(ACS_LRCORNER);
 
-       // /// Next we check if the text fits in the frame and set the textLength accordingly
-       // int frameWidth = endcol - startcol;
-       // int textLength;
-       // if(header.length() > (frameWidth - 2))
-       // {
-       //     textLength = frameWidth - 2;
-       // }
-       // else
-       // {
-       //     textLength = header.length();
-       // }
-       // move(startrow, (frameWidth / 2) - (textLength / 2));
-        attron(A_BOLD);
-        addnstr(header.data(), textLength);
-        attroff(A_BOLD);
+    /// Print the UID on the top of the screen
+    move(startrow, (MAX_COLS / 2) - (m_uid.length() / 2));
+    attron(A_BOLD);
+    addnstr(m_uid.data(), m_uid.length());
+    attroff(A_BOLD);
 
-//    move(saverow,savecol);
+    move(MAX_ROWS, 2);
+    /// Print the tab names to the bottom of the screen
+    for(int i = 0; (i < m_tabs.size()) && (i < (MAX_COLS / 9)); i++)
+    {
+        addch(ACS_VLINE);
+        attron(A_UNDERLINE);
+        /// Draw the current tab name in bold
+        if(i == m_selectedTab)
+        {
+            attron(A_BOLD);
+            addstr(m_tabs.at(i)->name().data());
+            attroff(A_BOLD);
+        }
+        else
+        {
+            addstr(m_tabs.at(i)->name().data());
+        }
+        attroff(A_UNDERLINE);
+        addch(ACS_VLINE);
+    }
+
     refresh();
 }
 
 
 
-void UI::rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage)
-{
-    m_heardBeaconsList.enqueue(beaconsHeardLastCycle);
-    if(m_heardBeaconsList.size() > 10) m_heardBeaconsList.dequeue();
-    move(beaconsY, beaconsX);
-    /// Clear old data from screen
-    clrtobot();
-    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
-    move(beaconsY, beaconsX);
-
-    attron(A_UNDERLINE);
-    addstr("Amount of beacons heard in the previous cycles");
-    attroff(A_UNDERLINE);
-    for(int i = 0; i < m_heardBeaconsList.size(); i++)
-    {
-        move(beaconsY+i+1, beaconsX);
-        addstr(QByteArray::number(m_heardBeaconsList.at(i)).data());
-    }
-
-
-    m_heardTagsList.enqueue(tagsHeardLastCycleAverage);
-    if(m_heardTagsList.size() > 10) m_heardTagsList.dequeue();
-    move(tagsY, tagsX);
-    attron(A_UNDERLINE);
-    addstr("Average of the tags heard in the previous cycles");
-    attroff(A_UNDERLINE);
-    for(int i = 0; i < m_heardTagsList.size(); i++)
-    {
-        move(tagsY+i+1, tagsX);
-        addstr(QByteArray::number(m_heardTagsList.at(i)).data());
-    }
-    refresh();
-}
 
 void UI::input(int key)
 {
@@ -175,14 +142,6 @@ void UI::input(int key)
     }
 }
 
-void UI::draw()
-{
-    /// Draw the contents of the current tab
-    m_tabs.at(m_selectedTab)->draw();
-
-    /// Draw the outer frame
-    drawFrame("AP " + m_uid, 0, 0, LINES-1, COLS-1);
-}
 
 void UI::changeTab(bool forward)
 {
@@ -201,6 +160,10 @@ void UI::changeTab(bool forward)
     }
     /// Select new tab
     m_tabs.at(m_selectedTab)->select();
+    /// Draw tab static content
+    m_tabs.at(m_selectedTab)->drawBackground();
+    /// Draw the frame
+    drawFrame();
 }
 
 /**

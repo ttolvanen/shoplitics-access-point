@@ -1,6 +1,9 @@
 #ifndef UI_H
 #define UI_H
 
+#define MAX_COLS 157
+#define MAX_ROWS 46
+
 #include <QObject>
 #include <QList>
 #include <QByteArray>
@@ -8,7 +11,6 @@
 
 #include "userinput.h"
 #include "uitab.h"
-#include "backenduitab.h"
 #include "backendrestconnection.h"
 
 class UI : public QObject
@@ -19,11 +21,8 @@ public:
     ~UI();
 
 private slots:
-    /// Data input slots
-    void backendStatus(int pendingRequestCount, QList<RestRequest*> *runningRequests);
-    /// @todo Create a separate class for this (and for the other core types as well)
-    void rtlsCoreStatus(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage);
-
+    /// Used to process input received from the input thread
+    void input(int key);
 public slots:
     /// This method draws the outer frame of the window
     void drawFrame();
@@ -37,9 +36,6 @@ signals:
 private:
     int m_selectedTab;
     QList<UiTab*> m_tabs;
-
-    int MAX_COLS;
-    int MAX_ROWS;
 
     QThread *m_inputThread;
     UserInput *m_input;

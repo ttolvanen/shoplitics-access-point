@@ -3,6 +3,11 @@
 
 #define CTRL_X 24
 
+
+UserInput::UserInput(QObject *parent) : QObject(parent)
+{
+}
+
 void UserInput::inputLoop()
 {
     int key;
@@ -22,3 +27,4 @@ void UserInput::inputLoop()
         }
     }
 }
+

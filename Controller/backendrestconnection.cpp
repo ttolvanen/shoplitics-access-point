@@ -492,7 +492,7 @@ void BackendRestConnection::getRequestFinished()
             m_requestQueue.append(request);
         }
     }
-    emit status(m_requestQueue.size(), &m_runningRequestsList);
+    emit status(m_requestQueue, m_runningRequestsList);
 }
 
 void BackendRestConnection::putRequestFinished()
@@ -539,13 +539,13 @@ void BackendRestConnection::putRequestFinished()
 //            m_requestQueue.prepend(request);
             /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
             m_requestQueue.append(request);
-            emit status(m_requestQueue.size(), &m_runningRequestsList);
+            emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
     }
     emit response(request->type());
     delete request;
-    emit status(m_requestQueue.size(), &m_runningRequestsList);
+    emit status(m_requestQueue, m_runningRequestsList);
 }
 
 void BackendRestConnection::postRequestFinished()
@@ -591,12 +591,12 @@ void BackendRestConnection::postRequestFinished()
 //            m_requestQueue.prepend(request);
             /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
             m_requestQueue.append(request);
-            emit status(m_requestQueue.size(), &m_runningRequestsList);
+            emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
     }
     emit response(request->type());
-    emit status(m_requestQueue.size(), &m_runningRequestsList);
+    emit status(m_requestQueue, m_runningRequestsList);
     delete request;
 }
 
@@ -628,7 +628,7 @@ void BackendRestConnection::deleteRequestFinished()
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "DELETE done";
         emit response(request->type(), request->metaData());    ///< metaData (should) contain the value that was deleted (ActionID)
-        emit status(m_requestQueue.size(), &m_runningRequestsList);
+        emit status(m_requestQueue, m_runningRequestsList);
         delete request;
     }
     else
@@ -643,7 +643,7 @@ void BackendRestConnection::deleteRequestFinished()
 //        m_requestQueue.prepend(request);
         /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
         m_requestQueue.append(request);
-        emit status(m_requestQueue.size(), &m_runningRequestsList);
+        emit status(m_requestQueue, m_runningRequestsList);
     }
 }
 
@@ -1204,7 +1204,7 @@ bool BackendRestConnection::startNextRequest()
                             + " seconds", "");
             }
         }
-        emit status(m_requestQueue.size(), &m_runningRequestsList);
+        emit status(m_requestQueue, m_runningRequestsList);
         return false;
     }
     QNetworkRequest netreq;
@@ -1291,12 +1291,12 @@ bool BackendRestConnection::startNextRequest()
         /// Insert request to the m_runningRequestsList
         m_runningRequestsList.append(request);
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Running requests" << m_runningRequestsList.size();
-        emit status(m_requestQueue.size(), &m_runningRequestsList);
+        emit status(m_requestQueue, m_runningRequestsList);
         return true;
     }
     else
     {
-        emit status(m_requestQueue.size(), &m_runningRequestsList);
+        emit status(m_requestQueue, m_runningRequestsList);
         return false;
     }
 }

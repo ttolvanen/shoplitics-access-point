@@ -1,6 +1,7 @@
 #include "backenduitab.h"
+#include "ncurses.h"
 
-BackendUiTab::BackendUiTab()
+BackendUiTab::BackendUiTab() : UiTab("Backend")
 {
     m_pendingRequestsCoord.setX(2);
     m_pendingRequestsCoord.setY(2);
@@ -9,7 +10,7 @@ BackendUiTab::BackendUiTab()
     m_runningRequestsCoord.setY(2);
 }
 
-void BackendUiTab::backendStatus(QList<RestRequest*> *pendingRequests, QList<RestRequest *> *runningRequests)
+void BackendUiTab::backendStatus(const QList<RestRequest*> &pendingRequests, const QList<RestRequest *> &runningRequests)
 {
     drawBackground();
     drawData(pendingRequests, runningRequests);
@@ -24,33 +25,45 @@ void BackendUiTab::drawBackground()
 
     move(m_pendingRequestsCoord.y(), m_pendingRequestsCoord.y());
     addstr("Pending REST requests: ");
-    addstr(QByteArray::number(m_pendingRequestCount).data());
 
     move(m_runningRequestsCoord.y(), m_runningRequestsCoord.x());
     addstr("Running REST requests: ");
-    addstr(QByteArray::number(m_runningRequests->size()).data());
 
-    for(int i = 0; i < runningRequests->size(); i++)
+}
+
+void BackendUiTab::drawData(const QList<RestRequest*> &pendingRequests, const QList<RestRequest *> &runningRequests)
+{
+    /// Don't do anything if this tab isn't selected
+    if(!m_selected) return;
+
+    /// Print the request counts
+    move(m_pendingRequestsCoord.y(), m_pendingRequestsCoord.x() + 23);
+    addstr(QByteArray::number(pendingRequests.size()).data());
+
+    move(m_runningRequestsCoord.y(), m_runningRequestsCoord.x() + 23);
+    addstr(QByteArray::number(runningRequests.size()).data());
+
+    /// Print the request types
+    for(int i = 0; i < pendingRequests.size(); i++)
     {
-        move(runningRequestsY + 2 + i, runningRequestsX);
+        move(m_pendingRequestsCoord.y() + 2 + i, m_pendingRequestsCoord.x());
         addstr(QByteArray::number(i + 1).data());
         addstr(": Request type ");
-        addstr(runningRequests->at(i)->requestTypeToString().toAscii().data());
+        addstr(pendingRequests.at(i)->requestTypeToString().toAscii().data());
     }
-    /// Call the drawFrame method of the parent object, if it is set
-    UI *parent = qobject_cast<UI*>(this->parent());
-    if(parent)
+
+    for(int i = 0; i < runningRequests.size(); i++)
     {
-        parent->drawFrame();
+        move(m_runningRequestsCoord.y() + 2 + i, m_runningRequestsCoord.x());
+        addstr(QByteArray::number(i + 1).data());
+        addstr(": Request type ");
+        addstr(runningRequests.at(i)->requestTypeToString().toAscii().data());
     }
+    /// Draw the frame
+    emit drawFrame();
 }
 
-void BackendUiTab::drawData(QList<RestRequest*> *pendingRequests, QList<RestRequest*> *runningRequests)
-{
-    
-}
-
-bool input(int key)
+bool BackendUiTab::input(int key)
 {
     Q_UNUSED(key);
     return false;

@@ -4,8 +4,6 @@
 #include <QObject>
 #include <QPoint>
 
-#include "ncurses.h"
-#include "ui.h"
 
 class UiTab : public QObject
 {
@@ -23,8 +21,34 @@ public slots:
     {
         m_selected = false;
     }
+
+    const QByteArray &name() const
+    {
+        return m_tabName;
+    }
+
+    void setName(const QByteArray &name)
+    {
+        m_tabName = name.left(7);
+    }
+
+signals:
+    void drawFrame();
+
 protected:
+    UiTab()
+    {
+        m_selected = false;
+    }
+
+    UiTab(const QByteArray &name)
+    {
+        m_selected = false;
+        m_tabName  = name.left(7);
+    }
+
     bool m_selected;
+    QByteArray m_tabName;
 };
 
 #endif // UITAB_H
