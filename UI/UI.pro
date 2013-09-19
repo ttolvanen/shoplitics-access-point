@@ -20,7 +20,9 @@ TEMPLATE = lib
 SOURCES += \
     ui.cpp \
     userinput.cpp \
-    backenduitab.cpp 
+    backenduitab.cpp \ 
+    testuitab.cpp \
+    rtlsuitab.cpp
 
 #LIBS += -lncurses \
 #        -ltinfo \
@@ -30,7 +32,9 @@ HEADERS += \
     ui.h \
     userinput.h \
     backenduitab.h \
-    uitab.h
+    uitab.h \
+    testuitab.h \
+    rtlsuitab.h
 
 INCLUDEPATH += ../Controller \
                ../Common/

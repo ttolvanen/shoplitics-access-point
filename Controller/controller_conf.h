@@ -13,4 +13,6 @@
 //#define CONTROLLER_LOGIC CL_P2D
 #define CONTROLLER_LOGIC CL_RTLS
 
+#define USE_UI
+
 #endif // CONTROLLER_CONF_H

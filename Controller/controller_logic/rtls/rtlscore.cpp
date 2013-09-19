@@ -534,29 +534,38 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             {
                 tagList = parseApRssiList(data.data() + 2, tagRowCount);
             }
-
+#ifdef USE_UI
+            /// Get status info
             int beaconCount = 0, tagCount = 0;
             beaconCount = m_rtlsDataList.size();
+            QMap<QString, int> beaconRSSIList;
+            for(int i = 0; i < m_rtlsDataList.size(); i++)
+            {
+                beaconRSSIList.insert(m_rtlsDataList.at(i).toMap().value("DeviceId").toString(),
+                                      m_rtlsDataList.at(i).toMap().value("RSSI").toInt());
+            }
+#endif
             if(!tagList.isEmpty())
             {
                 apMap.insert("Tags", tagList);
                 m_rtlsDataList.append(apMap);
             }
-            else
+#ifdef USE_UI
+            /// Calculate the heard tags average
+            for(int i = 0; i < m_rtlsDataList.size(); i++)
             {
-                for(int i = 0; i < m_rtlsDataList.size(); i++)
-                {
-                    tagCount += m_rtlsDataList.at(i).toMap().value("Tags").toList().size();
-                }
-                tagCount = tagCount / (m_rtlsDataList.size() + 1);
+                tagCount += m_rtlsDataList.at(i).toMap().value("Tags").toList().size();
             }
+            tagCount = tagCount / (m_rtlsDataList.size() + 1);
+            /// Send status to the UI
+            emit status(beaconCount, tagCount, beaconRSSIList);
+#endif
             /// If there is any gathered data, send it to backend and clear the list
             if(!m_rtlsDataList.isEmpty())
             {
                 m_backend->postRtls(m_rtlsDataList);
                 m_rtlsDataList.clear();
             }
-            emit status(beaconCount, tagCount);
         }
     }
 }

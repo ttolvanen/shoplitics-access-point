@@ -1,6 +1,7 @@
 #ifndef RTLSCORE_H
 #define RTLSCORE_H
 
+#include "controller_conf.h"
 #include "controllercore.h"
 #include "actions/firmwareactions.h"
 #include "actions/isfbaction.h"
@@ -51,7 +52,7 @@ protected slots:
     bool sendB2BMeasurementDataToBackend();
 
 signals:
-    void status(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage);
+    void status(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage, QMap<QString, int> &beaconRSSIList);
 
 private:
     QByteArray m_d0Data;

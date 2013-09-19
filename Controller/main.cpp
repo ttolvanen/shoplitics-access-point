@@ -10,6 +10,9 @@
 #include "controllercore.h"
 
 #include "ui.h"
+#include "backenduitab.h"
+#include "rtlsuitab.h"
+#include "testuitab.h"
 
 #include "displaydevice.h"
 #include "basiccommunication.h"
@@ -114,8 +117,10 @@ int main(int argc, char *argv[])
     QObject::connect(server,   SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
     QObject::connect(comm,     SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
 
+#ifdef USE_UI
     /** UI **/
     UI *ui;
+#endif
 
     /** Controller classes **/
     ControllerCore *core;
@@ -171,7 +176,9 @@ int main(int argc, char *argv[])
             }
         }
 
+#ifdef USE_UI
         ui = new UI(data.value("Core").toMap().value("APID").toByteArray());
+#endif
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(comm, endpoint, client, server, display, backend, data, &a);
@@ -225,10 +232,21 @@ int main(int argc, char *argv[])
     #endif
 #elif CONTROLLER_LOGIC == CL_RTLS
         core = new RtlsCore(comm, endpoint, client, server, display, backend, data, &a);
+#ifdef USE_UI
+        /// Create tabs
+        /// @todo Common tabs should be created in one place (backend for example)
+        BackendUiTab *backendTab = new BackendUiTab();
+        ui->addTab(backendTab);
+        RtlsUiTab *rtlsTab = new RtlsUiTab();
+        ui->addTab(rtlsTab);
+        TestUiTab *testTab = new TestUiTab();
+        ui->addTab(testTab);
+        /// Connect UI signals
+        QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
+        QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
         QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
-        QObject::connect(core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
-        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), ui, SLOT(backendStatus(int,QList<RestRequest*>*)));
-#endif
+#endif  // USE_UI
+#endif  // CONTROLLER_LOGIC
     }
     else
     {
@@ -250,8 +268,10 @@ noSavedData:
         }
 //        apid = "88888888888888A0";
 //        apid = "88888888888888A3";
-
+#ifdef USE_UI
         ui = new UI(apid.toAscii());
+#endif
+
 #if CONTROLLER_LOGIC == CL_SC1
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new SC1_Core(comm, endpoint, client, server, display, backend, apid, &a);
@@ -291,10 +311,22 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_RTLS
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
+#ifdef USE_UI
+        /// Create tabs
+        /// @todo Common tabs should be created in one place (backend for example)
+        BackendUiTab *backendTab = new BackendUiTab();
+        ui->addTab(backendTab);
+        RtlsUiTab *rtlsTab = new RtlsUiTab();
+        ui->addTab(rtlsTab);
+        TestUiTab *testTab = new TestUiTab();
+        ui->addTab(testTab);
+        /// Connect UI signals
+        QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
+        QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
         QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
-        QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
-        QObject::connect(backend, SIGNAL(status(int,QList<RestRequest*>*)), ui, SLOT(backendStatus(int,int,QList<RestRequest*>*)));
-#endif
+//        QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
+#endif  // USE_UI
+#endif  // CONTROLLER_LOGIC
     }
 
     /// Client logging signals
@@ -328,7 +360,9 @@ noSavedData:
 #if CONTROLLER_LOGIC == CL_P2D
     delete rtlsBackend;
 #endif
+#ifdef USE_UI
     delete ui;
+#endif
     delete core;
     //qDebug() << "Software exiting";
 
