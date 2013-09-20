@@ -11,6 +11,7 @@
 
 #include "ui.h"
 #include "backenduitab.h"
+#include "rawoutputuitab.h"
 #include "rtlsuitab.h"
 #include "testuitab.h"
 
@@ -239,12 +240,18 @@ int main(int argc, char *argv[])
         ui->addTab(backendTab);
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
+        RawOutputUiTab *rawoutputTab = new RawOutputUiTab();
+        ui->addTab(rawoutputTab);
         TestUiTab *testTab = new TestUiTab();
         ui->addTab(testTab);
         /// Connect UI signals
         QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
         QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
         QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
+
+        /// Raw output signals
+        QObject::connect(backend, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+        QObject::connect(core, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC
     }
@@ -313,17 +320,23 @@ noSavedData:
         core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
 #ifdef USE_UI
         /// Create tabs
-        /// @todo Common tabs should be created in one place (backend for example)
+        /// @todo Common tabs should be created in one place (backend & rawoutput for example)
         BackendUiTab *backendTab = new BackendUiTab();
         ui->addTab(backendTab);
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
+        RawOutputUiTab *rawoutputTab = new RawOutputUiTab();
+        ui->addTab(rawoutputTab);
         TestUiTab *testTab = new TestUiTab();
         ui->addTab(testTab);
         /// Connect UI signals
         QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
         QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
         QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
+
+        /// Raw output signals
+        QObject::connect(backend, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+        QObject::connect(core, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
 //        QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC

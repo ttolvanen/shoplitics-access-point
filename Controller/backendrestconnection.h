@@ -101,6 +101,7 @@ signals:
 
     void status(const QList<RestRequest *> &pendingRequests, const QList<RestRequest*> &runningRequests);
 
+    void rawOutput(const QString &output) const;
 public slots:
     /// Get all Actions for this AP that are newer than the given ActionID
     bool getActions(const QString &minActionID);
@@ -504,6 +505,7 @@ private slots:
         }
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
 //                 << bytesReceived << "bytes out of" << bytesTotal;
+        emit rawOutput("Download progress, received " + QString::number(bytesReceived) + " bytes out of " + QString::number(bytesTotal));
     }
 
     void uploadProgress(qint64 bytesSent, qint64 bytesTotal)
@@ -517,12 +519,16 @@ private slots:
         }
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Upload progress, sent"
 //                 << bytesSent << "bytes out of" << bytesTotal;
+        emit rawOutput("Upload progress, sent " + QString::number(bytesSent) + " bytes out of " + QString::number(bytesTotal));
     }
 
     void timeout()
     {
         m_reply->abort();
     }
+
+signals:
+    void rawOutput(const QString &output) const;
 
 private:
     BackendRestConnection::RestRequestType  m_requestType;

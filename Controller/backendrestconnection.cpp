@@ -130,6 +130,7 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     else
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxPendingBackendQueries\" parameter not found in the parameter file, using default value";
+        emit rawOutput("WARNING: \"MaxPendingBackendQueries\" parameter not found in the parameter file, using default value");
         m_maxPendingBackendRequests = 20;
     }
 
@@ -140,6 +141,7 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     else
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"BackendQueryTimeout\" parameter not found in the parameter file, using default value";
+        emit rawOutput("WARNING: \"BackendQueryTimeout\" parameter not found in the parameter file, using default value");
         m_restRequestTimeout = 20000;
     }
 
@@ -150,6 +152,7 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     else
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"MaxBackendRequestTries\" parameter not found in the parameter file, using default value";
+        emit rawOutput("WARNING: \"MaxBackendRequestTries\" parameter not found in the parameter file, using default value");
         m_maxRequestTries = 30;
     }
 
@@ -203,6 +206,7 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     foreach(QVariant var, map.value("BackendRequests").toList())
     {
         RestRequest *request = new RestRequest(var.toMap());
+        QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
         m_requestQueue.enqueue(request);
     }
 
@@ -257,6 +261,7 @@ void BackendRestConnection::requestToken(bool force)
     if(m_tokenRequestPending)
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There is a pending OAuth token request, aborting";
+        emit rawOutput("There is a pending OAuth token request, aborting");
         return;
     }
     /// Forced request are done regardless of expiration time
@@ -265,8 +270,10 @@ void BackendRestConnection::requestToken(bool force)
         if(m_tokenTimeStamp.time() > m_tokenTimeStamp.currentDateTime().time())
         {
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token has not expired yet";
+            emit rawOutput("Token has not expired yet");
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Time Left: " <<
 //                        (m_tokenTimeStamp.toTime_t() - m_tokenTimeStamp.currentDateTime().toTime_t()) << "seconds";
+            emit rawOutput("Time Left: " + QString::number(m_tokenTimeStamp.toTime_t() - m_tokenTimeStamp.currentDateTime().toTime_t()) + " seconds");
             return;
         }
     }
@@ -302,6 +309,8 @@ void BackendRestConnection::receivedToken()
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error while requesting new OAuth token:" << reply->errorString() << "HTTP Status Code: " <<
 //                    reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toString();
+        emit rawOutput("Error while requesting new OAuth token: " + reply->errorString() + " HTTP Status Code: " +
+                        reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toString());
         m_useOAuth = false; /// Try once without the token
         return;
     }
@@ -314,6 +323,7 @@ void BackendRestConnection::receivedToken()
     if(!ok)
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << temp;
+        emit rawOutput("Erroneous token received" + temp);
         m_useOAuth = false; /// Try once without the token
         return;
     }
@@ -323,6 +333,7 @@ void BackendRestConnection::receivedToken()
         m_token = temp;
 
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << m_token;
+        emit rawOutput("Token received" + m_token);
 
         /// Parse expiration time
         QString str = tokenJson.value("access_token").toString();
@@ -344,6 +355,7 @@ void BackendRestConnection::receivedToken()
                 {
                     m_tokenTimeStamp.setTime_t(temptime);
 //                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New token expiration datetime" << m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss");
+                    emit rawOutput("New token expiration datetime" + m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss"));
                 }
                 else
                 {
@@ -356,6 +368,7 @@ void BackendRestConnection::receivedToken()
     else
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous token received" << m_token;
+        emit rawOutput("Erroneous token received" + m_token);
         m_useOAuth = false; /// Try once without the token
     }
 }
@@ -366,6 +379,7 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     if(reply->operation() != operation)
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Wrong request type.";
+        emit rawOutput("Error. Wrong request type");
         return false;
     }
 
@@ -394,6 +408,7 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
 //        if((RESTRequestTypes)reply->property("RequestType").toInt() != GetAPActionQueue && status == 404)
         {
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "REST Request error" << reply->errorString() << ", HTTP status code" << status;
+            emit rawOutput("REST Request error " + reply->errorString() + ", HTTP status code " + QString::number(status));
         }
         return false;
     }
@@ -406,13 +421,13 @@ bool BackendRestConnection::isReplyOK(QNetworkReply *reply, QNetworkAccessManage
     else
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "REST Request error. Request failed. HTTP Status code:" << status;
+        emit rawOutput("REST Request error. Request failed. HTTP Status code:" + QString::number(status));
         return false;
     }
 }
 
 void BackendRestConnection::getRequestFinished()
 {
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Get request response received";
     QNetworkReply *reply = qobject_cast<QNetworkReply *>(sender());
     reply->deleteLater();
 
@@ -431,6 +446,7 @@ void BackendRestConnection::getRequestFinished()
     if(request == 0)
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        emit rawOutput("FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!");
         return;
     }
 
@@ -439,11 +455,6 @@ void BackendRestConnection::getRequestFinished()
     /// Check if the request was successful
     if(isReplyOK(reply, request->operation()))
     {
-//        temp = reply->readAll();
-        /// @note unCompressResponse only returns true at the moment
-//            if(!unCompressResponse(temp)) return;
-//            qDebug() << temp;
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "GET request done";
         /// Parse response data into a QVariant object
         bool ok;
         QJson::Parser jsonParser;
@@ -457,6 +468,8 @@ void BackendRestConnection::getRequestFinished()
         {
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "An error occurred during parsing a response from the backend on line "
 //                                                                                << QString::number(jsonParser.errorLine()) << jsonParser.errorString();
+            emit rawOutput("An error occurred during parsing a response from the backend on line "
+                           + QString::number(jsonParser.errorLine()) + jsonParser.errorString());
         }
 
         /// Delete the request object
@@ -466,6 +479,7 @@ void BackendRestConnection::getRequestFinished()
     {
         /// Error occurred
 //        qDebug() << temp;
+        emit rawOutput(temp);
 
         if(request->type() == GetAPActions || request->type() == GetAllAPActions)
         {
@@ -515,6 +529,7 @@ void BackendRestConnection::putRequestFinished()
     if(request == 0)
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        emit rawOutput("FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!");
         return;
     }
 
@@ -522,6 +537,7 @@ void BackendRestConnection::putRequestFinished()
     if(isReplyOK(reply, request->operation()))
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "PUT done";
+//        emit rawOutput(request->url().toString() + " PUT done");
 //        delete request;
     }
     else
@@ -530,6 +546,7 @@ void BackendRestConnection::putRequestFinished()
         /// Error occurred
 //        qDebug() << temp;
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "PUT failed" << temp;
+        emit rawOutput(request->url().toString() + " PUT failed " + temp);
 
         /// Retry only if status code was 0
         if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
@@ -568,6 +585,7 @@ void BackendRestConnection::postRequestFinished()
     if(request == 0)
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        emit rawOutput("FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!");
         return;
     }
 
@@ -582,6 +600,7 @@ void BackendRestConnection::postRequestFinished()
         /// Error occurred
 //        qDebug() << temp;
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "POST failed" << temp;
+        emit rawOutput(request->url().toString() + " POST failed " + temp);
 
         /// Retry only if status code was 0
         if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
@@ -620,6 +639,7 @@ void BackendRestConnection::deleteRequestFinished()
     if(request == 0)
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!";
+        emit rawOutput("FATAL ERROR. Could not find the done RestRequest in the m_runningRequestsList!");
         return;
     }
 
@@ -634,9 +654,11 @@ void BackendRestConnection::deleteRequestFinished()
     else
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "DELETE request";
+        emit rawOutput(request->url().toString() + " DELETE request");
         QByteArray temp = reply->readAll();
         /// Error occurred
 //        qDebug() << temp;
+        emit rawOutput(temp);
 
         // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
         /// @todo Should we check if the queue is full?
@@ -651,6 +673,7 @@ void BackendRestConnection::deleteRequestFinished()
 void BackendRestConnection::authenticationRequiredError(QNetworkReply */*reply*/, QAuthenticator */*authenticator*/)
 {
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Authentication required to the backend server.";
+    emit rawOutput("Error. Authentication required to the backend server");
     /// @todo requestToken() ?
 }
 
@@ -662,7 +685,9 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
         if(m_tokenTimeStamp < m_tokenTimeStamp.currentDateTime().addSecs(60))
         {
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Current token expiration datetime" << m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss.zzz");
+            emit rawOutput("Current token expiration datetime " + m_tokenTimeStamp.toString("dd.MM yyyy HH:mm:ss.zzz"));
 //            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token expired/expiring, requesting a new one";
+            emit rawOutput("Token expired/expiring, requesting a new one");
             requestToken(true);
             return false;
         }
@@ -711,9 +736,11 @@ bool BackendRestConnection::getActions(const QString &minActionID)
 
     QUrl url(urlBase() + "/actionqueue?min=" + minActionID);
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAPActions, url, true);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -740,9 +767,11 @@ bool BackendRestConnection::getAllActions()
 
     QUrl url(urlBase() + "/actionqueue");
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url, true);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     /// These requests should always be done as soon as possible so we insert this to the front of the queue
     m_requestQueue.prepend(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -753,9 +782,11 @@ bool BackendRestConnection::deleteAction(const QString &actionID)
 //    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/actionqueue/" + actionID);
     RestRequest *request = new RestRequest(QNetworkAccessManager::DeleteOperation, BackendRestConnection::DeleteAPAction, url);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     request->setMetaData(QVariant(actionID));   ///< Set metaData parameter so the Core knows what Actions was deleted when response signal is emitted
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -765,8 +796,10 @@ bool BackendRestConnection::getContent(quint16 minRevisionNo)
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/content?minimumRevision=" + QString::number(minRevisionNo));
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetContent, url);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -777,8 +810,10 @@ bool BackendRestConnection::getAllContent()
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(urlBase() + "/content");
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAllAPActions, url);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -793,8 +828,10 @@ bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords)
     QUrl url(urlBase() + "/rssirecord");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRssiRecords, url, temp);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -806,8 +843,10 @@ bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap
     QUrl url(urlBase() + "/tags/" + tagID.toUpper() + "/status");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutTagStatus, url, status);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -828,8 +867,10 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
     QUrl url(urlBase() + "/tags/" + tagID.toUpper() + "/log");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostTagEvent, url, temp);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -848,8 +889,10 @@ bool BackendRestConnection::getAp()
 
     QUrl url(urlBase() + "/");
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -870,8 +913,10 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
     QUrl url(urlBase() + "/log");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, temp);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -895,8 +940,10 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
     QUrl url(urlBase() + "/status");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, status);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -943,6 +990,7 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
     if(request == 0)
     {
         request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, root);
+        QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
         m_requestQueue.enqueue(request);
     }
     else
@@ -951,6 +999,7 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
         request->setData(root);
     }
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -967,8 +1016,10 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
     QUrl url(urlBase() + "/BeaconRssiMeasurement");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostBeaconRssiMeasurementResults, url, temp);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -980,8 +1031,10 @@ bool BackendRestConnection::getApTags()
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/Tag/?AP=" + m_apId);
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetApTags, url);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -1000,8 +1053,10 @@ bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, con
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + "/api/rtls");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, temp);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -1019,8 +1074,10 @@ bool BackendRestConnection::putGpsFix(const QString &latitude, const QString &lo
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + m_serverPath + "/accesspoint/" + m_apId + "/GpsFix");
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PutOperation, BackendRestConnection::PutApStatus, url, temp);
+    QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
+    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -1033,84 +1090,108 @@ void BackendRestConnection::requestError(QNetworkReply::NetworkError error)
     {
     case QNetworkReply::NoError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: NoError";
+        emit rawOutput("Request error: NoError");
         break;
 
     case QNetworkReply::ConnectionRefusedError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ConnectionRefusedError";
+        emit rawOutput("Request error: ConnectionRefusedError");
         break;
     case QNetworkReply::RemoteHostClosedError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: RemoteHostClosedError";
+        emit rawOutput("Request error: RemoteHostClosedError");
         break;
     case QNetworkReply::HostNotFoundError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: HostNotFoundError";
+        emit rawOutput("Request error: HostNotFoundError");
         break;
     case QNetworkReply::TimeoutError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: TimeoutError";
+        emit rawOutput("Request error: TimeoutError");
         break;
     case QNetworkReply::OperationCanceledError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: OperationCanceledError";
+        emit rawOutput("Request error: OperationCanceledError");
         break;
     case QNetworkReply::SslHandshakeFailedError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: SslHandshakeFailedError";
+        emit rawOutput("Request error: SslHandshakeFailedError");
         break;
 #if QT_VERSION >= 0x040700
     case QNetworkReply::TemporaryNetworkFailureError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: TemporaryNetworkFailureError";
+        emit rawOutput("Request error: TemporaryNetworkFailureError");
         break;
 #endif
     case QNetworkReply::UnknownNetworkError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownNetworkError";
+        emit rawOutput("Request error: UnknownNetworkError");
         break;
 
     // proxy errors (101-199):
     case QNetworkReply::ProxyConnectionRefusedError:
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionRefusedError";
+        emit rawOutput("Request error: ProxyConnectionRefusedError");
         break;
     case QNetworkReply::ProxyConnectionClosedError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyConnectionClosedError";
+        emit rawOutput("Request error: ProxyConnectionClosedError");
         break;
     case QNetworkReply::ProxyNotFoundError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyNotFoundError";
+        emit rawOutput("Request error: ProxyNotFoundError");
         break;
     case QNetworkReply::ProxyTimeoutError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyTimeoutError";
+        emit rawOutput("Request error: ProxyTimeoutError");
         break;
     case QNetworkReply::ProxyAuthenticationRequiredError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProxyAuthenticationRequiredError";
+        emit rawOutput("Request error: ProxyAuthenticationRequiredError");
         break;
     case QNetworkReply::UnknownProxyError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownProxyError";
+        emit rawOutput("Request error: UnknownProxyError");
         break;
 
     // content errors (201-299):
     case QNetworkReply::ContentAccessDenied:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentAccessDenied";
+        emit rawOutput("Request error: ContentAccessDenied");
         break;
     case QNetworkReply::ContentOperationNotPermittedError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentOperationNotPermittedError";
+        emit rawOutput("Request error: ContentOperationNotPermittedError");
         break;
     case QNetworkReply::ContentNotFoundError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentNotFoundError";
+        emit rawOutput("Request error: ContentNotFoundError");
         break;
     case QNetworkReply::AuthenticationRequiredError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: AuthenticationRequiredError";
+        emit rawOutput("Request error: AuthenticationRequiredError");
         break;
     case QNetworkReply::ContentReSendError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ContentReSendError";
+        emit rawOutput("Request error: ContentReSendError");
         break;
     case QNetworkReply::UnknownContentError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: UnknownContentError";
+        emit rawOutput("Request error: UnknownContentError");
         break;
 
     // protocol errors
     case QNetworkReply::ProtocolUnknownError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolUnknownError";
+        emit rawOutput("Request error: ProtocolUnknownError");
         break;
     case QNetworkReply::ProtocolInvalidOperationError:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolInvalidOperationError";
+        emit rawOutput("Request error: ProtocolInvalidOperationError");
         break;
     case QNetworkReply::ProtocolFailure:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request error: ProtocolFailure";
+        emit rawOutput("Request error: ProtocolFailur");
         break;
     }
 }
@@ -1120,6 +1201,7 @@ void BackendRestConnection::requestSslError(QList<QSslError> errorList)
     foreach(QSslError error, errorList)
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "SSL error:" << error.errorString();
+        emit rawOutput("SSL error: " + error.errorString());
     }
 }
 
@@ -1248,6 +1330,7 @@ bool BackendRestConnection::startNextRequest()
         {
         case QNetworkAccessManager::GetOperation:
             //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "GET started";
+            emit rawOutput(request->url().toString() + " GET started");
             reply = m_network->get(netreq);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(getRequestFinished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64,qint64)));
@@ -1255,6 +1338,7 @@ bool BackendRestConnection::startNextRequest()
 
         case QNetworkAccessManager::PutOperation:
             //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "PUT started";
+            emit rawOutput(request->url().toString() + " PUT started");
             reply = m_network->put(netreq, data);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(putRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
@@ -1262,6 +1346,7 @@ bool BackendRestConnection::startNextRequest()
 
         case QNetworkAccessManager::PostOperation:
             //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "POST started";
+            emit rawOutput(request->url().toString() + " POST started");
             reply = m_network->post(netreq, data);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(postRequestFinished()));
             QObject::connect(reply, SIGNAL(uploadProgress(qint64,qint64)), request, SLOT(uploadProgress(qint64,qint64)));
@@ -1269,6 +1354,7 @@ bool BackendRestConnection::startNextRequest()
 
         case QNetworkAccessManager::DeleteOperation:
             //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "DELETE started";
+            emit rawOutput(request->url().toString() + " DELETE started");
             reply = m_network->deleteResource(netreq);
             QObject::connect(reply, SIGNAL(finished()), this, SLOT(deleteRequestFinished()));
             QObject::connect(reply, SIGNAL(downloadProgress(qint64,qint64)), request, SLOT(downloadProgress(qint64,qint64)));
@@ -1277,6 +1363,7 @@ bool BackendRestConnection::startNextRequest()
         default:
             /// Unknown/unsupported request operation, delete it and return
             //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Unknown/unsupported request operation, deleting request";
+            emit rawOutput("Unknown/unsupported request operation, deleting request");
             delete request;
             return false;
         }
@@ -1291,6 +1378,7 @@ bool BackendRestConnection::startNextRequest()
         /// Insert request to the m_runningRequestsList
         m_runningRequestsList.append(request);
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Running requests" << m_runningRequestsList.size();
+        emit rawOutput("Running requests " + QString::number(m_runningRequestsList.size()));
         emit status(m_requestQueue, m_runningRequestsList);
         return true;
     }

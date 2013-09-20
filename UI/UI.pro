@@ -22,7 +22,8 @@ SOURCES += \
     userinput.cpp \
     backenduitab.cpp \ 
     testuitab.cpp \
-    rtlsuitab.cpp
+    rtlsuitab.cpp \
+    rawoutputuitab.cpp
 
 #LIBS += -lncurses \
 #        -ltinfo \
@@ -34,7 +35,8 @@ HEADERS += \
     backenduitab.h \
     uitab.h \
     testuitab.h \
-    rtlsuitab.h
+    rtlsuitab.h \
+    rawoutputuitab.h
 
 INCLUDEPATH += ../Controller \
                ../Common/

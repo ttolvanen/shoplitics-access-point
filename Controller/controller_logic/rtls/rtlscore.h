@@ -53,6 +53,7 @@ protected slots:
 
 signals:
     void status(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage, QMap<QString, int> &beaconRSSIList);
+    void rawOutput(const QString &output) const;
 
 private:
     QByteArray m_d0Data;
