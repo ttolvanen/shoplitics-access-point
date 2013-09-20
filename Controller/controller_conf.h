@@ -15,4 +15,6 @@
 
 #define USE_UI
 
+#define QT_NO_DEBUG
+
 #endif // CONTROLLER_CONF_H
