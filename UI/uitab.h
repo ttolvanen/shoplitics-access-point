@@ -29,7 +29,7 @@ public slots:
 
     void setName(const QByteArray &name)
     {
-        m_tabName = name.left(7);
+        m_tabName = name.left(10);
     }
 
 signals:
@@ -44,7 +44,7 @@ protected:
     UiTab(const QByteArray &name)
     {
         m_selected = false;
-        m_tabName  = name.left(7);
+        m_tabName  = name.left(10);
     }
 
     bool m_selected;

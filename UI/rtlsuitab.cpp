@@ -73,12 +73,12 @@ void RtlsUiTab::drawBackground()
     move(m_beaconRssiCoord.y(), m_beaconRssiCoord.x());
     addstr("Beacon RSSI values");
     attroff(A_UNDERLINE);
-    /// Print out how the Beacons are ordered
+    /// Print out the Beacon ordering mode
     if(m_orderBeaconsByVid)
     {
         addstr(" (");
         attron(A_UNDERLINE);
-        addch('o');
+        addch('O');
         attroff(A_UNDERLINE);
         addstr("rdered by VID)");
     }
@@ -86,7 +86,7 @@ void RtlsUiTab::drawBackground()
     {
         addstr(" (");
         attron(A_UNDERLINE);
-        addch('o');
+        addch('O');
         attroff(A_UNDERLINE);
         addstr("rdered by RSSI)");
     }

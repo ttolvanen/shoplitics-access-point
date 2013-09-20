@@ -92,7 +92,7 @@ void UI::drawFrame()
 
     move(MAX_ROWS, 2);
     /// Print the tab names to the bottom of the screen
-    for(int i = 0; (i < m_tabs.size()) && (i < (MAX_COLS / 9)); i++)
+    for(int i = 0; (i < m_tabs.size()) && (i < (MAX_COLS / 12)); i++)
     {
         addch(ACS_VLINE);
         attron(A_UNDERLINE);
