@@ -23,7 +23,7 @@ void BackendUiTab::drawBackground()
     /// Clear old data from screen
     erase();
 
-    move(m_pendingRequestsCoord.y(), m_pendingRequestsCoord.y());
+    move(m_pendingRequestsCoord.y(), m_pendingRequestsCoord.x());
     addstr("Pending REST requests: ");
 
     move(m_runningRequestsCoord.y(), m_runningRequestsCoord.x());
