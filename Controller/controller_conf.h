@@ -13,8 +13,12 @@
 //#define CONTROLLER_LOGIC CL_P2D
 #define CONTROLLER_LOGIC CL_RTLS
 
+#ifndef Q_WS_WIN
+
 #define USE_UI
 
 #define QT_NO_DEBUG
+
+#endif  // Q_WS_WIN
 
 #endif // CONTROLLER_CONF_H
