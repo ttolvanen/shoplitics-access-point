@@ -28,6 +28,8 @@
 #include "mpipemessage.h"
 #include "agaidiapimessages.h"
 
+#include "modemstatusreader.h"
+
 #if CONTROLLER_LOGIC == CL_SC1
 #include "sc1/sc1_core.h"
 #elif CONTROLLER_LOGIC == CL_SC2
@@ -126,6 +128,7 @@ int main(int argc, char *argv[])
     UI *ui;
 #endif
 
+
     /** Controller classes **/
     ControllerCore *core;
     BackendRestConnection *backend;
@@ -183,6 +186,7 @@ int main(int argc, char *argv[])
 #ifdef USE_UI
         ui = new UI(data.value("Core").toMap().value("APID").toByteArray());
 #endif
+
 
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(comm, endpoint, client, server, display, backend, data, &a);
@@ -342,6 +346,14 @@ noSavedData:
     QObject::connect(comm,   SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
     QObject::connect(client, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
     QObject::connect(server, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+
+    /// Construct ModemStatusReader & connect signals to UI if Core type is not P2D & compiling to embedded
+//#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS)
+    ModemStatusReader *modemReader = new ModemStatusReader("/dev/ttyUSB2", 5000, &a);
+    QObject::connect(modemReader, SIGNAL(current3GStatus(int,int,int)),    ui, SLOT(input3gStatus(int,int,int)));
+    QObject::connect(modemReader, SIGNAL(rawOutput(QByteArray)), rawoutputTab, SLOT(rawInput(QByteArray)));
+    QObject::connect(modemReader, SIGNAL(rawOutput(QString)),    rawoutputTab, SLOT(rawInput(QString)));
+//#endif
 #endif
 
     /// Default client callback signals

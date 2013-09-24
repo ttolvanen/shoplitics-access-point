@@ -29,14 +29,12 @@ INCLUDEPATH += ../Common/ \
                ../NMEAReader \
                controller_logic \
                ../../qextserialport/src
-linux-arm-angstrom-gnueabi-g++ {
-INCLUDEPATH += /home/agaidi/Code/qjson-master/src
-} else {
-#Use unix:embedded:INCLUDEPATH here instead of the above check?
+               
+unix:embedded:INCLUDEPATH += /home/agaidi/Code/qjson-master/src \
+                             ../ModemStatusReader
 unix:INCLUDEPATH  += /usr/include/qjson/
 unix:INCLUDEPATH  += ../UI
 win32:INCLUDEPATH += ../../qjson-0.7.1/src/
-}
 
 SOURCES  += main.cpp \
     lzg/version.c \
@@ -131,7 +129,7 @@ unix:LIBS  += -lqjson
 win32:LIBS += -L../../qjson-0.7.1/build/lib/ -lqjson
 unix:LIBS  += -L../Client -lClient \
               -L../UI -lUI
-#unix:embedded {
+unix:embedded:LIBS += -L../ModemStatusReader -lModemStatusReader
 core_p2d {
 unix:LIBS  += -L../NMEAReader -lNMEAReader
 }

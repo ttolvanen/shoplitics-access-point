@@ -22,7 +22,7 @@ UI::UI(const QByteArray &uid)
     m_3gRssiString[3] = L'\u2585';
     m_3gRssiString[4] = L'\u2587';
     m_3gRssiString[5] = L'\u2588';
-    
+
     m_3gRssiCoarse = 99;    ///< 99 == Disconnected
     m_3gRssi       = 99;    ///< 99 == Unknown
     m_networkType  = 0;     ///< 0  == Disconnected(?)
