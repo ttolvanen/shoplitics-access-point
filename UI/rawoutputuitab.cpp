@@ -29,6 +29,7 @@ void RawOutputUiTab::rawInput(const QString &input)
         if(i == 0)
         {
             /// Insert a row while removing the newline & carriage return characters
+            /// @todo In the future we should handle these characters properly
             m_dataBuffer.enqueue(QTime::currentTime().toString("HH:mm:ss.zzz") + " : " + input.left(MAX_COLS - 2 - 15).replace('\r', " ").replace('\n', " "));
             i += (MAX_COLS - 2 - 15);
         }
@@ -43,10 +44,10 @@ void RawOutputUiTab::rawInput(const QString &input)
     drawData();
 }
 
-void RawOutputUiTab::rawInput(const QByteArray &input)
-{
-    rawInput(QString(input));
-}
+//void RawOutputUiTab::rawInput(const QByteArray &input)
+//{
+//    rawInput(QString(input));
+//}
 
 void RawOutputUiTab::drawData()
 {

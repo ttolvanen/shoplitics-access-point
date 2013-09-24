@@ -15,7 +15,7 @@ public:
 
 private slots:
     void rawInput(const QString &input);
-    void rawInput(const QByteArray &input);
+//    void rawInput(const QByteArray &input);
     void drawData();
 public slots:
     void scrollUp(int lineCount);
