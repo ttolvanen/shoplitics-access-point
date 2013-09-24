@@ -22,12 +22,12 @@ public slots:
         m_selected = false;
     }
 
-    const QByteArray &name() const
+    const QString &name() const
     {
         return m_tabName;
     }
 
-    void setName(const QByteArray &name)
+    void setName(const QString &name)
     {
         m_tabName = name.left(10);
     }
@@ -41,14 +41,14 @@ protected:
         m_selected = false;
     }
 
-    UiTab(const QByteArray &name)
+    UiTab(const QString &name)
     {
         m_selected = false;
         m_tabName  = name.left(10);
     }
 
     bool m_selected;
-    QByteArray m_tabName;
+    QString m_tabName;
 };
 
 #endif // UITAB_H

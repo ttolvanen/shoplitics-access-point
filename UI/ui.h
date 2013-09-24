@@ -20,17 +20,24 @@ public:
     UI(const QByteArray &uid);
     ~UI();
 
+    /// A helper method used to print Qt Strings
+    static void addQStr(const QString &str);
+
 private slots:
     /// Used to process input received from the input thread
-    void input(int key);
+    void userInput(int key);
+
+    /// Used to draw the 3G status to the top right corner of the screen
+    void draw3gStatus();
 public slots:
     /// This method draws the outer frame of the window
     void drawFrame();
     void changeTab(bool forward);
     void addTab(UiTab *tab);
+    void input3gStatus(int rssiCoarse, int rssi, int networkType);
 
 signals:
-    void startInput();
+    void startUserInput();
     void quit();
 
 private:
@@ -45,13 +52,11 @@ private:
 
     QByteArray m_uid;
 
-
-
-    int beaconsX;
-    int beaconsY;
-
-    int tagsX;
-    int tagsY;
+    wchar_t m_3gRssiString[6];
+    int m_3gRssiCoarse;     ///< This is used when printing the rssi meter from the above string
+    int m_3gRssi;
+    int m_networkType;      ///< This is used to indicate which type of network we are connected to (GPRS, EDGE, 3G or HSDPA)
+    QPoint m_rssiCoord;
 };
 
 #endif // UI_H

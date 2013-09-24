@@ -1,5 +1,5 @@
 #include "backenduitab.h"
-#include "ncurses.h"
+#include <ncursesw/ncurses.h>
 
 BackendUiTab::BackendUiTab() : UiTab("Backend")
 {
@@ -22,6 +22,7 @@ void BackendUiTab::drawBackground()
     if(!m_selected) return;
     /// Clear old data from screen
     erase();
+    refresh();
 
     move(m_pendingRequestsCoord.y(), m_pendingRequestsCoord.x());
     addstr("Pending REST requests: ");
@@ -49,7 +50,8 @@ void BackendUiTab::drawData(const QList<RestRequest*> &pendingRequests, const QL
         move(m_pendingRequestsCoord.y() + 2 + i, m_pendingRequestsCoord.x());
         addstr(QByteArray::number(i + 1).data());
         addstr(": Request type ");
-        addstr(pendingRequests.at(i)->requestTypeToString().toAscii().data());
+        UI::addQStr(pendingRequests.at(i)->requestTypeToString());
+//        addstr(pendingRequests.at(i)->requestTypeToString().toAscii().data());
     }
 
     for(int i = 0; i < runningRequests.size(); i++)
@@ -57,7 +59,8 @@ void BackendUiTab::drawData(const QList<RestRequest*> &pendingRequests, const QL
         move(m_runningRequestsCoord.y() + 2 + i, m_runningRequestsCoord.x());
         addstr(QByteArray::number(i + 1).data());
         addstr(": Request type ");
-        addstr(runningRequests.at(i)->requestTypeToString().toAscii().data());
+        UI::addQStr(runningRequests.at(i)->requestTypeToString());
+//        addstr(runningRequests.at(i)->requestTypeToString().toAscii().data());
     }
     /// Draw the frame
     emit drawFrame();

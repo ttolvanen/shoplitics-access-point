@@ -1,5 +1,5 @@
 #include "rtlsuitab.h"
-#include "ncurses.h"
+#include <ncursesw/ncurses.h>
 
 RtlsUiTab::RtlsUiTab() : UiTab("Rtls")
 {
@@ -61,7 +61,7 @@ void RtlsUiTab::drawBackground()
 {
     if(!m_selected) return;
     /// Clear old data from screen
-    erase();
+    clear();
     /// Print the headers
     attron(A_UNDERLINE);
     move(m_heardBeaconsCoord.y(), m_heardBeaconsCoord.x());
@@ -145,7 +145,8 @@ void RtlsUiTab::drawData()
             QList<QString> vids = m_beaconRssiList.keys(rssiList.at(i));
             foreach(QString vid, vids)
             {
-                addstr(vid.toAscii().data());
+//                addstr(vid.toAscii().data());
+                UI::addQStr(vid);
                 addstr(" : ");
                 addstr(QByteArray::number(rssiList.at(i)).data());
                 if(m_beaconStateOutdated.value(vid))

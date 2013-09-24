@@ -136,7 +136,7 @@ core_p2d {
 unix:LIBS  += -L../NMEAReader -lNMEAReader
 }
 
-unix:LIBS += -lncurses
+unix:LIBS += -lncursesw
 
 CONFIG(debug, debug|release) {
     win32:LIBS += -L../Client/debug -lClient

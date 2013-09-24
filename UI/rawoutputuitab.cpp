@@ -1,5 +1,5 @@
 #include "rawoutputuitab.h"
-#include "ncurses.h"
+#include <ncursesw/ncurses.h>
 
 RawOutputUiTab::RawOutputUiTab() : UiTab("Raw Output")
 {
@@ -28,18 +28,23 @@ void RawOutputUiTab::rawInput(const QString &input)
         /// We prepend the current date&time to the beginning of the new line
         if(i == 0)
         {
-            m_dataBuffer.enqueue((QTime::currentTime().toString("HH:mm:ss.zzz") + " : " + input.left(MAX_COLS - 2 - 15)).toAscii());
+            m_dataBuffer.enqueue((QTime::currentTime().toString("HH:mm:ss.zzz") + " : " + input.left(MAX_COLS - 2 - 15)));
             i += (MAX_COLS - 2 - 15);
         }
         else
         {
-            m_dataBuffer.enqueue(input.mid(i, MAX_COLS - 2).toAscii());
+            m_dataBuffer.enqueue(input.mid(i, MAX_COLS - 2));
             i += (MAX_COLS - 2);
         }
     } while(i < input.length());
 
     drawBackground();
     drawData();
+}
+
+void RawOutputUiTab::rawInput(const QByteArray &input)
+{
+    rawInput(QString(input));
 }
 
 void RawOutputUiTab::drawData()
@@ -54,7 +59,7 @@ void RawOutputUiTab::drawBackground()
     /// Don't do anything if this tab isn't selected
     if(!m_selected) return;
     /// Clear old data from screen
-    erase();
+    clear();
 
 //    if(!m_dataBuffer.isEmpty()) return;
 
@@ -69,7 +74,8 @@ void RawOutputUiTab::drawBackground()
     {
         /// Move to next line
         move(j, 1);
-        addstr(m_dataBuffer.at(i).data());
+        UI::addQStr(m_dataBuffer.at(i));
+//        addstr(m_dataBuffer.at(i).data());
     }
 }
 

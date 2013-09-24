@@ -1,3 +1,5 @@
+#define _XOPEN_SOURCE 1
+#define _XOPEN_SOURCE_EXTENDED 1
 #include <QtCore/QCoreApplication>
 #include <QFile>
 #include <parser.h>
@@ -46,6 +48,7 @@ QByteArray readMac(const QString &fileName);
 
 int main(int argc, char *argv[])
 {
+//    setlocale(LC_ALL, "fi_FI.utf8");
     qDebug() << "Controller version:" << VERSION;
 
     MPipeMessage::registerMetaType();
@@ -234,24 +237,10 @@ int main(int argc, char *argv[])
 #elif CONTROLLER_LOGIC == CL_RTLS
         core = new RtlsCore(comm, endpoint, client, server, display, backend, data, &a);
 #ifdef USE_UI
-        /// Create tabs
-        /// @todo Common tabs should be created in one place (backend for example)
-        BackendUiTab *backendTab = new BackendUiTab();
-        ui->addTab(backendTab);
+        /// Create Core specific tabs
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
-        RawOutputUiTab *rawoutputTab = new RawOutputUiTab();
-        ui->addTab(rawoutputTab);
-        TestUiTab *testTab = new TestUiTab();
-        ui->addTab(testTab);
-        /// Connect UI signals
-        QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
         QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
-        QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
-
-        /// Raw output signals
-        QObject::connect(backend, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
-        QObject::connect(core, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC
     }
@@ -319,25 +308,10 @@ noSavedData:
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
 #ifdef USE_UI
-        /// Create tabs
-        /// @todo Common tabs should be created in one place (backend & rawoutput for example)
-        BackendUiTab *backendTab = new BackendUiTab();
-        ui->addTab(backendTab);
+        /// Create Core Specific tabs and connect signals
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
-        RawOutputUiTab *rawoutputTab = new RawOutputUiTab();
-        ui->addTab(rawoutputTab);
-        TestUiTab *testTab = new TestUiTab();
-        ui->addTab(testTab);
-        /// Connect UI signals
-        QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
         QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
-        QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
-
-        /// Raw output signals
-        QObject::connect(backend, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
-        QObject::connect(core, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
-//        QObject::connect((RtlsCore*)core, SIGNAL(status(int, int)), ui, SLOT(rtlsCoreStatus(int,int)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC
     }
@@ -348,6 +322,27 @@ noSavedData:
     QObject::connect(comm,   SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
     QObject::connect(server, SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
+#ifdef USE_UI
+    /// Create common UI tabs
+    BackendUiTab *backendTab = new BackendUiTab();
+    ui->addTab(backendTab);
+    RawOutputUiTab *rawoutputTab = new RawOutputUiTab();
+    ui->addTab(rawoutputTab);
+    TestUiTab *testTab = new TestUiTab();
+    ui->addTab(testTab);
+
+    /// Connect UI signals
+    QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
+    QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
+
+    /// Raw output UI signals
+    QObject::connect(backend, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(core,    SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+
+    QObject::connect(comm,   SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(client, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(server, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+#endif
 
     /// Default client callback signals
     QObject::connect(client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));

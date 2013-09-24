@@ -1,6 +1,5 @@
-
 #include "ui.h"
-#include <ncurses.h>
+#include <ncursesw/ncurses.h>
 
 void endCurses();
 
@@ -9,12 +8,27 @@ UI::UI(const QByteArray &uid)
     m_inputThread = new QThread(this);
     m_input       = new UserInput();
     m_input->moveToThread(m_inputThread);
-    QObject::connect(this, SIGNAL(startInput()), m_input, SLOT(inputLoop()), Qt::QueuedConnection);
+    QObject::connect(this, SIGNAL(startUserInput()), m_input, SLOT(inputLoop()), Qt::QueuedConnection);
     QObject::connect(m_input, SIGNAL(quit()), this, SIGNAL(quit()), Qt::QueuedConnection);
-    QObject::connect(m_input, SIGNAL(input(int)), this, SLOT(input(int)), Qt::QueuedConnection);
+    QObject::connect(m_input, SIGNAL(input(int)), this, SLOT(userInput(int)), Qt::QueuedConnection);
     m_inputThread->start();
 
     m_uid = uid;
+
+    /// Initialize 3G/2G RSSI meter string
+    m_3gRssiString[0] = L'\u2581';
+    m_3gRssiString[1] = L'\u2582';
+    m_3gRssiString[2] = L'\u2584';
+    m_3gRssiString[3] = L'\u2585';
+    m_3gRssiString[4] = L'\u2587';
+    m_3gRssiString[5] = L'\u2588';
+    
+    m_3gRssiCoarse = 99;    ///< 99 == Disconnected
+    m_3gRssi       = 99;    ///< 99 == Unknown
+    m_networkType  = 0;     ///< 0  == Disconnected(?)
+
+    m_rssiCoord.setX(MAX_COLS - 20);
+    m_rssiCoord.setY(0);
     /**
      * This will put the console into curses mode.  If curses mode is being
      * entered for the first time, the screen will be cleared.  If it is
@@ -35,14 +49,8 @@ UI::UI(const QByteArray &uid)
 
     m_selectedTab = 0;
 
-    beaconsX = 2;
-    beaconsY = 25;
-
-    tagsX    = 55;
-    tagsY    = 25;
-
     /// Start the input loop
-    emit startInput();
+    emit startUserInput();
 }
 
 UI::~UI()
@@ -60,6 +68,13 @@ void UI::addTab(UiTab *tab)
     /// If this is the first tab added, we need to select it
     if(m_tabs.isEmpty()) tab->select();
     m_tabs.append(tab);
+}
+
+void UI::input3gStatus(int rssiCoarse, int rssi, int networkType)
+{
+    m_3gRssiCoarse = rssiCoarse;
+    m_3gRssi = rssi;
+    m_networkType = networkType;
 }
 
 //void UI::drawFrame(QByteArray header, int startrow, int startcol, int endrow, int endcol)
@@ -100,24 +115,122 @@ void UI::drawFrame()
         if(i == m_selectedTab)
         {
             attron(A_BOLD);
-            addstr(m_tabs.at(i)->name().data());
+            addQStr(m_tabs.at(i)->name());
+//            addstr(m_tabs.at(i)->name().data());
             attroff(A_BOLD);
         }
         else
         {
-            addstr(m_tabs.at(i)->name().data());
+            addQStr(m_tabs.at(i)->name());
+//            addstr(m_tabs.at(i)->name().data());
         }
         attroff(A_UNDERLINE);
         addch(ACS_VLINE);
     }
 
+    draw3gStatus();
+
     refresh();
 }
 
 
+void UI::draw3gStatus()
+{
+    move(m_rssiCoord.y(), m_rssiCoord.x());
+    addch(ACS_RTEE);
+    /// Print the network type char
+    switch(m_networkType)
+    {
+        default:
+        case 0:
+            addstr("Dsc ");
+            break;
+
+        case 1:
+            addstr("2G* ");
+            break;
+
+        case 2:
+            addstr("2G  ");
+            break;
+
+        case 3:
+            addstr("E * ");
+            break;
+
+        case 4:
+            addstr("E   ");
+            break;
+
+        case 5:
+            addstr("3G* ");
+            break;
+
+        case 6:
+            addstr("3G  ");
+            break;
+
+        case 7:
+            addstr("H * ");
+            break;
+
+        case 8:
+            addstr("H   ");
+            break;
+
+        case 9:
+            addstr("H+* ");
+            break;
+
+        case 10:
+            addstr("H+  ");
+            break;
+    }
+
+    /// Print the rssi meter
+    addch(ACS_VLINE);
+    if(m_3gRssiCoarse == 99)
+    {
+        /// Print an empty string when disconnected
+        addstr("       ");
+    }
+    else
+    {
+        attron(A_UNDERLINE);
+        addnwstr(m_3gRssiString, m_3gRssiCoarse + 1);
+        attroff(A_UNDERLINE);
+        /// Print padding spaces
+        for(int i = 5; i > m_3gRssiCoarse; i--)
+        {
+            addch(' ');
+        }
+    }
+    addch(ACS_VLINE);
+    //addch(' ');
+
+    /// Print the actual RSSI value
+    if(m_3gRssi == 99)
+    {
+        /// No RSSI, print empty string
+        addstr("XXXX");
+    }
+    else
+    {
+        /// Convert the raw value to an actual rssi value
+        int rssi = -113 + (m_3gRssi * 2);
+        addstr(QByteArray::number(rssi).data());
+        /// Print padding
+        for(int i = 4; i >= QByteArray::number(rssi).size(); i--)
+        {
+            addch(' ');
+        }
+    }
+
+    addch(ACS_LTEE);
+}
 
 
-void UI::input(int key)
+void UI::userInput(int key)
 {
     /// First we pass the input to the selected tab
     if(m_tabs.at(m_selectedTab)->input(key))
@@ -166,6 +279,14 @@ void UI::changeTab(bool forward)
     drawFrame();
 }
 
+
+void UI::addQStr(const QString &str)
+{
+    wchar_t temp[str.size()];
+    str.toWCharArray(temp);
+    addnwstr(temp, str.size());
+}
+
 /**
  * This will exit curses mode and return the console to the usual
  * line-oriented input/output mode.  If it is called when curses
@@ -175,5 +296,6 @@ void endCurses()
 {
     if (/*curses_started &&*/ !isendwin()) endwin();
 }
+
 
 

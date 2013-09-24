@@ -25,7 +25,7 @@ SOURCES += \
     rtlsuitab.cpp \
     rawoutputuitab.cpp
 
-#LIBS += -lncurses \
+#LIBS += -lncursesw \
 #        -ltinfo \
 #        -lqjson
 

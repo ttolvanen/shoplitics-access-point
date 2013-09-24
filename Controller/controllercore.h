@@ -46,6 +46,9 @@ signals:
     void vpnConnected();
     void vpnDisconnected();
 
+    /// UI signals
+    void rawOutput(const QString &output) const;
+
 protected slots:
     void shutDown();
     /// @todo Implement this method for Actions that are common for all different Core types

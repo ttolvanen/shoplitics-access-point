@@ -60,6 +60,8 @@ signals:
 
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
+    /// UI Signals
+    void rawOutput(const QString &output) const;
 //    void shutdownCalled();
 
 public slots:

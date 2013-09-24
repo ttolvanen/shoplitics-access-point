@@ -15,6 +15,7 @@ public:
 
 private slots:
     void rawInput(const QString &input);
+    void rawInput(const QByteArray &input);
     void drawData();
 public slots:
     void scrollUp(int lineCount);
@@ -23,7 +24,7 @@ public slots:
     bool input(int key);
 
 private:
-    QQueue<QByteArray> m_dataBuffer;
+    QQueue<QString> m_dataBuffer;
     int m_linePointer;  ///< line pointer points to the lowest line seen on the screen
 };
 

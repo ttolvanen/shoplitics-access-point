@@ -97,6 +97,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     else
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value";
+        emit rawOutput("WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value");
         m_actionQueryInterval = 5000;
     }
 
@@ -109,6 +110,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     else
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value";
+        emit rawOutput("WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value");
         m_defaultSyncTrainLength = 112;
     }
 
@@ -120,6 +122,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     {
         /// @todo Read the server address from the client.conf file(?)
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set";
+        emit rawOutput("WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set");
     }
 
 //    m_pendingAction     = NULL;
@@ -172,6 +175,7 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
 
     default:
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received a response to an unknown/unsupported RestRequest:" << static_cast<int>(requestType);
+        emit rawOutput("ERROR: Received a response to an unknown/unsupported RestRequest: " + QString::number(static_cast<int>(requestType)));
         break;
     }
 }
@@ -201,6 +205,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
             QString message = apEventMsg->message();
 
             //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received an Log AP Event message: " << message << " Details: " << (QString("0x") + QString::number(eventCode, 16));
+            emit rawOutput("Received an Log AP Event message: " + message + " Details: " + (QString("0x") + QString::number(eventCode, 16)));
 
             m_backend->postApEvent(eventType, message, "Event code: 0x" + QString::number(eventCode, 16));
         }
@@ -270,6 +275,7 @@ void ControllerCore::actionHandler()
     else
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+        emit rawOutput("There already was a pending action, exiting actionHandler");
     }
 }
 
@@ -293,6 +299,7 @@ bool ControllerCore::removeDoneAPAction(Action *action)
                 else
                 {
                     //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                    emit rawOutput("Tried to delete an Action that was not done!");
                     return false;
                 }
             }
@@ -321,6 +328,7 @@ bool ControllerCore::removeDoneAPAction(const QString &actionId)
                 else
                 {
                     //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+                    emit rawOutput("Tried to delete an Action that was not done!");
                     return false;
                 }
             }
@@ -336,6 +344,7 @@ void ControllerCore::queryBackend()
     if(m_lastActionQuery.addSecs(600) < QDateTime::currentDateTimeUtc())
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: No getActions queries made for 10 minutes.";
+        emit rawOutput("WARNING: No getActions queries made for 10 minutes");
     }
     else
     {
@@ -346,6 +355,7 @@ void ControllerCore::queryBackend()
             if(!action->isLocal())
             {
                 //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local AP Action(s) found. Not querying for more Actions.";
+                emit rawOutput("DEBUG: Non-local AP Action(s) found. Not querying for more Actions");
                 /// Call actionHandler (?)
                 this->actionHandler();
                 return;
@@ -473,6 +483,7 @@ bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
     if(serverAddress.isEmpty())
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Given VPN server address was empty";
+        emit rawOutput("ERROR: Given VPN server address was empty");
         return false;
     }
 
@@ -480,6 +491,7 @@ bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
     if(!clientConf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+        emit rawOutput("ERROR: Could not open the openvpn client.conf file");
         return false;
     }
 
@@ -492,6 +504,7 @@ bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
     if(confData.count() <= 1)
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Error while reading client.conf.";
+        emit rawOutput("ERROR: Error while reading client.conf");
         return false;
     }
 
@@ -514,6 +527,7 @@ bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
     if(!clientConf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
     {
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+        emit rawOutput("ERROR: Could not open the openvpn client.conf file");
         return false;
     }
 
@@ -531,6 +545,7 @@ bool ControllerCore::updateVpnServerAddress(QString &serverAddress) const
 void ControllerCore::shutDown()
 {
     //qDebug() << "Entered shutDown";
+    emit rawOutput("Entered shutdown");
     /// Stop timers
     m_actionQueryTimer->stop();
     m_backupTimer->stop();

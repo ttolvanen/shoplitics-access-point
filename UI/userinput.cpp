@@ -1,5 +1,5 @@
 #include "userinput.h"
-#include <ncurses.h>
+#include <ncursesw/ncurses.h>
 
 #define CTRL_X 24
 
