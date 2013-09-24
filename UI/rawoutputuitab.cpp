@@ -28,12 +28,13 @@ void RawOutputUiTab::rawInput(const QString &input)
         /// We prepend the current date&time to the beginning of the new line
         if(i == 0)
         {
-            m_dataBuffer.enqueue((QTime::currentTime().toString("HH:mm:ss.zzz") + " : " + input.left(MAX_COLS - 2 - 15)));
+            /// Insert a row while removing the newline & carriage return characters
+            m_dataBuffer.enqueue(QTime::currentTime().toString("HH:mm:ss.zzz") + " : " + input.left(MAX_COLS - 2 - 15).replace('\r', " ").replace('\n', " "));
             i += (MAX_COLS - 2 - 15);
         }
         else
         {
-            m_dataBuffer.enqueue(input.mid(i, MAX_COLS - 2));
+            m_dataBuffer.enqueue(input.mid(i, MAX_COLS - 2).replace('\r', " ").replace('\n', " "));
             i += (MAX_COLS - 2);
         }
     } while(i < input.length());
