@@ -292,7 +292,12 @@ public:
         }
 
         m_operation = static_cast<QNetworkAccessManager::Operation>(map.value("Operation").toInt());
-        m_data = map.value("RequestData");
+        /// If there is request data saved, it's compressed
+        if(!map.value("RequestData").toByteArray().isEmpty())
+        {
+            QJson::Parser parser;
+            m_data = parser.parse(qUncompress(map.value("RequestData").toByteArray()));
+        }
         m_url = map.value("Url").toString();
         m_metaData = map.value("MetaData");
         m_bypassRequestCountCheck = map.value("BypassRequestCountCheck").toBool();
@@ -304,7 +309,16 @@ public:
         map.insert("RequestCounter", m_requestCounter);
         map.insert("RequestType", m_requestType);
         map.insert("Operation", m_operation);
-        map.insert("RequestData", m_data);
+        /// Compress the data to save disk space
+        if(m_data.isValid())    ///< Check if there is any data
+        {
+            QJson::Serializer serializer;
+            map.insert("RequestData", qCompress(serializer.serialize(m_data), 9));
+        }
+        else
+        {
+            map.insert("RequestData", QVariant());
+        }
         map.insert("Url", m_url);
         map.insert("MetaData", m_metaData);
         map.insert("BypassRequestCountCheck", m_bypassRequestCountCheck);
