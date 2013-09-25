@@ -343,18 +343,19 @@ noSavedData:
     QObject::connect(backend, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
     QObject::connect(core,    SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
 
-    QObject::connect(comm,   SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
-    QObject::connect(client, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
-    QObject::connect(server, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(comm,   SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(client, SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(server, SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(mpipe,  SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
 
     /// Construct ModemStatusReader & connect signals to UI if Core type is not P2D & compiling to embedded
-//#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS)
+#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
     ModemStatusReader *modemReader = new ModemStatusReader("/dev/ttyUSB2", 5000, &a);
     QObject::connect(modemReader, SIGNAL(current3GStatus(int,int,int)),    ui, SLOT(input3gStatus(int,int,int)));
-    QObject::connect(modemReader, SIGNAL(rawOutput(QByteArray)), rawoutputTab, SLOT(rawInput(QByteArray)));
     QObject::connect(modemReader, SIGNAL(rawOutput(QString)),    rawoutputTab, SLOT(rawInput(QString)));
-//#endif
+    modemReader->open();
 #endif
+#endif //USE_UI
 
     /// Default client callback signals
     QObject::connect(client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));
@@ -383,8 +384,9 @@ noSavedData:
 #ifdef USE_UI
     delete ui;
 #endif
+    modemReader->close();
     delete core;
-    //qDebug() << "Software exiting";
+    qDebug() << "Software exiting";
 
     return retval;
 }

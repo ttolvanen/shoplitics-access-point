@@ -50,6 +50,8 @@ signals:
 
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
+    void rawOutput(const QString &output) const;
+
 private slots:
     /// QExtSerialport readyRead-signal is connected to this slot.
     /// readyRead-signal is emitted everytime there is data to be read from the serialport

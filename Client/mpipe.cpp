@@ -67,8 +67,9 @@ bool MPipe::open()
         }
         else
         {
-            QString temp = m_serialPort->errorString();
+//            QString temp = m_serialPort->errorString();
 //            qDebug() << temp;
+            emit rawOutput("MPipe error: " + m_serialPort->errorString());
 //            emit logEvent("MPipe: Serial port failed to open: " + m_serialPort->errorString());
             return false;
         }
@@ -76,6 +77,7 @@ bool MPipe::open()
     else
     {
 //        qDebug() << "connection already open";
+        emit rawOutput("MPipe error: connection already open");
         return true;
     }
 }
@@ -87,6 +89,7 @@ void MPipe::close()
     m_serialPort->close();
     m_readTryCount = 0;
 //    qDebug() << "MPipe: Connection closed";
+    emit rawOutput("MPipe: Connection closed");
 }
 
 bool MPipe::isOpen()
@@ -146,33 +149,33 @@ bool MPipe::reset()
 
 void MPipe::onReadyRead()
 {
-    if(m_useGPIO)
-    {
-        if(++m_readTryCount > 50)
-        {
-//            qDebug() << "MPipe: readFailCount > 50, flushing serial port & resetting CC430";
-            emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 50 times unsuccessfully");
-            m_readTryCount = 0;
-            close();
-            Client::SleeperThread::msleep(10);
-            open();
-            m_serialPort->flush();
-            reset();
-            return;
-        }
-    }
-    else if(++m_readTryCount > 500)
-    {
-//        qDebug() << "MPipe: readFailCount > 500, flushing serial port & resetting CC430";
-        emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 500 times unsuccessfully");
-        m_readTryCount = 0;
-        close();
-        Client::SleeperThread::msleep(10);
-        open();
-        m_serialPort->flush();
-        reset();
-        return;
-    }
+//    if(m_useGPIO)
+//    {
+//        if(++m_readTryCount > 50)
+//        {
+////            qDebug() << "MPipe: readFailCount > 50, flushing serial port & resetting CC430";
+//            emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 50 times unsuccessfully");
+//            m_readTryCount = 0;
+//            close();
+//            Client::SleeperThread::msleep(10);
+//            open();
+//            m_serialPort->flush();
+//            reset();
+//            return;
+//        }
+//    }
+//    else if(++m_readTryCount > 500)
+//    {
+////        qDebug() << "MPipe: readFailCount > 500, flushing serial port & resetting CC430";
+//        emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 500 times unsuccessfully");
+//        m_readTryCount = 0;
+//        close();
+//        Client::SleeperThread::msleep(10);
+//        open();
+//        m_serialPort->flush();
+//        reset();
+//        return;
+//    }
     int timeout = 0;
     char temp[266];
     /// @test For debugging purposes
@@ -186,9 +189,11 @@ void MPipe::onReadyRead()
             if(m_serialPort->bytesAvailable() <= 4)
             {
 //                qDebug() << "MPipe: A proper start byte could not be found in the buffer";
+                emit rawOutput("MPipe error: A proper start byte could not be found in the buffer");
                 if(!errorData.isEmpty())
                 {
 //                    qDebug() << "MPipe: Received error data:" << errorData;
+                    emit rawOutput("MPipe error: Received error data: " + errorData);
                 }
                 return;
             }
@@ -203,6 +208,7 @@ void MPipe::onReadyRead()
             if(!errorData.isEmpty())
             {
 //                qDebug() << "MPipe: Received error data:" << errorData;
+                emit rawOutput("MPipe error: Received error data: " + errorData);
             }
             return;
         }
@@ -294,18 +300,21 @@ void MPipe::onReadyRead()
             else
             {
 //                qDebug() << "MPipe: Received message CRC failed (ACKs disabled)";
+                emit rawOutput("MPipe error: Received message CRC failed (ACKs disabled)");
             }
 #endif
         }
         else
         {
 //            qDebug() << "MPipe: Failed to read all available data from the serial port";
+            emit rawOutput("MPipe error: Failed to read all available data from the serial port");
         }
     }
 
     if(!errorData.isEmpty())
     {
 //        qDebug() << "MPipe: Received error data:" << errorData;
+        emit rawOutput("MPipe error: Received error data: " + errorData);
     }
 }
 
@@ -352,6 +361,7 @@ bool MPipe::sendMessage(MPipeMessage& message)
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
 //        qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
+        emit rawOutput("MPipe error: Could not write data to serial port. " + m_serialPort->errorString());
         return false;
     }
     else
