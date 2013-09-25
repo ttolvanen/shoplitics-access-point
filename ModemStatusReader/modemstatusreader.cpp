@@ -28,7 +28,7 @@ bool ModemStatusReader::open()
         /// Try to open serial connection
         if (m_3gPort->open(QIODevice::ReadWrite | QIODevice::Unbuffered))
         {
-            emit rawOutput("ModemStatusReader: Serial port successfully opened");
+//            emit rawOutput("ModemStatusReader: Serial port successfully opened");
             m_socketNotifier = new QSocketNotifier(m_3gPort->handle(), QSocketNotifier::Read, this);
             /// If connection is successful then connect signal
             connect(m_socketNotifier, SIGNAL(activated(int)), this, SLOT(onReadyRead()));
@@ -67,7 +67,7 @@ void ModemStatusReader::close()
 void ModemStatusReader::queryModem()
 {
     /// Send different queries depending of the m_queryMode variable
-    emit rawOutput("ModemStatusReader: Querying modem");
+//    emit rawOutput("ModemStatusReader: Querying modem");
     if(m_queryMode == 0)
     {
         m_3gPort->write("AT^SIND?\r", 9);
@@ -80,17 +80,21 @@ void ModemStatusReader::queryModem()
 //        system("echo -e 'AT+CSQ\r' > /dev/ttyUSB2");
         m_queryMode = 0;
     }
-    emit rawOutput("ModemStatusReader: Query sent");
+//    emit rawOutput("ModemStatusReader: Query sent");
 }
 
 void ModemStatusReader::onReadyRead()
 {
+    return;
+
+    /// @todo Refactor this. We can only read one character at a time from a character device. (durrrr...)
+
     emit rawOutput("ModemStatusReader: Reading response from modem");
     char byte;
     m_3gPort->read(&byte, 1);
     m_dataBuffer->append(byte);
     emit rawOutput("ModemStatusReader: Data read from Modem: " + byte);
-    return;
+
 //    m_dataBuffer->append(m_3gPort->readAll());
     /// Remove newlines
     m_dataBuffer->replace('\r', "");
