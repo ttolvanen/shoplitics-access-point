@@ -26,8 +26,9 @@ bool ModemStatusReader::open()
     if(!m_3gPort->isOpen())
     {
         /// Try to open serial connection
-        if (m_3gPort->open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+        if (m_3gPort->open(QIODevice::ReadWrite | QIODevice::Unbuffered))
         {
+            emit rawOutput("ModemStatusReader: Serial port successfully opened");
             m_socketNotifier = new QSocketNotifier(m_3gPort->handle(), QSocketNotifier::Read, this);
             /// If connection is successful then connect signal
             connect(m_socketNotifier, SIGNAL(activated(int)), this, SLOT(onReadyRead()));
