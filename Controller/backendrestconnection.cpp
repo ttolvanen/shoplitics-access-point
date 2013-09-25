@@ -799,7 +799,7 @@ bool BackendRestConnection::getContent(quint16 minRevisionNo)
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -813,7 +813,7 @@ bool BackendRestConnection::getAllContent()
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -831,7 +831,7 @@ bool BackendRestConnection::postRssiRecords(const QVariantList &rssiRecords)
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -846,7 +846,7 @@ bool BackendRestConnection::putTagStatus(const QString &tagID, const QVariantMap
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -870,7 +870,7 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -892,7 +892,7 @@ bool BackendRestConnection::getAp()
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -916,7 +916,7 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -943,7 +943,7 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -999,7 +999,7 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
         request->setData(root);
     }
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -1019,7 +1019,7 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -1034,7 +1034,7 @@ bool BackendRestConnection::getApTags()
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -1056,7 +1056,7 @@ bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, con
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
@@ -1077,7 +1077,7 @@ bool BackendRestConnection::putGpsFix(const QString &latitude, const QString &lo
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
-    emit rawOutput("Pending requests" + QString::number(m_requestQueue.size()));
+    emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
 }
 
