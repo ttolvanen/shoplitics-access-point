@@ -17,7 +17,7 @@ ModemStatusReader::ModemStatusReader(const QString &portname, int queryInterval,
     m_commTimer  = new QTimer(this);
     QObject::connect(m_commTimer, SIGNAL(timeout()), this, SLOT(queryModem()));
     m_commTimer->setInterval(queryInterval);
-    m_commTimer->start();
+
 }
 
 
@@ -26,12 +26,14 @@ bool ModemStatusReader::open()
     if(!m_3gPort->isOpen())
     {
         /// Try to open serial connection
-        if (m_3gPort->open(QIODevice::ReadOnly | QIODevice::Unbuffered))
+        if (m_3gPort->open(QIODevice::ReadWrite | QIODevice::Unbuffered))
         {
             m_socketNotifier = new QSocketNotifier(m_3gPort->handle(), QSocketNotifier::Read, this);
             /// If connection is successful then connect signal
             connect(m_socketNotifier, SIGNAL(activated(int)), this, SLOT(onReadyRead()));
             m_socketNotifier->setEnabled(true);
+            /// Start query timer
+            m_commTimer->start();
             return true;
         }
         else

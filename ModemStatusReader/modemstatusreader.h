@@ -15,10 +15,9 @@ public:
     bool open();
     void close();
 
-    void queryModem();
-
 protected slots:
     void onReadyRead();
+    void queryModem();
 
 signals:
     void current3GStatus(int rssiCoarse, int rssi, int networkType);
