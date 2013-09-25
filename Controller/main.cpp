@@ -28,7 +28,9 @@
 #include "mpipemessage.h"
 #include "agaidiapimessages.h"
 
+#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
 #include "modemstatusreader.h"
+#endif
 
 #if CONTROLLER_LOGIC == CL_SC1
 #include "sc1/sc1_core.h"
@@ -384,7 +386,9 @@ noSavedData:
 #ifdef USE_UI
     delete ui;
 #endif
+#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
     modemReader->close();
+#endif
     delete core;
     qDebug() << "Software exiting";
 
