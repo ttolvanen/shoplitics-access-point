@@ -35,9 +35,9 @@ void TestUiTab::drawBackground()
     add_wch(&test);
 
     move(y + 2, x);
-    wchar_t m_3gRssiString[] = {L'\u2581', L'\u2582', L'\u2584', L'\u2585', L'\u2587', L'\u2588'};
+    wchar_t m_3gRssiString[] = {L'\u2581', L'\u2582', L'\u2583', L'\u2584', L'\u2585', L'\u2586', L'\u2587', L'\u2588'};
     attron(A_UNDERLINE);
-    addnwstr(m_3gRssiString, 6);
+    addnwstr(m_3gRssiString, 8);
     attroff(A_UNDERLINE);
     //QVector<uint> temp2 = temp.toUcs4();
     //unsigned long temp3[temp2.size()+1];

@@ -7,7 +7,7 @@ ModemStatusReader::ModemStatusReader(const QString &portname, int queryInterval,
     m_dataBuffer->reserve(100);
     m_3gPort = new QFile(portname, this);
     m_socketNotifier = NULL;
-    system("echo out > /sys/class/gpio/gpio20/direction");
+//    system("echo out > /sys/class/gpio/gpio20/direction");
 
     m_rssiCoarse  = 99;    ///< 99 == Disconnected
     m_rssi        = 99;    ///< 99 == Unknown
@@ -26,7 +26,7 @@ bool ModemStatusReader::open()
     if(!m_3gPort->isOpen())
     {
         /// Try to open serial connection
-        if (m_3gPort->open(QIODevice::ReadWrite | QIODevice::Unbuffered))
+        if (m_3gPort->open(QIODevice::ReadOnly | QIODevice::Unbuffered))
         {
             m_socketNotifier = new QSocketNotifier(m_3gPort->handle(), QSocketNotifier::Read, this);
             /// If connection is successful then connect signal
@@ -66,25 +66,35 @@ void ModemStatusReader::close()
 void ModemStatusReader::queryModem()
 {
     /// Send different queries depending of the m_queryMode variable
+    emit rawOutput("ModemStatusReader: Querying modem");
     if(m_queryMode == 0)
     {
-        m_3gPort->write("AT^SIND?");
+        m_3gPort->write("AT^SIND?\r", 9);
+//        system("echo -e 'AT^SIND?\r' > /dev/ttyUSB2");
         m_queryMode = 1;
     }
     else
     {
-        m_3gPort->write("AT+CSQ");
+        m_3gPort->write("AT+CSQ\r", 7);
+//        system("echo -e 'AT+CSQ\r' > /dev/ttyUSB2");
         m_queryMode = 0;
     }
+    emit rawOutput("ModemStatusReader: Query sent");
 }
 
 void ModemStatusReader::onReadyRead()
 {
-    m_dataBuffer->append(m_3gPort->readAll());
+    emit rawOutput("ModemStatusReader: Reading response from modem");
+    char byte;
+    m_3gPort->read(&byte, 1);
+    m_dataBuffer->append(byte);
+    emit rawOutput("ModemStatusReader: Data read from Modem: " + byte);
+    return;
+//    m_dataBuffer->append(m_3gPort->readAll());
     /// Remove newlines
     m_dataBuffer->replace('\r', "");
     m_dataBuffer->replace('\n', "");
-    emit rawOutput("Data read from Modem: " + *m_dataBuffer);
+    emit rawOutput("ModemStatusReader: Data read from Modem: " + *m_dataBuffer);
     /// Check what data we read
     if(m_dataBuffer->contains("SIND:"))
     {

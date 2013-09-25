@@ -52,7 +52,7 @@ QByteArray readMac(const QString &fileName);
 
 int main(int argc, char *argv[])
 {
-//    setlocale(LC_ALL, "fi_FI.utf8");
+    setlocale(LC_ALL, "en_US.UTF-8");
     qDebug() << "Controller version:" << VERSION;
 
     MPipeMessage::registerMetaType();
