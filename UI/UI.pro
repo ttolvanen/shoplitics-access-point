@@ -40,10 +40,12 @@ HEADERS += \
 
 INCLUDEPATH += ../Controller \
                ../Common/
+
+
 linux-arm-angstrom-gnueabi-g++ {
-INCLUDEPATH += /home/agaidi/Code/qjson-master/src
+    unix:INCLUDEPATH += /home/agaidi/Code/qjson-master/src
 } else {
-#Use unix:embedded:INCLUDEPATH here instead of the above check?
-unix:INCLUDEPATH  += /usr/include/qjson/
-win32:INCLUDEPATH += ../../qjson-0.7.1/src/
+    unix:INCLUDEPATH  += /usr/include/qjson/
+    win32:INCLUDEPATH += ../../qjson-0.7.1/src/
 }
+
