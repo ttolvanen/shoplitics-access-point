@@ -1,5 +1,9 @@
 #include "backenduitab.h"
+#if defined(Q_WS_QWS)
+#include <curses.h>
+#else
 #include <ncursesw/ncurses.h>
+#endif
 
 BackendUiTab::BackendUiTab() : UiTab("Backend")
 {

@@ -1,5 +1,10 @@
 #include "ui.h"
+
+#if defined(Q_WS_QWS)
+#include <curses.h>
+#else
 #include <ncursesw/ncurses.h>
+#endif
 
 void endCurses();
 

@@ -1,5 +1,9 @@
 #include "rtlsuitab.h"
+#if defined(Q_WS_QWS)
+#include <curses.h>
+#else
 #include <ncursesw/ncurses.h>
+#endif
 
 RtlsUiTab::RtlsUiTab() : UiTab("Rtls")
 {

@@ -1,5 +1,9 @@
 #include "testuitab.h"
+#if defined(Q_WS_QWS)
+#include <curses.h>
+#else
 #include <ncursesw/ncurses.h>
+#endif
 
 TestUiTab::TestUiTab() : UiTab("Test"){}
 
@@ -26,6 +30,9 @@ void TestUiTab::drawBackground()
     cchar_t rssi = {0, {L'\u2581', L'\u2583', L'\u2585', L'\u2587', L'\u2588'} };
 //    wchar_t rssi[] = {L'\u2581', L'\u2583', L'\u2585', L'\u2587', L'\u2588'};
     add_wch(&rssi);
+
+    cchar_t test = {0, {L'\u2588'}};
+    add_wch(&test);
     //QVector<uint> temp2 = temp.toUcs4();
     //unsigned long temp3[temp2.size()+1];
     //int i;
