@@ -40,8 +40,12 @@ void RawOutputUiTab::rawInput(const QString &input)
         }
     } while(i < input.length());
 
-    drawBackground();
-    drawData();
+    /// Don't redraw the screen if the linepointer isn't at the bottom
+    if(m_linePointer == m_dataBuffer.size() - 1)
+    {
+        drawBackground();
+        drawData();
+    }
 }
 
 //void RawOutputUiTab::rawInput(const QByteArray &input)
