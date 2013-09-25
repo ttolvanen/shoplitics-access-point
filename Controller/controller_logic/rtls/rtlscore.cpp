@@ -555,8 +555,17 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             QMap<QString, int> beaconRSSIList;
             for(int i = 0; i < m_rtlsDataList.size(); i++)
             {
-                beaconRSSIList.insert(m_rtlsDataList.at(i).toMap().value("DeviceId").toString(),
-                                      m_rtlsDataList.at(i).toMap().value("RSSI").toInt());
+                /// Only add VIDs that are proper length (4 chars)
+                if(m_rtlsDataList.at(i).toMap().value("DeviceId").toString().length() == 4)
+                {
+                    beaconRSSIList.insert(m_rtlsDataList.at(i).toMap().value("DeviceId").toString(),
+                                          m_rtlsDataList.at(i).toMap().value("RSSI").toInt());
+                }
+                else
+                {
+                    emit rawOutput("RtlsCore error: Beacon VID with an incorrect size detected in the m_rtlsDataList. Erroneous VID: "
+                                   + m_rtlsDataList.at(i).toMap().value("DeviceId").toString());
+                }
             }
 #endif
             if(!tagList.isEmpty())
