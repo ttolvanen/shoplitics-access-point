@@ -60,6 +60,7 @@ UI::UI(const QByteArray &uid)
 
 UI::~UI()
 {
+    m_input->stopInputLoop();
     m_inputThread->quit();
     m_inputThread->wait();
     endCurses();

@@ -13,8 +13,13 @@ signals:
     void quit();
     void input(int key);
 
+public slots:
+    void stopInputLoop();
 private slots:
     void inputLoop();
+
+private:
+    bool m_done;
 };
 
 #endif // USERINPUT_H
