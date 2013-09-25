@@ -294,6 +294,9 @@ void UI::addQStr(const QString &str)
  */
 void endCurses()
 {
+    /// Clear screen first
+    clear();
+    refresh();
     if (/*curses_started &&*/ !isendwin()) endwin();
 }
 
