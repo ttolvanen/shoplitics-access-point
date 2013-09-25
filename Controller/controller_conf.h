@@ -17,7 +17,7 @@
 
 #define USE_UI
 
-#define QT_NO_DEBUG
+#define QT_NO_DEBUG 1
 
 #endif  // Q_WS_WIN
 
