@@ -21,8 +21,7 @@ void BackendUiTab::drawBackground()
     /// Don't do anything if this tab isn't selected
     if(!m_selected) return;
     /// Clear old data from screen
-    erase();
-    refresh();
+    clear();
 
     move(m_pendingRequestsCoord.y(), m_pendingRequestsCoord.x());
     addstr("Pending REST requests: ");
