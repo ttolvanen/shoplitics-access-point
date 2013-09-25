@@ -552,6 +552,7 @@ void ControllerCore::shutDown()
     /// Close MPipe
     m_client->closeSerialport();
     /// Save data
+    emit rawOutput("Saving data to disk");
     this->saveControllerData();
     /// Exit event loop
     /// @todo wait until pending backend requests are done
