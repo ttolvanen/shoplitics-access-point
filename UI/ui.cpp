@@ -81,23 +81,23 @@ void UI::input3gStatus(int rssiCoarse, int rssi, int networkType)
 void UI::drawFrame()
 {
     int startrow = 0, startcol = 0;
-    mvaddch(startrow,startcol,ACS_ULCORNER);
+    mvaddch(startrow,startcol,CORNER);
     for (int i = startcol + 1; i < MAX_COLS; i++)
     {
-        addch(ACS_HLINE);
+        addch(HLINE);
     }
-    addch(ACS_URCORNER);
+    addch(CORNER);
     for (int i = startrow +1; i < MAX_ROWS; i++) 
     {
-        mvaddch(i,startcol,ACS_VLINE);
-        mvaddch(i,MAX_COLS,ACS_VLINE);
+        mvaddch(i,startcol,VLINE);
+        mvaddch(i,MAX_COLS,VLINE);
     }
-    mvaddch(MAX_ROWS,startcol,ACS_LLCORNER);
+    mvaddch(MAX_ROWS,startcol,CORNER);
     for (int i = startcol + 1; i < MAX_COLS; i++)
     {
-        addch(ACS_HLINE);
+        addch(HLINE);
     }
-    addch(ACS_LRCORNER);
+    addch(CORNER);
 
     /// Print the UID on the top of the screen
     move(startrow, (MAX_COLS / 2) - (m_uid.length() / 2));
@@ -109,7 +109,7 @@ void UI::drawFrame()
     /// Print the tab names to the bottom of the screen
     for(int i = 0; (i < m_tabs.size()) && (i < (MAX_COLS / 12)); i++)
     {
-        addch(ACS_VLINE);
+        addch(VLINE);
         attron(A_UNDERLINE);
         /// Draw the current tab name in bold
         if(i == m_selectedTab)
@@ -125,7 +125,7 @@ void UI::drawFrame()
 //            addstr(m_tabs.at(i)->name().data());
         }
         attroff(A_UNDERLINE);
-        addch(ACS_VLINE);
+        addch(VLINE);
     }
 
     draw3gStatus();
@@ -137,7 +137,7 @@ void UI::drawFrame()
 void UI::draw3gStatus()
 {
     move(m_rssiCoord.y(), m_rssiCoord.x());
-    addch(ACS_RTEE);
+    addch(VLINE);
     /// Print the network type char
     switch(m_networkType)
     {
@@ -188,7 +188,7 @@ void UI::draw3gStatus()
     }
 
     /// Print the rssi meter
-    addch(ACS_VLINE);
+    addch(VLINE);
     if(m_3gRssiCoarse == 99)
     {
         /// Print an empty string when disconnected
@@ -205,7 +205,7 @@ void UI::draw3gStatus()
             addch(' ');
         }
     }
-    addch(ACS_VLINE);
+    addch(VLINE);
     //addch(' ');
 
     /// Print the actual RSSI value
@@ -226,7 +226,7 @@ void UI::draw3gStatus()
         }
     }
 
-    addch(ACS_LTEE);
+    addch(VLINE);
 }
 
 
@@ -247,7 +247,7 @@ void UI::userInput(int key)
         case '\t':          ///< TAB
             changeTab(true);
             break;
-        case KEY_BTAB:      ///< Shift-TAB
+        case 0541:      ///< Shift-TAB
             changeTab(false);
             break;
         default:

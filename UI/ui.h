@@ -1,8 +1,15 @@
 #ifndef UI_H
 #define UI_H
 
-#define MAX_COLS 157
-#define MAX_ROWS 46
+#define MAX_COLS 156
+#define MAX_ROWS 45
+
+//#define DS_LTEE  181 /* tee pointing right (double to single line) */
+//#define DS_RTEE  198 /* tee pointing left (double to single line) */
+
+#define VLINE '|'
+#define HLINE '-'
+#define CORNER '+'
 
 #include <QObject>
 #include <QList>
