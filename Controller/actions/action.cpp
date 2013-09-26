@@ -111,6 +111,7 @@ void Action::error(Client::ErrorCode errorCode)
     ///@todo Add a disconnectCallbacks-method to BasicCommunication?
 
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "BasicCommunication Error code:" << errorCode;
+    emit rawOutput("Action error: BasicCommunication Error code: " + QString::number(errorCode));
 
     if(actionFailed("BasicCommunication error. Error code: " + QString::number(errorCode, 16)))
     {

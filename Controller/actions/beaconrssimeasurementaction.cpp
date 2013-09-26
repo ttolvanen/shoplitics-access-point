@@ -126,6 +126,7 @@ void BeaconRssiMeasurementAction::run()
 
             default:
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. StartRssiMeasurementAction is in an unknown phase!";
+                emit rawOutput("StartRssiMeasurementAction error: Action is in an unknown phase!");
                 actionFailed("StartRssiMeasurementAction is in an unknown phase!", true);
             break;
         }

@@ -39,6 +39,7 @@ void VpnAction::run()
                     {
                         /// @note this branch might be unnecessary. startDetached should always return true as long as the AP has the openvpn daemon installed
 //                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to start openvpn";
+                        emit rawOutput("VpnAction error: Failed to start openvpn");
                         if(actionFailed("VpnAction, failed to start openvpn"))
                         {
                             /// Pause the Action
@@ -61,6 +62,7 @@ void VpnAction::run()
                     {
                         /// Can this ever happen? killall should _always_ return immediately?
 //                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to kill openvpn";
+                        emit rawOutput("VpnAction error: Failed to kill openvpn");
                         if(actionFailed("VpnAction, failed to kill openvpn"))
                         {
                             /// Pause the Action
@@ -88,11 +90,13 @@ void VpnAction::run()
 
             case -1:
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction missing the \"Operation\" parameter";
+                emit rawOutput("VpnAction error: Action is missing the \"Operation\" parameter");
                 actionFailed("VpnAction missing the \"Operation\" parameter", true);
             break;
 
             default:
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction in an unknown phase!";
+                emit rawOutput("VpnAction error: Action is in an unknown phase!");
                 actionFailed("VpnAction in an unknown phase!", true);
             break;
         }

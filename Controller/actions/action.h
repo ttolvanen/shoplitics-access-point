@@ -134,7 +134,6 @@ public:
 public slots:
     virtual void run() = 0;
 
-
 protected slots:
     virtual void actionTimeout();
 
@@ -160,6 +159,9 @@ signals:
     void actionStarted(Action *action);  ///< Unused atm.
     void actionPaused(Action *action);
     void actionStopped(Action *action);
+
+    /// UI signals
+    void rawOutput(const QString &output) const;
 
 protected:
     QString   m_actionId;

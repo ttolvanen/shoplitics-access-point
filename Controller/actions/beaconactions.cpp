@@ -55,6 +55,7 @@ void ResetBeaconAction::run()
 
             default:
 //                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
+                emit rawOutput("ResetBeaconAction error: Action is in an unknown phase!");
                 actionFailed("Action in an unknown phase!", true);
             break;
         }
@@ -69,6 +70,7 @@ void ResetBeaconAction::shellCommandResult(const QString &tagId, uchar rssi, uch
     if(tagId != (m_targetId.left(2) + m_targetId.right(2)))   /// VID
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Shell command response received from different tag than expected. ID:" << tagId;
+        emit rawOutput("ResetBeaconAction warning: Shell command response received from different tag than expected. ID: " + tagId);
         /// Can we just ignore this?
         return;
     }
@@ -112,6 +114,7 @@ void ResetBeaconAction::error(Client::ErrorCode errorCode)  /// errorCode == Cli
     }
 
 //    qDebug() << "basicCommunicationError Error code:" << errorCode;
+    emit rawOutput("ResetBeaconAction error: BasicCommunication Error code: " + errorCode);
     if(actionFailed("Failed to reset beacon. BasicCommunication Error code:" + QString::number(errorCode, 16)))
     {
         pauseAction();
