@@ -130,6 +130,8 @@ int main(int argc, char *argv[])
     UI *ui;
 #endif
 
+    Client::SleeperThread::sleep(10);
+
 
     /** Controller classes **/
     ControllerCore *core;
@@ -246,7 +248,7 @@ int main(int argc, char *argv[])
         /// Create Core specific tabs
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
-        QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
+        QObject::connect(core, SIGNAL(status(QList<Beacon*>&,int)), rtlsTab, SLOT(rtlsStatus(QList<Beacon*>&,int)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC
     }
@@ -317,7 +319,7 @@ noSavedData:
         /// Create Core Specific tabs and connect signals
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
-        QObject::connect(core, SIGNAL(status(int,int,QMap<QString,int>&)), rtlsTab, SLOT(rtlsStatus(int,int,QMap<QString,int>&)));
+        QObject::connect(core, SIGNAL(status(QList<Beacon*>&,int)), rtlsTab, SLOT(rtlsStatus(QList<Beacon*>&,int)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC
     }

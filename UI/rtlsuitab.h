@@ -4,6 +4,7 @@
 #include <QtAlgorithms>
 #include "uitab.h"
 #include "ui.h"
+#include "beacon.h"
 
 class RtlsUiTab : public UiTab
 {
@@ -12,7 +13,8 @@ public:
     RtlsUiTab();
 
 private slots:
-    void rtlsStatus(int lastCycleHeardBeacons, int lastCycleHeardTagsAverage, QMap<QString, int> &beaconRSSIList);
+    //void rtlsStatus(int lastCycleHeardBeacons, int lastCycleHeardTagsAverage, int lastCycleHeardTagsMax, QMap<QString, int> &beaconRSSIList);
+    void rtlsStatus(QList<Beacon*> &heardBeacons, int apHeardTagCount);
     void drawData();
 public slots:
     void drawBackground();
@@ -20,10 +22,12 @@ public slots:
 
 private:
     QQueue<int> m_heardBeaconsList;
-    QQueue<int> m_heardTagsList;
+    QQueue<int> m_heardTagsListAverage;
+    QQueue<int> m_heardTagsListMax;
 
-    QMap<QString, int>  m_beaconRssiList;
-    QMap<QString, bool> m_beaconStateOutdated;  ///< Used to indicate if the Beacon RSSI value in the above list is outdated or not
+    QMap<QString, Beacon*> m_beaconList;
+    //QMap<QString, int>  m_beaconRssiList;
+    //QMap<QString, bool> m_beaconStateOutdated;  ///< Used to indicate if the Beacon RSSI value in the above list is outdated or not
 
     bool m_orderBeaconsByVid;
     /// screen coordinates for data

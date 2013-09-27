@@ -556,39 +556,34 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             }
 #ifdef USE_UI
             /// Get status info
-            int beaconCount = 0, tagCount = 0;
-            beaconCount = m_rtlsDataList.size();
-            QMap<QString, int> beaconRSSIList;
-            for(int i = 0; i < m_rtlsDataList.size(); i++)
+            QList<Beacon*> heardBeaconsList;
+            foreach(QVariant bcon, m_rtlsDataList)
             {
                 /// Only add VIDs that are proper length (4 chars)
-                if(m_rtlsDataList.at(i).toMap().value("DeviceId").toString().length() == 4)
+                if(bcon.toMap().value("DeviceId").toString().length() == 4)
                 {
-                    beaconRSSIList.insert(m_rtlsDataList.at(i).toMap().value("DeviceId").toString(),
-                                          m_rtlsDataList.at(i).toMap().value("RSSI").toInt());
+                    heardBeaconsList.append(new Beacon(bcon.toMap().value("DeviceId").toString(),
+                                                       bcon.toMap().value("RSSI").toInt(),
+                                                       bcon.toMap().value("Tags").toList().size()));
                 }
                 else
                 {
                     emit rawOutput("RtlsCore error: Beacon VID with an incorrect size detected in the m_rtlsDataList. Erroneous VID: "
-                                   + m_rtlsDataList.at(i).toMap().value("DeviceId").toString());
+                                   + bcon.toMap().value("DeviceId").toString());
                 }
             }
+
+            /// Send status to the UI
+            emit status(heardBeaconsList, tagList.size());
+            /// Delete all of the Beacon objects left in the list
+            qDeleteAll(heardBeaconsList);
 #endif
+            /// Add parsed taglist to the AP map if it's not empty
             if(!tagList.isEmpty())
             {
                 apMap.insert("Tags", tagList);
                 m_rtlsDataList.append(apMap);
             }
-#ifdef USE_UI
-            /// Calculate the heard tags average
-            for(int i = 0; i < m_rtlsDataList.size(); i++)
-            {
-                tagCount += m_rtlsDataList.at(i).toMap().value("Tags").toList().size();
-            }
-            tagCount = tagCount / (m_rtlsDataList.size() + 1);
-            /// Send status to the UI
-            emit status(beaconCount, tagCount, beaconRSSIList);
-#endif
             /// If there is any gathered data, send it to backend and clear the list
             if(!m_rtlsDataList.isEmpty())
             {

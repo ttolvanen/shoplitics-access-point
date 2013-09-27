@@ -19,43 +19,45 @@ RtlsUiTab::RtlsUiTab() : UiTab("Rtls")
     m_orderBeaconsByVid = true;
 }
 
-void RtlsUiTab::rtlsStatus(int lastCycleHeardBeacons, int lastCycleHeardTagsAverage, QMap<QString, int> &beaconRSSIList)
+void RtlsUiTab::rtlsStatus(QList<Beacon*> &heardBeacons, int apHeardTagCount)
 {
-    m_heardBeaconsList.enqueue(lastCycleHeardBeacons);
+    m_heardBeaconsList.enqueue(heardBeacons.size());
     if(m_heardBeaconsList.size() > 10) m_heardBeaconsList.dequeue();
 
-    m_heardTagsList.enqueue(lastCycleHeardTagsAverage);
-    if(m_heardTagsList.size() > 10) m_heardTagsList.dequeue();
+    /// Count the average amount of tags heard last cycle & get the maximum amount of tags heard too also
+    int i;
+    int maxTagsHeard = apHeardTagCount;
+    int averageTagsHeard = apHeardTagCount;
+    int divisor = heardBeacons.size() + 1;  ///< Because the list size might change in the for loop we have to store the divisor used in the average calculation here
 
-    /// Iterate through the rssi list and replace the changed ones and mark as outdated the ones that haven't been heard in the last cycle
-    QList<QString> newVids = beaconRSSIList.keys();
-    QMap<QString, int>::iterator iter = m_beaconRssiList.begin();
-    while(iter != m_beaconRssiList.end())
+    for(i = 0; i < heardBeacons.size(); i++)
     {
-        if(!newVids.contains(iter.key()))
+        if(heardBeacons.at(i)->tagsHeard() > maxTagsHeard) maxTagsHeard = heardBeacons.at(i)->tagsHeard();
+
+        averageTagsHeard += heardBeacons.at(i)->tagsHeard();
+
+        /// Update the beacon status 
+        if(m_beaconList.contains(heardBeacons.at(i)->vid()))
         {
-            /// This beacon was not heard on this cycle, mark the data as outdated
-            m_beaconStateOutdated.insert(iter.key(), true);
+            m_beaconList.value(heardBeacons.at(i)->vid())->beaconDetected();
+            m_beaconList.value(heardBeacons.at(i)->vid())->updateBeacon2ApRssi(heardBeacons.at(i)->beacon2ApRssi());
+            m_beaconList.value(heardBeacons.at(i)->vid())->updateTagsHeard(heardBeacons.at(i)->tagsHeard());
         }
-        else
+        else    /// add the new beacon to the map
         {
-            /// Modify the rssi & data state
-            m_beaconRssiList.insert(iter.key(), beaconRSSIList.value(iter.key()));
-            m_beaconStateOutdated.insert(iter.key(), false);
-            /// Remove added beacon from the new beacons list
-            beaconRSSIList.remove(iter.key());
+            Beacon *b = heardBeacons.takeAt(i);
+            m_beaconList.insert(b->vid(), b);
+            i--;    ///< Decrement the index because we removed an item from the list
         }
-        iter++;
     }
-    /// Finally add the new beacons to the list
-    iter = beaconRSSIList.begin();
-    while(iter != beaconRSSIList.end())
-    {
-        /// Add the rssi & data state
-        m_beaconRssiList.insert(iter.key(), iter.value());
-        m_beaconStateOutdated.insert(iter.key(), false);
-        iter++;
-    }
+
+    averageTagsHeard = averageTagsHeard / divisor;
+
+    m_heardTagsListAverage.enqueue(averageTagsHeard);
+    if(m_heardTagsListAverage.size() > 10) m_heardTagsListAverage.dequeue();
+
+    m_heardTagsListMax.enqueue(maxTagsHeard);
+    if(m_heardTagsListMax.size() > 10) m_heardTagsListMax.dequeue();
 
     drawBackground();
     drawData();
@@ -72,10 +74,10 @@ void RtlsUiTab::drawBackground()
     addstr("Beacon count");
 
     move(m_heardTagsCoord.y(), m_heardTagsCoord.x());
-    addstr("Average tag count");
+    addstr("Average & max tag counts");
 
     move(m_beaconRssiCoord.y(), m_beaconRssiCoord.x());
-    addstr("Beacon RSSI values");
+    addstr("Beacon RSSI values and tag count");
     attroff(A_UNDERLINE);
     /// Print out the Beacon ordering mode
     if(m_orderBeaconsByVid)
@@ -94,6 +96,12 @@ void RtlsUiTab::drawBackground()
         attroff(A_UNDERLINE);
         addstr("rdered by RSSI)");
     }
+
+    addstr(" (");
+    attron(A_UNDERLINE);
+    addch('C');
+    attroff(A_UNDERLINE);
+    addstr("lear list)");
 }
 
 void RtlsUiTab::drawData()
@@ -101,64 +109,84 @@ void RtlsUiTab::drawData()
     if(!m_selected) return;
 
     move(m_heardBeaconsCoord.y(), m_heardBeaconsCoord.x());
-    for(int i = 0; i < m_heardBeaconsList.size(); i++)
+    for(int i = m_heardBeaconsList.size() - 1; i >= 0; i--)
     {
         move(m_heardBeaconsCoord.y()+i+1, m_heardBeaconsCoord.x());
         addstr(QByteArray::number(m_heardBeaconsList.at(i)).data());
     }
 
     move(m_heardTagsCoord.y(), m_heardTagsCoord.x());
-    for(int i = 0; i < m_heardTagsList.size(); i++)
+    for(int i = m_heardTagsListAverage.size() - 1; i >= 0; i--)
     {
         move(m_heardTagsCoord.y()+i+1, m_heardTagsCoord.x());
-        addstr(QByteArray::number(m_heardTagsList.at(i)).data());
+        addstr(QByteArray::number(m_heardTagsListAverage.at(i)).data());
+    }
+
+    move(m_heardTagsCoord.y(), m_heardTagsCoord.x() + 10);
+    for(int i = m_heardTagsListMax.size() - 1; i >= 0; i--)
+    {
+        move(m_heardTagsCoord.y()+i+1, m_heardTagsCoord.x() + 10);
+        addstr(QByteArray::number(m_heardTagsListMax.at(i)).data());
     }
 
     move(m_beaconRssiCoord.y() + 2, m_beaconRssiCoord.x());
 
     if(m_orderBeaconsByVid)
     {
-        QMap<QString, int>::const_iterator iter = m_beaconRssiList.constBegin();
-        while(iter != m_beaconRssiList.constEnd())
+        QMap<QString, Beacon*>::const_iterator iter = m_beaconList.constBegin();
+        while(iter != m_beaconList.constEnd())
         {
-            addstr(iter.key().toAscii().data());
-            addstr(" : ");
-            addstr(QByteArray::number(iter.value()).data());
-            if(m_beaconStateOutdated.value(iter.key()))
+            if(iter.value()->isOutdated())
             {
-                addstr(" *");
+                addstr("* ");
             }
+            else
+            {
+                addstr("  ");
+            }
+            UI::addQStr(iter.key());
+            addstr(" : ");
+            addstr(QByteArray::number(iter.value()->beacon2ApRssi()).data());
+            addstr(", ");
+            addstr(QByteArray::number(iter.value()->tagsHeard()).data());
+            addstr(" tags");
+            /// Set data as outdated
+            iter.value()->setOutdated();
             iter++;
             move(getcury(stdscr) + 1, m_beaconRssiCoord.x());
         }
     }
     else
     {
-        QList<int> rssiList = m_beaconRssiList.values();
-        /// Sort the list
-        qSort(rssiList);
-        /// Iterate forwards because we want the weakest RSSI values to the top
-        for(int i = 0; i < rssiList.length(); i++)
+        QMap<int, Beacon*> rssiMap;
+        /// Populate the map
+        foreach(Beacon *b, m_beaconList)
         {
-            /// We might have the same RSSI value in the list several times.
-            /// In this case we just jump over it because the QMap gives all the corresponding keys at once anyway
-            if(i < (rssiList.length() - 1) && rssiList.at(i) == rssiList.at(i+1))
+            rssiMap.insert(b->beacon2ApRssi(), b);
+        }
+        /// Iterate forwards because we want the weakest RSSI values to the top
+        QMap<int, Beacon*>::const_iterator iter = rssiMap.constBegin();
+        //for(int i = 0; i < rssiMap.length(); i++)
+        while(iter != rssiMap.constEnd())
+        {
+            if(iter.value()->isOutdated())
             {
-                continue;
+                addstr("* ");
             }
-            QList<QString> vids = m_beaconRssiList.keys(rssiList.at(i));
-            foreach(QString vid, vids)
+            else
             {
-//                addstr(vid.toAscii().data());
-                UI::addQStr(vid);
-                addstr(" : ");
-                addstr(QByteArray::number(rssiList.at(i)).data());
-                if(m_beaconStateOutdated.value(vid))
-                {
-                    addstr(" *");
-                }
-                move(getcury(stdscr) + 1, m_beaconRssiCoord.x());
+                addstr("  ");
             }
+            UI::addQStr(iter.value()->vid());
+            addstr(" : ");
+            addstr(QByteArray::number(iter.key()).data());
+            addstr(", ");
+            addstr(QByteArray::number(iter.value()->tagsHeard()).data());
+            addstr(" tags");
+            /// Set data as outdated
+            iter.value()->setOutdated();
+            iter++;
+            move(getcury(stdscr) + 1, m_beaconRssiCoord.x());
         }
     }
 
@@ -170,10 +198,18 @@ bool RtlsUiTab::input(int key)
     switch(key)
     {
         case 'o':          ///< Change the ordering of the Beacon RSSI list
+        case 'O':
             m_orderBeaconsByVid = !m_orderBeaconsByVid;
             drawBackground();
             drawData();
             return true;
+
+        case 'c':
+        case 'C':
+            qDeleteAll(m_beaconList);
+            m_beaconList.clear();
+            drawBackground();
+            drawData();
         default:
             return false;
     }

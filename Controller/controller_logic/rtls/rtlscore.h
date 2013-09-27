@@ -8,6 +8,7 @@
 #include "actions/apactions.h"
 #include "actions/vpnaction.h"
 #include "actions/beaconrssimeasurementaction.h"
+#include "beacon.h"
 
 class RtlsCore : public ControllerCore
 {
@@ -52,7 +53,7 @@ protected slots:
     bool sendB2BMeasurementDataToBackend();
 
 signals:
-    void status(int beaconsHeardLastCycle, int tagsHeardLastCycleAverage, QMap<QString, int> &beaconRSSIList);
+    void status(QList<Beacon*> &heardBeacons, int apHeardTagCount);
 
 private:
     QByteArray m_d0Data;
