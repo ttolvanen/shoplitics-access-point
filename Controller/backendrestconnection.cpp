@@ -333,7 +333,7 @@ void BackendRestConnection::receivedToken()
         m_token = temp;
 
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Token received" << m_token;
-        emit rawOutput("Token received" + m_token);
+        emit rawOutput("Token received" /*+ m_token*/);
 
         /// Parse expiration time
         QString str = tokenJson.value("access_token").toString();
