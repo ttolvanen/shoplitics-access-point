@@ -110,22 +110,25 @@ void RtlsUiTab::drawData()
 
     move(m_heardBeaconsCoord.y(), m_heardBeaconsCoord.x());
     for(int i = m_heardBeaconsList.size() - 1; i >= 0; i--)
+//    for(int i = 0; i < m_heardBeaconsList.size(); i++)
     {
-        move(m_heardBeaconsCoord.y()+i+1, m_heardBeaconsCoord.x());
+        move(getcury(stdscr)+1, m_heardBeaconsCoord.x());
         addstr(QByteArray::number(m_heardBeaconsList.at(i)).data());
     }
 
     move(m_heardTagsCoord.y(), m_heardTagsCoord.x());
     for(int i = m_heardTagsListAverage.size() - 1; i >= 0; i--)
+//    for(int i = 0; i < m_heardTagsListAverage.size(); i++)
     {
-        move(m_heardTagsCoord.y()+i+1, m_heardTagsCoord.x());
+        move(getcury(stdscr)+1, m_heardTagsCoord.x());
         addstr(QByteArray::number(m_heardTagsListAverage.at(i)).data());
     }
 
     move(m_heardTagsCoord.y(), m_heardTagsCoord.x() + 10);
-    for(int i = m_heardTagsListMax.size() - 1; i >= 0; i--)
+    for(int i = (m_heardTagsListMax.size() - 1); i >= 0; i--)
+//    for(int i = 0; i < m_heardTagsListMax.size(); i++)
     {
-        move(m_heardTagsCoord.y()+i+1, m_heardTagsCoord.x() + 10);
+        move(getcury(stdscr)+1, m_heardTagsCoord.x() + 10);
         addstr(QByteArray::number(m_heardTagsListMax.at(i)).data());
     }
 
