@@ -296,7 +296,8 @@ public:
         if(!map.value("RequestData").toByteArray().isEmpty())
         {
             QJson::Parser parser;
-            m_data = parser.parse(qUncompress(map.value("RequestData").toByteArray()));
+            m_data = parser.parse(qUncompress(QByteArray::fromBase64(map.value("RequestData").toByteArray())));
+//            m_data = parser.parse(qUncompress(map.value("RequestData").toByteArray()));
         }
         m_url = map.value("Url").toString();
         m_metaData = map.value("MetaData");
@@ -313,7 +314,9 @@ public:
         if(m_data.isValid())    ///< Check if there is any data
         {
             QJson::Serializer serializer;
-            map.insert("RequestData", qCompress(serializer.serialize(m_data), 9));
+//            map.insert("RequestData", m_data);
+            map.insert("RequestData", qCompress(serializer.serialize(m_data)).toBase64());
+//            map.insert("RequestData", qCompress(serializer.serialize(m_data)));
         }
         else
         {
