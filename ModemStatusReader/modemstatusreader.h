@@ -12,6 +12,7 @@ class ModemStatusReader : public QObject
     Q_OBJECT
 public:
     ModemStatusReader(const QString &portname, int queryInterval, QObject* parent = 0);
+    ~ModemStatusReader();
     bool open();
     void close();
 

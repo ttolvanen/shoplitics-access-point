@@ -352,10 +352,10 @@ noSavedData:
 
     /// Construct ModemStatusReader & connect signals to UI if Core type is not P2D & compiling to embedded
 #if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
-//    ModemStatusReader *modemReader = new ModemStatusReader("/dev/ttyUSB2", 5000, &a);
-//    QObject::connect(modemReader, SIGNAL(current3GStatus(int,int,int)),    ui, SLOT(input3gStatus(int,int,int)));
-//    QObject::connect(modemReader, SIGNAL(rawOutput(QString)),    rawoutputTab, SLOT(rawInput(QString)));
-//    modemReader->open();
+    ModemStatusReader *modemReader = new ModemStatusReader("/dev/ttyUSB2", 5000, &a);
+    QObject::connect(modemReader, SIGNAL(current3GStatus(int,int,int)),    ui, SLOT(input3gStatus(int,int,int)));
+    QObject::connect(modemReader, SIGNAL(rawOutput(QString)),    rawoutputTab, SLOT(rawInput(QString)));
+    modemReader->open();
 #endif
 #endif //USE_UI
 
@@ -387,7 +387,7 @@ noSavedData:
     delete ui;
 #endif
 #if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
-//    modemReader->close();
+    modemReader->close();
 #endif
     delete core;
     qDebug() << "Software exiting";

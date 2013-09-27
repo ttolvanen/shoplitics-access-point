@@ -20,6 +20,11 @@ ModemStatusReader::ModemStatusReader(const QString &portname, int queryInterval,
 
 }
 
+ModemStatusReader::~ModemStatusReader()
+{
+    close();
+}
+
 
 bool ModemStatusReader::open()
 {
@@ -70,13 +75,13 @@ void ModemStatusReader::queryModem()
 //    emit rawOutput("ModemStatusReader: Querying modem");
     if(m_queryMode == 0)
     {
-        m_3gPort->write("AT^SIND?\r", 9);
+        m_3gPort->write("AT^SIND?\r"/*, 9*/);
 //        system("echo -e 'AT^SIND?\r' > /dev/ttyUSB2");
         m_queryMode = 1;
     }
     else
     {
-        m_3gPort->write("AT+CSQ\r", 7);
+        m_3gPort->write("AT+CSQ\r"/*, 7*/);
 //        system("echo -e 'AT+CSQ\r' > /dev/ttyUSB2");
         m_queryMode = 0;
     }
@@ -85,61 +90,94 @@ void ModemStatusReader::queryModem()
 
 void ModemStatusReader::onReadyRead()
 {
-    return;
-
-    /// @todo Refactor this. We can only read one character at a time from a character device. (durrrr...)
-
-    emit rawOutput("ModemStatusReader: Reading response from modem");
     char byte;
-    m_3gPort->read(&byte, 1);
-    m_dataBuffer->append(byte);
-    emit rawOutput("ModemStatusReader: Data read from Modem: " + byte);
-
-//    m_dataBuffer->append(m_3gPort->readAll());
-    /// Remove newlines
-    m_dataBuffer->replace('\r', "");
-    m_dataBuffer->replace('\n', "");
-    emit rawOutput("ModemStatusReader: Data read from Modem: " + *m_dataBuffer);
-    /// Check what data we read
-    if(m_dataBuffer->contains("SIND:"))
+    if(m_3gPort->read(&byte, 1))
     {
-        /// Check if the data contains the fields we want ("rssi,x,X" & psinfo,x,X")
-        if(m_dataBuffer->contains("rssi,") && m_dataBuffer->contains("psinfo,"))
+        /// Check what we read. If it was carriage return discard it, if it was line feed parse the read line.
+        /// Everything else we append to the buffer.
+        if(byte == '\r')
         {
-            /// Data necessary data (should be) received, parse it
-            m_dataBuffer->replace("SIND: ", "");
-            QList<QByteArray> statusList = m_dataBuffer->split('^');
-
-            foreach(QByteArray status, statusList)
+            /// Do nothing
+        }
+        else if(byte == '\n')
+        {
+//            emit rawOutput("Line read from modem " + *m_dataBuffer);
+            /// Parse the data in the databuffer
+            if(m_dataBuffer->contains("^SIND: "))
             {
-                if(status.startsWith("rssi"))
+                /// Check if the data contains the fields we want ("rssi,x,X" & psinfo,x,X")
+                if(m_dataBuffer->contains("rssi,"))
                 {
-                    m_rssiCoarse = status.split(',').last().toInt();
+                    /// Coarse RSSI data (should be) received, parse it
+                    int temp = m_dataBuffer->split(',').last().simplified().toInt();
+//                    emit rawOutput("coarse rssi parsed " + QString::number(temp));
+
+                    /// Sanity check
+                    if((temp <= 5 && temp >= 0) || temp == 99)
+                    {
+                        m_rssiCoarse = temp;
+                    }
+                    /// Clear the buffer
+                    m_dataBuffer->clear();
+//                    emit current3GStatus(m_rssiCoarse, m_rssi, m_networkType);
                 }
-                else if(status.startsWith("psinfo"))
+                else if(m_dataBuffer->contains("psinfo,"))
                 {
-                    m_networkType = status.split(',').last().toInt();
+                    /// Coarse RSSI data (should be) received, parse it
+                    int temp = m_dataBuffer->split(',').last().simplified().toInt();
+//                    emit rawOutput("network type parsed " + QString::number(temp));
+
+                    /// Sanity check
+                    if((temp <= 5 && temp >= 0) || temp == 99)
+                    {
+                        m_networkType = temp;
+                    }
+                    /// Clear the buffer and send the status
+                    m_dataBuffer->clear();
+                    emit current3GStatus(m_rssiCoarse, m_rssi, m_networkType);
+                }
+                else
+                {
+                    /// Not interested in this data, clear buffer
+                    m_dataBuffer->clear();
                 }
             }
-            /// Clear the buffer and send data
-            m_dataBuffer->clear();
-            emit current3GStatus(m_rssiCoarse, m_rssi, m_networkType);
-        }
-    }
-    /// Check for the other response message ("+CSQ: XX,xx")
-    else if(m_dataBuffer->contains("+CSQ:") && m_dataBuffer->contains(','))
-    {
-        QList<QByteArray> list = m_dataBuffer->split(',');
-        foreach(QByteArray ba, list)
-        {
-            if(ba.contains("+CSQ:"))
+            /// Check for the other response message ("+CSQ: XX,xx")
+            else if(m_dataBuffer->contains("+CSQ: ") && m_dataBuffer->contains(','))
             {
-                ba.replace("+CSQ: ", "");
-                m_rssi = ba.toInt();
-                break;
+                QList<QByteArray> list = m_dataBuffer->split(',');
+                int temp = 50;
+                foreach(QByteArray ba, list)
+                {
+                    if(ba.contains("+CSQ:"))
+                    {
+                        ba.replace("+CSQ: ", "");
+                        temp = ba.toInt();
+                        break;
+                    }
+                }
+
+                /// Sanity check
+                if((temp <= 31 && temp >= 0) || temp == 99)
+                {
+                    m_rssi = temp;
+                }
+
+//                emit rawOutput("Rssi parsed " + QString::number(m_rssi));
+                /// Clear the buffer and send the status
+                m_dataBuffer->clear();
+                emit current3GStatus(m_rssiCoarse, m_rssi, m_networkType);
+            }
+            else
+            {
+                /// Not interested in this data, clear buffer
+                m_dataBuffer->clear();
             }
         }
-        m_dataBuffer->clear();
-        emit current3GStatus(m_rssiCoarse, m_rssi, m_networkType);
+        else
+        {
+            /// Append byte to the buffer
+            m_dataBuffer->append(byte);
+        }
     }
 }

@@ -23,9 +23,9 @@ UI::UI(const QByteArray &uid)
     /// Initialize 3G/2G RSSI meter string
     m_3gRssiString[0] = L'\u2581';
     m_3gRssiString[1] = L'\u2582';
-    m_3gRssiString[2] = L'\u2584';
+    m_3gRssiString[2] = L'\u2583';
     m_3gRssiString[3] = L'\u2585';
-    m_3gRssiString[4] = L'\u2587';
+    m_3gRssiString[4] = L'\u2586';
     m_3gRssiString[5] = L'\u2588';
 
     m_3gRssiCoarse = 99;    ///< 99 == Disconnected
