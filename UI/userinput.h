@@ -2,6 +2,7 @@
 #define USERINPUT_H
 
 #include <QObject>
+#include <QDebug>
 
 class UserInput : public QObject
 {

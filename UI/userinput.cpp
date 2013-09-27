@@ -10,8 +10,6 @@
 
 UserInput::UserInput(QObject *parent) : QObject(parent)
 {
-    /// Set input timeout
-    timeout(1000);
     m_done = false;
 }
 
@@ -21,6 +19,8 @@ void UserInput::inputLoop()
     m_done = false;
     while (!m_done)
     {
+        /// Set input timeout
+        timeout(1000);
         key = getch();
         /// Consume only the exit keypress here, send everything else to the UI class
         if(key == CTRL_X)
@@ -33,6 +33,7 @@ void UserInput::inputLoop()
             emit input(key);
         }
     }
+    qDebug() << "Exiting eventloop";
 }
 
 void UserInput::stopInputLoop()

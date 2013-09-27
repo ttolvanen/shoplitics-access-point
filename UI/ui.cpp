@@ -62,7 +62,7 @@ UI::~UI()
 {
     m_input->stopInputLoop();
     m_inputThread->quit();
-    if(!m_inputThread->wait(3000))
+    if(!m_inputThread->wait(5000))
     {
         /// Force quit thread
         m_inputThread->terminate();
