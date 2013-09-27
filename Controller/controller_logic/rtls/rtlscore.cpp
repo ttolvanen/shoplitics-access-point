@@ -202,6 +202,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(parametersReceived()), action, SLOT(parametersReceived()));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
@@ -214,6 +215,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(apFirmwareUpdated()), this, SLOT(shutDown()));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
@@ -223,6 +225,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 m_apActions.append(action);
 
 
@@ -242,6 +245,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(vpnConnected()), action, SLOT(vpnConnected()));
                 QObject::connect(this,   SIGNAL(vpnDisconnected()), action, SLOT(vpnDisconnected()));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 /// Set custom timeout interval
                 action->setTimeoutInterval(60000);
                 m_apActions.append(action);
@@ -266,6 +270,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 //                /// Set custom timeout interval
 //                action->setTimeoutInterval(6000);
                 /// Get the measurement duration and set the timer interval
@@ -331,6 +336,7 @@ void RtlsCore::actionHandler()
                             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 
                             m_apActions.append(action);
                         }
@@ -737,6 +743,7 @@ void RtlsCore::watchdogTimeout()
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 
             m_apActions.append(action);
         }

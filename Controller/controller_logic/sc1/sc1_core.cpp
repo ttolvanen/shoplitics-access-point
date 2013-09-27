@@ -314,6 +314,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(contentReceived()), action, SLOT(contentReceived()));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 /// Set custom timeout interval
                 action->setTimeoutInterval(60000);
                 m_apActions.append(action);
@@ -326,6 +327,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(parametersReceived()), action, SLOT(parametersReceived()));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 /// Set custom timeout interval
                 action->setTimeoutInterval(60000);
                 m_apActions.append(action);
@@ -340,6 +342,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(apFirmwareUpdated()), this, SLOT(shutDown()));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
@@ -349,6 +352,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 m_apActions.append(action);
 
                 /// If this was a write ISFB 0xA1 or 0xA2 Action, then we need to store the data
@@ -412,6 +416,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 /// Connect needed signals
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 m_beaconActionList.append(action);
                 m_commStateMachine->requestBeaconListenOn();
             }
@@ -421,6 +426,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                 ResetTagAction *action = new ResetTagAction(a.toMap());
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 
                 if(!m_commStateMachine->addResetTagAction(action))
                 {
@@ -485,6 +491,7 @@ void SC1_Core::actionHandler()
                             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 
                             m_apActions.append(action);
 //                            m_apActions.append(action2);
@@ -515,6 +522,7 @@ void SC1_Core::actionHandler()
                             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 
                             m_apActions.append(action);
 //                            fileData.clear();
@@ -1463,6 +1471,7 @@ void SC1_Core::commTimeout(int timeoutCount)
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 
             m_apActions.append(action);
         }
@@ -1489,6 +1498,7 @@ void SC1_Core::commTimeout(int timeoutCount)
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 
             m_apActions.append(action);
         }
