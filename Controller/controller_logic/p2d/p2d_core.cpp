@@ -192,7 +192,7 @@ void P2D_Core::backendResponseHandler(BackendRestConnection::RestRequestType req
     switch(requestType)
     {
     case BackendRestConnection::PutGPSFix:
-    case BackendRestConnection::PostRtls:
+    case BackendRestConnection::PostP2D:
         /// Do nothing
         break;
 
@@ -585,7 +585,7 @@ void P2D_Core::messageHandler(const MPipeMessage &receivedMsg)
         nmeaMsg.insert("Checksum", checksum);
     }
 
-    m_rtlsBackend->postRtls(tagID, rssi, voltage, nmeaMsg);
+    m_rtlsBackend->postP2D(tagID, rssi, voltage, nmeaMsg);
 }
 
 bool P2D_Core::setParameters(const QVariantMap &parameters)

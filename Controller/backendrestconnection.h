@@ -52,6 +52,7 @@ public:
         PutApStatus,
 
         PostRtls,
+        PostP2D,
         PostBeaconRssiMeasurementResults,
 
         /// This is for ecoSign(?)
@@ -133,7 +134,7 @@ public slots:
     bool getApTags();
 
     /// P2D requests
-    bool postRtls(const QString &tagID, const qint8 rssi, const int voltage, const QVariantMap &RTLSData);
+    bool postP2D(const QString &tagID, const qint8 rssi, const int voltage, const QVariantMap &RTLSData);
     bool putGpsFix(const QString &latitude, const QString &longitude, int fix, const QString &timestamp);
 
     void setMaxRunningRequests(const int maxRequests)

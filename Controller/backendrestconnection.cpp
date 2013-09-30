@@ -603,7 +603,9 @@ void BackendRestConnection::postRequestFinished()
         emit rawOutput(request->url().toString() + " POST failed " + temp);
 
         /// Retry only if status code was 0
-        if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
+        /// Rtls requests are retried always except when the status code == 400 (Bad request)
+        if((request->type() == BackendRestConnection::PostRtls && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400)
+            || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
         {
             // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
@@ -1038,7 +1040,7 @@ bool BackendRestConnection::getApTags()
     return true;
 }
 
-bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, const int voltage, const QVariantMap &RTLSData)
+bool BackendRestConnection::postP2D(const QString &tagID, const qint8 rssi, const int voltage, const QVariantMap &RTLSData)
 {
     /// Check if the m_requestQueue is full
     if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
@@ -1052,7 +1054,7 @@ bool BackendRestConnection::postRtls(const QString &tagID, const qint8 rssi, con
 
     QUrl url(m_serverAddress + ":" + QString::number(m_serverPort) + "/api/rtls");
 
-    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, temp);
+    RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostP2D, url, temp);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
     m_requestQueue.enqueue(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();

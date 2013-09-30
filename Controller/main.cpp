@@ -1,3 +1,5 @@
+/// These two defines are needed for ncurses
+/// (Actually only the second line should be needed. The first one is here just in case...)
 #define _XOPEN_SOURCE 1
 #define _XOPEN_SOURCE_EXTENDED 1
 #include <QtCore/QCoreApplication>
