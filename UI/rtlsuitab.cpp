@@ -105,20 +105,17 @@ void RtlsUiTab::gatewayParams(const QByteArray &gatewayParams)
         m_dataChannel = gatewayParams.at(0);
         m_txPower = gatewayParams.at(1);
         m_floodTime = (((quint8)gatewayParams.at(4)) >> 2) * 10;
-        m_txPeriod = (gatewayParams.mid(4,2).toUShort() & 0x03FF) * 100;
+        m_txPeriod = (qFromBigEndian<quint16>((uchar*)gatewayParams.mid(4,2).data()) & 0x03FF) * 100;
         m_leaveSync = (quint8)gatewayParams.at(6) & 0x40;
         m_beaconIrTx = (quint8)gatewayParams.at(6) & 0x20;
         m_beaconRandomSync = (quint8)gatewayParams.at(6) & 0x10;
         m_mode = (quint8)gatewayParams.at(6) & 0x07;
         m_randomSyncTime = gatewayParams.at(7);
         m_locationTxPower = gatewayParams.at(8);
-        m_ph1TxTime = gatewayParams.mid(9,2).toInt();
+        m_ph1TxTime = qFromBigEndian<quint16>((uchar*)gatewayParams.mid(9,2).data());
         m_ph1Channel = gatewayParams.at(11);
-        m_ph2TxTime = gatewayParams.mid(12,2).toInt();
+        m_ph2TxTime = qFromBigEndian<quint16>((uchar*)gatewayParams.mid(12,2).data());
         m_ph2Channel = gatewayParams.at(14);
-
-        drawBackground();
-        drawData();
     }
     else
     {
@@ -137,6 +134,8 @@ void RtlsUiTab::gatewayParams(const QByteArray &gatewayParams)
         m_ph2TxTime = -1;
         m_ph2Channel = -1;
     }
+    drawBackground();
+    drawData();
 }
 
 void RtlsUiTab::drawBackground()

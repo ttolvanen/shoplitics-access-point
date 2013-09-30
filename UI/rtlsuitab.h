@@ -2,6 +2,7 @@
 #define RTLSUITAB_H
 
 #include <QtAlgorithms>
+#include <QtEndian>
 #include "uitab.h"
 #include "ui.h"
 #include "beacon.h"
