@@ -340,6 +340,7 @@ void RtlsUiTab::drawParameters()
         move(getcury(stdscr)+1, m_paramCoord.x());
         addstr("Location message TX Power: ");
         addstr(QByteArray::number(m_locationTxPower).data());
+        addstr(" dBm");
 
         move(getcury(stdscr)+1, m_paramCoord.x());
         addstr("Phase 1 TX time:           ");
