@@ -33,8 +33,9 @@ public:
 public slots:
     void run();
 
-    void vpnConnected();
-    void vpnDisconnected();
+    //void vpnConnected();
+    //void vpnDisconnected();
+    void vpnStateChanged(const QString &vpnIp, bool vpnConnected);
 
     QVariantMap toMap() const;
 

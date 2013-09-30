@@ -16,7 +16,31 @@ RtlsUiTab::RtlsUiTab() : UiTab("Rtls")
     m_beaconRssiCoord.setX(50);
     m_beaconRssiCoord.setY(2);
 
+    m_paramCoord.setX(2);
+    m_paramCoord.setY(30);
+
+    m_vpnCoord.setX(50);
+    m_vpnCoord.setY(30);
+
     m_orderBeaconsByVid = true;
+
+    m_dataChannel = -1;
+    m_txPower = -1;
+    m_floodTime = -1;
+    m_txPeriod = -1;
+    m_leaveSync = false;
+    m_beaconIrTx = false;
+    m_beaconRandomSync = false;
+    m_mode = -1;
+    m_randomSyncTime = -1;
+    m_locationTxPower = -1;
+    m_ph1TxTime = -1;
+    m_ph1Channel = -1;
+    m_ph2TxTime = -1;
+    m_ph2Channel = -1;
+
+    m_vpnServerAddress = "Uninitialized";
+    m_vpnConnected = false;
 }
 
 void RtlsUiTab::rtlsStatus(QList<Beacon*> &heardBeacons, int apHeardTagCount)
@@ -63,6 +87,58 @@ void RtlsUiTab::rtlsStatus(QList<Beacon*> &heardBeacons, int apHeardTagCount)
     drawData();
 }
 
+void RtlsUiTab::vpnStatus(const QString &vpnServerAddress, bool vpnConnected, const QString &vpnIp)
+{
+    m_vpnServerAddress = vpnServerAddress;
+    m_vpnConnected = vpnConnected;
+    m_vpnIp = vpnIp;
+
+    drawBackground();
+    drawData();
+}
+
+void RtlsUiTab::gatewayParams(const QByteArray &gatewayParams)
+{
+    /// Check file length
+    if(gatewayParams.size() == 15)
+    {
+        m_dataChannel = gatewayParams.at(0);
+        m_txPower = gatewayParams.at(1);
+        m_floodTime = (((quint8)gatewayParams.at(4)) >> 2) * 10;
+        m_txPeriod = (gatewayParams.mid(4,2).toUShort() & 0x03FF) * 100;
+        m_leaveSync = (quint8)gatewayParams.at(6) & 0x40;
+        m_beaconIrTx = (quint8)gatewayParams.at(6) & 0x20;
+        m_beaconRandomSync = (quint8)gatewayParams.at(6) & 0x10;
+        m_mode = (quint8)gatewayParams.at(6) & 0x07;
+        m_randomSyncTime = gatewayParams.at(7);
+        m_locationTxPower = gatewayParams.at(8);
+        m_ph1TxTime = gatewayParams.mid(9,2).toInt();
+        m_ph1Channel = gatewayParams.at(11);
+        m_ph2TxTime = gatewayParams.mid(12,2).toInt();
+        m_ph2Channel = gatewayParams.at(14);
+
+        drawBackground();
+        drawData();
+    }
+    else
+    {
+        m_dataChannel = -1;
+        m_txPower = -1;
+        m_floodTime = -1;
+        m_txPeriod = -1;
+        m_leaveSync = false;
+        m_beaconIrTx = false;
+        m_beaconRandomSync = false;
+        m_mode = -1;
+        m_randomSyncTime = -1;
+        m_locationTxPower = -1;
+        m_ph1TxTime = -1;
+        m_ph1Channel = -1;
+        m_ph2TxTime = -1;
+        m_ph2Channel = -1;
+    }
+}
+
 void RtlsUiTab::drawBackground()
 {
     if(!m_selected) return;
@@ -106,8 +182,17 @@ void RtlsUiTab::drawBackground()
 
 void RtlsUiTab::drawData()
 {
-    if(!m_selected) return;
+    if(m_selected)
+    {
+        drawRtlsData();
+        drawParameters();
+        drawVpnStatus();
+    }
+    emit drawFrame();
+}
 
+void RtlsUiTab::drawRtlsData()
+{
     move(m_heardBeaconsCoord.y(), m_heardBeaconsCoord.x());
     for(int i = m_heardBeaconsList.size() - 1; i >= 0; i--)
 //    for(int i = 0; i < m_heardBeaconsList.size(); i++)
@@ -192,8 +277,104 @@ void RtlsUiTab::drawData()
             move(getcury(stdscr) + 1, m_beaconRssiCoord.x());
         }
     }
+}
 
-    emit drawFrame();
+void RtlsUiTab::drawParameters()
+{
+    move(m_paramCoord.y(), m_paramCoord.x());
+    attron(A_UNDERLINE);
+    addstr("Gateway Parameters (0xD0)");
+    attroff(A_UNDERLINE);
+
+    /// Check if the parameters are valid
+    if(m_dataChannel < 0)
+    {
+        /// Invalid/uninitialized parameters
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Uninitialized!");
+    }
+    else
+    {
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Data Channel:              0x");
+        addstr(QByteArray::number(m_dataChannel, 16).data());
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("TX Power:                  ");
+        addstr(QByteArray::number(m_txPower).data());
+        addstr(" dBm");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Flood Time:                ");
+        addstr(QByteArray::number(m_floodTime).data());
+        addstr(" ms");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("TX Period:                 ");
+        addstr(QByteArray::number(m_txPeriod).data());
+        addstr(" ms");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Leave learned sync:        ");
+        if(m_leaveSync) addstr("True");
+        else            addstr("False");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Beacon IR tx after sync:   ");
+        if(m_beaconIrTx) addstr("True");
+        else             addstr("False");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Beacon random sync tx:     ");
+        if(m_beaconRandomSync) addstr("True");
+        else                   addstr("False");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Mode:                      ");
+        addstr(QByteArray::number(m_mode).data());
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Beacon random sync time:   ");
+        addstr(QByteArray::number(m_randomSyncTime).data());
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Location message TX Power: ");
+        addstr(QByteArray::number(m_locationTxPower).data());
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Phase 1 TX time:           ");
+        addstr(QByteArray::number(m_ph1TxTime).data());
+        addstr(" ms");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Phase 1 TX Channel:        0x");
+        addstr(QByteArray::number(m_ph1Channel,16).data());
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Phase 2 TX Time:           ");
+        addstr(QByteArray::number(m_ph2TxTime).data());
+        addstr(" ms");
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Phase 2 TX Channel:        0x");
+        addstr(QByteArray::number(m_ph2Channel,16).data());
+    }
+}
+
+void RtlsUiTab::drawVpnStatus()
+{
+    move(m_vpnCoord.y(), m_vpnCoord.x());
+    addstr("VPN Address:           ");
+    UI::addQStr(m_vpnServerAddress);
+
+    move(m_vpnCoord.y()+1, m_vpnCoord.x());
+    addstr("VPN Connection status: ");
+    if(!m_vpnConnected) addstr("Disconnected");
+    else
+    {
+        addstr("Connected ");
+        UI::addQStr(m_vpnIp);
+    }
 }
 
 bool RtlsUiTab::input(int key)

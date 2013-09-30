@@ -37,7 +37,7 @@ void VpnAction::run()
                     /// Start the openvpn daemon
                     if(!QProcess::startDetached("openvpn /etc/openvpn/client.conf"))
                     {
-                        /// @note this branch might be unnecessary. startDetached should always return true as long as the AP has the openvpn daemon installed
+                        /// @note this if-branch might be unnecessary. startDetached should always return true as long as the AP has the openvpn daemon installed
 //                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to start openvpn";
                         emit rawOutput("VpnAction error: Failed to start openvpn");
                         if(actionFailed("VpnAction, failed to start openvpn"))
@@ -103,26 +103,42 @@ void VpnAction::run()
     }
 }
 
-void VpnAction::vpnConnected()
-{
-    /// Check if this is a connect-Action
-    if(m_connect)
-    {
-        /// Check if the Action is in the correct phase and is running
-        if(m_phase == 1 && m_state == Running)
-        {
-            /// Phase done
-            m_actionTimer->stop();
-            phaseDone();
-            pauseAction();
-        }
-    }
-}
+//void VpnAction::vpnConnected()
+//{
+    ///// Check if this is a connect-Action
+    //if(m_connect)
+    //{
+        ///// Check if the Action is in the correct phase and is running
+        //if(m_phase == 1 && m_state == Running)
+        //{
+            ///// Phase done
+            //m_actionTimer->stop();
+            //phaseDone();
+            //pauseAction();
+        //}
+    //}
+//}
 
-void VpnAction::vpnDisconnected()
+//void VpnAction::vpnDisconnected()
+//{
+    ///// Check if this is a connect-Action
+    //if(!m_connect)
+    //{
+        ///// Check if the Action is in the correct phase
+        //if(m_phase == 1 && m_state == Running)
+        //{
+            ///// Phase done
+            //m_actionTimer->stop();
+            //phaseDone();
+            //pauseAction();
+        //}
+    //}
+//}
+
+void VpnAction::vpnStateChanged(const QString &vpnIp, bool vpnConnected)
 {
-    /// Check if this is a connect-Action
-    if(!m_connect)
+    Q_UNUSED(vpnIp);    ///< We don't care about the server address here
+    if(vpnConnected == m_connect)    /// Check if the Action type & the current vpn state match
     {
         /// Check if the Action is in the correct phase
         if(m_phase == 1 && m_state == Running)
@@ -134,6 +150,7 @@ void VpnAction::vpnDisconnected()
         }
     }
 }
+
 
 QVariantMap VpnAction::toMap() const
 {

@@ -251,6 +251,8 @@ int main(int argc, char *argv[])
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
         QObject::connect(core, SIGNAL(status(QList<Beacon*>&,int)), rtlsTab, SLOT(rtlsStatus(QList<Beacon*>&,int)));
+        QObject::connect(core, SIGNAL(vpnStatus(QString,bool,QString)), rtlsTab, SLOT(vpnStatus(QString,bool,QString)));
+        QObject::connect(core, SIGNAL(gatewayParameters(QByteArray)), rtlsTab, SLOT(gatewayParams(QByteArray)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC
     }
@@ -322,6 +324,8 @@ noSavedData:
         RtlsUiTab *rtlsTab = new RtlsUiTab();
         ui->addTab(rtlsTab);
         QObject::connect(core, SIGNAL(status(QList<Beacon*>&,int)), rtlsTab, SLOT(rtlsStatus(QList<Beacon*>&,int)));
+        QObject::connect(core, SIGNAL(vpnStatus(QString,bool,QString)), rtlsTab, SLOT(vpnStatus(QString,bool,QString)));
+        QObject::connect(core, SIGNAL(gatewayParameters(QByteArray)), rtlsTab, SLOT(gatewayParams(QByteArray)));
 #endif  // USE_UI
 #endif  // CONTROLLER_LOGIC
     }

@@ -434,6 +434,8 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
             {
                 m_vpnServerAddress = newAddress;
                 settingsChanged = true;
+                /// @todo if the VPN is currently connected we probably should reconnect because the serveraddress changed
+                emit vpnStatus(m_vpnServerAddress, m_vpnConnected, m_vpnIp);
             }
         }
     }
@@ -585,7 +587,7 @@ bool ControllerCore::checkForVpnConnection(const QString &interfaceName)
                     {
                         m_vpnIp = entry.ip().toString();
                         m_vpnConnected = true;
-                        emit vpnConnected();
+                        emit vpnStatus(m_vpnServerAddress, m_vpnConnected, m_vpnIp);
                         return true;
                     }
                 }
@@ -594,6 +596,6 @@ bool ControllerCore::checkForVpnConnection(const QString &interfaceName)
     }
     m_vpnIp = "";
     m_vpnConnected = false;
-    emit vpnDisconnected();
+    emit vpnStatus(m_vpnServerAddress, m_vpnConnected, m_vpnIp);
     return false;
 }

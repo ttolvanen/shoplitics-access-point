@@ -54,6 +54,7 @@ protected slots:
 
 signals:
     void status(QList<Beacon*> &heardBeacons, int apHeardTagCount);
+    void gatewayParameters(const QByteArray &gatewayParameterFile);
 
 private:
     QByteArray m_d0Data;

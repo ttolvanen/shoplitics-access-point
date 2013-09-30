@@ -43,11 +43,13 @@ signals:
     void actionsReceived();
     void parametersReceived();
 
-    void vpnConnected();
-    void vpnDisconnected();
+    ///// Should we just use the UI signal vpnStatus instead of these two? Seems a bit overkill to have 3 signals for almost the same thing
+    //void vpnConnected();
+    //void vpnDisconnected();
 
     /// UI signals
     void rawOutput(const QString &output) const;
+    void vpnStatus(const QString &m_vpnServerAddress, bool vpnConnected, const QString &vpnIp);
 
 protected slots:
     void shutDown();
