@@ -244,10 +244,10 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
-                QObject::connect(this,   SIGNAL(vpnStatus(QString,bool)), action, SLOT(vpnStatusChanged(QString,bool)));
+                QObject::connect(this,   SIGNAL(vpnStatus(QString,bool,QString)), action, SLOT(vpnStatusChanged(QString,bool,QString)));
                 QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
                 /// Set custom timeout interval
-                action->setTimeoutInterval(60000);
+                action->setTimeoutInterval(65000);
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::StartRssiMeasurementActionType)

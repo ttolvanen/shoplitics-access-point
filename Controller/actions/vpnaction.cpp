@@ -135,10 +135,12 @@ void VpnAction::run()
     //}
 //}
 
-void VpnAction::vpnStateChanged(const QString &vpnIp, bool vpnConnected)
+void VpnAction::vpnStateChanged(const QString &vpnAddress, bool vpnConnected, const QString &vpnIp)
 {
-    Q_UNUSED(vpnIp);    ///< We don't care about the server address here
-    if(vpnConnected == m_connect)    /// Check if the Action type & the current vpn state match
+    /// We don't care about the server address or IP here
+    Q_UNUSED(vpnAddress);
+    Q_UNUSED(vpnIp);
+    if(vpnConnected == m_connect)    ///< Check if the Action type & the current vpn state match
     {
         /// Check if the Action is in the correct phase
         if(m_phase == 1 && m_state == Running)
