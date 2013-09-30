@@ -132,9 +132,6 @@ int main(int argc, char *argv[])
     UI *ui;
 #endif
 
-    Client::SleeperThread::sleep(10);
-
-
     /** Controller classes **/
     ControllerCore *core;
     BackendRestConnection *backend;
