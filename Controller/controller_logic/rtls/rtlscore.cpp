@@ -70,7 +70,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     else
     {
         /// Try to read data from the gateway itself
-        m_server->readFromISF(0xD0, 0, 0, m_d0Data);
+        m_server->readFromISF(0xD0, 0, 15, m_d0Data);
     }
 
     m_heartbeatTimer = new QTimer(this);
