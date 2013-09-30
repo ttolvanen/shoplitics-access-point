@@ -26,6 +26,8 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_defaultSyncTrainLength = 112;
 
+    m_vpnConnected = false;
+
     /// Inform the backend that the software has started
     /// @todo Somehow get the reason of the (re)start
     m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", "");
@@ -124,6 +126,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
         //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set";
         emit rawOutput("WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set");
     }
+    m_vpnConnected = false;
 
 //    m_pendingAction     = NULL;
 
