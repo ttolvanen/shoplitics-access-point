@@ -178,6 +178,11 @@ void RtlsUiTab::drawBackground()
     addch('C');
     attroff(A_UNDERLINE);
     addstr("lear list)");
+
+    move(m_paramCoord.y(), m_paramCoord.x());
+    attron(A_UNDERLINE);
+    addstr("Gateway Parameters (0xD0)");
+    attroff(A_UNDERLINE);
 }
 
 void RtlsUiTab::drawData()
@@ -281,21 +286,16 @@ void RtlsUiTab::drawRtlsData()
 
 void RtlsUiTab::drawParameters()
 {
-    move(m_paramCoord.y(), m_paramCoord.x());
-    attron(A_UNDERLINE);
-    addstr("Gateway Parameters (0xD0)");
-    attroff(A_UNDERLINE);
-
     /// Check if the parameters are valid
     if(m_dataChannel < 0)
     {
         /// Invalid/uninitialized parameters
-        move(getcury(stdscr)+1, m_paramCoord.x());
+        move(m_paramCoord.y()+1, m_paramCoord.x());
         addstr("Uninitialized!");
     }
     else
     {
-        move(getcury(stdscr)+1, m_paramCoord.x());
+        move(m_paramCoord.y()+1, m_paramCoord.x());
         addstr("Data Channel:              0x");
         addstr(QByteArray::number(m_dataChannel, 16).data());
 
