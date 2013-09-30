@@ -100,7 +100,7 @@ protected slots:
     virtual void saveControllerData() const = 0;
     virtual QVariantMap toMap() const;
 
-    bool updateVpnServerAddress(QString &serverAddress) const;
+    bool updateVpnServerAddress(const QString &serverAddress) const;
 
     bool checkForVpnConnection(const QString &interfaceName = "tap0");
 
