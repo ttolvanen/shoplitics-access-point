@@ -20,7 +20,7 @@ RtlsUiTab::RtlsUiTab() : UiTab("Rtls")
     m_paramCoord.setY(30);
 
     m_vpnCoord.setX(50);
-    m_vpnCoord.setY(30);
+    m_vpnCoord.setY(43);
 
     m_orderBeaconsByVid = true;
 
