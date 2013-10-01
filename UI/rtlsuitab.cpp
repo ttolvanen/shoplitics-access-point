@@ -226,7 +226,7 @@ void RtlsUiTab::drawRtlsData()
     if(m_orderBeaconsByVid)
     {
         QMap<QString, Beacon*>::const_iterator iter = m_beaconList.constBegin();
-        while(iter != m_beaconList.constEnd())
+        while(iter != m_beaconList.constEnd() && getcury(stdscr) < m_vpnCoord.y())
         {
             if(iter.value()->isOutdated())
             {
@@ -259,7 +259,7 @@ void RtlsUiTab::drawRtlsData()
         /// Iterate forwards because we want the weakest RSSI values to the top
         QMap<int, Beacon*>::const_iterator iter = rssiMap.constBegin();
         //for(int i = 0; i < rssiMap.length(); i++)
-        while(iter != rssiMap.constEnd())
+        while(iter != rssiMap.constEnd() && getcury(stdscr) < m_vpnCoord.y())
         {
             if(iter.value()->isOutdated())
             {
