@@ -48,7 +48,7 @@ void BackendUiTab::drawData(const QList<RestRequest*> &pendingRequests, const QL
     addstr(QByteArray::number(runningRequests.size()).data());
 
     /// Print the request types
-    for(int i = 0; i < pendingRequests.size(); i++)
+    for(int i = 0; i < pendingRequests.size() && (m_pendingRequestsCoord.y() + 2 + i) < MAX_ROWS; i++)
     {
         move(m_pendingRequestsCoord.y() + 2 + i, m_pendingRequestsCoord.x());
         addstr(QByteArray::number(i + 1).data());
@@ -57,7 +57,7 @@ void BackendUiTab::drawData(const QList<RestRequest*> &pendingRequests, const QL
 //        addstr(pendingRequests.at(i)->requestTypeToString().toAscii().data());
     }
 
-    for(int i = 0; i < runningRequests.size(); i++)
+    for(int i = 0; i < runningRequests.size() && (m_pendingRequestsCoord.y() + 2 + i) + 1 < MAX_ROWS; i++)
     {
         move(m_runningRequestsCoord.y() + 2 + i, m_runningRequestsCoord.x());
         addstr(QByteArray::number(i + 1).data());
