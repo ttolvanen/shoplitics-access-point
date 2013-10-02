@@ -514,8 +514,6 @@ public:
 private slots:
     void downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
     {
-        Q_UNUSED(bytesReceived);
-        Q_UNUSED(bytesTotal);
         /// Refresh timer
         if(m_timer)
         {
@@ -528,8 +526,6 @@ private slots:
 
     void uploadProgress(qint64 bytesSent, qint64 bytesTotal)
     {
-        Q_UNUSED(bytesSent);
-        Q_UNUSED(bytesTotal);
         /// Refresh timer
         if(m_timer)
         {
