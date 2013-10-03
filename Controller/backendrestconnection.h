@@ -3,10 +3,9 @@
 
 #include "controller_conf.h"
 #include <QSslConfiguration>
-//#include <QRegExp>
 #include <QObject>
 #include <QDebug>
-//#include <QHash>
+#include <QFile>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QNetworkReply>
@@ -31,7 +30,8 @@ class BackendRestConnection : public QObject
 public:
     BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
     BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
-    BackendRestConnection(QVariantMap map, QObject *parent = 0);
+    BackendRestConnection(const QVariantMap &map, QObject *parent = 0);
+    ~BackendRestConnection();
 
     enum RestRequestType
     {
@@ -64,7 +64,7 @@ public:
         InvalidType
     };
 
-    QVariantMap toMap() const; ///< Used when saving class data to disk
+    QVariantMap toMap(); ///< Used when saving class data to disk
 
     void setApId(const QString &apId)
     {
@@ -162,6 +162,11 @@ public slots:
     }
 
 private slots:
+    void loadRequestsFromDisk();
+    void saveAllRequestsToDisk();
+    void saveCacheListToDisk();
+
+    void enqueueRequest(RestRequest *request);
     void receivedToken();
 
     /// Used for embedded SSL error workaround
@@ -209,9 +214,15 @@ private:
     QString m_authClientID;
     QString m_authClientSecret;
 
+    /// Contains all pending RestRequests
     QQueue<RestRequest *> m_requestQueue;
     /// Contains all the running RestRequests
     QList<RestRequest *> m_runningRequestsList;
+    /// We start to add RestRequest to this list when the m_requestQueue is full
+    /// And when this list is filled we save it to disk
+    QQueue<RestRequest *> m_requestCacheList;
+    /// Request cache file
+    QFile m_requestCache;
     /// The maximum amount of backend requests allowed in the m_requestQueue
     int m_maxPendingBackendRequests;
     int m_restRequestTimeout;
