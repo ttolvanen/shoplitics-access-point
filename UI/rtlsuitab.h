@@ -57,6 +57,7 @@ private:
     int m_ph1Channel;
     int m_ph2TxTime;
     int m_ph2Channel;
+    int m_ph2TxParams;
 
     QString m_vpnIp;
     QString m_vpnServerAddress;

@@ -1,5 +1,7 @@
 #include "rtlscore.h"
 
+#define D0_FILE_SIZE 16
+
 RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                     BackendRestConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
@@ -70,7 +72,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     else
     {
         /// Try to read data from the gateway itself
-        m_server->readFromISF(0xD0, 0, 15, m_d0Data);
+        m_server->readFromISF(0xD0, 0, D0_FILE_SIZE, m_d0Data);
     }
 
     m_heartbeatTimer = new QTimer(this);
@@ -328,8 +330,7 @@ void RtlsCore::actionHandler()
                             }
                         }
                         /// Check if we have ok data for the 0xD0 file
-                        /// @note The file size is subject to change!
-                        if(i < 5 && m_d0Data.size() == 15)
+                        if(i < 5 && m_d0Data.size() == D0_FILE_SIZE)
                         {
                             IsfbAction *action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
@@ -731,8 +732,7 @@ void RtlsCore::watchdogTimeout()
             }
         }
         /// Check if we have ok data for the 0xD0 file
-        /// @note The file size is subject to change!
-        if(i < 5 && m_d0Data.size() == 15)
+        if(i < 5 && m_d0Data.size() == D0_FILE_SIZE)
         {
             IsfbAction *action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);

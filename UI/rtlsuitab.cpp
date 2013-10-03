@@ -38,6 +38,7 @@ RtlsUiTab::RtlsUiTab() : UiTab("Rtls")
     m_ph1Channel = -1;
     m_ph2TxTime = -1;
     m_ph2Channel = -1;
+    m_ph2TxParams = -1;
 
     m_vpnServerAddress = "Uninitialized";
     m_vpnConnected = false;
@@ -100,7 +101,7 @@ void RtlsUiTab::vpnStatus(const QString &vpnServerAddress, bool vpnConnected, co
 void RtlsUiTab::gatewayParams(const QByteArray &gatewayParams)
 {
     /// Check file length
-    if(gatewayParams.size() == 15)
+    if(gatewayParams.size() == 16)
     {
         m_dataChannel = gatewayParams.at(0);
         m_txPower = gatewayParams.at(1);
@@ -116,6 +117,7 @@ void RtlsUiTab::gatewayParams(const QByteArray &gatewayParams)
         m_ph1Channel = gatewayParams.at(11);
         m_ph2TxTime = qFromBigEndian<quint16>((uchar*)gatewayParams.mid(12,2).data());
         m_ph2Channel = gatewayParams.at(14);
+        m_ph2TxParams = gatewayParams.at(15);
     }
     else
     {
@@ -358,6 +360,10 @@ void RtlsUiTab::drawParameters()
         move(getcury(stdscr)+1, m_paramCoord.x());
         addstr("Phase 2 TX Channel:        0x");
         addstr(QByteArray::number(m_ph2Channel,16).data());
+
+        move(getcury(stdscr)+1, m_paramCoord.x());
+        addstr("Phase 2 TX Slot length:    ");
+        addstr(QByteArray::number(m_ph2TxParams & 0x0F).data());
     }
 }
 
