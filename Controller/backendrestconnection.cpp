@@ -1435,9 +1435,9 @@ void BackendRestConnection::loadRequestsFromDisk()
             QJson::Serializer serializer;
             data = serializer.serialize(requestCache).trimmed();
             /// Remove the '[' & ']' and add a ',' to make it easier to append data to the file later
-            data = data.mid(1, data.size() - 2);
+            data = data.mid(1, data.size() - 2).trimmed();
             data.append(',');
-            m_requestCache.write(serializer.serialize(data));
+            m_requestCache.write(data);
         }
     }
 }
@@ -1472,7 +1472,7 @@ void BackendRestConnection::saveAllRequestsToDisk()
         {
             /// Remove the '[' & ']' and add a ','
             temp = serializer.serialize(requests).trimmed();
-            temp = temp.mid(1, temp.size() - 2);
+            temp = temp.mid(1, temp.size() - 2).trimmed();
             temp.append(',');
             data.prepend(temp);
             requests.clear();
@@ -1492,7 +1492,7 @@ void BackendRestConnection::saveAllRequestsToDisk()
         {
             /// Remove the '[' & ']' and add a ','
             temp = serializer.serialize(requests).trimmed();
-            temp = temp.mid(1, temp.size() - 2);
+            temp = temp.mid(1, temp.size() - 2).trimmed();
             temp.append(',');
             data.append(temp);
         }
@@ -1532,7 +1532,7 @@ void BackendRestConnection::saveCacheListToDisk()
         {
             /// Remove the '[' & ']' and add a ','
             data = serializer.serialize(requests).trimmed();
-            data = data.mid(1, data.size() - 2);
+            data = data.mid(1, data.size() - 2).trimmed();
             data.append(',');
             /// Write all serialized data to file
             m_requestCache.resize(0);
