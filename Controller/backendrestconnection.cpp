@@ -3,7 +3,7 @@
 
 BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPort, QString serverPath,
                                              QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent) :
-    QObject(parent)
+    QObject(parent), m_requestCache("request_cache")
 {
     m_useOAuth = false;
     m_tokenRequestPending = false;
@@ -33,10 +33,13 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 
     m_lastRequestSent   = QDateTime::currentDateTimeUtc();
     m_minAllowedRequestInterval = 120;  ///< 120 seconds == 2 minutes
+
+    loadBackedUpRequests();
 }
 
+
 BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent) :
-    QObject(parent)
+    QObject(parent), m_requestCache("request_cache")
 {
     m_useOAuth = false;
     m_tokenRequestPending = false;
@@ -61,10 +64,12 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
 
     m_lastRequestSent   = QDateTime::currentDateTimeUtc();
     m_minAllowedRequestInterval = 120;  ///< 120 seconds == 2 minutes
+
+    loadBackedUpRequests();
 }
 
-BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
-    QObject(parent)
+BackendRestConnection::BackendRestConnection(const QVariantMap &map, QObject *parent) :
+    QObject(parent), m_requestCache("request_cache")
 {
     if(map.contains("ServerAddress"))
     {
@@ -202,20 +207,21 @@ BackendRestConnection::BackendRestConnection(QVariantMap map, QObject *parent) :
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-
-    foreach(QVariant var, map.value("BackendRequests").toList())
-    {
-        RestRequest *request = new RestRequest(var.toMap());
-        QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-        m_requestQueue.enqueue(request);
-    }
-
     m_lastRequestSent   = QDateTime::currentDateTimeUtc();
     m_minAllowedRequestInterval = 120;  ///< 120 seconds == 2 minutes
+
+    loadBackedUpRequests();
 }
 
+BackendRestConnection::~BackendRestConnection()
+{
+    /// Write the contents of the cache list to disk before exiting
+    cacheRequests();
+    /// Close the request cache file
+    m_requestCache.close();
+}
 
-QVariantMap BackendRestConnection::toMap() const
+QVariantMap BackendRestConnection::toMap()
 {
     QVariantMap map;
     map.insert("ServerPath",m_serverPath);
@@ -229,6 +235,9 @@ QVariantMap BackendRestConnection::toMap() const
     map.insert("MaxBackendRequestTries", m_maxRequestTries);
     map.insert("MinimumBackendQueryInterval", m_requestTimer->interval());
 
+    /// Backup requests to separate file
+    backupRequests();
+/*
     QVariantList tempList;
     foreach(RestRequest *req, m_requestQueue)
     {
@@ -249,6 +258,7 @@ QVariantMap BackendRestConnection::toMap() const
     }
 
     map.insert("BackendRequests", tempList);
+    */
     return map;
 }
 
@@ -474,6 +484,11 @@ void BackendRestConnection::getRequestFinished()
 
         /// Delete the request object
         delete request;
+        /// Try to load cached requests if there is room for at least 10
+        if(m_requestQueue.size() < m_maxPendingBackendRequests - 10)
+        {
+            loadCachedRequestsFromDisk();
+        }
     }
     else
     {
@@ -487,6 +502,11 @@ void BackendRestConnection::getRequestFinished()
             if(m_restRequestTimeout > *m_actionQueryInterval)
             {
                 delete request;
+                /// Try to load cached requests if there is room for at least 10
+                if(m_requestQueue.size() < m_maxPendingBackendRequests - 10)
+                {
+                    loadCachedRequestsFromDisk();
+                }
             }
             else
             {
@@ -499,11 +519,11 @@ void BackendRestConnection::getRequestFinished()
         }
         else
         {
-            // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-//            m_requestQueue.prepend(request);
-            /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-            m_requestQueue.append(request);
+            m_requestQueue.prepend(request);
+            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            //m_requestQueue.append(request);
         }
     }
     emit status(m_requestQueue, m_runningRequestsList);
@@ -551,17 +571,22 @@ void BackendRestConnection::putRequestFinished()
         /// Retry only if status code was 0
         if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
         {
-            // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-//            m_requestQueue.prepend(request);
-            /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-            m_requestQueue.append(request);
+            m_requestQueue.prepend(request);
+            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            //m_requestQueue.append(request);
             emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
     }
     emit response(request->type());
     delete request;
+    /// Try to load cached requests if there is room for at least 10
+    if(m_requestQueue.size() < m_maxPendingBackendRequests - 10)
+    {
+        loadCachedRequestsFromDisk();
+    }
     emit status(m_requestQueue, m_runningRequestsList);
 }
 
@@ -607,18 +632,23 @@ void BackendRestConnection::postRequestFinished()
         if((request->type() == BackendRestConnection::PostRtls && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400)
             || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
         {
-            // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+            /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-//            m_requestQueue.prepend(request);
-            /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-            m_requestQueue.append(request);
+            m_requestQueue.prepend(request);
+            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            //m_requestQueue.append(request);
             emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
     }
     emit response(request->type());
-    emit status(m_requestQueue, m_runningRequestsList);
     delete request;
+    /// Try to load cached requests if there is room for at least 10
+    if(m_requestQueue.size() < m_maxPendingBackendRequests - 10)
+    {
+        loadCachedRequestsFromDisk();
+    }
+    emit status(m_requestQueue, m_runningRequestsList);
 }
 
 void BackendRestConnection::deleteRequestFinished()
@@ -650,8 +680,12 @@ void BackendRestConnection::deleteRequestFinished()
     {
 //        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "DELETE done";
         emit response(request->type(), request->metaData());    ///< metaData (should) contain the value that was deleted (ActionID)
-        emit status(m_requestQueue, m_runningRequestsList);
         delete request;
+        /// Try to load cached requests if there is room for at least 10
+        if(m_requestQueue.size() < m_maxPendingBackendRequests - 10)
+        {
+            loadCachedRequestsFromDisk();
+        }
     }
     else
     {
@@ -662,13 +696,13 @@ void BackendRestConnection::deleteRequestFinished()
 //        qDebug() << temp;
         emit rawOutput(temp);
 
-        // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
+        /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
         /// @todo Should we check if the queue is full?
-//        m_requestQueue.prepend(request);
-        /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-        m_requestQueue.append(request);
-        emit status(m_requestQueue, m_runningRequestsList);
+        m_requestQueue.prepend(request);
+        ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+        //m_requestQueue.append(request);
     }
+    emit status(m_requestQueue, m_runningRequestsList);
 }
 
 
@@ -952,54 +986,54 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
 bool BackendRestConnection::postRtls(QVariantList &rtlsData)
 {
     /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+    //if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QVariantMap root;
     QVariantList dataList;
     RestRequest *request = 0;
-    /// Check if there is a pending Rtls Request that we could add the new data to
-    foreach (RestRequest *req, m_requestQueue)
-    {
-        if(req->type() == BackendRestConnection::PostRtls)
-        {
-            dataList = req->rawData().toMap().value("RtlsMessages").toList();
-            /// Check if there is room for more data in the request
-            /// @todo check the data size instead of the list length
-            if(dataList.length() < 6)
-            {
-                request = req;
-                break;      /// Get out of foreach
-            }
-            else
-            {
-                dataList.clear();
-                continue;   /// Continue foreach
-            }
-        }
-    }
+    ///// Check if there is a pending Rtls Request that we could add the new data to
+    //foreach (RestRequest *req, m_requestQueue)
+    //{
+        //if(req->type() == BackendRestConnection::PostRtls)
+        //{
+            //dataList = req->rawData().toMap().value("RtlsMessages").toList();
+            ///// Check if there is room for more data in the request
+            ///// @todo check the data size instead of the list length
+            //if(dataList.length() < 6)
+            //{
+                //request = req;
+                //break;      /// Get out of foreach
+            //}
+            //else
+            //{
+                //dataList.clear();
+            //}
+        //}
+    //}
 
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
 //    temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
     temp.insert("UnixTime",  QDateTime::currentMSecsSinceEpoch());
-    dataList.append(temp);    
+    dataList.append(temp);
     root.insert("RtlsMessages", dataList);
 
     QUrl url(urlBase() + "/rtls");
 
-    /// If a pending request was not found create a new one and add it to the queue
-    if(request == 0)
-    {
+    ///// If a pending request was not found create a new one and add it to the queue
+    //if(request == 0)
+    //{
         request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostRtls, url, root);
         QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-        m_requestQueue.enqueue(request);
-    }
-    else
-    {
-        /// If a pending request was found replace the data
-        request->setData(root);
-    }
+        //m_requestQueue.enqueue(request);
+    //}
+    //else
+    //{
+        ///// If a pending request was found replace the data
+        //request->setData(root);
+    //}
+    enqueueRequest(request);
 //    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Pending requests" << m_requestQueue.size();
     emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
     return true;
@@ -1277,19 +1311,23 @@ bool BackendRestConnection::startNextRequest()
     /// Check if there are any requests in the queue
     if(m_requestQueue.isEmpty())
     {
-        /// Check for running requests
-        if(m_runningRequestsList.isEmpty())
+        /// Try to load cached requests
+        if(!loadCachedRequestsFromDisk())
         {
-            /// Check when the last request was sent
-            if(m_lastRequestSent.addSecs(m_minAllowedRequestInterval) < QDateTime::currentDateTimeUtc())
+            /// No cached requests, check for running requests
+            if(m_runningRequestsList.isEmpty())
             {
-                /// @todo Add the Controller's current status in the details field of the event
-                postApEvent(Client::ErrorEvent, "Error situation in AP. No requests sent in " + QString::number(m_minAllowedRequestInterval)
-                            + " seconds", "");
+                /// Check when the last request was sent
+                if(m_lastRequestSent.addSecs(m_minAllowedRequestInterval) < QDateTime::currentDateTimeUtc())
+                {
+                    /// @todo Add the Controller's current status in the details field of the event
+                    postApEvent(Client::ErrorEvent, "Error situation in AP. No requests sent in " + QString::number(m_minAllowedRequestInterval)
+                                + " seconds", "");
+                }
             }
+            emit status(m_requestQueue, m_runningRequestsList);
+            return false;
         }
-        emit status(m_requestQueue, m_runningRequestsList);
-        return false;
     }
     QNetworkRequest netreq;
     /// Check if we can make a new request
@@ -1299,8 +1337,9 @@ bool BackendRestConnection::startNextRequest()
         /// Get the first RestRequest object pointer from the queue
         RestRequest *request = m_requestQueue.dequeue();
         /// Check if we have tried this request too many times
+        /// Don't delete PostRtls messages (is this ok?)
         /// @todo Should we do this check in the response handlers?
-        if(request->requestCount() > m_maxRequestTries)
+        if(request->type() != BackendRestConnection::PostRtls && request->requestCount() > m_maxRequestTries)
         {
             if(request->type() == DeleteAPAction)   ///< Assume that the Action has been deleted and inform the Core
             {
@@ -1388,6 +1427,242 @@ bool BackendRestConnection::startNextRequest()
     {
         emit status(m_requestQueue, m_runningRequestsList);
         return false;
+    }
+}
+
+
+
+void BackendRestConnection::backupRequests()
+{
+    QFile backupFile("request_backup");
+
+    /// Save the running & pending requests to file
+    if(backupFile.open(QIODevice::WriteOnly | QIODevice::Truncate))
+    {
+        QByteArray temp;
+        QJson::Serializer serializer;
+        QVariantList requests;
+        /// Serialize running & pending requests
+        foreach(RestRequest *request, m_runningRequestsList)
+        {
+            /// Don't insert get Action requests
+            if(request->type() != GetAPActions && request->type() != GetAllAPActions)
+            {
+                requests.append(request->toMap());
+            }
+        }
+        foreach(RestRequest *request, m_requestQueue)
+        {
+            /// Don't insert get Action requests
+            if(request->type() != GetAPActions && request->type() != GetAllAPActions)
+            {
+                requests.append(request->toMap());
+            }
+        }
+        /// Prepend serialized data to the bytearray
+        if(!requests.isEmpty())
+        {
+            /// Compress the data to save disk space and stuff
+            temp = qCompress(serializer.serialize(requests).trimmed());
+            backupFile.write(temp);
+        }
+
+        backupFile.flush();
+        backupFile.close();
+    }
+}
+
+void BackendRestConnection::loadBackedUpRequests()
+{
+    QFile backupFile("request_backup");
+
+    if(backupFile.open(QIODevice::ReadOnly))
+    {
+        QByteArray temp;
+        QJson::Parser parser;
+        QVariantList requests;
+        /// The file is compressed
+        temp = qUncompress(backupFile.readAll());
+        requests = parser.parse(temp).toList();
+        /// Create RestRequest objects from the parsed json data
+        foreach(QVariant var, requests)
+        {
+            QVariantMap map = var.toMap();
+            /// Check if the parsing was successful
+            if(!map.isEmpty())
+            {
+                m_requestQueue.enqueue(new RestRequest(map));
+            }
+        }
+        /// @todo Should we clear the file after read?
+    }
+}
+
+void BackendRestConnection::cacheRequests()
+{
+    if(m_requestCache.isOpen() || m_requestCache.open(QIODevice::ReadWrite))
+    {
+        QByteArray data;
+        QJson::Serializer serializer;
+        QVariantList requests;
+        RestRequest *request;
+
+        /// Convert the requests in the cache list into QVariant(Map)s
+        while(!m_requestCacheList.isEmpty())
+        {
+            request = m_requestCacheList.takeFirst();
+            requests.append(request->toMap());
+            delete request;
+        }
+
+        /// Serialize the data and write it to the end of the cache file
+        if(!requests.isEmpty())
+        {
+            /// Go to the end of file
+            m_requestCache.seek(m_requestCache.size());
+            /// Remove the '[' & ']' and add a ','
+            data = serializer.serialize(requests).trimmed();
+            data = data.mid(1, data.size() - 2).trimmed();
+            data.append(',');
+            /// Write all serialized data to file
+            m_requestCache.write(data);
+            m_requestCache.flush();
+        }
+    }
+}
+
+bool BackendRestConnection::loadCachedRequestsFromDisk()
+{
+    bool retval = false;
+    /// What do we do if this fails?
+    if(m_requestCache.isOpen() || m_requestCache.open(QIODevice::ReadWrite))
+    {
+        /// Don't do anything if the file is empty
+        if(m_requestCache.size() == 0) return false;
+        /// Go to the beginning of the file
+        m_requestCache.seek(0);
+        QJson::Parser parser;
+        bool ok = false;
+        /// Read all data from the file
+        /// @todo We should somehow read only the amount of stuff that we actually need because now we might read too much unnecessary, which is bad if the file is gigantic.
+        QByteArray data = m_requestCache.readAll().trimmed();
+        /// Remove last ',' and add missing '[' & ']' to make the data into proper json
+        if(data.endsWith(','))
+        {
+            data.chop(1);
+            data.prepend('[');
+            data.append(']');
+        }
+        QVariantList requestCache = parser.parse(data, &ok).toList();
+
+        /// Add parsed requests to the queue until all have been added or the queue is full
+        while(!requestCache.isEmpty() && m_requestQueue.size() < m_maxPendingBackendRequests)
+        {
+            QVariant var = requestCache.takeFirst();
+            RestRequest *request = new RestRequest(var.toMap());
+            QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+            m_requestQueue.enqueue(request);
+            retval = true;
+        }
+
+        /// Clear file
+        m_requestCache.resize(0);
+        /// If all requests didn't fit in the queue, write the rest back to the file
+        if(!requestCache.isEmpty())
+        {
+            /// Serialize the QVariantList back to a QByteArray
+            QJson::Serializer serializer;
+            data = serializer.serialize(requestCache).trimmed();
+            /// Remove the '[' & ']' and add a ',' to make it easier to append data to the file later
+            data = data.mid(1, data.size() - 2).trimmed();
+            data.append(',');
+            m_requestCache.write(data);
+        }
+        else
+        {
+            /// Cache file is empty, try to move as many requests as we can from the cache list to the request queue
+            while(!m_requestCacheList.isEmpty() && m_requestQueue.size() < m_maxPendingBackendRequests)
+            {
+                RestRequest *request = m_requestCacheList.dequeue();
+                m_requestQueue.enqueue(request);
+                retval = true;
+            }
+        }
+    }
+    /// If we succeeded in loading any cached results (from the file or the cache list) we return true
+    return retval;
+}
+
+void BackendRestConnection::enqueueRequest(RestRequest *request)
+{
+    /// Don't add the request to the request queue if there is anything in the cache list or file
+    /// We need to preserve correct order of the (PostRtls) Requests
+    /// Also don't add the request if the request queue is full obviously
+    if(!m_requestCacheList.isEmpty() || m_requestCache.size() > 0 || m_requestQueue.size() >= m_maxPendingBackendRequests)
+    {
+        /// Try to combine requests if the type is PostRtls
+        if(request->type() == BackendRestConnection::PostRtls)
+        {
+            /// Check if there is a Rtls Request that we could add the new data to
+            foreach (RestRequest *req, m_requestCacheList)
+            {
+                if(req->type() == BackendRestConnection::PostRtls)
+                {
+                    /// Check if there is room for more data in the request
+                    /// @todo check the data size instead of the list length
+                    if(req->rawData().toMap().value("RtlsMessages").toList().length() < 6)
+                    {
+                        QVariantMap tempMap = req->rawData().toMap();
+                        QVariantList tempList = tempMap.value("RtlsMessages").toList();
+                        tempList.append(request->rawData().toMap().value("RtlsMessages").toList().first());
+                        tempMap.insert("RtlsMessages", tempList);
+                        req->setData(tempMap);
+                        /// Delete unnecessary request object
+                        delete request;
+                        return;
+                    }
+                }
+            }
+        }
+        /// Could not find requests that we could append the new data or request not PostRtls, check if the list is full
+        if(m_requestCacheList.size() >= 10)
+        {
+            /// Queue was full, write it to disk
+            cacheRequests();
+        }
+        /// Add new request to cache list
+        m_requestCacheList.enqueue(request);
+    }
+    else
+    {
+        /// We are free to add the request to the request queue
+        /// Try to combine requests if the type is PostRtls
+        if(request->type() == BackendRestConnection::PostRtls)
+        {
+            /// Check if there is a pending Rtls Request that we could add the new data to
+            foreach (RestRequest *req, m_requestQueue)
+            {
+                if(req->type() == BackendRestConnection::PostRtls)
+                {
+                    //dataList = req->rawData().toMap().value("RtlsMessages").toList();
+                    /// Check if there is room for more data in the request
+                    /// @todo check the data size instead of the list length
+                    if(req->rawData().toMap().value("RtlsMessages").toList().length() < 6)
+                    {
+                        QVariantMap tempMap = req->rawData().toMap();
+                        QVariantList tempList = tempMap.value("RtlsMessages").toList();
+                        tempList.append(request->rawData().toMap().value("RtlsMessages").toList().first());
+                        tempMap.insert("RtlsMessages", tempList);
+                        req->setData(tempMap);
+                        /// Delete unnecessary request object
+                        delete request;
+                        return;
+                    }
+                }
+            }
+        }
+        /// Could not find requests that we could append the new data or request not PostRtls, append new request to queue and exit
+        m_requestQueue.enqueue(request);
     }
 }
 
