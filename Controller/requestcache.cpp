@@ -134,10 +134,10 @@ bool RequestCache::flush()
     /// Check if there is anything to write
     if(m_tempCacheList.isEmpty()) return true;  ///< Or false?
     /// Create new file
-    /// @todo Change the msecs since epoch to a running id number? 
+    /// @todo Change the msecs since epoch to a running id number?
     ///       This approach might result in some requests be sent in an incorrect order if the clock is wrong.
     ///       But then again is that so dangerous? We should be able to live with that.
-    QFile *file = new QFile("rc_" + QString::number(QDateTime::currentMSecsSinceEpoch()).rightJustified(15, '0'), this);
+    QFile *file = new QFile("requestcache/rc_" + QString::number(QDateTime::currentMSecsSinceEpoch()).rightJustified(15, '0'), this);
     if(file->open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
         QByteArray data;
