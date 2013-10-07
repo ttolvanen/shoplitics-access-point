@@ -9,6 +9,7 @@ RequestCache::RequestCache(int blockSize, QObject *parent) : QObject(parent)
     if(!cacheDir.exists())
     {
         /// Create directory if it doesn't exist
+        cacheDir.setPath(".");
         cacheDir.mkdir("requestcache");
         /// No need to try to parse request files if the directory didn't exist
         return;
