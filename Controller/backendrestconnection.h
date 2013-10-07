@@ -19,10 +19,13 @@
 #include <parser.h>
 #include <serializer.h>
 #include "common.h"
+#include "requestcache.h"
 
 #define HTTP_REQUEST_COMPRESS
 
 class RestRequest;
+
+class RequestCache;
 
 class BackendRestConnection : public QObject
 {
@@ -31,7 +34,7 @@ public:
     BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QUrl authServerUrl, QString authClientID, QString authClientSecret, QObject *parent = 0);
     BackendRestConnection(QString serverAddress, int serverPort, QString serverPath, QObject *parent = 0);
     BackendRestConnection(const QVariantMap &map, QObject *parent = 0);
-    ~BackendRestConnection();
+    //~BackendRestConnection();
 
     enum RestRequestType
     {
@@ -166,9 +169,9 @@ private slots:
     void backupRequests();
     /// This method loads all requests from the backup file that is written by the above backupRequests method
     void loadBackedUpRequests();
-    /// This method writes all requests in the m_requestCacheList to disk
-    void cacheRequests();
-    /// This method reads the request cache file on the disk and adds as many requests to the m_requestQueue as it can
+    ///// This method writes all requests in the m_requestCacheList to disk
+    //void cacheRequests();
+    /// This method reads requests from the requestcache to the m_requestQueue
     bool loadCachedRequestsFromDisk();
 
     void enqueueRequest(RestRequest *request);
@@ -223,11 +226,8 @@ private:
     QQueue<RestRequest *> m_requestQueue;
     /// Contains all the running RestRequests
     QList<RestRequest *> m_runningRequestsList;
-    /// We start to add RestRequest to this list when the m_requestQueue is full
-    /// And when this list is filled we save it to disk
-    QQueue<RestRequest *> m_requestCacheList;
-    /// Request cache file
-    QFile m_requestCache;
+    /// Used to cache requests to file when requestQueue is full
+    RequestCache *m_requestCache;
     /// The maximum amount of backend requests allowed in the m_requestQueue
     int m_maxPendingBackendRequests;
     int m_restRequestTimeout;

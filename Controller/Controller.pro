@@ -56,6 +56,7 @@ SOURCES  += main.cpp \
     ../MPipeMessage/agaidiapimessages.cpp \
     ../MPipeMessage/loggermessages.cpp \
     backendrestconnection.cpp \
+    requestcache.cpp \
     actions/action.cpp \
     tag.cpp \
     controllercore.cpp \
@@ -95,6 +96,7 @@ HEADERS  += \
     lzg/internal.h \
     lzg/datacompressor.h \
     backendrestconnection.h \
+    requestcache.h \
     actions/action.h \
     tag.h \
     controller_conf.h \
