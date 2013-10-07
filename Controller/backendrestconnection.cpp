@@ -1534,6 +1534,8 @@ void BackendRestConnection::cacheRequests()
 bool BackendRestConnection::loadCachedRequestsFromDisk()
 {
     bool retval = false;
+    /// Don't do anything if the m_requestQueue is already full
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return true;  ///< Or false?
     /// What do we do if this fails?
     if(m_requestCache.isOpen() || m_requestCache.open(QIODevice::ReadWrite))
     {
