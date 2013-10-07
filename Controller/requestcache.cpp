@@ -74,14 +74,17 @@ bool RequestCache::cacheRequest(RestRequest *request)
 
 bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
 {
+    /// Return true only if we actually add stuff to the given requestQueue
+    bool retval = false;
     /// Check if there are any cache files, if not then use the m_tempCacheList
     if(m_cacheFileList.isEmpty())
     {
         while(!m_tempCacheList.isEmpty())
         {
             requestQueue.append(m_tempCacheList.takeFirst());
+            retval = true;
         }
-        return true;
+        return retval;
     }
     /// Remove the first file in the list
     QFile *file = m_cacheFileList.takeFirst();
@@ -115,14 +118,15 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
             RestRequest *request = new RestRequest(var.toMap());
             QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
             requestQueue.append(request);
+            retval = true;
         }
 
         /// Delete file
         file->remove();
         delete file;
-        return true;
+        return retval;
     }
-    else return false;
+    else return retval;
 }
 
 bool RequestCache::isEmpty() const
