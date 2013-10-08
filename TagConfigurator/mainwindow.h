@@ -32,7 +32,7 @@ public:
 private slots:
     void tagListSelectionChanged(int rowNo);
     void queryButtonClicked();
-    void motionSensorButtonClicked();
+    void modeButtonClicked();
     bool queryForTags();
 //    void updateTag();
     void connectMPipe();

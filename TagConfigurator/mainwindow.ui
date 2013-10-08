@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>989</width>
-    <height>558</height>
+    <height>579</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -17,181 +17,6 @@
    <layout class="QGridLayout" name="gridLayout">
     <item row="0" column="5">
      <layout class="QGridLayout" name="gridLayout_2">
-      <item row="1" column="3" colspan="2">
-       <widget class="QListWidget" name="newKeyTagList">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="minimumSize">
-         <size>
-          <width>322</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="selectionMode">
-         <enum>QAbstractItemView::NoSelection</enum>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="3" colspan="2">
-       <widget class="QLabel" name="newKeyLabel">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="text">
-         <string>New key tags</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="2" colspan="3">
-       <layout class="QHBoxLayout" name="horizontalLayout_2">
-        <item>
-         <widget class="QLabel" name="label_6">
-          <property name="text">
-           <string>1.</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="updateTimeButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="text">
-           <string>Update time</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="Line" name="line_5">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="label_7">
-          <property name="text">
-           <string>2.</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="motionSensorButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="text">
-           <string>Set motion
-sensor state</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QCheckBox" name="motionSensorCheckBox">
-          <property name="text">
-           <string/>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="Line" name="line_6">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="label_8">
-          <property name="text">
-           <string>3.</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="updateKeyButton">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="text">
-           <string>Update key</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="Line" name="line_4">
-          <property name="orientation">
-           <enum>Qt::Vertical</enum>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <spacer name="horizontalSpacer_2">
-          <property name="orientation">
-           <enum>Qt::Horizontal</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>35</width>
-            <height>20</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-        <item>
-         <widget class="QPushButton" name="clearButton">
-          <property name="text">
-           <string>Clear tag lists</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </item>
-      <item row="0" column="2">
-       <widget class="QLabel" name="factoryKeyLabel">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="text">
-         <string>Factory key tags</string>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="1" rowspan="3">
-       <widget class="Line" name="line_3">
-        <property name="orientation">
-         <enum>Qt::Vertical</enum>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="2">
-       <widget class="QListWidget" name="factoryKeyTagList">
-        <property name="enabled">
-         <bool>false</bool>
-        </property>
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="minimumSize">
-         <size>
-          <width>325</width>
-          <height>0</height>
-         </size>
-        </property>
-       </widget>
-      </item>
       <item row="0" column="0" rowspan="3">
        <layout class="QVBoxLayout" name="verticalLayout_2">
         <property name="sizeConstraint">
@@ -486,6 +311,192 @@ sensor state</string>
         </property>
        </widget>
       </item>
+      <item row="1" column="3" colspan="2">
+       <widget class="QListWidget" name="newKeyTagList">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="minimumSize">
+         <size>
+          <width>322</width>
+          <height>0</height>
+         </size>
+        </property>
+        <property name="selectionMode">
+         <enum>QAbstractItemView::NoSelection</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="3" colspan="2">
+       <widget class="QLabel" name="newKeyLabel">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>New key tags</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="2">
+       <widget class="QLabel" name="factoryKeyLabel">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="text">
+         <string>Factory key tags</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1" rowspan="3">
+       <widget class="Line" name="line_3">
+        <property name="orientation">
+         <enum>Qt::Vertical</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="2">
+       <widget class="QListWidget" name="factoryKeyTagList">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Fixed" vsizetype="Expanding">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="minimumSize">
+         <size>
+          <width>325</width>
+          <height>0</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="2" colspan="3">
+       <layout class="QHBoxLayout" name="horizontalLayout_2">
+        <item>
+         <widget class="QLabel" name="label_6">
+          <property name="text">
+           <string>1.</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="updateTimeButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update time</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="Line" name="line_5">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="label_7">
+          <property name="text">
+           <string>2.</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="modeButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Set mode</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QComboBox" name="modeComboBox">
+          <item>
+           <property name="text">
+            <string>Mode 1</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Mode 2</string>
+           </property>
+          </item>
+          <item>
+           <property name="text">
+            <string>Mode 3</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+        <item>
+         <widget class="Line" name="line_6">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="label_8">
+          <property name="text">
+           <string>3.</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="updateKeyButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Update key</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="Line" name="line_4">
+          <property name="orientation">
+           <enum>Qt::Vertical</enum>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="horizontalSpacer_2">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>35</width>
+            <height>20</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+        <item>
+         <widget class="QPushButton" name="clearButton">
+          <property name="text">
+           <string>Clear tag lists</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
      </layout>
     </item>
    </layout>
@@ -503,11 +514,11 @@ sensor state</string>
    <hints>
     <hint type="sourcelabel">
      <x>977</x>
-     <y>424</y>
+     <y>386</y>
     </hint>
     <hint type="destinationlabel">
-     <x>648</x>
-     <y>382</y>
+     <x>650</x>
+     <y>344</y>
     </hint>
    </hints>
   </connection>
@@ -534,8 +545,8 @@ sensor state</string>
    <slot>connectMPipe()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>52</x>
-     <y>111</y>
+     <x>64</x>
+     <y>94</y>
     </hint>
     <hint type="destinationlabel">
      <x>35</x>
@@ -550,8 +561,8 @@ sensor state</string>
    <slot>disconnectMPipe()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>167</x>
-     <y>111</y>
+     <x>262</x>
+     <y>94</y>
     </hint>
     <hint type="destinationlabel">
      <x>135</x>
@@ -566,8 +577,8 @@ sensor state</string>
    <slot>checkFactoryKeyValidity()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>307</x>
-     <y>204</y>
+     <x>309</x>
+     <y>166</y>
     </hint>
     <hint type="destinationlabel">
      <x>265</x>
@@ -582,8 +593,8 @@ sensor state</string>
    <slot>checkNewKeyValidity()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>40</x>
-     <y>260</y>
+     <x>51</x>
+     <y>222</y>
     </hint>
     <hint type="destinationlabel">
      <x>43</x>
@@ -598,8 +609,8 @@ sensor state</string>
    <slot>swapKeys()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>307</x>
-     <y>293</y>
+     <x>309</x>
+     <y>255</y>
     </hint>
     <hint type="destinationlabel">
      <x>256</x>
@@ -614,8 +625,8 @@ sensor state</string>
    <slot>queryButtonClicked()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>207</x>
-     <y>433</y>
+     <x>218</x>
+     <y>395</y>
     </hint>
     <hint type="destinationlabel">
      <x>326</x>
@@ -630,8 +641,8 @@ sensor state</string>
    <slot>updateTime()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>586</x>
-     <y>424</y>
+     <x>446</x>
+     <y>386</y>
     </hint>
     <hint type="destinationlabel">
      <x>294</x>
@@ -646,8 +657,8 @@ sensor state</string>
    <slot>updateKey()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>688</x>
-     <y>424</y>
+     <x>735</x>
+     <y>386</y>
     </hint>
     <hint type="destinationlabel">
      <x>308</x>
@@ -656,14 +667,14 @@ sensor state</string>
    </hints>
   </connection>
   <connection>
-   <sender>motionSensorButton</sender>
+   <sender>modeButton</sender>
    <signal>clicked()</signal>
    <receiver>MainWindow</receiver>
    <slot>motionSensorButtonClicked()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>749</x>
-     <y>413</y>
+     <x>580</x>
+     <y>395</y>
     </hint>
     <hint type="destinationlabel">
      <x>838</x>
