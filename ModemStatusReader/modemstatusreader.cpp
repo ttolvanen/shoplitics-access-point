@@ -128,7 +128,7 @@ void ModemStatusReader::onReadyRead()
 //                    emit rawOutput("network type parsed " + QString::number(temp));
 
                     /// Sanity check
-                    if((temp <= 5 && temp >= 0) || temp == 99)
+                    if((temp <= 10 && temp >= 0) || temp == 99)
                     {
                         m_networkType = temp;
                     }
