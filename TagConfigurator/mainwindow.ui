@@ -641,8 +641,8 @@
    <slot>updateTime()</slot>
    <hints>
     <hint type="sourcelabel">
-     <x>446</x>
-     <y>386</y>
+     <x>445</x>
+     <y>395</y>
     </hint>
     <hint type="destinationlabel">
      <x>294</x>
@@ -667,22 +667,6 @@
    </hints>
   </connection>
   <connection>
-   <sender>modeButton</sender>
-   <signal>clicked()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>motionSensorButtonClicked()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>580</x>
-     <y>395</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>838</x>
-     <y>390</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>clearOutputButton</sender>
    <signal>clicked()</signal>
    <receiver>outputTextbox</receiver>
@@ -695,6 +679,22 @@
     <hint type="destinationlabel">
      <x>670</x>
      <y>494</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>modeButton</sender>
+   <signal>clicked()</signal>
+   <receiver>MainWindow</receiver>
+   <slot>modeButtonClicked()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>526</x>
+     <y>383</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>820</x>
+     <y>388</y>
     </hint>
    </hints>
   </connection>
@@ -711,6 +711,6 @@
   <slot>queryButtonClicked()</slot>
   <slot>updateTime()</slot>
   <slot>updateKey()</slot>
-  <slot>motionSensorButtonClicked()</slot>
+  <slot>modeButtonClicked()</slot>
  </slots>
 </ui>
