@@ -221,16 +221,23 @@ void P2D_Core::newActions(const QVariant &actionsJSON)
 //        if(targetID == m_apID)
         if(a.toMap().value("AccessPoint").toString() == m_apId)
         {
-
+            bool newAction = true;
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
                 if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
                 {
                     /// Action was already in the list, start next loop iteration
-                    continue;
+                    newAction = false;
+                    /// Check if the Action is already done, if it is try to delete it from the backend
+                    if(apAction->isDone())
+                    {
+                        m_backend->deleteAction(apAction->actionId());
+                    }
+                    break;
                 }
             }
+            if(!newAction) continue;
 
             /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)

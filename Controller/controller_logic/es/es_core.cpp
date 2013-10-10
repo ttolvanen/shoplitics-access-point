@@ -57,6 +57,11 @@ void ES_Core::newActions(const QVariant &actionsJSON)
                 {
                     /// Action was already in the list, stop searching
                     newAction = false;
+                    /// Check if the Action is already done, if it is try to delete it from the backend
+                    if(apAction->isDone())
+                    {
+                        m_backend->deleteAction(apAction->actionId());
+                    }
                     break;
                 }
             }

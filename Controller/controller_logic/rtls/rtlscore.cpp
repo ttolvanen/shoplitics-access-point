@@ -188,6 +188,11 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 {
                     newAction = false;
                     /// Action was already in the list, start next loop iteration
+                    /// Check if the Action is already done, if it is try to delete it from the backend
+                    if(apAction->isDone())
+                    {
+                        m_backend->deleteAction(apAction->actionId());
+                    }
                     //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error, Action already in the AP Actions list";
                     emit rawOutput("Error, Action already in the AP Actions list");
                     break;
