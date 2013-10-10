@@ -49,6 +49,14 @@
 #include "rtls/rtlscore.h"
 #endif
 
+#ifndef Q_OS_WIN32
+#include <signal.h>
+static void sigTerm(int)
+{
+    /// Do nothing
+    qDebug() << "WOO";
+}
+#endif
 
 QByteArray readMac(const QString &fileName);
 
@@ -63,7 +71,6 @@ int main(int argc, char *argv[])
     qRegisterMetaType<QMap<QString,QString> >("QMap<QString,QString>");
 //    qRegisterMetaType<QHash<QString,QHash<int,QByteArray> > >("QHash<QString,QHash<int,QByteArray> >");
 //    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
-
 
     QCoreApplication a(argc, argv);
 
@@ -130,6 +137,9 @@ int main(int argc, char *argv[])
 #ifdef USE_UI
     /** UI **/
     UI *ui;
+#ifndef Q_OS_WIN32
+    signal(SIGTERM, &sigTerm);
+#endif
 #endif
 
     /** Controller classes **/

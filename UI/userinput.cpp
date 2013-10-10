@@ -5,12 +5,17 @@
 #include <ncursesw/ncurses.h>
 #endif
 
+#ifndef Q_OS_WIN32
+#include <csignal>
+#endif
+
 #define CTRL_X 24
 
+bool UserInput::m_done = false;
 
 UserInput::UserInput(QObject *parent) : QObject(parent)
 {
-    m_done = false;
+    signal(SIGTERM, &UserInput::sigTerm);
 }
 
 void UserInput::inputLoop()
@@ -25,7 +30,6 @@ void UserInput::inputLoop()
         /// Consume only the exit keypress here, send everything else to the UI class
         if(key == CTRL_X)
         {
-            emit quit();
             m_done = true;
         }
         else if(key != ERR)
@@ -33,6 +37,7 @@ void UserInput::inputLoop()
             emit input(key);
         }
     }
+    emit quit();
     qDebug() << "Exiting eventloop";
 }
 

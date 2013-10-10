@@ -1,5 +1,11 @@
 #include "ui.h"
 
+#ifndef Q_OS_WIN32
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <signal.h>
+#endif
+
 #if defined(Q_WS_QWS)
 #include <curses.h>
 #else
@@ -7,6 +13,8 @@
 #endif
 
 void endCurses();
+
+//int UI::sigtermFd[] = {0};
 
 UI::UI(const QByteArray &uid)
 {
@@ -54,12 +62,33 @@ UI::UI(const QByteArray &uid)
 
     m_selectedTab = 0;
 
+//#ifndef Q_OS_WIN32
+//    /// SIGTERM signal handler
+//    struct sigaction term;
+
+//    term.sa_handler = UI::termSignalHandler;
+//    sigemptyset(&term.sa_mask);
+//    term.sa_flags |= SA_RESTART;
+
+//    if (sigaction(SIGTERM, &term, 0) <= 0)
+//    {
+//        if (!::socketpair(AF_UNIX, SOCK_STREAM, 0, sigtermFd))
+//        {
+//    //       qFatal("Couldn't create TERM socketpair");
+//           m_sigTerm = new QSocketNotifier(sigtermFd[1], QSocketNotifier::Read, this);
+//           connect(m_sigTerm, SIGNAL(activated(int)), this, SLOT(handleSigTerm()));
+//        }
+//    }
+//#endif
+
     /// Start the input loop
     emit startUserInput();
 }
 
 UI::~UI()
 {
+    /// Disconnect quit signal
+    QObject::disconnect(m_input, SIGNAL(quit()), this, SIGNAL(quit()));
     m_input->stopInputLoop();
     m_inputThread->quit();
     if(!m_inputThread->wait(5000))
@@ -298,6 +327,7 @@ void UI::addQStr(const QString &str)
     addnwstr(temp, str.size());
 }
 
+
 /**
  * This will exit curses mode and return the console to the usual
  * line-oriented input/output mode.  If it is called when curses
@@ -312,4 +342,21 @@ void endCurses()
 }
 
 
+//void UI::termSignalHandler(int)
+//{
+//    char a = 1;
+//    ::write(sigtermFd[0], &a, sizeof(a));
+//}
+
+//void UI::handleSigTerm()
+//{
+//    m_sigTerm->setEnabled(false);
+//    char tmp;
+//    ::read(sigtermFd[1], &tmp, sizeof(tmp));
+
+//    m_input->stopInputLoop();
+//    emit quit();
+
+////    m_sigTerm->setEnabled(true);
+//}
 

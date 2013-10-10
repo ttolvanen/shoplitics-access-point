@@ -15,6 +15,7 @@
 #include <QList>
 #include <QByteArray>
 #include <QThread>
+#include <QSocketNotifier>
 
 #include "userinput.h"
 #include "uitab.h"
@@ -30,12 +31,19 @@ public:
     /// A helper method used to print Qt Strings
     static void addQStr(const QString &str);
 
+//#ifndef Q_WS_WIN
+//    static void termSignalHandler(int unused);
+//#endif
 private slots:
     /// Used to process input received from the input thread
     void userInput(int key);
 
     /// Used to draw the 3G status to the top right corner of the screen
     void draw3gStatus();
+
+//#ifndef Q_WS_WIN
+//    void handleSigTerm();
+//#endif
 public slots:
     /// This method draws the outer frame of the window
     void drawFrame();
@@ -64,6 +72,12 @@ private:
     int m_3gRssi;
     int m_networkType;      ///< This is used to indicate which type of network we are connected to (GPRS, EDGE, 3G or HSDPA)
     QPoint m_rssiCoord;
+
+//#ifndef Q_OS_WIN32
+//    /// These are used to handle the SIGTERM signal
+//    static int sigtermFd[2];
+//    QSocketNotifier *m_sigTerm;
+//#endif
 };
 
 #endif // UI_H

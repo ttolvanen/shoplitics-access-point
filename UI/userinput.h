@@ -10,17 +10,22 @@ class UserInput : public QObject
 public:
     explicit UserInput(QObject *parent = 0);
 
+    static void sigTerm(int)
+    {
+        m_done = true;
+    }
 signals:
     void quit();
     void input(int key);
 
 public slots:
     void stopInputLoop();
+
 private slots:
     void inputLoop();
 
 private:
-    bool m_done;
+    static bool m_done;
 };
 
 #endif // USERINPUT_H
