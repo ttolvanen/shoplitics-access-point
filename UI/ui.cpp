@@ -1,10 +1,10 @@
 #include "ui.h"
 
-#ifndef Q_OS_WIN32
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <signal.h>
-#endif
+//#ifndef Q_OS_WIN32
+//#include <sys/types.h>
+//#include <sys/socket.h>
+//#include <signal.h>
+//#endif
 
 #if defined(Q_WS_QWS)
 #include <curses.h>

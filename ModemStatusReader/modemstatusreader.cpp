@@ -1,5 +1,12 @@
 #include "modemstatusreader.h"
 
+#ifndef Q_OS_WIN32
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <signal.h>
+#endif
+
+int ModemStatusReader::sigusr1Fd[] = {0,0};
 
 ModemStatusReader::ModemStatusReader(const QString &portname, int queryInterval, QObject *parent) : QObject(parent)
 {
@@ -18,12 +25,58 @@ ModemStatusReader::ModemStatusReader(const QString &portname, int queryInterval,
     QObject::connect(m_commTimer, SIGNAL(timeout()), this, SLOT(queryModem()));
     m_commTimer->setInterval(queryInterval);
 
+#ifndef Q_OS_WIN32
+    /// SIGTERM signal handler
+    struct sigaction term;
+
+    term.sa_handler = ModemStatusReader::usr1SignalHandler;
+    sigemptyset(&term.sa_mask);
+    term.sa_flags |= SA_RESTART;
+
+    if (sigaction(SIGUSR1, &term, 0) <= 0)
+    {
+        if (!::socketpair(AF_UNIX, SOCK_STREAM, 0, sigusr1Fd))
+        {
+           m_sigUsr1 = new QSocketNotifier(sigusr1Fd[1], QSocketNotifier::Read, this);
+           connect(m_sigUsr1, SIGNAL(activated(int)), this, SLOT(handleSigUsr1()));
+        }
+//        else
+            //       qFatal("Couldn't create TERM socketpair");
+    }
+#endif
 }
 
 ModemStatusReader::~ModemStatusReader()
 {
     close();
 }
+
+
+#ifndef Q_OS_WIN32
+void ModemStatusReader::usr1SignalHandler(int)
+{
+    char a = 1;
+    ::write(sigusr1Fd[0], &a, sizeof(a));
+}
+
+void ModemStatusReader::handleSigUsr1()
+{
+    m_sigUsr1->setEnabled(false);
+    char tmp;
+    ::read(sigusr1Fd[1], &tmp, sizeof(tmp));
+
+    if(m_3gPort->isOpen())
+    {
+        close();
+    }
+    else
+    {
+        open();
+    }
+
+    m_sigUsr1->setEnabled(true);
+}
+#endif
 
 
 bool ModemStatusReader::open()
@@ -59,6 +112,7 @@ bool ModemStatusReader::open()
 
 void ModemStatusReader::close()
 {
+    m_commTimer->stop();
     if(m_socketNotifier != NULL)
     {
         QObject::disconnect(m_socketNotifier, SIGNAL(activated(int)), this, SLOT(onReadyRead()));

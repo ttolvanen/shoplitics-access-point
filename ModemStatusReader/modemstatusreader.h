@@ -16,10 +16,13 @@ public:
     bool open();
     void close();
 
+    static void usr1SignalHandler(int);
+
 protected slots:
     void onReadyRead();
     void queryModem();
 
+    void handleSigUsr1();
 signals:
     void current3GStatus(int rssiCoarse, int rssi, int networkType);
     void rawOutput(const QString &str);
@@ -38,6 +41,12 @@ private:
     int m_rssiCoarse;
     int m_rssi;
     int m_networkType;
+
+#ifndef Q_OS_WIN32
+    /// These are used to handle the SIGUSR1 signal
+    static int sigusr1Fd[2];
+    QSocketNotifier *m_sigUsr1;
+#endif
 };
 
 #endif // MODEMSTATUSREADER_H
