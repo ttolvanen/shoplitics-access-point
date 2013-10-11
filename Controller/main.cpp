@@ -53,8 +53,8 @@
 #include <signal.h>
 static void sigTerm(int)
 {
-    /// Do nothing
-    qDebug() << "WOO";
+    /// Do nothing, this signal is handled in the ui input thread. (Handling should probably be moved to this thread?)
+//    qDebug() << "WOO";
 }
 #endif
 
