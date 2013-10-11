@@ -37,8 +37,8 @@ ModemStatusReader::ModemStatusReader(const QString &portname, int queryInterval,
     {
         if (!::socketpair(AF_UNIX, SOCK_STREAM, 0, sigusr1Fd))
         {
-           m_sigUsr1 = new QSocketNotifier(sigusr1Fd[1], QSocketNotifier::Read, this);
-           connect(m_sigUsr1, SIGNAL(activated(int)), this, SLOT(handleSigUsr1()));
+            m_sigUsr1 = new QSocketNotifier(sigusr1Fd[1], QSocketNotifier::Read, this);
+            connect(m_sigUsr1, SIGNAL(activated(int)), this, SLOT(handleSigUsr1()));
         }
 //        else
             //       qFatal("Couldn't create TERM socketpair");
@@ -67,10 +67,13 @@ void ModemStatusReader::handleSigUsr1()
 
     if(m_3gPort->isOpen())
     {
+        emit rawOutput("Closing 3G serial port");
         close();
+        emit current3GStatus(99, 99, 0);
     }
     else
     {
+        emit rawOutput("Opening 3G serial port");
         open();
     }
 
