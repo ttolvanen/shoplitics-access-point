@@ -74,6 +74,11 @@ bool RequestCache::cacheRequest(RestRequest *request)
         }
     }
     m_tempCacheList.append(request);
+#ifdef USE_UI
+        emit rawOutput("Temp cache list size: " + QString::number(m_tempCacheList.size()));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Temp cache list size: " << m_tempCacheList.size();
+#endif
     return true;
 }
 
@@ -134,11 +139,16 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
         /// Delete file
         file.remove();
 //        delete file;
+#ifdef USE_UI
+        emit rawOutput("Request cache file count: " + QString::number(m_cacheFileList.size()));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request cache file count: " << m_cacheFileList.size();
+#endif
         return retval;
     }
     else
     {
-//        m_cacheFileList.prepend(file);
+        m_cacheFileList.prepend(file.fileName());
         return retval;
     }
 }
@@ -184,6 +194,11 @@ bool RequestCache::flush()
             file.close();
             /// insert filename into the file list
             m_cacheFileList.append(file.fileName());
+#ifdef USE_UI
+            emit rawOutput("Request cache file count: " + QString::number(m_cacheFileList.size()));
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request cache file count: " << m_cacheFileList.size();
+#endif
         }
         else
         {
