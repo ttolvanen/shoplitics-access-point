@@ -15,9 +15,9 @@
 
 #ifndef Q_WS_WIN
 
-#define USE_UI
+//#define USE_UI
 
-#define QT_NO_DEBUG 1
+//#define QT_NO_DEBUG 1
 
 #endif  // Q_WS_WIN
 

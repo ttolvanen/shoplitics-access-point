@@ -98,8 +98,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
     else
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value";
+#ifdef USE_UI
         emit rawOutput("WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value";
+#endif
         m_actionQueryInterval = 5000;
     }
 
@@ -111,8 +114,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
     else
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value";
+#ifdef USE_UI
         emit rawOutput("WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value";
+#endif
         m_defaultSyncTrainLength = 112;
     }
 
@@ -123,8 +129,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     else
     {
         /// @todo Read the server address from the client.conf file(?)
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set";
+#ifdef USE_UI
         emit rawOutput("WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set";
+#endif
     }
     m_vpnConnected = false;
 
@@ -177,8 +186,11 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
         break;
 
     default:
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received a response to an unknown/unsupported RestRequest:" << static_cast<int>(requestType);
+#ifdef USE_UI
         emit rawOutput("ERROR: Received a response to an unknown/unsupported RestRequest: " + QString::number(static_cast<int>(requestType)));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received a response to an unknown/unsupported RestRequest:" << static_cast<int>(requestType);
+#endif
         break;
     }
 }
@@ -196,7 +208,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 //            /// Parse the actual data out of the payload
 //            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
 
-            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
 
         }
         else if(receivedMsg.directiveCmd() == ALP::DirCMD_LogApEvent)
@@ -207,14 +219,16 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
             quint32 eventCode = apEventMsg->eventCode();
             QString message = apEventMsg->message();
 
-            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received an Log AP Event message: " << message << " Details: " << (QString("0x") + QString::number(eventCode, 16));
+#ifdef USE_UI
             emit rawOutput("Received an Log AP Event message: " + message + " Details: " + (QString("0x") + QString::number(eventCode, 16)));
-
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received an Log AP Event message: " << message << " Details: " << (QString("0x") + QString::number(eventCode, 16));
+#endif
             m_backend->postApEvent(eventType, message, "Event code: 0x" + QString::number(eventCode, 16));
         }
         else
         {
-            //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
         }
     }
 }
@@ -277,8 +291,11 @@ void ControllerCore::actionHandler()
     }
     else
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+#ifdef USE_UI
         emit rawOutput("There already was a pending action, exiting actionHandler");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+#endif
     }
 }
 
@@ -301,8 +318,11 @@ bool ControllerCore::removeDoneAPAction(Action *action)
                 }
                 else
                 {
-                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+#ifdef USE_UI
                     emit rawOutput("Tried to delete an Action that was not done!");
+#else
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+#endif
                     return false;
                 }
             }
@@ -330,8 +350,11 @@ bool ControllerCore::removeDoneAPAction(const QString &actionId)
                 }
                 else
                 {
-                    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+#ifdef USE_UI
                     emit rawOutput("Tried to delete an Action that was not done!");
+#else
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+#endif
                     return false;
                 }
             }
@@ -346,8 +369,11 @@ void ControllerCore::queryBackend()
     /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
     if(m_lastActionQuery.addSecs(600) < QDateTime::currentDateTimeUtc())
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: No getActions queries made for 10 minutes.";
+#ifdef USE_UI
         emit rawOutput("WARNING: No getActions queries made for 10 minutes");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: No getActions queries made for 10 minutes.";
+#endif
     }
     else
     {
@@ -357,8 +383,11 @@ void ControllerCore::queryBackend()
         {
             if(!action->isLocal())
             {
-                //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local AP Action(s) found. Not querying for more Actions.";
+#ifdef USE_UI
                 emit rawOutput("DEBUG: Non-local AP Action(s) found. Not querying for more Actions");
+#else
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local AP Action(s) found. Not querying for more Actions.";
+#endif
                 /// Call actionHandler (?)
                 this->actionHandler();
                 return;
@@ -487,16 +516,22 @@ bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
     /// Check if the given address is not empty
     if(serverAddress.isEmpty())
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Given VPN server address was empty";
+#ifdef USE_UI
         emit rawOutput("ERROR: Given VPN server address was empty");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Given VPN server address was empty";
+#endif
         return false;
     }
 
     QFile clientConf("/etc/openvpn/client.conf");
     if(!clientConf.open(QIODevice::ReadOnly | QIODevice::Text))
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+#ifdef USE_UI
         emit rawOutput("ERROR: Could not open the openvpn client.conf file");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+#endif
         return false;
     }
 
@@ -508,8 +543,11 @@ bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
     /// Check if the reading/split worked
     if(confData.count() <= 1)
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Error while reading client.conf.";
+#ifdef USE_UI
         emit rawOutput("ERROR: Error while reading client.conf");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Error while reading client.conf.";
+#endif
         return false;
     }
 
@@ -532,8 +570,11 @@ bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
     /// Open file again for writing
     if(!clientConf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
     {
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+#ifdef USE_UI
         emit rawOutput("ERROR: Could not open the openvpn client.conf file");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+#endif
         return false;
     }
 
@@ -550,15 +591,20 @@ bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
 
 void ControllerCore::shutDown()
 {
-    //qDebug() << "Entered shutDown";
+#ifdef USE_UI
     emit rawOutput("Entered shutdown");
+#else
+    qDebug() << "Entered shutDown";
+#endif
     /// Stop timers
     m_actionQueryTimer->stop();
     m_backupTimer->stop();
     /// Close MPipe
     m_client->closeSerialport();
     /// Save data
+#ifdef USE_UI
     emit rawOutput("Saving data to disk");
+#endif
     this->saveControllerData();
     /// Exit event loop
     /// @todo wait until pending backend requests are done

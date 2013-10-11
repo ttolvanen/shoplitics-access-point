@@ -54,8 +54,8 @@ void ResetBeaconAction::run()
             break;
 
             default:
-//                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
-                emit rawOutput("ResetBeaconAction error: Action is in an unknown phase!");
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
+//                emit rawOutput("ResetBeaconAction error: Action is in an unknown phase!");
                 actionFailed("Action in an unknown phase!", true);
             break;
         }
@@ -113,8 +113,8 @@ void ResetBeaconAction::error(Client::ErrorCode errorCode)  /// errorCode == Cli
 //        m_currentPktNum = 0;
     }
 
-//    qDebug() << "basicCommunicationError Error code:" << errorCode;
-    emit rawOutput("ResetBeaconAction error: BasicCommunication Error code: " + errorCode);
+    qDebug() << "basicCommunicationError Error code:" << errorCode;
+//    emit rawOutput("ResetBeaconAction error: BasicCommunication Error code: " + errorCode);
     if(actionFailed("Failed to reset beacon. BasicCommunication Error code:" + QString::number(errorCode, 16)))
     {
         pauseAction();

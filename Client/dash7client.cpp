@@ -38,8 +38,8 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
     if(!m_mpipe->isOpen())
     {
         reserved = false;
-//        qDebug() << "DASH7Client: Could not reserve MPipe. MPipe was closed!";
-        emit rawOutput("DASH7Client: Could not reserve MPipe. MPipe was closed!");
+        qDebug() << "DASH7Client: Could not reserve MPipe. MPipe was closed!";
+//        emit rawOutput("DASH7Client: Could not reserve MPipe. MPipe was closed!");
         return;
     }
     /// Check if mpipe is already reserved for this comm object (is there a possibility for deadlock or some other bug here?)
@@ -66,12 +66,12 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
             if(timeoutCount++ > 5)
             {
                 reserved = false;
-//                qDebug() << "DASH7Client: Could not reserve MPipe, timeout while waiting for MPipe to be released!";
-                emit rawOutput("DASH7Client: Could not reserve MPipe, timeout while waiting for MPipe to be released!");
+                qDebug() << "DASH7Client: Could not reserve MPipe, timeout while waiting for MPipe to be released!";
+//                emit rawOutput("DASH7Client: Could not reserve MPipe, timeout while waiting for MPipe to be released!");
                 return;
             }
-//            qDebug() << "DASH7Client: MPipe was already reserved to someone else, waiting for it to get released";
-            emit rawOutput("DASH7Client: MPipe was already reserved to someone else, waiting for it to get released");
+            qDebug() << "DASH7Client: MPipe was already reserved to someone else, waiting for it to get released";
+//            emit rawOutput("DASH7Client: MPipe was already reserved to someone else, waiting for it to get released");
             /// Go to event loop
             QCoreApplication::processEvents(QEventLoop::AllEvents, MPIPE_TIMEOUT);
 #ifdef Q_OS_UNIX
@@ -120,8 +120,8 @@ void DASH7Client::releaseMPipe(const QObject* commObj)
     }
     else
     {
-//        qDebug() << "DASH7Client: Could not release MPipe, it was reserved to someone else!";
-        emit rawOutput("DASH7Client: Could not release MPipe, it was reserved to someone else!");
+        qDebug() << "DASH7Client: Could not release MPipe, it was reserved to someone else!";
+//        emit rawOutput("DASH7Client: Could not release MPipe, it was reserved to someone else!");
     }
 }
 
@@ -130,8 +130,8 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
     /// Check if mpipe is open
     if(!m_mpipe->isOpen())
     {
-//        qDebug() << "DASH7Client: Could not send message, MPipe was closed!";
-        emit rawOutput("DASH7Client: Could not send message, MPipe was closed!");
+        qDebug() << "DASH7Client: Could not send message, MPipe was closed!";
+//        emit rawOutput("DASH7Client: Could not send message, MPipe was closed!");
         /// @todo Should the mpipe be released if disconnected?
         return false;
     }
@@ -142,8 +142,8 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
         if(!m_mpipeReserved)
         {
             /// If not, return false;
-//            qDebug() << "DASH7Client: Could not send message, MPipe was not reserved!";
-            emit rawOutput("DASH7Client: Could not send message, MPipe was not reserved!");
+            qDebug() << "DASH7Client: Could not send message, MPipe was not reserved!";
+//            emit rawOutput("DASH7Client: Could not send message, MPipe was not reserved!");
             return false;
         }
         if(m_mpipe->sendMessage(message))       /// Send the message
@@ -154,14 +154,14 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
         }
         else
         {
-//            qDebug() << "DASH7Client: Could not send message!";
-            emit rawOutput("DASH7Client: Could not send message!");
+            qDebug() << "DASH7Client: Could not send message!";
+//            emit rawOutput("DASH7Client: Could not send message!");
             /// Failed to send the message
             return false;
         }
     }
-//    qDebug() << "DASH7Client: Could not send message, MPipe reserved to someone else!";
-    emit rawOutput("DASH7Client: Could not send message, MPipe reserved to someone else!");
+    qDebug() << "DASH7Client: Could not send message, MPipe reserved to someone else!";
+//    emit rawOutput("DASH7Client: Could not send message, MPipe reserved to someone else!");
     /// mpipe unreserved or reserved by someone else
     /// @note You will only get here if there is a bug in your code, you must ALWAYS call reserveMPipe
     /// (that returns false after timeout if the mpipe is already reserved) before communicating
@@ -170,15 +170,15 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
 
 bool DASH7Client::reset()
 {
-//    qDebug() << "DASH7Client: Trying to reset the uC";
-    emit rawOutput("DASH7Client: Trying to reset the uC");
+    qDebug() << "DASH7Client: Trying to reset the uC";
+//    emit rawOutput("DASH7Client: Trying to reset the uC");
     m_responseTimeoutCount = 0;
     m_mpipe->close();
     Client::SleeperThread::msleep(10);
     m_mpipe->open();
     bool retval = m_mpipe->reset();
-//    if(!retval) qDebug() << "DASH7Client: Reset failed";
-    if(!retval) emit rawOutput("DASH7Client: Reset failed");
+    if(!retval) qDebug() << "DASH7Client: Reset failed";
+//    if(!retval) emit rawOutput("DASH7Client: Reset failed");
     Client::SleeperThread::msleep(2000);
     return retval;
 }

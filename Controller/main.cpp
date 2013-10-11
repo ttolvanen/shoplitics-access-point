@@ -399,10 +399,10 @@ noSavedData:
     delete rtlsBackend;
 #endif
 #ifdef USE_UI
-    delete ui;
-#endif
 #if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
     modemReader->close();
+#endif
+    delete ui;
 #endif
     delete core;
     qDebug() << "Software exiting";

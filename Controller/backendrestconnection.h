@@ -537,9 +537,12 @@ private slots:
         {
             m_timer->start();
         }
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
-//                 << bytesReceived << "bytes out of" << bytesTotal;
+#ifdef USE_UI
         emit rawOutput("Download progress, received " + QString::number(bytesReceived) + " bytes out of " + QString::number(bytesTotal));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Download progress, received"
+                 << bytesReceived << "bytes out of" << bytesTotal;
+#endif
     }
 
     void uploadProgress(qint64 bytesSent, qint64 bytesTotal)
@@ -549,9 +552,12 @@ private slots:
         {
             m_timer->start();
         }
-        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Upload progress, sent"
-//                 << bytesSent << "bytes out of" << bytesTotal;
+#ifdef USE_UI
         emit rawOutput("Upload progress, sent " + QString::number(bytesSent) + " bytes out of " + QString::number(bytesTotal));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Upload progress, sent"
+                 << bytesSent << "bytes out of" << bytesTotal;
+#endif
     }
 
     void timeout()

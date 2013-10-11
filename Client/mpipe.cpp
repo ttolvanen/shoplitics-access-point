@@ -69,15 +69,15 @@ bool MPipe::open()
         {
 //            QString temp = m_serialPort->errorString();
 //            qDebug() << temp;
-            emit rawOutput("MPipe error: " + m_serialPort->errorString());
+//            emit rawOutput("MPipe error: " + m_serialPort->errorString());
 //            emit logEvent("MPipe: Serial port failed to open: " + m_serialPort->errorString());
             return false;
         }
     }
     else
     {
-//        qDebug() << "connection already open";
-        emit rawOutput("MPipe error: connection already open");
+        qDebug() << "connection already open";
+//        emit rawOutput("MPipe error: connection already open");
         return true;
     }
 }
@@ -88,8 +88,8 @@ void MPipe::close()
     QObject::disconnect(m_serialPort);
     m_serialPort->close();
     m_readTryCount = 0;
-//    qDebug() << "MPipe: Connection closed";
-    emit rawOutput("MPipe: Connection closed");
+    qDebug() << "MPipe: Connection closed";
+//    emit rawOutput("MPipe: Connection closed");
 }
 
 bool MPipe::isOpen()
@@ -188,12 +188,12 @@ void MPipe::onReadyRead()
         {
             if(m_serialPort->bytesAvailable() <= 4)
             {
-//                qDebug() << "MPipe: A proper start byte could not be found in the buffer";
-                emit rawOutput("MPipe error: A proper start byte could not be found in the buffer");
+                qDebug() << "MPipe: A proper start byte could not be found in the buffer";
+//                emit rawOutput("MPipe error: A proper start byte could not be found in the buffer");
                 if(!errorData.isEmpty())
                 {
-//                    qDebug() << "MPipe: Received error data:" << errorData;
-                    emit rawOutput("MPipe error: Received error data: " + errorData);
+                    qDebug() << "MPipe: Received error data:" << errorData;
+//                    emit rawOutput("MPipe error: Received error data: " + errorData);
                 }
                 return;
             }
@@ -207,8 +207,8 @@ void MPipe::onReadyRead()
             /// The whole message is not yet available
             if(!errorData.isEmpty())
             {
-//                qDebug() << "MPipe: Received error data:" << errorData;
-                emit rawOutput("MPipe error: Received error data: " + errorData);
+                qDebug() << "MPipe: Received error data:" << errorData;
+//                emit rawOutput("MPipe error: Received error data: " + errorData);
             }
             return;
         }
@@ -299,22 +299,22 @@ void MPipe::onReadyRead()
             }
             else
             {
-//                qDebug() << "MPipe: Received message CRC failed (ACKs disabled)";
-                emit rawOutput("MPipe error: Received message CRC failed (ACKs disabled)");
+                qDebug() << "MPipe: Received message CRC failed (ACKs disabled)";
+//                emit rawOutput("MPipe error: Received message CRC failed (ACKs disabled)");
             }
 #endif
         }
         else
         {
-//            qDebug() << "MPipe: Failed to read all available data from the serial port";
-            emit rawOutput("MPipe error: Failed to read all available data from the serial port");
+            qDebug() << "MPipe: Failed to read all available data from the serial port";
+//            emit rawOutput("MPipe error: Failed to read all available data from the serial port");
         }
     }
 
     if(!errorData.isEmpty())
     {
-//        qDebug() << "MPipe: Received error data:" << errorData;
-        emit rawOutput("MPipe error: Received error data: " + errorData);
+        qDebug() << "MPipe: Received error data:" << errorData;
+//        emit rawOutput("MPipe error: Received error data: " + errorData);
     }
 }
 
@@ -360,8 +360,8 @@ bool MPipe::sendMessage(MPipeMessage& message)
 #else
     if(m_serialPort->write(message.toByteArray()) < message.length())
     {
-//        qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
-        emit rawOutput("MPipe error: Could not write data to serial port. " + m_serialPort->errorString());
+        qDebug() << "Could not write data to serial port. " << m_serialPort->errorString();
+//        emit rawOutput("MPipe error: Could not write data to serial port. " + m_serialPort->errorString());
         return false;
     }
     else
