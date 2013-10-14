@@ -133,8 +133,8 @@ HEADERS  += actions/beaconactions.h \
 
 unix:LIBS  += -lqjson
 win32:LIBS += -L../../qjson-0.7.1/build/lib/ -lqjson
-unix:LIBS  += -L../Client -lClient \
-              -L../UI -lUI
+unix:LIBS  += -L../Client -lClient #\
+#              -L../UI -lUI
 
 
 linux-arm-angstrom-gnueabi-g++ {
