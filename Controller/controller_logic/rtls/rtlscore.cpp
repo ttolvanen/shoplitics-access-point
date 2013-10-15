@@ -429,6 +429,9 @@ void RtlsCore::saveControllerData() const
         return;
     }
 
+    /// Send a heartbeat so that the hw watchdog won't (hopefully) trigger during the write
+    this->sendHeartbeat();
+
     file.write(ser.serialize(data));
     file.close();
 }
