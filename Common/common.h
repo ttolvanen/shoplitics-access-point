@@ -6,6 +6,14 @@
 
 #define VERSION "1.1.0 Beta"
 
+#ifndef Q_WS_WIN
+
+#define USE_UI
+
+#define QT_NO_DEBUG 1
+
+#endif  // Q_WS_WIN
+
 namespace Client
 {
     enum ErrorCode

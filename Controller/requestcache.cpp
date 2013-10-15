@@ -16,13 +16,18 @@ RequestCache::RequestCache(int blockSize, QObject *parent) : QObject(parent)
     }
     /// Filter out all the non-request cache files (normally there should be none, but do it just in case anyway)
     /// @todo Add more checks (some sort of identifier/magic number at the beginning of the file?)
-    QStringList files = cacheDir.entryList().filter(QRegExp("^rc_\\d+$"));
+//    QStringList files = cacheDir.entryList().filter(QRegExp("^rc_\\d+$"));
+    m_cacheFileList = cacheDir.entryList().filter(QRegExp("^rc_\\d+$"));
 
-    foreach(QString fileName, files)
+    for(int i = 0; i < m_cacheFileList.size(); i++)
     {
-        QFile *file = new QFile("requestcache/" + fileName);
-        m_cacheFileList.append(file);
+        m_cacheFileList[i] = "requestcache/" + m_cacheFileList.at(i);
     }
+//    foreach(QString fileName, files)
+//    {
+//        QFile *file = new QFile("requestcache/" + fileName);
+//        m_cacheFileList.append(file);
+//    }
 }
 
 RequestCache::~RequestCache()
@@ -69,6 +74,11 @@ bool RequestCache::cacheRequest(RestRequest *request)
         }
     }
     m_tempCacheList.append(request);
+#ifdef USE_UI
+        emit rawOutput("Temp cache list size: " + QString::number(m_tempCacheList.size()));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Temp cache list size: " << m_tempCacheList.size();
+#endif
     return true;
 }
 
@@ -86,27 +96,32 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
         }
         return retval;
     }
-    /// Remove the first file in the list
-    QFile *file = m_cacheFileList.takeFirst();
+    /// Open the first file in the list
+    QFile file(m_cacheFileList.takeFirst());
+//    QFile *file = m_cacheFileList.takeFirst();
     /// Open file for reading
-    if(file->open(QIODevice::ReadOnly))
+    if(file.open(QIODevice::ReadOnly))
     {
         /// Don't do anything if the file is empty
-        if(file->size() == 0) return false;
+        if(file.size() == 0) return false;
         QJson::Parser parser;
         bool ok = false;
         /// Read all data from the file
         /// @todo Use some other read method so we can check easier that if we read everything
-        QByteArray data = file->readAll();
-        /// Decompress data
-        data = qUncompress(data);
+        QByteArray data = file.readAll();
+//        /// Decompress data
+//        data = qUncompress(data);
         /// Check if the decompression was successful
         if(data.isEmpty())
         {
             /// File data was corrupted, delete file and try the next one
-            emit rawOutput("RequestCache error: Cache file " + file->fileName() + " was corrupted");
-            file->remove();
-            delete file;
+#ifdef USE_UI
+            emit rawOutput("RequestCache error: Cache file " + file.fileName() + " was corrupted");
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "RequestCache error: Cache file " << file.fileName() << " was corrupted";
+#endif
+            file.remove();
+//            delete file;
             return this->readBlock(requestQueue);
         }
 
@@ -122,11 +137,20 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
         }
 
         /// Delete file
-        file->remove();
-        delete file;
+        file.remove();
+//        delete file;
+#ifdef USE_UI
+        emit rawOutput("Request cache file count: " + QString::number(m_cacheFileList.size()));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request cache file count: " << m_cacheFileList.size();
+#endif
         return retval;
     }
-    else return retval;
+    else
+    {
+        m_cacheFileList.prepend(file.fileName());
+        return retval;
+    }
 }
 
 bool RequestCache::isEmpty() const
@@ -142,8 +166,8 @@ bool RequestCache::flush()
     /// @todo Change the msecs since epoch to a running id number?
     ///       This approach might result in some requests be sent in an incorrect order if the clock is wrong.
     ///       But then again is that so dangerous? We should be able to live with that.
-    QFile *file = new QFile("requestcache/rc_" + QString::number(QDateTime::currentMSecsSinceEpoch()).rightJustified(15, '0'), this);
-    if(file->open(QIODevice::WriteOnly | QIODevice::Truncate))
+    QFile file("requestcache/rc_" + QString::number(QDateTime::currentMSecsSinceEpoch()).rightJustified(15, '0'), this);
+    if(file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
         QByteArray data;
         QJson::Serializer serializer;
@@ -162,25 +186,36 @@ bool RequestCache::flush()
         if(!requests.isEmpty())
         {
             /// Serialize
-            data = serializer.serialize(requests).simplified();
-            /// Compress
-            data = qCompress(data);
+#if defined(Q_WS_QWS)
+            serializer.setIndentMode(QJson::IndentCompact);
+#endif
+            data = serializer.serialize(requests);
+//            /// Compress
+//            data = qCompress(data);
             /// Write data and close file
-            file->write(data);
-            file->flush();
-            file->close();
-            /// insert file into the file list
-            m_cacheFileList.append(file);
+            file.write(data);
+            file.close();
+            /// insert filename into the file list
+            m_cacheFileList.append(file.fileName());
+#ifdef USE_UI
+            emit rawOutput("Request cache file count: " + QString::number(m_cacheFileList.size()));
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Request cache file count: " << m_cacheFileList.size();
+#endif
         }
         else
         {
             /// Check if there is anything to write, if not destroy file
             /// Should never happen!
-            file->remove();
-            delete file;
+            file.remove();
+//            delete file;
         }
         return true;
     }
-    else return false;
+    else
+    {
+//        delete file;
+        return false;
+    }
 }
 
