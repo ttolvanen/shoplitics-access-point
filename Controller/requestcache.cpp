@@ -109,8 +109,8 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
         /// Read all data from the file
         /// @todo Use some other read method so we can check easier that if we read everything
         QByteArray data = file.readAll();
-        /// Decompress data
-        data = qUncompress(data);
+//        /// Decompress data
+//        data = qUncompress(data);
         /// Check if the decompression was successful
         if(data.isEmpty())
         {
@@ -186,9 +186,12 @@ bool RequestCache::flush()
         if(!requests.isEmpty())
         {
             /// Serialize
-            data = serializer.serialize(requests).simplified();
-            /// Compress
-            data = qCompress(data);
+#if defined(Q_WS_QWS)
+            serializer.setIndentMode(QJson::IndentCompact);
+#endif
+            data = serializer.serialize(requests);
+//            /// Compress
+//            data = qCompress(data);
             /// Write data and close file
             file.write(data);
             file.close();

@@ -1583,8 +1583,10 @@ void BackendRestConnection::backupRequests()
         /// Prepend serialized data to the bytearray
         if(!requests.isEmpty())
         {
-            /// Compress the data to save disk space and stuff
-            temp = qCompress(serializer.serialize(requests).trimmed());
+#if defined(Q_WS_QWS)
+            serializer.setIndentMode(QJson::IndentCompact);
+#endif
+            temp = serializer.serialize(requests);
             backupFile.write(temp);
         }
 
@@ -1602,8 +1604,7 @@ void BackendRestConnection::loadBackedUpRequests()
         QByteArray temp;
         QJson::Parser parser;
         QVariantList requests;
-        /// The file is compressed
-        temp = qUncompress(backupFile.readAll());
+        temp = backupFile.readAll();
         requests = parser.parse(temp).toList();
         /// Create RestRequest objects from the parsed json data
         foreach(QVariant var, requests)
