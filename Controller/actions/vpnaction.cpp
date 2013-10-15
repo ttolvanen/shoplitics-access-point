@@ -38,8 +38,11 @@ void VpnAction::run()
                     if(!QProcess::startDetached("openvpn /etc/openvpn/client.conf"))
                     {
                         /// @note this if-branch might be unnecessary. startDetached should always return true as long as the AP has the openvpn daemon installed
+#ifdef USE_UI
+                        emit rawOutput("VpnAction error: Failed to start openvpn");
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to start openvpn";
-//                        emit rawOutput("VpnAction error: Failed to start openvpn");
+#endif
                         if(actionFailed("VpnAction, failed to start openvpn"))
                         {
                             /// Pause the Action
@@ -61,8 +64,11 @@ void VpnAction::run()
                     if(!kill.waitForFinished(10000))
                     {
                         /// Can this ever happen? killall should _always_ return immediately?
+#ifdef USE_UI
+                        emit rawOutput("VpnAction error: Failed to kill openvpn");
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. VpnAction, failed to kill openvpn";
-//                        emit rawOutput("VpnAction error: Failed to kill openvpn");
+#endif
                         if(actionFailed("VpnAction, failed to kill openvpn"))
                         {
                             /// Pause the Action
@@ -89,14 +95,20 @@ void VpnAction::run()
             break;
 
             case -1:
+#ifdef USE_UI
+                emit rawOutput("VpnAction error: Action is missing the \"Operation\" parameter");
+#else
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction missing the \"Operation\" parameter";
-//                emit rawOutput("VpnAction error: Action is missing the \"Operation\" parameter");
+#endif
                 actionFailed("VpnAction missing the \"Operation\" parameter", true);
             break;
 
             default:
+#ifdef USE_UI
+                emit rawOutput("VpnAction error: Action is in an unknown phase!");
+#else
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. VpnAction in an unknown phase!";
-//                emit rawOutput("VpnAction error: Action is in an unknown phase!");
+#endif
                 actionFailed("VpnAction in an unknown phase!", true);
             break;
         }

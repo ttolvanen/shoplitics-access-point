@@ -497,8 +497,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                     {
                         /// State machine is already running, return.
                         /// The machine will automatically process the next job in the queue when the current one is done
+#ifdef USE_UI
+                        emit rawOutput("BasicCommunication: Could not start state machine, it's already running");
+#else
                         qDebug() << "BasicCommunication: Could not start state machine, it's already running";
-//                        emit rawOutput("BasicCommunication: Could not start state machine, it's already running");
+#endif
                         return;
                     }
                     else
@@ -524,8 +527,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                 if(m_pendingJobs.isEmpty())
                 {
                     /// No pending jobs, forward message to Controller
+#ifdef USE_UI
+                    emit rawOutput("BasicCommunication error. Received a message even though no pending jobs!");
+#else
                     qDebug() << "BasicCommunication error. Received a message even though no pending jobs!";
-//                    emit rawOutput("BasicCommunication error. Received a message even though no pending jobs!");
+#endif
                     emit messageToController(*receivedMsg);
                     run = false;
                 }
@@ -538,8 +544,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         if(m_pendingJobs.first()->m_commMessages.isEmpty())
                         {
                             /// @todo Report error (and send message to Controller)
+#ifdef USE_UI
+                            emit rawOutput("BasicCommunication error. Job state is pending, but there are no pending messages in the message queue!");
+#else
                             qDebug() << "BasicCommunication error. Job state is pending, but there are no pending messages in the message queue!";
-//                            emit rawOutput("BasicCommunication error. Job state is pending, but there are no pending messages in the message queue!");
+#endif
                             /// Remove job from queue (is this ok?)
                             delete m_pendingJobs.dequeue();
                             state = sendPendingMessageState;
@@ -552,8 +561,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 if(receivedMsg->directiveId() == ALP::DirID_FileSystem)     /// Filesystem messages
                                 {
                                     /// Error. We send these messages from this class only inside Propose datastream messages. Not by themselves
+#ifdef USE_UI
+                                    emit rawOutput("BasicCommunication error. Received a Filesystem API message. These messages are not used by BasicCommunication");
+#else
                                     qDebug() << "BasicCommunication error. Received a Filesystem API message. These messages are not used by BasicCommunication";
-//                                    emit rawOutput("BasicCommunication error. Received a Filesystem API message. These messages are not used by BasicCommunication");
+#endif
                                     /// @todo Relay message to controller(?)
                                     run = false;
                                 }
@@ -562,8 +574,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     if((receivedMsg->directiveCmd() & 0x3F) == m_pendingJobs.first()->m_commMessages.first()->directiveCmd())
                                     {
                                         /// Not used
+#ifdef USE_UI
+                                        emit rawOutput("BasicCommunication error. Received a Filesystem API message. These messages are not used by BasicCommunication");
+#else
                                         qDebug() << "BasicCommunication error. Received a Session API message. These messages are not used by BasicCommunication";
-//                                        emit rawOutput("BasicCommunication error. Received a Filesystem API message. These messages are not used by BasicCommunication");
+#endif
                                     }
                                     run = false;
                                 }
@@ -601,14 +616,20 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         else
                                         {
                                             /// Response not OK. Resend last message
+#ifdef USE_UI
+                                            emit rawOutput("BasicCommunication error. Received a System API message with not OK response value. Resending last message");
+#else
                                             qDebug() << "BasicCommunication error. Received a System API message with not OK response value. Resending last message.";
-//                                            emit rawOutput("BasicCommunication error. Received a System API message with not OK response value. Resending last message");
+#endif
                                             Client::SleeperThread::msleep(500);
                                             if(++(m_pendingJobs.first()->m_jobTryCounter) > m_maxJobRetryCount)
                                             {
                                                 /// The job has failed too many times, delete it
+#ifdef USE_UI
+                                                emit rawOutput("BasicCommunication error. A Job has failed too many times, aborting");
+#else
                                                 qDebug() << "BasicCommunication error. A Job has failed too many times, aborting.";
-//                                                emit rawOutput("BasicCommunication error. A Job has failed too many times, aborting");
+#endif
                                                 this->errorHandler(Client::MessageParseError);
                                             }
                                             state = sendPendingMessageState;
@@ -617,8 +638,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     else
                                     {
                                         /// Received message is not a response to the last sent msg
+#ifdef USE_UI
+                                        emit rawOutput("BasicCommunication error. Received message is not a response to the last sent System API message");
+#else
                                         qDebug() << "BasicCommunication error. Received message is not a response to the last sent System API message.";
-//                                        emit rawOutput("BasicCommunication error. Received message is not a response to the last sent System API message");
+#endif
                                         /// Relay received message to Controller
                                         emit messageToController(*receivedMsg);
                                         run = false;
@@ -639,14 +663,20 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         else
                                         {
                                             /// Response not OK. Resend last message
+#ifdef USE_UI
+                                            emit rawOutput("BasicCommunication error. Received a Query API message with not OK response value. Resending last message.");
+#else
                                             qDebug() << "BasicCommunication error. Received a Query API message with not OK response value. Resending last message.";
-//                                            emit rawOutput("BasicCommunication error. Received a Query API message with not OK response value. Resending last message.");
+#endif
                                             Client::SleeperThread::msleep(500);
                                             if(++(m_pendingJobs.first()->m_jobTryCounter) > m_maxJobRetryCount)
                                             {
                                                 /// The job has failed too many times, delete it
+#ifdef USE_UI
+                                                emit rawOutput("BasicCommunication error. A Job has failed too many times, aborting.");
+#else
                                                 qDebug() << "BasicCommunication error. A Job has failed too many times, aborting.";
-//                                                emit rawOutput("BasicCommunication error. A Job has failed too many times, aborting.");
+#endif
                                                 this->errorHandler(Client::MessageParseError);
                                             }
                                             else
@@ -659,8 +689,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     else
                                     {
                                         /// Received message is not a response to the last sent msg
+#ifdef USE_UI
+                                        emit rawOutput("BasicCommunication error. Received message is not a response to the last sent Query API message.");
+#else
                                         qDebug() << "BasicCommunication error. Received message is not a response to the last sent Query API message.";
-//                                        emit rawOutput("BasicCommunication error. Received message is not a response to the last sent Query API message.");
+#endif
                                         /// Relay received message to Controller
                                         emit messageToController(*receivedMsg);
                                         run = false;
@@ -686,8 +719,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 //                                    }
                                     else
                                     {
+#ifdef USE_UI
+                                        emit rawOutput("BasicCommunication error. An incorrect/unknown Agaidi API message received(?)");
+#else
                                         qDebug() << "Error. An incorrect/unknown Agaidi API message received(?)";
-//                                        emit rawOutput("BasicCommunication error. An incorrect/unknown Agaidi API message received(?)");
+#endif
                                         emit messageToController(*receivedMsg);
                                         run = false;
                                     }
@@ -699,8 +735,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 
                                     /// Response received when a job was pending
                                     /// This was probably a response to some previous job that has timed out(?)
+#ifdef USE_UI
+                                    emit rawOutput("BasicCommunication error. A Response API message received when a job was still pending");
+#else
                                     qDebug() << "BasicCommunication error. A Response API message received when a job was still pending";
-//                                    emit rawOutput("BasicCommunication error. A Response API message received when a job was still pending");
+#endif
                                     emit messageToController(*receivedMsg);
                                     run = false;
                                 }
@@ -708,8 +747,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             else
                             {
                                 /// Received message is not a response to the last sent msg
+#ifdef USE_UI
+                                emit rawOutput("BasicCommunication error. Received message is not a response to the last sent message. DirIDs don't match.");
+#else
                                 qDebug() << "BasicCommunication error. Received message is not a response to the last sent message. DirIDs don't match.";
-//                                emit rawOutput("BasicCommunication error. Received message is not a response to the last sent message. DirIDs don't match.");
+#endif
                                 /// Relay received message to Controller
                                 emit messageToController(*receivedMsg);
                                 run = false;
@@ -752,16 +794,22 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     else
                                     {
                                         /// There shouldn't be any messages in the queue anymore :/
+#ifdef USE_UI
+                                        emit rawOutput("BasicCommunication error. Done job still has messages in it's queue!");
+#else
                                         qDebug() << "Error. Done job still has messages in it's queue!";
-//                                        emit rawOutput("BasicCommunication error. Done job still has messages in it's queue!");
+#endif
                                     }
                                     state = sendPendingMessageState;
                                 }
                                 else
                                 {
                                     /// Response corrupt
+#ifdef USE_UI
+                                    emit rawOutput("BasicCommunication error. Received ISF Query reponse corrupted.");
+#else
                                     qDebug() << "BasicCommunication error. Received ISF Query reponse corrupted.";
-//                                    emit rawOutput("BasicCommunication error. Received ISF Query reponse corrupted.");
+#endif
                                     m_pendingJobs.first()->errorCallback(Client::MessageParseError);
                                     /// Job done! Remove it from the queue
                                     delete m_pendingJobs.dequeue();
@@ -813,8 +861,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                         else
                                         {
                                             /// Response corrupt
+#ifdef USE_UI
+                                            emit rawOutput("BasicCommunication error. Received ISF write reponse corrupted.");
+#else
                                             qDebug() << "BasicCommunication error. Received ISF write reponse corrupted.";
-//                                            emit rawOutput("BasicCommunication error. Received ISF write reponse corrupted.");
+#endif
                                             m_pendingJobs.first()->errorCallback(Client::MessageParseError);
                                             /// Job done! Remove it from the queue
                                             delete m_pendingJobs.dequeue();
@@ -870,8 +921,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                     default:
                                         emit messageToController(*receivedMsg);
                                         run = false;
+#ifdef USE_UI
+                                        emit rawOutput("BasicCommunication error. Unknown message received");
+#else
                                         qDebug() << "BasicCommunication error. Unknown message received";
-//                                        emit rawOutput("BasicCommunication error. Unknown message received");
+#endif
                                         break;
                                 }
                                 /// Delete the "embedded" ALP message
@@ -935,8 +989,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 //                                              + " & DirCMD: 0x" + QString::number(receivedMsg->DirectiveCMD(), 16));
 
                                 m_pendingJobs.first()->errorCallback(Client::MessageParseError);
+#ifdef USE_UI
+                                emit rawOutput("BasicCommunication error. Received message had an erroneous DirCMD!");
+#else
                                 qDebug() << "Error. Received message had an erroneous DirCMD!";
-//                                emit rawOutput("BasicCommunication error. Received message had an erroneous DirCMD!");
+#endif
 //                                state = sendPendingMessageState;
                                 run = false;
                             }
@@ -967,8 +1024,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                                 }
                                 else
                                 {
+#ifdef USE_UI
+                                    emit rawOutput("BasicCommunication error. Gateway reported an unexpected message type in TXDone message.");
+#else
                                     qDebug() << "BasicCommunication error. Gateway reported an unexpected message type in TXDone message.";
-//                                    emit rawOutput("BasicCommunication error. Gateway reported an unexpected message type in TXDone message.");
+#endif
                                     emit messageToController(*receivedMsg);
                                     run = false;
                                 }
@@ -981,8 +1041,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             }
                             else
                             {
+#ifdef USE_UI
+                                emit rawOutput("BasicCommunication error. Received an unknown/unsupported Agaidi API message.");
+#else
                                 qDebug() << "BasicCommunication error. Received an unknown/unsupported Agaidi API message.";
-//                                emit rawOutput("BasicCommunication error. Received an unknown/unsupported Agaidi API message.");
+#endif
                                 emit messageToController(*receivedMsg);
                                 run = false;
                             }
@@ -992,8 +1055,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                             /// Received some other message than the response message that we were waiting
                             /// It probably doesn't have anything to do with the current job so just relay it to Controller
                             emit messageToController(*receivedMsg);
+#ifdef USE_UI
+                            emit rawOutput("BasicCommunication warning. Received some other message than the response message that we were waiting for");
+#else
                             qDebug() << "Warning. Received some other message than the response message that we were waiting for";
-//                            emit rawOutput("BasicCommunication warning. Received some other message than the response message that we were waiting for");
+#endif
 //                            state = sendPendingMessageState;
                             run = false;
                         }
@@ -1002,8 +1068,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                     {
                         /// Job is in a wrong state
                         /// @todo Relay message to Controller?
+#ifdef USE_UI
+                        emit rawOutput("BasicCommunication error. Job is in a wrong state!");
+#else
                         qDebug() << "Error. Job is in a wrong state!";
-//                        emit rawOutput("BasicCommunication error. Job is in a wrong state!");
+#endif
 //                        state = sendPendingMessageState;
                         run = false;
                     }
@@ -1031,8 +1100,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         if(m_pendingJobs.first()->m_state != Job::waitingForResponse)
                         {
                             /// Shouldn't happen?
+#ifdef USE_UI
+                            emit rawOutput("BasicCommunication error. Job is in a wrong state!");
+#else
                             qDebug() << "Error. Job is in a wrong state!";
-//                            emit rawOutput("BasicCommunication error. Job is in a wrong state!");
+#endif
                             m_stateMachineRunning = false;
 #ifdef Q_OS_UNIX
                             m_stateMachineStarted.tv_nsec = 0;
@@ -1049,8 +1121,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
                         /// Check if reserve was successful
                         if(!reserved)
                         {
+#ifdef USE_UI
+                            emit rawOutput("BasicCommunication error. Could not reserve MPipe");
+#else
                             qDebug() << "ERROR. Could not reserve MPipe";
-//                            emit rawOutput("BasicCommunication error. Could not reserve MPipe");
+#endif
                             return;    /// @todo Report error (to controller?). Also purge the message queue?
                         }
 
@@ -1105,8 +1180,11 @@ void BasicCommunication::stateMachine(bool start, const MPipeMessage* receivedMs
 
 void BasicCommunication::errorHandler(Client::ErrorCode errorCode)
 {
+#ifdef USE_UI
+    emit rawOutput("BasicCommunication::errorHandler. ErrorCode: " + QString::number(errorCode));
+#else
     qDebug() << "BasicCommunication::errorHandler. ErrorCode:" << errorCode;
-//    emit rawOutput("BasicCommunication::errorHandler. ErrorCode: " + QString::number(errorCode));
+#endif
 //    /// Release the mpipe just in case, DASH7Client object should release the mpipe in all error situations though(?)
     /// @note DASH7Client does NOT release the MPipe in error situations anymore!!
     emit releaseMPipe(this);
@@ -1185,8 +1263,11 @@ void BasicCommunication::inventoryTimeout()
         }
         else
         {
+#ifdef USE_UI
+            emit rawOutput("BasicCommunication error. Inventory done but no pending inventory job found");
+#else
             qDebug() << "Error. Inventory done but no pending inventory job found";
-//            emit rawOutput("BasicCommunication error. Inventory done but no pending inventory job found");
+#endif
         }
     }
     /// If no more pending jobs, "turn off" state machine

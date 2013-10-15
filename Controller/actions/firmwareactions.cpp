@@ -78,8 +78,11 @@ void ApFirmwareAction::run()
                     if(i >= 10)
                     {
                         /// Wrong UID!
+#ifdef USE_UI
+                        emit rawOutput("ApFirmwareActio Error! Could not write the UID to the gateway after firmware update!");
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not write the UID to the gateway after firmware update!";
-//                        emit rawOutput("ApFirmwareActio Error! Could not write the UID to the gateway after firmware update!");
+#endif
                         emit logEvent(Client::ErrorEvent, "Error in APFirmwareAction " + m_actionId, "Failed to rewrite gateway UID after firmware update");
                     }
 
@@ -94,8 +97,11 @@ void ApFirmwareAction::run()
                     if(i >= 10)
                     {
                         /// Wrong VID!
+#ifdef USE_UI
+                        emit rawOutput("ApFirmwareActio Error! Could not write the VID to the gateway after firmware update!");
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not write the VID to the gateway after firmware update!";
-//                        emit rawOutput("ApFirmwareActio Error! Could not write the VID to the gateway after firmware update!");
+#endif
                     }
 
                     /// Read the firware version from ISFB file 0x01
@@ -113,8 +119,11 @@ void ApFirmwareAction::run()
                         if(version != m_firmwareVersion)
                         {
                             /// Version mismatch
+#ifdef USE_UI
+                            emit rawOutput("ApFirmwareAction: CC430 firmware update error, version number mismatch!");
+#else
                             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! CC430 firmware update failed, version number mismatch!";
-//                            emit rawOutput("ApFirmwareAction: CC430 firmware update error, version number mismatch!");
+#endif
                             actionFailed("CC430 firmware update error, version number mismatch!", true);
                         }
                         else
@@ -126,8 +135,11 @@ void ApFirmwareAction::run()
                     }
                     else
                     {
+#ifdef USE_UI
+                        emit rawOutput("ApFirmwareAction Error: Could not check the CC430 firmware version, update possibly failed!");
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Could not check the CC430 firmware version, update possibly failed!";
-//                        emit rawOutput("ApFirmwareAction Error: Could not check the CC430 firmware version, update possibly failed!");
+#endif
                         actionFailed("CC430 firmware update error. Could not check the CC430 firmware version after update. Update possibly failed", true);
                     }
                 }
@@ -136,13 +148,20 @@ void ApFirmwareAction::run()
                     if(m_firmwareVersion != VERSION)
                     {
                         /// Version mismatch. Action failed.
+#ifdef USE_UI
+                        emit rawOutput("ApFirmwareAction Error! Controller update failed, version number mismatch!");
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR! Controller update failed, version number mismatch!";
-//                        emit rawOutput("ApFirmwareAction Error! Controller update failed, version number mismatch!");
+#endif
                         actionFailed("AccessPoint firmware update error, version number mismatch!", true);
                     }
                     else
                     {
-//                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Controller update successful!";
+#ifdef USE_UI
+                        emit rawOutput("ApFirmwareAction Error: Controller update successful!");
+#else
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Controller update successful!";
+#endif
                         /// Update successful
                         phaseDone();
                         pauseAction();
@@ -156,8 +175,11 @@ void ApFirmwareAction::run()
             break;
 
             default:
+#ifdef USE_UI
+            emit rawOutput("ApFirmwareAction Error: Action in an unknown phase!");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. FirmwareAction in an unknown phase!";
-//            emit rawOutput("ApFirmwareAction Error: Action in an unknown phase!");
+#endif
             actionFailed("FirmwareAction in an unknown phase!", true);
             break;
         }
@@ -170,16 +192,22 @@ void ApFirmwareAction::updateGW()
     m_state = Running;
     /// Close MPipe connection for the duration of the update
     m_client->closeSerialport();
+#ifdef USE_UI
+    emit rawOutput("ApFirmwareAction: MPipe closed for CC430 firmware update");
+#else
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "MPipe closed for CC430 firmware update";
-//    emit rawOutput("ApFirmwareAction: MPipe closed for CC430 firmware update");
+#endif
 
     /// Delete possible older backup
     if(QFile::exists("CC430FW_old"))
     {
         if(!QFile::remove("CC430FW_old"))
         {
+#ifdef USE_UI
+            emit rawOutput("ApFirmwareAction Error: Failed to delete old CC430 backup firmware file!");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old CC430 backup firmware file!";
-//            emit rawOutput("ApFirmwareAction Error: Failed to delete old CC430 backup firmware file!");
+#endif
             /// Reconnect MPipe connection
             m_client->openSerialport();
             if(actionFailed("APFirmwareAction, failed to delete old CC430 backup firmware file"))
@@ -195,8 +223,11 @@ void ApFirmwareAction::updateGW()
     {
         if(!QFile::rename("CC430FW","CC430FW_old"))
         {
+#ifdef USE_UI
+            emit rawOutput("APFirmwareAction error: Failed to rename CC430 backup firmware file!");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
-//            emit rawOutput("APFirmwareAction error: Failed to rename CC430 backup firmware file!");
+#endif
             /// Reconnect MPipe connection
             m_client->openSerialport();
             if(actionFailed("APFirmwareAction. Failed to rename CC430 backup firmware file"))
@@ -211,8 +242,11 @@ void ApFirmwareAction::updateGW()
     QFile file("CC430FW");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction error: Failed to open CC430FW file for writing new CC430 firmware!");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to open CC430FW file for writing new CC430 firmware!";
-//        emit rawOutput("ApFirmwareAction error: Failed to open CC430FW file for writing new CC430 firmware!");
+#endif
         /// Reconnect MPipe connection
         m_client->openSerialport();
         if(actionFailed("APFirmwareAction. Failed to open CC430FW file for writing new CC430 firmware"))
@@ -236,8 +270,11 @@ void ApFirmwareAction::updateGW()
     /// Check if all data was written or if the write "timed out"
     if(bytesWritten < m_firmwareData.length())
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction error: Failed to write new CC430 firmware to file!");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to write new CC430 firmware to file!";
-//        emit rawOutput("ApFirmwareAction error: Failed to write new CC430 firmware to file!");
+#endif
         /// Reconnect MPipe connection
         m_client->openSerialport();
         if(actionFailed("APFirmwareAction. Failed to write new CC430 firmware to file"))
@@ -259,13 +296,19 @@ void ApFirmwareAction::updateGW()
     /// Try to update
     if(runCC430Programmer(arguments))
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction: CC430 firmware update successful");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware update successful";
-//        emit rawOutput("ApFirmwareAction: CC430 firmware update successful");
+#endif
         /// Update successful, remove old backup file
         if(!QFile::remove("CC430FW_old"))
         {
+#ifdef USE_UI
+            emit rawOutput("APFirmwareAction error: Failed to delete old backup file!");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to delete old backup file!";
-//            emit rawOutput("APFirmwareAction error: Failed to delete old backup file!");
+#endif
 //            return;
         }
         /// Reconnect MPipe connection
@@ -276,14 +319,20 @@ void ApFirmwareAction::updateGW()
     }
     else
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction error: CC430 firmware update failed, reverting to backup.");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware update failed, reverting to backup.";
-//        emit rawOutput("ApFirmwareAction error: CC430 firmware update failed, reverting to backup.");
+#endif
         /// Update failed, try to program the old backup to the CC430
         /// Delete the new file
         if(!QFile::remove("CC430FW"))
         {
+#ifdef USE_UI
+                emit rawOutput("ApFirmwareAction: Failed to rename CC430 backup firmware file!");
+#else
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
-//                emit rawOutput("ApFirmwareAction: Failed to rename CC430 backup firmware file!");
+#endif
 //                emit actionFailed(m_actionID, m_local, "Failed to rename CC430 backup firmware file", m_actionDetails);
 //                return;
         }
@@ -291,8 +340,11 @@ void ApFirmwareAction::updateGW()
         /// Rename backup file
         if(!QFile::rename("CC430FW_old","CC430FW"))
         {
+#ifdef USE_UI
+            emit rawOutput("ApFirmwareAction: Failed to rename CC430 backup firmware file!");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename CC430 backup firmware file!";
-//            emit rawOutput("ApFirmwareAction: Failed to rename CC430 backup firmware file!");
+#endif
 //            emit actionFailed(m_actionID, m_local, "Failed to rename CC430 backup firmware file", m_actionDetails);
 //            return;
         }
@@ -323,8 +375,11 @@ void ApFirmwareAction::updateGW()
                 pauseAction();
             }
             /// @todo Should we have another way to inform the backend about this?
+#ifdef USE_UI
+            emit rawOutput("ApFirmwareAction fatal error: Could not program backup file to CC430");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "FATAL ERROR! Could not program backup file to CC430";
-//            emit rawOutput("ApFirmwareAction fatal error: Could not program backup file to CC430");
+#endif
 //            QString error(QTime::currentTime().toString("HH:mm:ss.zzz") + ":" + "FATAL ERROR! Could not program backup file to CC430");
 //            qFatal(error.toAscii().data);
         }
@@ -350,14 +405,20 @@ bool ApFirmwareAction::runCC430Programmer(QString &args)
     {
         /// Start process
         programmer->start(args);
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction: CC430 firmware update started");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware update started";
-//        emit rawOutput("ApFirmwareAction: CC430 firmware update started");
+#endif
         /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
         /// Wait until process finishes, or timeout
         if(!programmer->waitForFinished(100000))
         {
+#ifdef USE_UI
+            emit rawOutput("ApFirmwareAction: CC430 firmware timed out, retrying");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware timed out, retrying";
-//            emit rawOutput("ApFirmwareAction: CC430 firmware timed out, retrying");
+#endif
             /// Programmer hanged, call terminate
             programmer->terminate();
             if(!programmer->waitForFinished(5000))
@@ -378,13 +439,19 @@ bool ApFirmwareAction::runCC430Programmer(QString &args)
 void ApFirmwareAction::updateAP()
 {
     /// Write the data to file
+#ifdef USE_UI
+    emit rawOutput("APFirmwareAction: writing new AP firmware to disk");
+#else
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, writing new AP firmware to disk";
-//    emit rawOutput("APFirmwareAction: writing new AP firmware to disk");
+#endif
     QFile file("Controller_new");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction error: failed to open Controller_new file for writing new firmware!");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to open Controller_new file for writing new firmware!";
-//        emit rawOutput("ApFirmwareAction error: failed to open Controller_new file for writing new firmware!");
+#endif
         if(actionFailed("Failed to open Controller_new file for writing new firmware"))
         {
             /// Retry
@@ -407,8 +474,11 @@ void ApFirmwareAction::updateAP()
     /// Check if all data was written or if the write "timed out"
     if(bytesWritten < m_firmwareData.length())
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction error: Failed to write all data to new AP firmware file!");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to write all data to new AP firmware file!";
-//        emit rawOutput("ApFirmwareAction error: Failed to write all data to new AP firmware file!");
+#endif
         if(actionFailed("Failed to write all data to new AP firmware file"))
         {
             /// Retry
@@ -423,8 +493,11 @@ void ApFirmwareAction::updateAP()
     {
         if(!QFile::remove("Controller_old"))
         {
+#ifdef USE_UI
+            emit rawOutput("APFirmwareAction: Failed to delete old backup file.");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, failed to delete old backup file.";
-//            emit rawOutput("APFirmwareAction: Failed to delete old backup file.");
+#endif
 //            return;
         }
     }
@@ -433,8 +506,11 @@ void ApFirmwareAction::updateAP()
     /// Rename current program file
     if(!QFile::rename("Controller","Controller_old"))
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction: Failed to rename current program file!");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename current program file!";
-//        emit rawOutput("ApFirmwareAction: Failed to rename current program file!");
+#endif
 //        return;
     }
 
@@ -442,8 +518,11 @@ void ApFirmwareAction::updateAP()
     /// Rename new program file
     if(!QFile::rename("Controller_new","Controller"))
     {
+#ifdef USE_UI
+        emit rawOutput("ApFirmwareAction error: Failed to rename new program file, reverting to backup!");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. APFirmwareAction, failed to rename new program file, reverting to backup!";
-//        emit rawOutput("ApFirmwareAction error: Failed to rename new program file, reverting to backup!");
+#endif
         QFile::rename("Controller_old","Controller");    /// @todo Check return value!
         if(actionFailed("Failed to rename new program file, reverting to backup"))
         {
@@ -453,8 +532,11 @@ void ApFirmwareAction::updateAP()
         return;
     }
 
+#ifdef USE_UI
+    emit rawOutput("APFirmwareAction: AP FW updated, restarting software.");
+#else
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "APFirmwareAction, AP FW updated, restarting software.";
-//    emit rawOutput("APFirmwareAction: AP FW updated, restarting software.");
+#endif
     /// Decrement phase and emit apFirmwareUpdated
     phaseDone();
     m_state = Paused;
