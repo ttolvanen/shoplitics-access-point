@@ -1661,10 +1661,8 @@ bool BackendRestConnection::loadCachedRequestsFromDisk()
 
 void BackendRestConnection::enqueueRequest(RestRequest *request)
 {
-    /// Don't add the request to the request queue if there is anything in the cache
-    /// We need to preserve correct order of the (PostRtls) Requests
-    /// Also don't add the request if the request queue is full obviously
-    if(!m_requestCache->isEmpty() || m_requestQueue.size() >= m_maxPendingBackendRequests)
+    /// Don't add the request to the queue if it's full, cache it instead
+    if(m_requestQueue.size() >= m_maxPendingBackendRequests)
     {
         m_requestCache->cacheRequest(request);
     }
