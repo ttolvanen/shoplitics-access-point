@@ -639,11 +639,6 @@ void MainWindow::updateKey()
 
 void MainWindow::modeButtonClicked()
 {
-//    /// @note this functionality is disabled until the motion sensor state ISF file is specified
-//    /// @todo Modify the ISF ID in the callback also!!
-//    ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": This functionality is disabled until the motion sensor state ISF file is specified!");
-//    return;
-
     /// Write the factory encryption key to the gateaway
     /// Check if the selected line edit is empty and if it is inform the user
     if(ui->factoryKeyLineEdit->text().isEmpty())
@@ -667,11 +662,8 @@ void MainWindow::modeButtonClicked()
         return;
     }
 
-//    bool state = ui->motionSensorCheckBox->isChecked();
     QByteArray byte;
     byte.append((char)(ui->modeComboBox->currentIndex() + 1));
-//    if(state) byte.append((char)1);
-//    else      byte.append((char)0);
 
     /// Connect callbacks
     QObject::connect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
@@ -770,11 +762,10 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
             QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
         }
-        else if(fileID == 0xD1 && m_updateState == 5)  /// Motion sensor state
+        else if(fileID == 0xD1 && m_updateState == 5)  /// Mode
         {
             m_updateTimer.stop();
-//            ui->statusBar->showMessage("Key successfully written to tag " + tagID, 5000);
-            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Motion sensor state successfully written to tag " + tagID + " OK!");
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Selected mode successfully written to tag " + tagID + " OK!");
             m_updateState = 0;
             ui->factoryKeyTagList->setEnabled(true);
 //            ui->updateButton->setEnabled(true);
@@ -817,7 +808,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         else if(m_updateState == 5)
         {
 //            ui->statusBar->showMessage("ERROR. Tag key configuration failed. Error code:" + QString::number(errorValue), 5000);
-            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Motion sensor configuration failed. Error code:" + QString::number(errorValue));
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Mode configuration failed. Error code:" + QString::number(errorValue));
         }
         m_updateState = 0;
         /// Disconnect callbacks
@@ -860,7 +851,7 @@ void MainWindow::commError(Client::ErrorCode)
         }
         else if(m_updateState == 5)
         {
-            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Motion sensor configuration failed");
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Mode configuration failed");
         }
         m_updateState = 0;
         /// Disconnect callbacks
@@ -956,7 +947,7 @@ void MainWindow::updateTimeout()
     }
     else if(m_updateState == 5)
     {
-        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Motion sensor configuration timed out");
+        ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": ERROR. Mode configuration timed out");
     }
     m_updateState = 0;
     /// Disconnect callbacks
