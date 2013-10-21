@@ -8,7 +8,7 @@ QT       += core \
 #            dbus \
             network
 
-#QT       -= gui
+QT       -= gui
 
 TARGET    = Controller
 CONFIG   += console
