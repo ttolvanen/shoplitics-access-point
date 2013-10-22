@@ -71,7 +71,7 @@ bool MPipe::open()
 #ifdef USE_UI
             emit rawOutput("MPipe error: " + m_serialPort->errorString());
 #else
-            qDebug() << temp;
+            qDebug() << m_serialPort->errorString();
 #endif
 //            emit logEvent("MPipe: Serial port failed to open: " + m_serialPort->errorString());
             return false;
