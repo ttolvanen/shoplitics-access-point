@@ -2,7 +2,7 @@
 #define UI_H
 
 #define MAX_COLS 156
-#define MAX_ROWS 47
+#define MAX_ROWS 46
 
 //#define DS_LTEE  181 /* tee pointing right (double to single line) */
 //#define DS_RTEE  198 /* tee pointing left (double to single line) */
