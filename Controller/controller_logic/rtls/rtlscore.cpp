@@ -12,7 +12,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_deviceVoltageBase = 4.0 / 0xFF;
 
     m_heartbeatTimer = new QTimer(this);
-    m_heartbeatTimer->setInterval(60000);   ///< 1 minute
+    m_heartbeatTimer->setInterval(30000);   ///< 30 seconds
 //    m_heartbeatTimer->setInterval(20000);
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
@@ -88,7 +88,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        m_heartbeatTimer->setInterval(60000);   ///< 1 minute
+        m_heartbeatTimer->setInterval(30000);   ///< 30 seconds
     }
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));

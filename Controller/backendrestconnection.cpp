@@ -1682,7 +1682,7 @@ void BackendRestConnection::enqueueRequest(RestRequest *request)
                     //dataList = req->rawData().toMap().value("RtlsMessages").toList();
                     /// Check if there is room for more data in the request
                     /// @todo check the data size instead of the list length
-                    if(req->rawData().toMap().value("RtlsMessages").toList().length() < 6)
+                    if(req->rawData().toMap().value("RtlsMessages").toList().length() < 3)
                     {
                         QVariantMap tempMap = req->rawData().toMap();
                         QVariantList tempList = tempMap.value("RtlsMessages").toList();
