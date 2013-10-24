@@ -16,29 +16,18 @@ RequestCache::RequestCache(int blockSize, QObject *parent) : QObject(parent)
     }
     /// Filter out all the non-request cache files (normally there should be none, but do it just in case anyway)
     /// @todo Add more checks (some sort of identifier/magic number at the beginning of the file?)
-//    QStringList files = cacheDir.entryList().filter(QRegExp("^rc_\\d+$"));
     m_cacheFileList = cacheDir.entryList().filter(QRegExp("^rc_\\d+$"));
 
     for(int i = 0; i < m_cacheFileList.size(); i++)
     {
         m_cacheFileList[i] = "requestcache/" + m_cacheFileList.at(i);
     }
-//    foreach(QString fileName, files)
-//    {
-//        QFile *file = new QFile("requestcache/" + fileName);
-//        m_cacheFileList.append(file);
-//    }
 }
 
 RequestCache::~RequestCache()
 {
     /// Write temp list to file
     this->flush();
-    //foreach(QFile *file, m_cacheFileList)
-    //{
-        //file->close();
-    //}
-    //qDeleteAll(m_cacheFileList);
 }
 
 bool RequestCache::cacheRequest(RestRequest *request)
@@ -121,7 +110,6 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "RequestCache error: Cache file " << file.fileName() << " was corrupted";
 #endif
             file.remove();
-//            delete file;
             return this->readBlock(requestQueue);
         }
 
@@ -138,7 +126,6 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
 
         /// Delete file
         file.remove();
-//        delete file;
 #ifdef USE_UI
         emit rawOutput("Request cache file count: " + QString::number(m_cacheFileList.size()));
 #else
@@ -208,13 +195,11 @@ bool RequestCache::flush()
             /// Check if there is anything to write, if not destroy file
             /// Should never happen!
             file.remove();
-//            delete file;
         }
         return true;
     }
     else
     {
-//        delete file;
         return false;
     }
 }

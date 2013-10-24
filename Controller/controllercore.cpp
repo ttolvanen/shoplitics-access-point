@@ -14,15 +14,9 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_lastActionQuery   = QDateTime::currentDateTimeUtc();
 
-//    m_pendingAction     = NULL;
-    /// Try to read APID from radio ISFB 0x01
-//    m_apID              = QString::number(m_server->UID(), 16).toUpper();
-//    if(m_apID.length() < 16)
-//    {
-        m_apId          = apId;
-//    }
+    m_apId          = apId;
+
     m_backend->setApId(m_apId);
-//    m_latestActionID    = Q_UINT64_C(0 - 1);
 
     m_defaultSyncTrainLength = 112;
 
@@ -137,7 +131,6 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
     m_vpnConnected = false;
 
-//    m_pendingAction     = NULL;
 
     /// Inform the backend that the software has started
     /// @todo Somehow get the reason of the (re)start
@@ -489,7 +482,6 @@ QVariantMap ControllerCore::toMap() const
 {
     QVariantMap map;
     QVariantList tempList;
-//    map.insert("LatestActionID", m_latestActionID);
     map.insert("APID", m_apId);
     tempList.clear();
     foreach(Action *a, m_apActions)
@@ -564,7 +556,6 @@ bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
 
     /// Insert new address to list
     QString temp = "remote " + serverAddress;
-//    serverAddress.prepend("remote ");
     confData.append(temp.toAscii());
 
     /// Open file again for writing
@@ -614,22 +605,15 @@ void ControllerCore::shutDown()
 
 bool ControllerCore::checkForVpnConnection(const QString &interfaceName)
 {
-//    /// "tap0" is the default interface name to check
-//    QString interfaceName = "tap0";
-
     QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
-//    foreach(QNetworkInterface interface, interfaces)
     for(int i = 0; i < interfaces.count(); i++)
     {
-//        if(interface.name() == interfaceName)
         if(interfaces.at(i).name() == interfaceName)
         {
             /// Check the flags
-//            if(interface.flags().testFlag(QNetworkInterface::IsUp) && interface.flags().testFlag(QNetworkInterface::IsRunning))
             if(interfaces.at(i).flags().testFlag(QNetworkInterface::IsUp) && interfaces.at(i).flags().testFlag(QNetworkInterface::IsRunning))
             {
                 /// Get the IPv4 address of the interface
-//                QList<QNetworkAddressEntry> entries = interface.addressEntries();
                 QList<QNetworkAddressEntry> entries = interfaces.at(i).addressEntries();
                 foreach(QNetworkAddressEntry entry, entries)
                 {

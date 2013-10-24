@@ -240,7 +240,6 @@ protected:
     quint16             m_seqNum;
     quint16             m_crc;
 
-    /// @todo: add a mutex for this payload(?)
     QByteArray          m_payload;
 };
 

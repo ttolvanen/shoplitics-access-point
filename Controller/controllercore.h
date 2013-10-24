@@ -32,6 +32,8 @@ public:
     explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap map, QObject *parent = 0);
 
+    virtual ~ControllerCore() {}
+
     const QString vid() const
     {
         return m_apId.left(2) + m_apId.right(2);
@@ -42,10 +44,6 @@ signals:
 
     void actionsReceived();
     void parametersReceived();
-
-    ///// Should we just use the UI signal vpnStatus instead of these two? Seems a bit overkill to have 3 signals for almost the same thing
-    //void vpnConnected();
-    //void vpnDisconnected();
 
     /// UI signals
     void rawOutput(const QString &output) const;
@@ -95,8 +93,6 @@ protected slots:
 
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
-//    virtual void newTags(const QVariant &actionsJSON) = 0;
-
     virtual void saveControllerData() const = 0;
     virtual QVariantMap toMap() const;
 
@@ -120,15 +116,6 @@ protected:
     /// Backend REST connection class
     BackendRestConnection *m_backend;
 
-
-//    /// Latest ActionID/SerialNum
-//    quint64 m_latestActionID;
-
-
-//    /// A list of pending/unresolved REST requests
-//    QList<QPointer<RestRequest> > m_backendRequests;
-//    /// The maximum amount of backend requests allowed in the m_backendRequests list
-//    int m_maxBackendRequests;
     /// Used for periodical ActionQueue queries
     /// @todo Remove these separate interval ints and use the QTimer::interval instead.
     QTimer *m_actionQueryTimer;
@@ -137,7 +124,6 @@ protected:
     QTimer *m_backupTimer;
     int m_backupTimerInterval;
 
-//    int m_restRequestTimeout;
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
     QDateTime m_lastActionQuery;
