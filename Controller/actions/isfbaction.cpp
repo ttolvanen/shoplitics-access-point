@@ -217,7 +217,7 @@ void IsfbAction::run()
                     if(retval)
                     {
 #ifdef USE_UI
-                        emit rawOutput("ISFBAction: Successfully wrote data to file" + QString::number(m_fileId, 16).toUpper());
+                        emit rawOutput("ISFBAction: Successfully wrote data to file " + QString::number(m_fileId, 16).toUpper());
 #else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ISFBAction, successfully wrote data to file" << QString::number(m_fileId, 16).toUpper();
 #endif
