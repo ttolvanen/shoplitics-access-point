@@ -202,7 +202,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 //            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
 
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
-
+            m_backend->postApEvent(Client::ErrorEvent, "Received a logger message from gateway", QString(receivedMsg.payload()));
         }
         else if(receivedMsg.directiveCmd() == ALP::DirCMD_LogApEvent)
         {
@@ -222,6 +222,7 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
+            m_backend->postApEvent(Client::ErrorEvent, "Received a logger message from gateway", QString(receivedMsg.payload()));
         }
     }
 }
