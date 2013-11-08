@@ -30,7 +30,7 @@
 #include "mpipemessage.h"
 #include "agaidiapimessages.h"
 
-#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
+#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS) && defined(USE_UI))
 #include "modemstatusreader.h"
 #endif
 
