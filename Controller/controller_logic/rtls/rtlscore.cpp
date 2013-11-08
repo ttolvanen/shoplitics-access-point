@@ -482,10 +482,6 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         /// Check the file ID
         if(fileId == 0xC2)
         {
-            /// Reset watchdog
-            m_watchdog->start();
-            m_watchdogTimeoutCount = 0;
-
             if(aofData.length() < 2)
             {
                 /// Not enough data in the aof message
@@ -496,6 +492,10 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 #endif
                 return;
             }
+            /// Reset watchdog
+            m_watchdog->start();
+            m_watchdogTimeoutCount = 0;
+
             /// Parse the beacon data from the message
             double beaconVoltage = quint8(aofData.at(0)) * m_deviceVoltageBase;
             quint8 flags        = quint8(aofData.at(1));
@@ -596,10 +596,6 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         /// Check if this is the tag rssi list file from the AP
         if(logISF->isfId() == 0xC2 && logISF->offset() == 0)
         {
-            /// Reset watchdog
-            m_watchdog->start();
-            m_watchdogTimeoutCount = 0;
-
             QByteArray data = logISF->fileData();
 
             /// Parse the (possible) tag data from the message
@@ -649,6 +645,10 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
             /// If there is any gathered data, send it to backend and clear the list
             if(!m_rtlsDataList.isEmpty())
             {
+                /// Reset watchdog
+                m_watchdog->start();
+                m_watchdogTimeoutCount = 0;
+
                 m_backend->postRtls(m_rtlsDataList);
                 m_rtlsDataList.clear();
             }
@@ -787,7 +787,7 @@ void RtlsCore::watchdogTimeout()
         m_backend->postApEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds");
         m_client->reset();
     }
-    else if(m_watchdogTimeoutCount == 2)
+    else if(m_watchdogTimeoutCount >= 2)
     {
         /// Reset timeout counter
         m_watchdogTimeoutCount = 0;
@@ -942,6 +942,7 @@ void RtlsCore::apActionStopped(Action *action)
         {
             /// (Re)start watchdog
             m_watchdog->start();
+            m_watchdogTimeoutCount = 0;
         }
     }
     else
@@ -955,6 +956,7 @@ void RtlsCore::apActionStopped(Action *action)
                 {
                     /// (Re)start watchdog
                     m_watchdog->start();
+                    m_watchdogTimeoutCount = 0;
                 }
             }
         }
