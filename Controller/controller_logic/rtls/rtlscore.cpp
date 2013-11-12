@@ -586,6 +586,11 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         else
         {
             /// Unknown or unsupported ISF file received. Ignore.
+#ifdef USE_UI
+            emit rawOutput("WARNING: Unknown/unsupported AnnouncementOfFile message received from tag: " + senderId + " File ID: 0x" + QString::number(fileId, 16));
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Unknown/unsupported AnnouncementOfFile message received from tag:" << senderId << " File ID:" << fileId;
+#endif
         }
     }
     /// Check if this was a LogISF message
@@ -653,6 +658,14 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
                 m_rtlsDataList.clear();
             }
         }
+    }
+    else if(receivedMsg.directiveId() != ALP::DirID_Logger)
+    {
+#ifdef USE_UI
+        emit rawOutput("WARNING: Unknown/unsupported MPipe message received from Gateway, dirID: " + QString::number(receivedMsg.directiveId(), 16) + " DirCMD: " + QString::number(receivedMsg.directiveCmd(),16));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Unknown/unsupported MPipe message received from Gateway, dirID:" << receivedMsg.directiveId() << " DirCMD:" << receivedMsg.directiveCmd();
+#endif
     }
 }
 
