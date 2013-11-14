@@ -1,15 +1,17 @@
 
 TEMPLATE = subdirs
 CONFIG   += ordered
-SUBDIRS  = CRC16 \
+SUBDIRS  = CRC \
            MPipeMessage \
  #          APMaster \
     Client \
     NMEAReader \
-    TagConfigurator
+    TagConfigurator \
+    Controller \
+    UI \
+    ModemStatusReader
 unix {
-SUBDIRS  += CC430Programmer \
-            Controller
+SUBDIRS  += CC430Programmer
 }
 
  

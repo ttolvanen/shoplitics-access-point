@@ -19,8 +19,8 @@ SOURCES += nmeareader.cpp
 HEADERS += nmeareader.h
 
 
-CONFIG(debug, debug|release) {
-    LIBS  += -lqextserialportd
-} else {
-    LIBS  += -lqextserialport
-}
+#CONFIG(debug, debug|release) {
+#    LIBS  += -lqextserialportd
+#} else {
+#    LIBS  += -lqextserialport
+#}

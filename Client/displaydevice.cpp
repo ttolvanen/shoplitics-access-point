@@ -344,8 +344,8 @@ void DisplayDevice::shellCommandResult(qulonglong tagID, uchar rssi, uchar sourc
             /// Check if this is a response to the message we sent last
             if(tagID != m_jobs.first().m_tagID)
             {
-                qDebug() << "Error. Received shell command response is not a response to the sent message! Wrong tag ID. Expected ID:"
-                         << m_jobs.first().m_tagID << " Received ID:" << tagID;
+//                qDebug() << "Error. Received shell command response is not a response to the sent message! Wrong tag ID. Expected ID:"
+//                         << m_jobs.first().m_tagID << " Received ID:" << tagID;
                 /// @todo Should we send this message data to the Controller anyway?
                 break;
             }
@@ -358,10 +358,10 @@ void DisplayDevice::shellCommandResult(qulonglong tagID, uchar rssi, uchar sourc
             }
             else
             {
-                qDebug() << "Error. Received shell command response is not a response to the sent message! Received message source port: "
-                            + QString::number(sourcePort, 16) + " & destination port: " + QString::number(destinationPort, 16);
-                emit logEvent("DisplayDevice: Error. Received shell command response is not a response to the sent message! Received message source port: "
-                              + QString::number(sourcePort, 16) + " & destination port: " + QString::number(destinationPort, 16));
+//                qDebug() << "Error. Received shell command response is not a response to the sent message! Received message source port: "
+//                            + QString::number(sourcePort, 16) + " & destination port: " + QString::number(destinationPort, 16);
+//                emit logEvent("DisplayDevice: Error. Received shell command response is not a response to the sent message! Received message source port: "
+//                              + QString::number(sourcePort, 16) + " & destination port: " + QString::number(destinationPort, 16));
             }
 
             /// Check if all messages have been sent

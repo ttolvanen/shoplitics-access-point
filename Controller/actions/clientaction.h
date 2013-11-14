@@ -45,7 +45,11 @@ public:
 
     bool operator==(const ClientAction &other)
     {
+#if defined(Q_WS_WIN32)
+        return Action::operator ==((const Action&)other)
+#else
         return Action::operator==(dynamic_cast<const Action&>(other))
+#endif
             && this->m_targetId     == other.m_targetId 
             && this->m_useSyncTrain == other.m_useSyncTrain;
     }

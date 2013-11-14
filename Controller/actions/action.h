@@ -48,11 +48,13 @@ public:
         GetAPParametersActionType = 0,
         IsfbActionType            = 1,
         ContentActionType         = 2,
-        OpenVPNActionType         = 3,
+        VpnActionType             = 3,
         APFirmwareActionType      = 4,
         ResetAPContentActionType  = 5,
         ResetBeaconActionType     = 6,
         ResetTagActionType        = 7,
+
+        StartRssiMeasurementActionType = 8,
 
         InvalidType
     };
@@ -132,9 +134,9 @@ public:
 public slots:
     virtual void run() = 0;
 
+protected slots:
     virtual void actionTimeout();
 
-protected slots:
     bool actionFailed(const QString &failureReason, bool overrideCounter = false);
 
     void phaseDone()
@@ -157,6 +159,9 @@ signals:
     void actionStarted(Action *action);  ///< Unused atm.
     void actionPaused(Action *action);
     void actionStopped(Action *action);
+
+    /// UI signals
+    void rawOutput(const QString &output) const;
 
 protected:
     QString   m_actionId;

@@ -38,7 +38,11 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
     if(!m_mpipe->isOpen())
     {
         reserved = false;
+#ifdef USE_UI
+        emit rawOutput("DASH7Client: Could not reserve MPipe. MPipe was closed!");
+#else
         qDebug() << "DASH7Client: Could not reserve MPipe. MPipe was closed!";
+#endif
         return;
     }
     /// Check if mpipe is already reserved for this comm object (is there a possibility for deadlock or some other bug here?)
@@ -65,10 +69,18 @@ void DASH7Client::reserveMPipe(const QObject* sender, int timeout, bool& reserve
             if(timeoutCount++ > 5)
             {
                 reserved = false;
+#ifdef USE_UI
+                emit rawOutput("DASH7Client: Could not reserve MPipe, timeout while waiting for MPipe to be released!");
+#else
                 qDebug() << "DASH7Client: Could not reserve MPipe, timeout while waiting for MPipe to be released!";
+#endif
                 return;
             }
+#ifdef USE_UI
+            emit rawOutput("DASH7Client: MPipe was already reserved to someone else, waiting for it to get released");
+#else
             qDebug() << "DASH7Client: MPipe was already reserved to someone else, waiting for it to get released";
+#endif
             /// Go to event loop
             QCoreApplication::processEvents(QEventLoop::AllEvents, MPIPE_TIMEOUT);
 #ifdef Q_OS_UNIX
@@ -117,7 +129,11 @@ void DASH7Client::releaseMPipe(const QObject* commObj)
     }
     else
     {
+#ifdef USE_UI
+        emit rawOutput("DASH7Client: Could not release MPipe, it was reserved to someone else!");
+#else
         qDebug() << "DASH7Client: Could not release MPipe, it was reserved to someone else!";
+#endif
     }
 }
 
@@ -126,7 +142,11 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
     /// Check if mpipe is open
     if(!m_mpipe->isOpen())
     {
+#ifdef USE_UI
+        emit rawOutput("DASH7Client: Could not send message, MPipe was closed!");
+#else
         qDebug() << "DASH7Client: Could not send message, MPipe was closed!";
+#endif
         /// @todo Should the mpipe be released if disconnected?
         return false;
     }
@@ -137,7 +157,11 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
         if(!m_mpipeReserved)
         {
             /// If not, return false;
+#ifdef USE_UI
+            emit rawOutput("DASH7Client: Could not send message, MPipe was not reserved!");
+#else
             qDebug() << "DASH7Client: Could not send message, MPipe was not reserved!";
+#endif
             return false;
         }
         if(m_mpipe->sendMessage(message))       /// Send the message
@@ -148,12 +172,20 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
         }
         else
         {
+#ifdef USE_UI
+            emit rawOutput("DASH7Client: Could not send message!");
+#else
             qDebug() << "DASH7Client: Could not send message!";
+#endif
             /// Failed to send the message
             return false;
         }
     }
+#ifdef USE_UI
+    emit rawOutput("DASH7Client: Could not send message, MPipe reserved to someone else!");
+#else
     qDebug() << "DASH7Client: Could not send message, MPipe reserved to someone else!";
+#endif
     /// mpipe unreserved or reserved by someone else
     /// @note You will only get here if there is a bug in your code, you must ALWAYS call reserveMPipe
     /// (that returns false after timeout if the mpipe is already reserved) before communicating
@@ -162,13 +194,21 @@ bool DASH7Client::sendMessage(const QObject* sender, MPipeMessage& message)
 
 bool DASH7Client::reset()
 {
+#ifdef USE_UI
+    emit rawOutput("DASH7Client: Trying to reset the uC");
+#else
     qDebug() << "DASH7Client: Trying to reset the uC";
+#endif
     m_responseTimeoutCount = 0;
     m_mpipe->close();
     Client::SleeperThread::msleep(10);
     m_mpipe->open();
     bool retval = m_mpipe->reset();
+#ifdef USE_UI
+    if(!retval) emit rawOutput("DASH7Client: Reset failed");
+#else
     if(!retval) qDebug() << "DASH7Client: Reset failed";
+#endif
     Client::SleeperThread::msleep(2000);
     return retval;
 }
@@ -177,27 +217,17 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
 {
     /// Reset timeout counter
     m_responseTimeoutCount = 0;
-//    qDebug() << "Received message DirID: " << QString::number(data.DirectiveID(), 16) << " DirCMD: " << QString::number(data.DirectiveCMD(), 16);
-//    /// @test Check if this is an ACK message
-//    if(msg.DirectiveID() == ALP::DirID_null && (msg.DirectiveCMD() == ALP::DirCMD_ACK || msg.DirectiveCMD() == ALP::DirCMD_NACK))
-//    {
-//        qDebug() << "Received ACK!";
-//    }
 
     /// First check if we received an logger message
     if(msg.directiveId() == ALP::DirID_Logger)
     {
 //        emit logEvent("DASH7Client: Received a logger message: " + msg.payload());
-//        qDebug() << "DASH7Client: Received a logger message: " << msg.payload();
         /// Forward message to Controller
         emit messageToController(msg);
     }
     /// Announcement of file messages should be sent straight to the Controller
     else if(msg.directiveId() == ALP::DirID_Response && msg.directiveCmd() == ALP::DirCMD_AnnouncementOfFile)
     {
-        /// Why is this here?
-        Client::SleeperThread::msleep(50);
-//        emit logEvent("DASH7Client: Received an announcement of file message: " + msg.payload());
         emit announcementOfFile(msg);
     }
     else
@@ -207,7 +237,6 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
         if(m_activeCommObject == NULL)
         {
             /// No active communication object, send message to controller
-//            qDebug() << "DASH7Client: No active comm object, sending message to Controller";
             emit messageToController(msg);
         }
         else
@@ -220,7 +249,11 @@ void DASH7Client::messageReceived(const MPipeMessage& msg)
 
 void DASH7Client::communicationTimeout()
 {
+#ifdef USE_UI
+    emit rawOutput("DASH7Client error: Timeout while waiting for a response message");
+#else
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ": Error. Timeout while waiting for response";
+#endif
     if(++m_responseTimeoutCount > MAXRESPONSETIMEOUTS)
     {
         emit logEvent(Client::ErrorEvent, "Resetting CC430", "No response from MPipe after " + QString::number(m_responseTimeoutCount) + "tries");

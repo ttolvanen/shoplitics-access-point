@@ -216,7 +216,11 @@ void IsfbAction::run()
 
                     if(retval)
                     {
+#ifdef USE_UI
+                        emit rawOutput("ISFBAction: Successfully wrote data to file " + QString::number(m_fileId, 16).toUpper());
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ISFBAction, successfully wrote data to file" << QString::number(m_fileId, 16).toUpper();
+#endif
                     }
                 }
                 else if(m_isfbActionType == ReadAction)
@@ -228,7 +232,11 @@ void IsfbAction::run()
                         /// send read data to backend
                         emit readResult(m_fileId, m_data);
 
+#ifdef USE_UI
+                        emit rawOutput("ISFBAction: Successfully read data from file " + QString::number(m_fileId, 16).toUpper());
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ISFBAction, successfully read data from file" << QString::number(m_fileId, 16).toUpper();
+#endif
                     }
                 }
 
@@ -244,7 +252,11 @@ void IsfbAction::run()
                 {
                     if(m_isfbActionType == WriteAction)
                     {
+#ifdef USE_UI
+                        emit rawOutput("ISFBAction error: Failed to write data to local file" + QString::number(m_fileId, 16));
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ISFBAction, failed to write data to local file" << QString::number(m_fileId, 16);
+#endif
                         if(actionFailed("Failed to write data to local file 0x" + QString::number(m_fileId, 16)))
                         {
                             /// Try again
@@ -253,7 +265,11 @@ void IsfbAction::run()
                     }
                     else if(m_isfbActionType == ReadAction)
                     {
+#ifdef USE_UI
+                        emit rawOutput("ISFBAction error: Failed to read data from local file" + QString::number(m_fileId, 16));
+#else
                         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. ISFBAction, failed to read data from local file" << QString::number(m_fileId, 16);
+#endif
                         if(actionFailed("Failed to read data from to local file 0x" + QString::number(m_fileId, 16)))
                         {
                             /// Try again
@@ -270,8 +286,12 @@ void IsfbAction::run()
             break;
 
             default:
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. Action in an unknown phase!";
-                actionFailed("Action in an unknown phase!", true);
+#ifdef USE_UI
+                emit rawOutput("IsfbAction error: Action is in an unknown phase!");
+#else
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zz") << ":" << "ERROR. IsfbAction in an unknown phase!";
+#endif
+                actionFailed("IsfbAction in an unknown phase!", true);
             break;
         }
     }

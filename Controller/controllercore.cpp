@@ -14,18 +14,13 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_lastActionQuery   = QDateTime::currentDateTimeUtc();
 
-//    m_pendingAction     = NULL;
-    m_defaultTagParams  = NULL;
-    /// Try to read APID from radio ISFB 0x01
-//    m_apID              = QString::number(m_server->UID(), 16).toUpper();
-//    if(m_apID.length() < 16)
-//    {
-        m_apId          = apId;
-//    }
+    m_apId          = apId;
+
     m_backend->setApId(m_apId);
-//    m_latestActionID    = Q_UINT64_C(0 - 1);
 
     m_defaultSyncTrainLength = 112;
+
+    m_vpnConnected = false;
 
     /// Inform the backend that the software has started
     /// @todo Somehow get the reason of the (re)start
@@ -35,11 +30,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     m_backend->getAp();
 
     m_actionQueryInterval = 5000;
-    m_backendTimer         = new QTimer(this);
-    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_actionQueryInterval);
+    m_actionQueryTimer         = new QTimer(this);
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
-    m_backendTimer->start();
+    m_actionQueryTimer->start();
 
 //    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimerInterval = 3600000; /// 1 hour
@@ -97,7 +92,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
     else
     {
+#ifdef USE_UI
+        emit rawOutput("WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"ActionQueryInterval\" parameter not found in the parameter file, using default value";
+#endif
         m_actionQueryInterval = 5000;
     }
 
@@ -109,12 +108,29 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
     else
     {
+#ifdef USE_UI
+        emit rawOutput("WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"SyncTrainLength\" parameter not found in the parameter file, using default value";
+#endif
         m_defaultSyncTrainLength = 112;
     }
 
-//    m_pendingAction     = NULL;
-    m_defaultTagParams  = NULL;
+    if(data.contains("VpnAddress") && !data.value("VpnAddress").toString().isEmpty())
+    {
+        m_vpnServerAddress = data.value("VpnAddress").toString();
+    }
+    else
+    {
+        /// @todo Read the server address from the client.conf file(?)
+#ifdef USE_UI
+        emit rawOutput("WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: \"VpnAddress\" parameter not found in the parameter file, value not set";
+#endif
+    }
+    m_vpnConnected = false;
+
 
     /// Inform the backend that the software has started
     /// @todo Somehow get the reason of the (re)start
@@ -123,11 +139,11 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     /// Query the backend for AP parameters
     m_backend->getAp();
 
-    m_backendTimer      = new QTimer(this);
-    QObject::connect(m_backendTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
-    m_backendTimer->setInterval(m_actionQueryInterval);
+    m_actionQueryTimer      = new QTimer(this);
+    QObject::connect(m_actionQueryTimer, SIGNAL(timeout()), this, SLOT(queryBackend()));
+    m_actionQueryTimer->setInterval(m_actionQueryInterval);
 //    queryBackend();
-    m_backendTimer->start();
+    m_actionQueryTimer->start();
 
 //    m_backupTimerInterval = 86400000; /// 24 hours
     m_backupTimerInterval = 3600000; /// 1 hour
@@ -163,8 +179,11 @@ void ControllerCore::backendResponseHandler(BackendRestConnection::RestRequestTy
         break;
 
     default:
+#ifdef USE_UI
+        emit rawOutput("ERROR: Received a response to an unknown/unsupported RestRequest: " + QString::number(static_cast<int>(requestType)));
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Received a response to an unknown/unsupported RestRequest:" << static_cast<int>(requestType);
-        /// @todo Do we delete this request or not?
+#endif
         break;
     }
 }
@@ -183,8 +202,8 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
 //            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
 
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
-
-       }
+            m_backend->postApEvent(Client::ErrorEvent, "Received a logger message from gateway", QString(receivedMsg.payload()));
+        }
         else if(receivedMsg.directiveCmd() == ALP::DirCMD_LogApEvent)
         {
             MPipe_Logger_APEvent *apEventMsg = (MPipe_Logger_APEvent*)&receivedMsg;
@@ -193,13 +212,17 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
             quint32 eventCode = apEventMsg->eventCode();
             QString message = apEventMsg->message();
 
+#ifdef USE_UI
+            emit rawOutput("Received an Log AP Event message: " + message + " Details: " + (QString("0x") + QString::number(eventCode, 16)));
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received an Log AP Event message: " << message << " Details: " << (QString("0x") + QString::number(eventCode, 16));
-
+#endif
             m_backend->postApEvent(eventType, message, "Event code: 0x" + QString::number(eventCode, 16));
         }
         else
         {
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << receivedMsg.payload();
+            m_backend->postApEvent(Client::ErrorEvent, "Received a logger message from gateway", QString(receivedMsg.payload()));
         }
     }
 }
@@ -208,15 +231,6 @@ void ControllerCore::actionDeletedFromBackend(const QString &actionID)
 {
     /// This apparently was not a Tag action, search AP Actions
     this->removeDoneAPAction(actionID);
-}
-
-void ControllerCore::updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams)
-{
-    if(m_defaultTagParams != NULL)
-    {
-        delete m_defaultTagParams;
-        m_defaultTagParams = defaultTagParams;
-    }
 }
 
 void ControllerCore::apActionStopped(Action *action)
@@ -271,7 +285,11 @@ void ControllerCore::actionHandler()
     }
     else
     {
+#ifdef USE_UI
+        emit rawOutput("There already was a pending action, exiting actionHandler");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+#endif
     }
 }
 
@@ -294,7 +312,11 @@ bool ControllerCore::removeDoneAPAction(Action *action)
                 }
                 else
                 {
+#ifdef USE_UI
+                    emit rawOutput("Tried to delete an Action that was not done!");
+#else
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+#endif
                     return false;
                 }
             }
@@ -322,7 +344,11 @@ bool ControllerCore::removeDoneAPAction(const QString &actionId)
                 }
                 else
                 {
+#ifdef USE_UI
+                    emit rawOutput("Tried to delete an Action that was not done!");
+#else
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Tried to delete an Action that was not done!";
+#endif
                     return false;
                 }
             }
@@ -337,7 +363,11 @@ void ControllerCore::queryBackend()
     /// Check if have not made any action queries in 10 minutes, if not then do it even if we have Actions
     if(m_lastActionQuery.addSecs(600) < QDateTime::currentDateTimeUtc())
     {
+#ifdef USE_UI
+        emit rawOutput("WARNING: No getActions queries made for 10 minutes");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: No getActions queries made for 10 minutes.";
+#endif
     }
     else
     {
@@ -347,7 +377,11 @@ void ControllerCore::queryBackend()
         {
             if(!action->isLocal())
             {
+#ifdef USE_UI
+                emit rawOutput("DEBUG: Non-local AP Action(s) found. Not querying for more Actions");
+#else
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Non-local AP Action(s) found. Not querying for more Actions.";
+#endif
                 /// Call actionHandler (?)
                 this->actionHandler();
                 return;
@@ -364,24 +398,25 @@ void ControllerCore::queryBackend()
 bool ControllerCore::setParameters(const QVariantMap &parameters)
 {
     /// @todo remove obsolete parameter name checks
+    /// @todo make the settingsChanged parameter work correctly by actually checking if parameters change or not
     bool settingsChanged = false;
     if(parameters.contains("BackendQueryInterval")) /// This is done for backwards compatibility, the new name for this parameter is ActionQueryInterval
     {
         m_actionQueryInterval = parameters.value("BackendQueryInterval").toInt() * 1000;
-        if(m_backendTimer->interval() != m_actionQueryInterval)
+        if(m_actionQueryTimer->interval() != m_actionQueryInterval)
         {
-            m_backendTimer->setInterval(m_actionQueryInterval);
-            m_backendTimer->start();
+            m_actionQueryTimer->setInterval(m_actionQueryInterval);
+            m_actionQueryTimer->start();
             settingsChanged = true;
         }
     }
     else if(parameters.contains("ActionQueryInterval"))
     {
         m_actionQueryInterval = parameters.value("ActionQueryInterval").toInt() * 1000;
-        if(m_backendTimer->interval() != m_actionQueryInterval)
+        if(m_actionQueryTimer->interval() != m_actionQueryInterval)
         {
-            m_backendTimer->setInterval(m_actionQueryInterval);
-            m_backendTimer->start();
+            m_actionQueryTimer->setInterval(m_actionQueryInterval);
+            m_actionQueryTimer->start();
             settingsChanged = true;
         }
     }
@@ -416,6 +451,21 @@ bool ControllerCore::setParameters(const QVariantMap &parameters)
         settingsChanged = true;
     }
 
+    if(parameters.contains("VpnAddress"))
+    {
+        QString newAddress = parameters.value("VpnAddress").toString();
+        if(!newAddress.isEmpty() && newAddress != m_vpnServerAddress)
+        {
+            if(updateVpnServerAddress(newAddress))
+            {
+                m_vpnServerAddress = newAddress;
+                settingsChanged = true;
+                /// @todo if the VPN is currently connected we probably should reconnect because the serveraddress changed
+                emit vpnStatus(m_vpnServerAddress, m_vpnConnected, m_vpnIp);
+            }
+        }
+    }
+
     return settingsChanged;
 }
 
@@ -433,7 +483,6 @@ QVariantMap ControllerCore::toMap() const
 {
     QVariantMap map;
     QVariantList tempList;
-//    map.insert("LatestActionID", m_latestActionID);
     map.insert("APID", m_apId);
     tempList.clear();
     foreach(Action *a, m_apActions)
@@ -447,21 +496,141 @@ QVariantMap ControllerCore::toMap() const
 
     map.insert("ActionQueryInterval", m_actionQueryInterval/1000);
     map.insert("SyncTrainLength", m_defaultSyncTrainLength);
+    if(!m_vpnServerAddress.isEmpty())
+    {
+        map.insert("VpnAddress", m_vpnServerAddress);
+    }
 
     return map;
 }
 
+bool ControllerCore::updateVpnServerAddress(const QString &serverAddress) const
+{
+    /// Check if the given address is not empty
+    if(serverAddress.isEmpty())
+    {
+#ifdef USE_UI
+        emit rawOutput("ERROR: Given VPN server address was empty");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Given VPN server address was empty";
+#endif
+        return false;
+    }
+
+    QFile clientConf("/etc/openvpn/client.conf");
+    if(!clientConf.open(QIODevice::ReadOnly | QIODevice::Text))
+    {
+#ifdef USE_UI
+        emit rawOutput("ERROR: Could not open the openvpn client.conf file");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+#endif
+        return false;
+    }
+
+    /// Read data and split it into a list
+    QList<QByteArray> confData = clientConf.readAll().split('\n');
+    /// Close file
+    clientConf.close();
+
+    /// Check if the reading/split worked
+    if(confData.count() <= 1)
+    {
+#ifdef USE_UI
+        emit rawOutput("ERROR: Error while reading client.conf");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Error while reading client.conf.";
+#endif
+        return false;
+    }
+
+    QRegExp rx("^remote ");
+    for(int i = 0; i < confData.count(); i++)
+    {
+        if(rx.indexIn(confData.at(i)) == 0)
+        {
+            /// String found, remove from list
+            confData.removeAt(i);
+            /// Keep checking the file just in case, i.e. don't call break
+        }
+    }
+
+    /// Insert new address to list
+    QString temp = "remote " + serverAddress;
+    confData.append(temp.toAscii());
+
+    /// Open file again for writing
+    if(!clientConf.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
+    {
+#ifdef USE_UI
+        emit rawOutput("ERROR: Could not open the openvpn client.conf file");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not open the openvpn client.conf file.";
+#endif
+        return false;
+    }
+
+    /// Write data using a QTextStream
+    QTextStream out(&clientConf);
+    foreach(QByteArray line, confData)
+    {
+        out << line << "\n";
+    }
+    clientConf.close();
+    return true;
+}
+
+
 void ControllerCore::shutDown()
 {
+#ifdef USE_UI
+    emit rawOutput("Entered shutdown");
+#else
     qDebug() << "Entered shutDown";
+#endif
     /// Stop timers
-    m_backendTimer->stop();
+    m_actionQueryTimer->stop();
     m_backupTimer->stop();
     /// Close MPipe
     m_client->closeSerialport();
     /// Save data
+#ifdef USE_UI
+    emit rawOutput("Saving data to disk");
+#endif
     this->saveControllerData();
     /// Exit event loop
     /// @todo wait until pending backend requests are done
     emit exitEventLoop();
+}
+
+
+bool ControllerCore::checkForVpnConnection(const QString &interfaceName)
+{
+    QList<QNetworkInterface> interfaces = QNetworkInterface::allInterfaces();
+    for(int i = 0; i < interfaces.count(); i++)
+    {
+        if(interfaces.at(i).name() == interfaceName)
+        {
+            /// Check the flags
+            if(interfaces.at(i).flags().testFlag(QNetworkInterface::IsUp) && interfaces.at(i).flags().testFlag(QNetworkInterface::IsRunning))
+            {
+                /// Get the IPv4 address of the interface
+                QList<QNetworkAddressEntry> entries = interfaces.at(i).addressEntries();
+                foreach(QNetworkAddressEntry entry, entries)
+                {
+                    if(entry.ip().protocol() == QAbstractSocket::IPv4Protocol)
+                    {
+                        m_vpnIp = entry.ip().toString();
+                        m_vpnConnected = true;
+                        emit vpnStatus(m_vpnServerAddress, m_vpnConnected, m_vpnIp);
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    m_vpnIp = "";
+    m_vpnConnected = false;
+    emit vpnStatus(m_vpnServerAddress, m_vpnConnected, m_vpnIp);
+    return false;
 }

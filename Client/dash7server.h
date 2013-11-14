@@ -14,77 +14,6 @@ class DASH7Server : public QObject
 {
     Q_OBJECT
 
-//    /// Network settings
-//    Q_PROPERTY(quint16 VID                  READ VID                    WRITE setVID)
-//    Q_PROPERTY(quint8 deviceSubnet          READ deviceSubnet           WRITE setDeviceSubnet)
-//    Q_PROPERTY(quint8 beaconSubnet          READ beaconSubnet           WRITE setBeaconSubnet)
-//    /// Active settings
-//    Q_PROPERTY(quint16 activeSettings       READ activeSettings         WRITE setActiveSettings)
-//    /// @todo create enums for some of these bitfields?
-//    Q_PROPERTY(quint8 activeScheduler       READ activeScheduler        WRITE setActiveScheduler)
-//    Q_PROPERTY(quint8 deviceClass           READ deviceClass            WRITE setDeviceClass)
-//    Q_PROPERTY(bool transfer345WayState     READ transfer345WayState    WRITE setTransfer345WayState)
-//    Q_PROPERTY(bool transfer2WayState       READ transfer2WayState      WRITE setTransfer2WayState)
-//    Q_PROPERTY(bool FECTX                   READ FECTX                  WRITE setFECTX)
-//    Q_PROPERTY(bool FECRX                   READ FECRX                  WRITE setFECRX)
-//    Q_PROPERTY(quint8 activeChannelClass    READ activeChannelClass     WRITE setActiveChannelClass)   /// @todo Is this a mutually exclusive bitfield?
-//    /// Default frame configuration bitfield
-//    Q_PROPERTY(quint8 defaultFrameConfig    READ defaultFrameConfig     WRITE setDefaultFrameConfig)
-//    Q_PROPERTY(bool listen                  READ listen                 WRITE setListen)
-//    Q_PROPERTY(bool dataLinkLayerSecurity   READ dataLinkLayerSecurity  WRITE setDataLinkLayerSecurity)
-//    Q_PROPERTY(bool useVID                  READ useVID                 WRITE setUseVID)
-//    Q_PROPERTY(bool networkLayerSecurity    READ networkLayerSecurity   WRITE setNetworkLayerSecurity)
-
-//    Q_PROPERTY(quint8 beaconRedundancy      READ beaconRedundancy       WRITE setBeaconRedundancy)
-//    Q_PROPERTY(quint16 holdScanSeriesCycles READ holdScanSeriesCycles   WRITE setHoldScanSeriesCycles)
-
-//    /// Device parameters
-//    Q_PROPERTY(quint64 UID                    READ UID WRITE setUID)
-//    /// Supported settings
-//    Q_PROPERTY(quint16 supportedSettings      READ supportedSettings)
-//    /// @todo create enums for some of these bitfields?
-//    Q_PROPERTY(quint8 supportedScheduler      READ supportedScheduler)
-//    Q_PROPERTY(quint8 supportedDeviceClasses  READ supportedDeviceClasses)
-//    Q_PROPERTY(bool transfer345WaySupported   READ transfer345WaySupported)
-//    Q_PROPERTY(bool transfer2WaySupported     READ transfer2WaySupported)
-//    Q_PROPERTY(bool FECTXSupported            READ FECTXSupported)
-//    Q_PROPERTY(bool FECRXSupported            READ FECRXSupported)
-//    Q_PROPERTY(quint8 supportedChannelClasses READ supportedChannelClasses)
-
-//    Q_PROPERTY(quint8 maxFrameLength        READ maxFrameLength)
-//    Q_PROPERTY(quint8 maxFramesPerPacket    READ maxFramesPerPacket)
-//    Q_PROPERTY(quint16 DLLSAvailableMethods READ DLLSAvailableMethods)
-//    Q_PROPERTY(quint16 NLSAvailableMethods  READ NLSAvailableMethods)
-//    Q_PROPERTY(quint16 totalISFBMemory      READ totalISFBMemory)
-//    Q_PROPERTY(quint16 availableISFBMemory  READ availableISFBMemory)
-//    Q_PROPERTY(quint16 totalISFSBMemory     READ totalISFSBMemory)
-//    Q_PROPERTY(quint16 availableISFSBMemory READ availableISFSBMemory)
-//    Q_PROPERTY(quint16 totalGFBMemory       READ totalGFBMemory)
-//    Q_PROPERTY(quint16 availableGFBMemory   READ availableGFBMemory)
-//    Q_PROPERTY(quint16 GFBFileSize          READ GFBFileSize)
-//    Q_PROPERTY(quint8 SessionStackDepth     READ SessionStackDepth)
-//    Q_PROPERTY(QString firmwareAndVersion   READ firmwareAndVersion)
-
-//    /// Channel configuration
-//    Q_PROPERTY(quint8 channelCount READ channelCount)
-
-//    /// Real time scheduler
-//    Q_PROPERTY(quint16 sleepScanSeriesSyncMask       READ sssSyncMask  WRITE setSSSSyncMask)
-//    Q_PROPERTY(quint16 sleepScanSeriesSyncValue      READ sssSyncValue WRITE setSSSSyncValue)
-//    Q_PROPERTY(quint16 holdScanSeriesSyncMask        READ hssSyncMask  WRITE setHSSSyncMask)
-//    Q_PROPERTY(quint16 holdScanSeriesSyncValue       READ hssSyncValue WRITE setHSSSyncValue)
-//    Q_PROPERTY(quint16 beaconTransmitSeriesSyncMask  READ btsSyncMask  WRITE setBTSSyncMask)
-//    Q_PROPERTY(quint16 beaconTransmitSeriesSyncValue READ btsSyncValue WRITE setBTSSyncValue)
-
-//    /// Sleep scan periods
-//    Q_PROPERTY(quint8 sleepScanChannelCount READ sleepScanChannelCount)
-
-//    /// Hold scan periods
-//    Q_PROPERTY(quint8 holdScanChannelCount  READ holdScanChannelCount)
-
-//    /// Beacon transmit periods
-//    Q_PROPERTY(quint8 holdScanChannelCount  READ holdScanChannelCount)
-
 public:
     explicit DASH7Server(QObject *parent = 0);
     ~DASH7Server();
@@ -196,6 +125,8 @@ signals:
     /// Relays unwanted messages to the Controller
     void messageToController(const MPipeMessage& message) const;
 
+    /// UI Signals
+    void rawOutput(const QString &output) const;
 //    bool reset();
 
 public slots:

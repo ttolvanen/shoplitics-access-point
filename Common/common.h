@@ -4,9 +4,15 @@
 
 #include <QThread>
 
-/// @todo move this to a separate header file?
-#define VERSION "1.0.3"
+#define VERSION "1.1.0"
 
+#ifndef Q_WS_WIN
+
+#define USE_UI
+
+#define QT_NO_DEBUG 1
+
+#endif  // Q_WS_WIN
 
 namespace Client
 {
@@ -93,6 +99,50 @@ namespace Client
         ErrorEvent    = 1,
         SecurityEvent = 2
     };
+
+    /// \brief zlibToGzip will remove zlib header & footer from the given data and replaces them with a  gzip header & footer
+    /// \note Only use this with compressed data
+    /// \todo Check the checksum in the given data
+    inline void zlibToGzip(QByteArray &data, quint32 crc32OfOriginal, quint32 originalSize)
+    {
+        /// Get compression level from zlib header
+        char compLevel = data.data()[1] >> 6;
+        if     (compLevel == 3) compLevel = 2;
+        else if(compLevel == 0) compLevel = 4;
+        else                    compLevel = 0;
+        /// Remove zlib header & footer
+        data.remove(0, 2);
+        data.remove(data.length() - 4, 4);
+
+        QByteArray temp;
+        /// GZip Magic number
+        temp.append(0x1F);
+        temp.append(0x8B);
+        /// Compression method (deflate)
+        temp.append(8);
+        /// Flags
+        temp.append((char)0);
+        /// File modfication time
+        temp.append((char)0);
+        temp.append((char)0);
+        temp.append((char)0);
+        temp.append((char)0);
+        /// Compression level
+        temp.append(compLevel);
+        /// OS (Unix)
+        temp.append(3);
+
+        /// Add header to data
+        data.prepend(temp);
+
+        /// Construct footer
+        temp.clear();
+        temp.append((char *)&crc32OfOriginal, 4);
+        temp.append((char *)&originalSize, 4);
+
+        /// Add footer to data
+        data.append(temp);
+    }
 }
 
 #endif // COMMON_H

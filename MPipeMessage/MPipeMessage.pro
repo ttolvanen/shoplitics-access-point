@@ -22,7 +22,7 @@ SOURCES                 = mpipemessage.cpp \
 
 
 INCLUDEPATH  +=  ../Common/ \
-                 . ../CRC16
+                 . ../CRC
 #    INCLUDEPATH  += /home/mnordstr/Code/UBHV/BaseStation/AP/trunk/build/debug/Messages/
 #    LIBS  += /home/mnordstr/Code/UBHV/BaseStation/AP/trunk/build/debug/Messages/libmessagesd.a
 

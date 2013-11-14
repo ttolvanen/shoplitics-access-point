@@ -11,7 +11,7 @@
 #include "common.h"
 #include "mpipemessage.h"
 
-//#define NEW_AP
+#define NEW_AP
 //#define ACK_ON
 //#define VERBOSE_MODE
 
@@ -24,8 +24,6 @@ public:
     MPipe(QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent = 0);
     MPipe(const QString & portName, QextSerialPort::QueryMode queryMode, bool useGPIO, QObject *parent = 0);
     ~MPipe();
-
-
 
 private:
 //    bool m_stop;
@@ -51,6 +49,8 @@ signals:
     void messageReceived(const MPipeMessage& message);
 
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
+
+    void rawOutput(const QString &output) const;
 
 private slots:
     /// QExtSerialport readyRead-signal is connected to this slot.

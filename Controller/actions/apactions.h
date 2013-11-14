@@ -5,11 +5,11 @@
 ///
 /// =======================================================================
 ///
-/// @file       apaction.h
+/// @file       apactions.h
 /// @author     Matti Nordström / AGAIDI Oy
 /// @version    V1.1
 /// @date       30 April 2013
-/// @brief      AP Action base class & subclasses
+/// @brief      AP Action base class & (most) subclasses
 /// @ingroup    Action
 ///
 /// =======================================================================
@@ -28,7 +28,11 @@ public:
 
     bool operator==(const ApAction &other)
     {
+#if defined(Q_WS_WIN32)
+        return Action::operator ==((const Action&)other);
+#else
         return Action::operator==(dynamic_cast<const Action&>(other));
+#endif
     }
 
     void setBackendObjectPointer(BackendRestConnection *backend)

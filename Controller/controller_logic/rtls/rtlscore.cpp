@@ -1,5 +1,7 @@
 #include "rtlscore.h"
 
+#define D0_FILE_SIZE 16
+
 RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                     BackendRestConnection *backend, QString apID, QObject *parent) :
      ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
@@ -7,25 +9,68 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
-    m_beaconVoltageBase = 4.0 / 0xFF;
+    m_deviceVoltageBase = 4.0 / 0xFF;
 
     m_heartbeatTimer = new QTimer(this);
-    m_heartbeatTimer->setInterval(60000);   ///< 1 minute
+    m_heartbeatTimer->setInterval(30000);   ///< 30 seconds
+//    m_heartbeatTimer->setInterval(20000);
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
+    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
     m_heartbeatTimer->start();
 
     m_watchdog = new QTimer(this);
-    m_watchdog->setInterval(20000);   ///< 20 seconds
+    m_watchdog->setInterval(30000);   ///< 30 seconds
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
+
+    m_b2bMeasurementTimer = new QTimer(this);
+    m_b2bMeasurementTimer->setInterval(6000);   ///< default value that is overridden when a StartRssiMeasurementAction is received from the backend
+    QObject::connect(m_b2bMeasurementTimer, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
+    m_b2bMeasurementTimer->setSingleShot(true);
+
+    /// Write UID to gateway
+    int i = 0;
+    while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+#ifdef USE_UI
+        emit rawOutput("Could not write UID to the gateway during startup");
+#else
+        qDebug() << "Could not write UID to the gateway during startup";
+#endif
+    }
+
+    /// Write VID to gateway
+    i = 0;
+    while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
+#ifdef USE_UI
+        emit rawOutput("Could not write VID to the gateway during startup");
+#else
+        qDebug() << "Could not write VID to the gateway during startup";
+#endif
+    }
+
+    sendHeartbeat();
 }
 
 RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("RtlsCore").toMap(), parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("Core").toMap(), parent)
 {
-    QVariantMap coreData = data.value("RtlsCore").toMap();
+    QVariantMap coreData = data.value("Core").toMap();
     if(coreData.contains("D0Data"))
     {
         m_d0Data = QByteArray::fromBase64(coreData.value("D0Data").toByteArray());
@@ -33,7 +78,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     else
     {
         /// Try to read data from the gateway itself
-        m_server->readFromISF(0xD0, 0, 0, m_d0Data);
+        m_server->readFromISF(0xD0, 0, D0_FILE_SIZE, m_d0Data);
     }
 
     m_heartbeatTimer = new QTimer(this);
@@ -43,9 +88,10 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        m_heartbeatTimer->setInterval(60000);   ///< 1 minute
+        m_heartbeatTimer->setInterval(30000);   ///< 30 seconds
     }
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
+    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
     m_heartbeatTimer->start();
 
     m_watchdog = new QTimer(this);
@@ -55,16 +101,59 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     else
     {
-        m_watchdog->setInterval(20000);   ///< 20 seconds
+        m_watchdog->setInterval(30000);   ///< 30 seconds
     }
     QObject::connect(m_watchdog, SIGNAL(timeout()), this, SLOT(watchdogTimeout()));
     m_watchdogTimeoutCount = 0;
     m_watchdog->start();
 
-	m_beaconVoltageBase = 4.0 / 0xFF;
+    /// No need to save the interval of this timer to disk, because we will get the interval value from the Action when needed anyway
+    m_b2bMeasurementTimer = new QTimer(this);
+    m_b2bMeasurementTimer->setInterval(6000);   ///< default value that is overridden when a StartRssiMeasurementAction is received from the backend
+    QObject::connect(m_b2bMeasurementTimer, SIGNAL(timeout()), this, SLOT(sendB2BMeasurementDataToBackend()));
+    m_b2bMeasurementTimer->setSingleShot(true);
+
+    m_deviceVoltageBase = 4.0 / 0xFF;
+
+    /// Write UID to gateway
+    int i = 0;
+    while(i < 10 && !m_server->setUID(m_apId.toULongLong(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write UID to the gateway during startup", "");
+#ifdef USE_UI
+        emit rawOutput("Could not write UID to the gateway during startup");
+#else
+        qDebug() << "Could not write UID to the gateway during startup";
+#endif
+    }
+
+    /// Write VID to gateway
+    i = 0;
+    while(i < 10 && !m_server->setVID(vid().toUShort(0, 16)))
+    {
+        Client::SleeperThread::msleep(10);
+        i++;
+    }
+    if(i >= 10)
+    {
+        m_backend->postApEvent(Client::ErrorEvent, "Could not write VID to the gateway during startup", "");
+#ifdef USE_UI
+        emit rawOutput("Could not write VID to the gateway during startup");
+#else
+        qDebug() << "Could not write VID to the gateway during startup";
+#endif
+    }
+
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
     /// and since SC1_Core class isn't constructed yet ControllerCore can't call this class' newActions
     this->newActions(coreData.value("APActions"));
+
+    sendHeartbeat();
 }
 
 void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType requestType, QVariant responseData)
@@ -74,6 +163,8 @@ void RtlsCore::backendResponseHandler(BackendRestConnection::RestRequestType req
     {
     case BackendRestConnection::PutGPSFix:
     case BackendRestConnection::PostRtls:
+    case BackendRestConnection::PostBeaconRssiMeasurementResults:
+    case BackendRestConnection::PutApStatus:
         /// Do nothing
         break;
 
@@ -109,13 +200,22 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 {
                     newAction = false;
                     /// Action was already in the list, start next loop iteration
+                    /// Check if the Action is already done, if it is try to delete it from the backend
+                    if(apAction->isDone())
+                    {
+                        m_backend->deleteAction(apAction->actionId());
+                    }
+#ifdef USE_UI
+                    emit rawOutput("Error, Action already in the AP Actions list");
+#else
                     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error, Action already in the AP Actions list";
+#endif
                     break;
                 }
             }
             if(!newAction) continue;
 
-            /// Check if this is a proper an accepted action for this type of AP and if it is then construct it
+            /// Check if this is a proper accepted action for this type of AP and if it is then construct it
             if(a.toMap().value("ActionType").toInt() == Action::GetAPParametersActionType)
             {
                 ApAction *action = new GetParametersAction(a.toMap());
@@ -124,6 +224,9 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
                 QObject::connect(this,   SIGNAL(parametersReceived()), action, SLOT(parametersReceived()));
+#ifdef USE_UI
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+#endif
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::APFirmwareActionType)
@@ -134,8 +237,11 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 /// Connect signals
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
-                QObject::connect(action, SIGNAL(saveAndReboot()), this, SLOT(shutDown()));
+                QObject::connect(action, SIGNAL(apFirmwareUpdated()), this, SLOT(shutDown()));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+#ifdef USE_UI
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+#endif
                 m_apActions.append(action);
             }
             else if(a.toMap().value("ActionType").toInt() == Action::IsfbActionType)
@@ -145,26 +251,84 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+#ifdef USE_UI
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+#endif
                 m_apActions.append(action);
 
 
                 /// If this was a write ISFB 0xD0 Action, then we need to store the data
-                if(a.toMap().value("FileId").toInt() == 0xD0)
+//                if(a.toMap().value("FileId").toInt() == 0xD0)
+                if(action->fileId() == 0xD0)
                 {
                     m_d0Data.clear();
                     m_d0Data = action->payload();
+                    emit gatewayParameters(m_d0Data);
                 }
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::VpnActionType)
+            {
+                VpnAction *action = new VpnAction(a.toMap());
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+                QObject::connect(this,   SIGNAL(vpnStatus(QString,bool,QString)), action, SLOT(vpnStatusChanged(QString,bool,QString)));
+#ifdef USE_UI
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+#endif
+                /// Set custom timeout interval
+                action->setTimeoutInterval(65000);
+                m_apActions.append(action);
+            }
+            else if(a.toMap().value("ActionType").toInt() == Action::StartRssiMeasurementActionType)
+            {
+                /// Only allow one of these actions running or in the queue at the same time
+                if(m_b2bMeasurementTimer->isActive()) continue;
+                newAction = true;
+                foreach(Action* a, m_apActions)
+                {
+                    if(a->type() == Action::StartRssiMeasurementActionType)
+                    {
+                        newAction = false;
+                        break;
+                    }
+                }
+                if(!newAction) continue;
+
+                BeaconRssiMeasurementAction *action = new BeaconRssiMeasurementAction(a.toMap());
+                action->setClientInterfaceObjects(m_comm, m_client, m_server);
+                QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
+                QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
+                QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+#ifdef USE_UI
+                QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+#endif
+//                /// Set custom timeout interval
+//                action->setTimeoutInterval(6000);
+                /// Get the measurement duration and set the timer interval
+                int interval = action->duration();
+                if(interval >= 0)   /// This should be something more than 0, it's not a sane value
+                {
+                    m_b2bMeasurementTimer->setInterval(interval + 1000); ///< The added 1000 msecs are for the flooding period (600ms) plus extra margin
+                }
+                m_apActions.append(action);
             }
             else
             {
-                /// ERROR
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Content Action received from backend. Ignoring";
+                /// ERROR, Unknown or unsupported Action. Delete it from the backend
+                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+#ifdef USE_UI
+                emit rawOutput("Error. Unknown or unsupported Action received from backend");
+#else
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. Unknown or unsupported Action received from backend.";
+#endif
                 continue;
             }
         }
         else
         {
             /// No tag specific actions for this Controller type!
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. No tag specific actions supported by this Controller type!";
         }
     }
     /// Call action handler(?)
@@ -189,7 +353,6 @@ void RtlsCore::actionHandler()
                         /// Stop watchdog
                         /// @todo Restart the watchdog when done!
                         m_watchdog->stop();
-                        IsfbAction *action;
                         int i = 0;
                         /// Check if there is stored data, if not then try to read the current data
                         if(m_d0Data.isEmpty())
@@ -200,20 +363,25 @@ void RtlsCore::actionHandler()
                             }
                         }
                         /// Check if we have ok data for the 0xD0 file
-                        /// @note The file size is subject to change!
-                        if(i < 5 && m_d0Data.size() == 15)
+                        if(i < 5 && m_d0Data.size() == D0_FILE_SIZE)
                         {
-                            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+                            IsfbAction *action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
                             action->setClientInterfaceObjects(m_comm, m_client, m_server);
                             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
-
+#ifdef USE_UI
+                            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+#endif
                             m_apActions.append(action);
                         }
                         else
                         {
+#ifdef USE_UI
+                            emit rawOutput("DEBUG: Failed to read ISFB file 0xD0");
+#else
                             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xD0";
+#endif
                         }
                     }
                 }
@@ -225,18 +393,26 @@ void RtlsCore::actionHandler()
     }
     else
     {
+#ifdef USE_UI
+        emit rawOutput("There already was a pending action, exiting actionHandler");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "There already was a pending action, exiting actionHandler";
+#endif
     }
 }
 
 
 void RtlsCore::saveControllerData() const
 {
+#ifdef USE_UI
+    emit rawOutput("Saving Controller data to disk");
+#else
     qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Saving Controller data to disk";
+#endif
     QVariantMap data;
     data.insert("Serialport", m_client->serialportName());
     data.insert("BackendRESTConnection", m_backend->toMap());
-    data.insert("RtlsCore", this->toMap());
+    data.insert("Core", this->toMap());
     QJson::Serializer ser;
 #if defined(Q_WS_QWS)
     ser.setIndentMode(QJson::IndentFull);
@@ -245,9 +421,16 @@ void RtlsCore::saveControllerData() const
     QFile file("controllerconf");
     if(!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
     {
+#ifdef USE_UI
+        emit rawOutput("ERROR. Failed to open controllerconf-file to save program data");
+#else
         qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. Failed to open controllerconf-file to save program data";
+#endif
         return;
     }
+
+    /// Send a heartbeat so that the hw watchdog won't (hopefully) trigger during the write
+    this->sendHeartbeat();
 
     file.write(ser.serialize(data));
     file.close();
@@ -256,6 +439,7 @@ void RtlsCore::saveControllerData() const
 QVariantMap RtlsCore::toMap() const
 {
     QVariantMap map = ControllerCore::toMap();
+    map.insert("CoreType", "Rtls");
 
     if(!m_d0Data.isEmpty())
     {
@@ -288,60 +472,125 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
         if(!aof->getPayloadData(fileId, offset, aofData))
         {
             /// Failed to extract AoF data from message (erroneous message?). Ignore message
+#ifdef USE_UI
+            emit rawOutput("Erroneous Announcement of file message received from ID: " + senderId + " Ignoring");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Erroneous Announcement of file message received from ID:" << senderId << "Ignoring";
+#endif
             return;
         }
         /// Check the file ID
         if(fileId == 0xC2)
         {
+            if(aofData.length() < 2)
+            {
+                /// Not enough data in the aof message
+#ifdef USE_UI
+                emit rawOutput("Not enough data in the Beacon aof message received from beacon VID: " + senderId + " Ignoring");
+#else
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Not enough data in the Beacon aof message received from beacon VID:" << senderId << "Ignoring";
+#endif
+                return;
+            }
             /// Reset watchdog
             m_watchdog->start();
             m_watchdogTimeoutCount = 0;
 
-            /// Check if there already is data from this beacon in the map
-            foreach(QVariant map, m_rtlsDataList)
-            {
-                if(map.toMap().value("DeviceId") == senderId)
-                {
-                    /// A beacon send its data twice, ignore
-                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
-                    return;
-                }
-            }
-
-            if(aofData.length() < 2)
-            {
-                /// Not enough data in the aof message
-                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Not enough data in the Beacon collection aof message received from beacon VID:" << senderId << "Ignoring";
-                return;
-            }
             /// Parse the beacon data from the message
-            float beaconVoltage = quint8(aofData.at(0)) * m_beaconVoltageBase;
+            double beaconVoltage = quint8(aofData.at(0)) * m_deviceVoltageBase;
             quint8 flags        = quint8(aofData.at(1));
-
-//            /// Remove parsed bytes from the array to make the parsing of the tag data a bit easier
-//            aofData = aofData.right(aofData.length() - 2);
-
-            /// Parse the (possible) tag data from the message
-            int tagRowCount = (aofData.length() - 2) / 5;
-
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from Beacon:" << senderId;
 
             QVariantMap beaconMap;
             beaconMap.insert("DeviceId", senderId);
             beaconMap.insert("RSSI", aofRssi);
             beaconMap.insert("Voltage", beaconVoltage);
-            //beaconMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
-            QVariantList tagList;
-            if(tagRowCount)
+            /// Check flags
+            if(!(flags & 0x01)) ///< Check for measurement mode flag
             {
-                tagList = parseRssiList(aofData.data() + 2, tagRowCount);
+                /// Measurement mode off
+                /// Check if there already is data from this beacon in the map
+                foreach(QVariant map, m_rtlsDataList)
+                {
+                    if(map.toMap().value("DeviceId") == senderId)
+                    {
+                        /// A beacon send its data twice, ignore
+#ifdef USE_UI
+                        emit rawOutput("Beacon " + senderId + " sent its data twice. Ignoring");
+#else
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
+#endif
+                        return;
+                    }
+                }
+    //            /// Remove parsed bytes from the array to make the parsing of the tag data a bit easier
+    //            aofData = aofData.right(aofData.length() - 2);
+
+                /// Parse the (possible) tag data from the message
+                int tagRowCount = (aofData.length() - 2) / 3;
+
+                QVariantList tagList;
+                if(tagRowCount)
+                {
+                    tagList = parseRssiList(aofData.data() + 2, tagRowCount);
+                }
+
+                beaconMap.insert("Tags", tagList);
+
+                m_rtlsDataList.append(beaconMap);
             }
+            else    ///< Measurement mode on
+            {
+                /// Check if there already is data from this beacon in the map
+                foreach(QVariant map, m_b2bMeasurementData)
+                {
+                    if(map.toMap().value("DeviceId") == senderId)
+                    {
+                        /// A beacon send its data twice, ignore
+#ifdef USE_UI
+                        emit rawOutput("Beacon " + senderId + " sent its measurement data twice. Ignoring");
+#else
+                        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Beacon" << senderId << "sent its data twice. Ignoring";
+#endif
+                        return;
+                    }
+                }
+                /// Start the measurement timer if not yet running
+                if(!m_b2bMeasurementTimer->isActive())
+                {
+                    m_b2bMeasurementTimer->start();
+                }
+                QVariantList beaconList;
+                int rowCount = (aofData.length() - 2) / 4;
+                int offset = 4;
 
-            beaconMap.insert("Tags", tagList);
+                char *beaconData = aofData.data() + 2;
+                qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon to Beacon measurement msg received from Beacon:" << senderId;
+                for(int i = 0; i < rowCount; i++)
+                {
+                    QVariantMap map;
+                    QString beaconVid = QByteArray(beaconData + (i * offset), 2).toHex().toUpper();
+                    while(beaconVid.size() < 4) beaconVid.prepend('0');
+                    qint8 beaconRssi  = beaconData[2 + (i * offset)];
 
-            m_rtlsDataList.append(beaconMap);
+                    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon VID:" << beaconVid << "Beacon to Beacon RSSI:" << beaconRssi;
+                    map.insert("BeaconId", beaconVid);
+                    map.insert("BeaconToBeaconRSSI", beaconRssi);
+                    beaconList.append(map);
+                }
+                beaconMap.insert("Beacons", beaconList);
+
+                m_b2bMeasurementData.append(beaconMap);
+            }
+        }
+        else
+        {
+            /// Unknown or unsupported ISF file received. Ignore.
+#ifdef USE_UI
+            emit rawOutput("WARNING: Unknown/unsupported AnnouncementOfFile message received from tag: " + senderId + " File ID: 0x" + QString::number(fileId, 16));
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Unknown/unsupported AnnouncementOfFile message received from tag:" << senderId << " File ID:" << fileId;
+#endif
         }
     }
     /// Check if this was a LogISF message
@@ -349,57 +598,124 @@ void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
     {
         const MPipe_Agaidi_LogISFFile *logISF = static_cast<const MPipe_Agaidi_LogISFFile *>(&receivedMsg);
 
-        /// Check if this is the tag rssi list file
+        /// Check if this is the tag rssi list file from the AP
         if(logISF->isfId() == 0xC2 && logISF->offset() == 0)
         {
-            /// Reset watchdog
-            m_watchdog->start();
-            m_watchdogTimeoutCount = 0;
-
             QByteArray data = logISF->fileData();
 
             /// Parse the (possible) tag data from the message
-            int tagRowCount = (data.length() - 2) / 5;
+            int tagRowCount = (data.length() - 2) / 4;
 
             QVariantMap apMap;
-            apMap.insert("DeviceId", vid());    /// @todo Should we use UID here?
+            apMap.insert("DeviceId", vid());    ///< @todo Should we use UID here?
             //apMap.insert("UnixTime", QDateTime::currentMSecsSinceEpoch() / 1000);
 
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Beacon collection msg received from AP";
 
             QVariantList tagList;
             if(tagRowCount)
             {
-                tagList = parseRssiList(data.data() + 2, tagRowCount);
+                tagList = parseApRssiList(data.data() + 2, tagRowCount);
+            }
+#ifdef USE_UI
+            /// Get status info
+            QList<Beacon*> heardBeaconsList;
+            foreach(QVariant bcon, m_rtlsDataList)
+            {
+                /// Only add VIDs that are proper length (4 chars)
+                if(bcon.toMap().value("DeviceId").toString().length() == 4)
+                {
+                    heardBeaconsList.append(new Beacon(bcon.toMap().value("DeviceId").toString(),
+                                                       bcon.toMap().value("RSSI").toInt(),
+                                                       bcon.toMap().value("Tags").toList().size()));
+                }
+                else
+                {
+                    emit rawOutput("RtlsCore error: Beacon VID with an incorrect size detected in the m_rtlsDataList. Erroneous VID: "
+                                   + bcon.toMap().value("DeviceId").toString());
+                }
             }
 
-            apMap.insert("Tags", tagList);
-            m_rtlsDataList.append(apMap);
-            /// Send gathered data to backend and clear the list
-            m_backend->postRtls(m_rtlsDataList);
-            m_rtlsDataList.clear();
+            /// Send status to the UI
+            emit status(heardBeaconsList, tagList.size());
+            /// Delete all of the Beacon objects left in the list
+            qDeleteAll(heardBeaconsList);
+#endif
+            /// Add parsed taglist to the AP map if it's not empty
+            if(!tagList.isEmpty())
+            {
+                apMap.insert("Tags", tagList);
+                m_rtlsDataList.append(apMap);
+            }
+            /// If there is any gathered data, send it to backend and clear the list
+            if(!m_rtlsDataList.isEmpty())
+            {
+                /// Reset watchdog
+                m_watchdog->start();
+                m_watchdogTimeoutCount = 0;
+
+                m_backend->postRtls(m_rtlsDataList);
+                m_rtlsDataList.clear();
+            }
         }
     }
+    else if(receivedMsg.directiveId() != ALP::DirID_Logger)
+    {
+#ifdef USE_UI
+        emit rawOutput("WARNING: Unknown/unsupported MPipe message received from Gateway, dirID: " + QString::number(receivedMsg.directiveId(), 16) + " DirCMD: " + QString::number(receivedMsg.directiveCmd(),16));
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Unknown/unsupported MPipe message received from Gateway, dirID:" << receivedMsg.directiveId() << " DirCMD:" << receivedMsg.directiveCmd();
+#endif
+    }
+}
+
+QVariantList RtlsCore::parseApRssiList(const char* data, int rowCount)
+{
+    QVariantList list;
+    int offset = 4;
+    for(int i = 0; i < rowCount; i++)
+    {
+        QVariantMap map;
+        QString tagVid     = QByteArray(data + (i * offset), 2).toHex().toUpper();
+        while(tagVid.size() < 4) tagVid.prepend('0');
+        qint8 tagToBRssi   = data[2 + (i * offset)];
+//        qint8 apToTagRssi  = data[4 + (i * offset)];
+        quint8 tagRawVoltage  = quint8(data[3 + (i * offset)]);
+        bool tagStationary = tagRawVoltage & 0x01;
+        tagRawVoltage = tagRawVoltage & 0xFE;   /// set 0 bit to 0 for voltage calculation
+        double tagVoltage = tagRawVoltage * m_deviceVoltageBase;
+
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
+        map.insert("TagId", tagVid);
+//        map.insert("ApToTagRSSI", 0);
+        map.insert("TagToBeaconRSSI", tagToBRssi);
+        map.insert("TagVoltage", tagVoltage);
+        map.insert("TagStationary", tagStationary);
+
+        list.append(map);
+    }
+    return list;
 }
 
 QVariantList RtlsCore::parseRssiList(const char* data, int rowCount)
 {
     QVariantList list;
-    int offset = 6;
+    int offset = 3;
     for(int i = 0; i < rowCount; i++)
     {
         QVariantMap map;
-        QString tagVid    = QByteArray(data + (i * offset), 2).toHex().toUpper();
+        QString tagVid     = QByteArray(data + (i * offset), 2).toHex().toUpper();
         while(tagVid.size() < 4) tagVid.prepend('0');
-        qint8 tagToBRssi  = data[2 + (i * offset)];
-        qint8 apToTagRssi = data[4 + (i * offset)];
-        quint8 tagVoltage = quint8(data[5 + (i * offset)]);
+        qint8 tagToBRssi   = data[2 + (i * offset)];
+//        quint8 tagRawVoltage  = quint8(data[3 + (i * offset)]);
+//        bool tagStationary = tagRawVoltage & 0x01;
+//        tagRawVoltage = tagRawVoltage & 0xFE;   /// set 0 bit to 0 for voltage calculation
+//        double tagVoltage = tagRawVoltage * m_deviceVoltageBase;
 
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Tag VID:" << tagVid << "Tag to Beacon RSSI:" << tagToBRssi;
         map.insert("TagId", tagVid);
-        map.insert("ApToTagRSSI", apToTagRssi);
         map.insert("TagToBeaconRSSI", tagToBRssi);
-        map.insert("TagVoltage", tagVoltage);
+//        map.insert("TagVoltage", tagVoltage);
+//        map.insert("TagStationary", tagStationary);
 
         list.append(map);
     }
@@ -417,6 +733,7 @@ bool RtlsCore::setParameters(const QVariantMap &parameters)
 
     if(settingsChanged)
     {
+        emit gatewayParameters(m_d0Data);
         m_backupTimer->start(); /// Restart timer
         this->saveControllerData();
     }
@@ -429,35 +746,61 @@ void RtlsCore::sendHeartbeat() const
     /// Send ACK as a heartbeat message
     MPipe_ACK ack(true);
     bool ok;
-    m_client->reserveMPipe(this, 100, ok);
+    int i = 0;
+    m_client->reserveMPipe(this, 500, ok);
 
     if(ok)
     {
-        if(m_client->sendMessage(this, ack))
+        while(++i < 10 && !m_client->sendMessage(this, ack))
         {
+#ifdef USE_UI
+            emit rawOutput("WARNING: Could not send the hearbeat message to MPipe, retrying");
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not send the hearbeat message to MPipe, retrying";
+#endif
+        }
+        if(i < 10)
+        {
+#ifdef USE_UI
+            emit rawOutput("DEBUG: Heartbeat message sent to MPipe");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Heartbeat message sent to MPipe";
+#endif
         }
         else
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not send the hearbeat message to MPipe";
+#ifdef USE_UI
+            emit rawOutput("ERROR: Failed to send the hearbeat message to MPipe");
+#else
+            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Failed to send the hearbeat message to MPipe";
+#endif
+            system("logger ERROR: Failed to send the hearbeat message to MPipe");
         }
         m_client->releaseMPipe(this);
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Could not reserve MPipe to send the hearbeat message";
+#ifdef USE_UI
+        emit rawOutput("ERROR: Could not reserve MPipe to send the hearbeat message");
+#else
+        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: Could not reserve MPipe to send the hearbeat message";
+#endif
+        system("logger ERROR: Could not reserve MPipe to send the hearbeat message");
     }
 }
 
 void RtlsCore::watchdogTimeout()
 {
+//    /// @test DON'T DO ANYTHING WHILE TESTING!
+//    return;
+
     m_watchdogTimeoutCount++;
     if(m_watchdogTimeoutCount == 1)
     {
         m_backend->postApEvent(Client::ErrorEvent, "Resetting the CC430", "No communication messages received from the MPipe for 20 seconds");
         m_client->reset();
     }
-    else if(m_watchdogTimeoutCount == 2)
+    else if(m_watchdogTimeoutCount >= 2)
     {
         /// Reset timeout counter
         m_watchdogTimeoutCount = 0;
@@ -465,7 +808,6 @@ void RtlsCore::watchdogTimeout()
 
         /// Stop watchdog
         m_watchdog->stop();
-        IsfbAction *action;
         int i = 0;
         /// Check if there is stored data, if not then try to read the current data
         if(m_d0Data.isEmpty())
@@ -476,20 +818,26 @@ void RtlsCore::watchdogTimeout()
             }
         }
         /// Check if we have ok data for the 0xD0 file
-        /// @note The file size is subject to change!
-        if(i < 5 && m_d0Data.size() == 15)
+        if(i < 5 && m_d0Data.size() == D0_FILE_SIZE)
         {
-            action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
+            IsfbAction *action = new IsfbAction(QUuid::createUuid().toString(), m_apId, 0xD0, m_d0Data);
             action->setClientInterfaceObjects(m_comm, m_client, m_server);
             QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
             QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
             QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
+#ifdef USE_UI
+            QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
+#endif
 
             m_apActions.append(action);
         }
         else
         {
+#ifdef USE_UI
+            emit rawOutput("DEBUG: Failed to read ISFB file 0xD0");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "DEBUG: Failed to read ISFB file 0xD0";
+#endif
         }
 
         /// Reprogram the CC430
@@ -515,11 +863,19 @@ void RtlsCore::watchdogTimeout()
         do
         {
             programmer->start(arguments);
+#ifdef USE_UI
+            emit rawOutput("CC430 firmware reprogramming started");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming started";
+#endif
             /// @todo make the updating asynchronous by connecting QProcess finished to a new APFirmwareAction callback and then checking the exitcode there!
             if(!programmer->waitForFinished(100000))
             {
+#ifdef USE_UI
+                emit rawOutput("CC430 firmware reprogramming timed out");
+#else
                 qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming timed out";
+#endif
                 /// Programmer hanged, call terminate
                 programmer->terminate();
                 if(!programmer->waitForFinished(5000))
@@ -538,12 +894,20 @@ void RtlsCore::watchdogTimeout()
         /// Check if the update was successful
         if(retval == 0 && status == QProcess::NormalExit)
         {
+#ifdef USE_UI
+            emit rawOutput("CC430 firmware reprogramming successful");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming successful";
+#endif
             m_backend->postApEvent(Client::ErrorEvent, "CC430 firmware reprogramming successful", "");
         }
         else
         {
+#ifdef USE_UI
+            emit rawOutput("CC430 firmware reprogramming failed");
+#else
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "CC430 firmware reprogramming failed";
+#endif
             m_backend->postApEvent(Client::ErrorEvent, "FATAL ERROR. No firmware in CC430", "CC430 reprogramming failed");
         }
         /// Reconnect MPipe connection
@@ -591,6 +955,7 @@ void RtlsCore::apActionStopped(Action *action)
         {
             /// (Re)start watchdog
             m_watchdog->start();
+            m_watchdogTimeoutCount = 0;
         }
     }
     else
@@ -604,6 +969,7 @@ void RtlsCore::apActionStopped(Action *action)
                 {
                     /// (Re)start watchdog
                     m_watchdog->start();
+                    m_watchdogTimeoutCount = 0;
                 }
             }
         }
@@ -614,4 +980,41 @@ void RtlsCore::apActionStopped(Action *action)
 }
 
 
+bool RtlsCore::reportAPStatus()
+{
+    /// Check vpn connection status
+    checkForVpnConnection();
 
+    QVariantMap status;
+    if(m_vpnConnected)
+    {
+        status.insert("VPNStatus", "Connected");
+        status.insert("VirtualIPAddress", m_vpnIp);
+    }
+    else
+    {
+        status.insert("VPNStatus", "Disconnected");
+    }
+
+    status.insert("AccessPointId", m_apId);
+    /// Create a new request
+    return m_backend->putApStatus(status);
+}
+
+bool RtlsCore::sendB2BMeasurementDataToBackend()
+{
+    if(!m_b2bMeasurementData.isEmpty())
+    {
+//        if(m_backend->postB2BMeasurementResults(m_b2bMeasurementData))
+//        {
+//            m_b2bMeasurementData.clear();
+//            return true;
+//        }
+//        return false;
+
+        m_backend->postBeaconRssiMeasurementResults(m_b2bMeasurementData);
+        m_b2bMeasurementData.clear();
+        return true;
+    }
+    return false;
+}

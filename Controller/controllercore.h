@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QUuid>
+#include <QNetworkInterface>
 #include "controller_conf.h"
 #include "backendrestconnection.h"
 #include "actions/action.h"
@@ -31,6 +32,8 @@ public:
     explicit ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client,
                             DASH7Server *server, DisplayDevice *disp, BackendRestConnection *backend, const QVariantMap map, QObject *parent = 0);
 
+    virtual ~ControllerCore() {}
+
     const QString vid() const
     {
         return m_apId.left(2) + m_apId.right(2);
@@ -42,8 +45,13 @@ signals:
     void actionsReceived();
     void parametersReceived();
 
+    /// UI signals
+    void rawOutput(const QString &output) const;
+    void vpnStatus(const QString &m_vpnServerAddress, bool vpnConnected, const QString &vpnIp);
+
 protected slots:
     void shutDown();
+    /// @todo Implement this method for Actions that are common for all different Core types
     virtual void newActions(const QVariant &actionsJSON) = 0;
     /// Handles messages sent by the DASH7Client interface
     virtual void messageHandler(const MPipeMessage &receivedMsg);
@@ -53,7 +61,6 @@ protected slots:
     /// Removes done and deleted Actions from the owner's action queue
     virtual void actionDeletedFromBackend(const QString &actionID);
 
-    void updateDefaultTagParameters(QHash<QString, QHash<int, QByteArray> > *defaultTagParams);
     /// Used to parse the Get AP Parameters response
     virtual bool setParameters(const QVariantMap &parameters);
 
@@ -86,10 +93,12 @@ protected slots:
 
     void updateTagStatus(const QString &tagID, qint8 rssi, float voltage);
 
-//    virtual void newTags(const QVariant &actionsJSON) = 0;
-
     virtual void saveControllerData() const = 0;
     virtual QVariantMap toMap() const;
+
+    bool updateVpnServerAddress(const QString &serverAddress) const;
+
+    bool checkForVpnConnection(const QString &interfaceName = "tap0");
 
 protected:
     QString m_apId;
@@ -98,10 +107,7 @@ protected:
     /// Currently pending AP Action
     QPointer<Action> m_pendingAction;
 
-    /// Default Tag parameters
-    QHash<QString, QHash<int, QByteArray> > *m_defaultTagParams;
-
-    /// D-BUS interface classes
+    /// Client interface classes
     BasicCommunication *m_comm;
     DASH7Endpoint *m_endpoint;
     DASH7Client *m_client;
@@ -110,27 +116,21 @@ protected:
     /// Backend REST connection class
     BackendRestConnection *m_backend;
 
-
-//    /// Latest ActionID/SerialNum
-//    quint64 m_latestActionID;
-
-
-//    /// A list of pending/unresolved REST requests
-//    QList<QPointer<RestRequest> > m_backendRequests;
-//    /// The maximum amount of backend requests allowed in the m_backendRequests list
-//    int m_maxBackendRequests;
-    /// Used for periodical backend queries (e.g. Querying the ActionQueue)
+    /// Used for periodical ActionQueue queries
     /// @todo Remove these separate interval ints and use the QTimer::interval instead.
-    QTimer *m_backendTimer;
+    QTimer *m_actionQueryTimer;
     int m_actionQueryInterval;
     /// Used to periodically save program data to disk
     QTimer *m_backupTimer;
     int m_backupTimerInterval;
 
-//    int m_restRequestTimeout;
     int m_defaultSyncTrainLength;   ///< Only used in P2D-case?
 
     QDateTime m_lastActionQuery;
+
+    bool m_vpnConnected;
+    QString m_vpnIp;
+    QString m_vpnServerAddress; ///< This is stored here to make sure that we don't read/write the client.conf file unnecessarily
 };
 
 #endif // CLIENTCOMMUNICATIONHANDLER_H

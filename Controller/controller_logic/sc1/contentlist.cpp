@@ -32,7 +32,7 @@ bool ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
 {
     if(newContentPackets.isEmpty())
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with empty content Packets list, newContentAdded signal not emitted";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with empty content Packets list, newContentAdded signal not emitted";
         return false;
     }
 
@@ -58,13 +58,13 @@ bool ContentList::addContent(QMap<quint16, ContentPacket*> &newContentPackets)
     if(currentKeys.isEmpty() || currentKeys.last() < newKeys.last())
     {
 //        m_latestRevNum = newKeys.last();
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::newContentAdded signal emitted";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::newContentAdded signal emitted";
         emit newContentAdded();
         return true;
     }
     else
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ContentList::addContent called with old content, newContentAdded signal not emitted";
         return false;
     }
 }
@@ -87,7 +87,7 @@ QList<ContentPacket> ContentList::getPackets(quint16 fromRevNo, int count, bool 
     {
         /// WAT DO? :(
 //        qFatal("Error, failed to get requested Packets from the ContentList");
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. failed to get requested Packets from the ContentList";
+        //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR. failed to get requested Packets from the ContentList";
     }
     else
     {

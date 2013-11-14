@@ -106,7 +106,7 @@ void UploadContentAction::shellCommandResult(qulonglong tagID, uchar rssi, uchar
     /// Check tagID
     if(tagID != m_targetId.toULongLong(0, 16))
     {
-        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Shell command response received from different tag than expected. ID:" << m_targetId.toULongLong(0, 16);
+//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "WARNING: Shell command response received from different tag than expected. ID:" << m_targetId.toULongLong(0, 16);
         /// Can we just ignore this?
         return;
     }

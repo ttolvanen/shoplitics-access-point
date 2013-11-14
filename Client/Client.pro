@@ -5,6 +5,7 @@
 #-------------------------------------------------
 
 QT       += core
+QT       -= gui
 #            dbus
 
 TARGET = Client
@@ -23,16 +24,16 @@ TEMPLATE = lib
 
 INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \
-               ../CRC16
+               ../CRC
 win32 {
-INCLUDEPATH += ../../../qextserialport/src
+INCLUDEPATH += ../../qextserialport/src
 }
 
 SOURCES +=  \
             mpipe.cpp \
             dash7server.cpp \
             dash7client.cpp \
-            ../CRC16/crc16.cpp \
+            ../CRC/crc16.cpp \
             #Message classes
             ../MPipeMessage/mpipemessage.cpp\
             ../MPipeMessage/filesystemmessages.cpp\

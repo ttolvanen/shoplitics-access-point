@@ -236,6 +236,8 @@ signals:
     void error();
 
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
+    /// UI Signals
+    void rawOutput(const QString &output) const;
 
 public slots:
     /** These slots are called by the subscriber (straight by DisplayDevice or DASH7Endpoint or through the DBUS by the Controller)

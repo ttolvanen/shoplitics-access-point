@@ -26,13 +26,13 @@ bool NMEAReader::open()
         }
         else
         {
-            qDebug() << "NMEAReader: Serial port failed to open: " << m_nmeaPort->errorString();
+            //qDebug() << "NMEAReader: Serial port failed to open: " << m_nmeaPort->errorString();
             return false;
         }
     }
     else
     {
-        qDebug() << "NMEAReader: Failed to open serial port. Connection already open.";
+        //qDebug() << "NMEAReader: Failed to open serial port. Connection already open.";
         return true;
     }
 }

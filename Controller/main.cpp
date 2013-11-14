@@ -1,10 +1,23 @@
+/// These two defines are needed for ncurses
+/// (Actually only the second line should be needed. The first one is here just in case...)
+#define _XOPEN_SOURCE 1
+#define _XOPEN_SOURCE_EXTENDED 1
 #include <QtCore/QCoreApplication>
 #include <QFile>
 #include <parser.h>
 
+#include <fcntl.h>
+#include <stdio.h>
+
 #include "controller_conf.h"
 #include "backendrestconnection.h"
 #include "controllercore.h"
+
+#include "ui.h"
+#include "backenduitab.h"
+#include "rawoutputuitab.h"
+#include "rtlsuitab.h"
+#include "testuitab.h"
 
 #include "displaydevice.h"
 #include "basiccommunication.h"
@@ -16,6 +29,10 @@
 #include "lzg/datacompressor.h"
 #include "mpipemessage.h"
 #include "agaidiapimessages.h"
+
+#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS) && defined(USE_UI))
+#include "modemstatusreader.h"
+#endif
 
 #if CONTROLLER_LOGIC == CL_SC1
 #include "sc1/sc1_core.h"
@@ -32,9 +49,20 @@
 #include "rtls/rtlscore.h"
 #endif
 
+#ifndef Q_OS_WIN32
+#include <signal.h>
+static void sigTerm(int)
+{
+    /// Do nothing, this signal is handled in the ui input thread. (Handling should probably be moved to this thread?)
+//    qDebug() << "WOO";
+}
+#endif
+
+QByteArray readMac(const QString &fileName);
 
 int main(int argc, char *argv[])
 {
+    setlocale(LC_ALL, "en_US.UTF-8");
     qDebug() << "Controller version:" << VERSION;
 
     MPipeMessage::registerMetaType();
@@ -43,7 +71,6 @@ int main(int argc, char *argv[])
     qRegisterMetaType<QMap<QString,QString> >("QMap<QString,QString>");
 //    qRegisterMetaType<QHash<QString,QHash<int,QByteArray> > >("QHash<QString,QHash<int,QByteArray> >");
 //    qRegisterMetaType<QList<Action*> & >("QList<Action*> & ");
-
 
     QCoreApplication a(argc, argv);
 
@@ -64,6 +91,9 @@ int main(int argc, char *argv[])
 #elif defined(Q_WS_X11)
     useGPIO = false;
     serialport = "/dev/ttyUSB1";
+#elif defined(Q_WS_WIN32)
+    useGPIO = false;
+    serialport = "COM6";
 #endif
 
     /** Client classes **/
@@ -104,6 +134,14 @@ int main(int argc, char *argv[])
     QObject::connect(server,   SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
     QObject::connect(comm,     SIGNAL(messageToController(MPipeMessage)), client, SIGNAL(messageToController(MPipeMessage)));
 
+#ifdef USE_UI
+    /** UI **/
+    UI *ui;
+#ifndef Q_OS_WIN32
+    signal(SIGTERM, &sigTerm);
+#endif
+#endif
+
     /** Controller classes **/
     ControllerCore *core;
     BackendRestConnection *backend;
@@ -141,6 +179,28 @@ int main(int argc, char *argv[])
 
         backend = new BackendRestConnection(data.value("BackendRESTConnection").toMap());
 
+        /// If there is now UID data in the conf-file we read the eth0 mac address
+        if(!data.value("Core").toMap().contains("APID"))
+        {
+            QString apid = readMac("/sys/class/net/eth0/address");
+            if(!apid.isEmpty())
+            {
+                QVariantMap tempMap = data.value("Core").toMap();
+                tempMap.insert("APID", apid);
+                data.insert("Core", tempMap);
+            }
+            else
+            {
+                /// Do we call qFatal or not?
+                qFatal("NO UID!");
+            }
+        }
+
+#ifdef USE_UI
+        ui = new UI(data.value("Core").toMap().value("APID").toByteArray());
+#endif
+
+
 #if CONTROLLER_LOGIC == CL_SC1
         core = new SC1_Core(comm, endpoint, client, server, display, backend, data, &a);
 #elif CONTROLLER_LOGIC == CL_SC2
@@ -157,25 +217,25 @@ int main(int argc, char *argv[])
                 QString apid = imeiFile.readAll().trimmed();
                 if(!apid.isEmpty())
                 {
-                    qDebug() << "IMEI" << apid;
+//                    qDebug() << "IMEI" << apid;
 
                     while(apid.length() < 16)
                     {
                         apid.prepend("0");
                     }
 
-                    qDebug() << "IMEI" << apid;
+//                    qDebug() << "IMEI" << apid;
 
-                    qDebug() << "Saved APID value" << data.value("P2D_Core").toMap().value("APID").toString();
+//                    qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
 
                     /// Check if the APID in the save file is the same as the IMEI if not set the IMEI as the APID
                     if(data.value("P2D_Core").toMap().value("APID").toString() != apid)
                     {
-                        QVariantMap tempMap = data.value("P2D_Core").toMap();
+                        QVariantMap tempMap = data.value("Core").toMap();
                         tempMap.insert("APID", apid);
-                        data.insert("P2D_Core", tempMap);
+                        data.insert("Core", tempMap);
 
-                        qDebug() << "Saved APID value" << data.value("P2D_Core").toMap().value("APID").toString();
+//                        qDebug() << "Saved APID value" << data.value("Core").toMap().value("APID").toString();
 
 //                        qDebug() << data.value("P2D_Core").toMap().value("APID").toString();
                     }
@@ -193,7 +253,15 @@ int main(int argc, char *argv[])
     #endif
 #elif CONTROLLER_LOGIC == CL_RTLS
         core = new RtlsCore(comm, endpoint, client, server, display, backend, data, &a);
-#endif
+#ifdef USE_UI
+        /// Create Core specific tabs
+        RtlsUiTab *rtlsTab = new RtlsUiTab();
+        ui->addTab(rtlsTab);
+        QObject::connect(core, SIGNAL(status(QList<Beacon*>&,int)), rtlsTab, SLOT(rtlsStatus(QList<Beacon*>&,int)));
+        QObject::connect(core, SIGNAL(vpnStatus(QString,bool,QString)), rtlsTab, SLOT(vpnStatus(QString,bool,QString)));
+        QObject::connect(core, SIGNAL(gatewayParameters(QByteArray)), rtlsTab, SLOT(gatewayParams(QByteArray)));
+#endif  // USE_UI
+#endif  // CONTROLLER_LOGIC
     }
     else
     {
@@ -207,20 +275,17 @@ noSavedData:
         }
 
         /// Default APID
-        QString apid;
-//        apid = "1122334455667788";
-//        apid = "1DAAAA1DBBBBBBB6";
-//        apid = "1DAAAA1DBBBBBBA2";
+        QString apid = readMac("/sys/class/net/eth0/address");
+        if(apid.isEmpty())
+        {
+            /// Do we call qFatal or not?
+            qFatal("NO UID!");
+        }
 //        apid = "88888888888888A0";
-        apid = "88888888888888A3";
-//        apid = "0359628040161262";
-//        apid = "355978040006783";
-
-
-//        backend = new BackendRESTConnection(0, "http://agaididevelopment.cloudapp.net", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-//        backend = new BackendRESTConnection(0, "http://dev.office.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
-
-
+//        apid = "88888888888888A3";
+#ifdef USE_UI
+        ui = new UI(apid.toAscii());
+#endif
 
 #if CONTROLLER_LOGIC == CL_SC1
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
@@ -261,11 +326,16 @@ noSavedData:
 #elif CONTROLLER_LOGIC == CL_RTLS
         backend = new BackendRestConnection("http://core.agaidi.com", 81, "/APRestService.svc", QUrl("https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"), "APClient", "APPassword");
         core = new RtlsCore(comm, endpoint, client, server, display, backend, apid, &a);
-#endif
+#ifdef USE_UI
+        /// Create Core Specific tabs and connect signals
+        RtlsUiTab *rtlsTab = new RtlsUiTab();
+        ui->addTab(rtlsTab);
+        QObject::connect(core, SIGNAL(status(QList<Beacon*>&,int)), rtlsTab, SLOT(rtlsStatus(QList<Beacon*>&,int)));
+        QObject::connect(core, SIGNAL(vpnStatus(QString,bool,QString)), rtlsTab, SLOT(vpnStatus(QString,bool,QString)));
+        QObject::connect(core, SIGNAL(gatewayParameters(QByteArray)), rtlsTab, SLOT(gatewayParams(QByteArray)));
+#endif  // USE_UI
+#endif  // CONTROLLER_LOGIC
     }
-
-//    qDebug() << "apid" << apid;
-//    qDebug() << "apid" << apid.toULongLong(NULL, 16);
 
     /// Client logging signals
     QObject::connect(mpipe,  SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
@@ -273,18 +343,44 @@ noSavedData:
     QObject::connect(comm,   SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
     QObject::connect(server, SIGNAL(logEvent(Client::EventType,QString,QString)), backend, SLOT(postApEvent(Client::EventType,QString,QString)));
 
+#ifdef USE_UI
+    /// Create common UI tabs
+    BackendUiTab *backendTab = new BackendUiTab();
+    ui->addTab(backendTab);
+    RawOutputUiTab *rawoutputTab = new RawOutputUiTab();
+    ui->addTab(rawoutputTab);
+    TestUiTab *testTab = new TestUiTab();
+    ui->addTab(testTab);
+
+    /// Connect UI signals
+    QObject::connect(backend, SIGNAL(status(QList<RestRequest*>,QList<RestRequest*>)), backendTab, SLOT(backendStatus(QList<RestRequest*>,QList<RestRequest*>)));
+    QObject::connect(ui, SIGNAL(quit()), core, SLOT(shutDown()));
+
+    /// Raw output UI signals
+    QObject::connect(backend, SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(core,    SIGNAL(rawOutput(QString)), rawoutputTab, SLOT(rawInput(QString)));
+
+    QObject::connect(comm,   SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(client, SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(server, SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
+    QObject::connect(mpipe,  SIGNAL(rawOutput(QString)),  rawoutputTab, SLOT(rawInput(QString)));
+
+    /// Construct ModemStatusReader & connect signals to UI if Core type is not P2D & compiling to embedded
+#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
+    ModemStatusReader *modemReader = new ModemStatusReader("/dev/ttyUSB2", 5000, &a);
+    QObject::connect(modemReader, SIGNAL(current3GStatus(int,int,int)),    ui, SLOT(input3gStatus(int,int,int)));
+    QObject::connect(modemReader, SIGNAL(rawOutput(QString)),    rawoutputTab, SLOT(rawInput(QString)));
+    modemReader->open();
+#endif
+#endif //USE_UI
 
     /// Default client callback signals
     QObject::connect(client, SIGNAL(announcementOfFile(MPipeMessage)),  core, SLOT(messageHandler(MPipeMessage)));
     QObject::connect(client, SIGNAL(messageToController(MPipeMessage)), core, SLOT(messageHandler(MPipeMessage)));
-//    QObject::connect(&comm,   SIGNAL(messageToController(MPipeMessage)), &core, SLOT(messageHandler(MPipeMessage)));
-
 
 
     /// Backend response signal
     QObject::connect(backend, SIGNAL(response(BackendRestConnection::RestRequestType,QVariant)), core, SLOT(backendResponseHandler(BackendRestConnection::RestRequestType,QVariant)));
-//    QObject::connect(&backend, SIGNAL(defaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)), &core, SLOT(updateDefaultTagParameters(QHash<QString,QHash<int,QByteArray> >*)),
-//                     Qt::QueuedConnection);
 
     /// Connect exitEventLoop signal
     QObject::connect(core, SIGNAL(exitEventLoop()), &a, SLOT(quit()));
@@ -302,9 +398,54 @@ noSavedData:
 #if CONTROLLER_LOGIC == CL_P2D
     delete rtlsBackend;
 #endif
-//    delete core;
+#ifdef USE_UI
+#if (CONTROLLER_LOGIC != CL_P2D && defined(Q_WS_QWS))
+    modemReader->close();
+#endif
+    delete ui;
+#endif
+    delete core;
     qDebug() << "Software exiting";
 
     return retval;
 }
 
+
+/// (Tries to) Read the MAC address from the /sys/class/net/eth0/address file and removes the ':' chars from it
+QByteArray readMac(const QString &fileName)
+{
+    int macAddr = open(fileName.toAscii().data(), O_RDONLY);
+    QByteArray addr;
+    if(macAddr > 0)
+    {
+        addr.resize(17);
+
+        int bytesRead = 0;
+        int i = 0;
+        do
+        {
+            bytesRead += read(macAddr, addr.data() + bytesRead, 17 - bytesRead);
+        }
+        while(bytesRead < 17 && ++i < 10);
+        close(macAddr);
+
+        //qDebug() << "Read MAC address:" << addr << " Length:" << addr.length();
+
+        if(bytesRead == 17)
+        {
+            /// Remove the colons
+            addr = addr.replace(':', "");
+            /// Prepend zeroes to make the id long enough (16 chars)
+            while(addr.length() < 16)
+            {
+                addr.prepend("0");
+            }
+            addr = addr.toUpper();
+        }
+        else
+        {
+            addr.clear();
+        }
+    }
+    return addr;
+}

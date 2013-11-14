@@ -14,7 +14,7 @@ TEMPLATE = app
 INCLUDEPATH += ../Client \
                ../Common/ \
                ../MPipeMessage \
-               ../CRC16
+               ../CRC
 
 win32 {
     INCLUDEPATH += ../../qextserialport/src

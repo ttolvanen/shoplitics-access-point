@@ -1,3 +1,5 @@
+/// @todo This class should be refactored so, that the user could "subscribe" to different ALP DirIDs (& -CMDs?) instead of receiving ALL messages or NO messages at all
+
 #ifndef CLIENT_H
 #define CLIENT_H
 
@@ -58,6 +60,8 @@ signals:
 
     void logEvent(Client::EventType eventType, const QString &message, const QString &details);
 
+    /// UI Signals
+    void rawOutput(const QString &output) const;
 //    void shutdownCalled();
 
 public slots:
@@ -83,6 +87,7 @@ public slots:
     /// These are used to reserve and release the mpipe before and after communication
 
     /// @note You need to reserve the mpipe before a message can be sent!
+    /// @todo This method should be called directly instead of through a signal like now. I.e. The reserver parameter should be changed to be the return value
     /// @param[in] sender A pointer to the object that is reserving the mpipe
     /// @param[in] timeout A timeout value in milliseconds
     /// @param[out] reserved Used to indicate if the mpipe was successfully reserved

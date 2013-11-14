@@ -35,7 +35,11 @@ public:
 
     bool operator==(const ApFirmwareAction &other)
     {
+#if defined(Q_WS_WIN32)
+        return ClientAction::operator ==((const ClientAction&)other)
+#else
         return ClientAction::operator==(dynamic_cast<const ClientAction&>(other))
+#endif
             && this->m_firmwareType    == other.m_firmwareType
             && this->m_firmwareVersion == other.m_firmwareVersion;
          // && this->m_firmwareData == other.m_firmwareData; ///< This is commented out for performance's sake

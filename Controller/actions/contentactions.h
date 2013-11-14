@@ -110,7 +110,7 @@ public slots:
         /// @todo Do something fancier here in the future instead of just restarting?
         if(m_phase == 0)
         {
-            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: UploadContentAction endpacket timeout! Restarting.";
+//            qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ERROR: UploadContentAction endpacket timeout! Restarting.";
             m_phase = 2;
             m_currentPacketIndex = 0;
         }

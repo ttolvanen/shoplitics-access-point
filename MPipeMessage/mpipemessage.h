@@ -90,7 +90,7 @@ namespace ALP
 
         DirCMD_PutIsfSeriesReturn       = 0x48,
 
-        /// Response commands
+        /// Radio response commands
         DirCMD_ISFQueryResponse         = 0x01,
         DirCMD_DatastreamResponse       = 0x02,
         DirCMD_UnknownResponse          = 0x03,
@@ -105,7 +105,9 @@ namespace ALP
         DirCMD_LogISF                   = 0x03,
         DirCMD_ATTRequest               = 0x04,
         DirCMD_ShellDataToSRAM          = 0x05,
-        DirCMD_SettingInit              = 0x06
+        DirCMD_SettingInit              = 0x06,
+        DirCMD_BeaconConnected          = 0x07,
+        DirCMD_ApplicationCommand       = 0x08
     };
 
     enum TypeNameFormat
@@ -238,7 +240,6 @@ protected:
     quint16             m_seqNum;
     quint16             m_crc;
 
-    /// @todo: add a mutex for this payload(?)
     QByteArray          m_payload;
 };
 

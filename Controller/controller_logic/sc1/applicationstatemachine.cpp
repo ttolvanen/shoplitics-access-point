@@ -249,7 +249,7 @@ void ApplicationStateMachine::enteredNormalOperationState()
     /// request tag listen bit off
     m_commStateMachine->requestTagListenOff();
 
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered normal operation state";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered normal operation state";
     /// Check if there is any content in the m_tempContentList, and if there is put it in the m_contentList and go to waitSyncState
     if(!m_tempContentList->isEmpty())
     {
@@ -268,7 +268,7 @@ void ApplicationStateMachine::enteredNormalOperationState()
 
 void ApplicationStateMachine::enteredWriteSyncState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered write sync state";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered write sync state";
     m_commStateMachine->requestTagListenOn();
 }
 
@@ -279,13 +279,13 @@ void ApplicationStateMachine::exitedWriteSyncState()
 
 void ApplicationStateMachine::enteredWaitSyncState()
 {
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered wait sync state";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered wait sync state";
 }
 
 void ApplicationStateMachine::exitedWaitSyncState()
 {
     m_contentTransmissionCount = 0;
-    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered send new content state";
+    //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" <<  "AppStateMachine entered send new content state";
 }
 
 void ApplicationStateMachine::reset()
