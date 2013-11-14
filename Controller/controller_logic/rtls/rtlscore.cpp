@@ -272,7 +272,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 QObject::connect(action, SIGNAL(actionPaused(Action*)), this, SLOT(apActionPaused(Action*)));
                 QObject::connect(action, SIGNAL(actionStopped(Action*)), this, SLOT(apActionStopped(Action*)));
                 QObject::connect(action, SIGNAL(logEvent(Client::EventType,QString,QString)), m_backend, SLOT(postApEvent(Client::EventType,QString,QString)));
-                QObject::connect(this,   SIGNAL(vpnStatus(QString,bool,QString)), action, SLOT(vpnStatusChanged(QString,bool,QString)));
+                QObject::connect(this,   SIGNAL(vpnStatus(QString,bool,QString)), action, SLOT(vpnStateChanged(QString,bool,QString)));
 #ifdef USE_UI
                 QObject::connect(action, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
 #endif
