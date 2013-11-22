@@ -14,6 +14,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     m_deviceVoltageBase = 4.0 / 0xFF;
 
+    m_radioPowerDown = false;
+
     m_heartbeatTimer = new QTimer(this);
     m_heartbeatTimer->setInterval(30000);   ///< 30 seconds
 //    m_heartbeatTimer->setInterval(20000);
@@ -90,6 +92,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
         m_server->readFromISF(0xD0, 0, D0_FILE_SIZE, m_d0Data);
     }
 
+    m_radioPowerDown = false;
+
     m_heartbeatTimer = new QTimer(this);
     if(coreData.contains("HeartbeatInterval"))
     {
@@ -161,12 +165,12 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 
     if(coreData.contains("RadioOnTime"))
     {
-        m_radioOnTime = QTime::fromString("hhmm");
+        m_radioOnTime = QTime::fromString(coreData.value("RadioOnTime").toString(), "hhmm");
     }
 
     if(coreData.contains("RadioOffTime"))
     {
-        m_radioOffTime = QTime::fromString("hhmm");
+        m_radioOffTime = QTime::fromString(coreData.value("RadioOffTime").toString(), "hhmm");
     }
 
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
