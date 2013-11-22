@@ -98,6 +98,7 @@ public slots:
     bool sendMessage(const QObject* sender, MPipeMessage& message);
 
     bool reset();
+    bool turnOffRadio();
 
 private slots:
     /// MPipe's messageReceived signal is connected to this slot

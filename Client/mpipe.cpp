@@ -109,7 +109,6 @@ bool MPipe::isOpen()
 bool MPipe::reset()
 {
     /// Send a reset sequence to the uC
-    /// @todo Should we flush the buffer?
     if(m_useGPIO)
     {
         int retval = 0;
@@ -152,6 +151,36 @@ bool MPipe::reset()
 //        Client::SleeperThread::usleep(20);
         m_serialPort->setDtr(false);
 //        m_serialPort->setRts(true);
+        return true;
+    }
+}
+
+bool MPipe::clearResetPin()
+{
+    /// Set RESET pin to 0
+    if(m_useGPIO)
+    {
+        int retval = 0;
+#ifdef NEW_AP
+        retval = system("echo out   > /sys/class/gpio/gpio0/direction");
+        if(retval < 0) return false;
+        Client::SleeperThread::usleep(1000);
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio0/value");
+        if(retval < 0) return false;
+#else
+        retval = system("echo out   > /sys/class/gpio/gpio186/direction");
+        if(retval < 0) return false;
+        Client::SleeperThread::usleep(1000);
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        if(retval < 0) return false;
+#endif
+        return true;
+    }
+    else
+    {
+        m_serialPort->setDtr(true);
         return true;
     }
 }

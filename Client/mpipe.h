@@ -68,6 +68,8 @@ public slots:
     void setBaudrate(const BaudRateType& baudrate);
     /// Get the serialport baud rate
     BaudRateType baudrate() const;
+    /// Set the RESET pin to 0, which causes the uC to turn off
+    bool clearResetPin();
 
     bool open();
     void close();
