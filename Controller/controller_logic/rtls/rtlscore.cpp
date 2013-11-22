@@ -4,7 +4,10 @@
 
 RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                     BackendRestConnection *backend, QString apID, QObject *parent) :
-     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent)
+     ControllerCore(comm, endpoint, client, server, disp, backend, apID, parent),
+     /// Construct on/off times with invalid times so the radio is never turned off
+     m_radioOnTime(99,99),
+     m_radioOffTime(99,99)
 {
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
@@ -16,6 +19,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 //    m_heartbeatTimer->setInterval(20000);
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
+    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(checkRadioOnOffTimes()));
     m_heartbeatTimer->start();
 
     m_watchdog = new QTimer(this);
@@ -63,12 +67,17 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 #endif
     }
 
+
     sendHeartbeat();
 }
 
 RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Client *client, DASH7Server *server, DisplayDevice *disp,
                  BackendRestConnection *backend, const QVariantMap &data, QObject *parent) :
-    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("Core").toMap(), parent)
+    ControllerCore(comm, endpoint, client, server, disp, backend, data.value("Core").toMap(), parent),
+    /// Construct on/off times with invalid times so the radio is never turned off
+    /// These are overwritten if there are values stored in the conf-file
+    m_radioOnTime(99,99),
+    m_radioOffTime(99,99)
 {
     QVariantMap coreData = data.value("Core").toMap();
     if(coreData.contains("D0Data"))
@@ -92,6 +101,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     }
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(sendHeartbeat()));
     QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(reportAPStatus()));
+    QObject::connect(m_heartbeatTimer, SIGNAL(timeout()), this, SLOT(checkRadioOnOffTimes()));
     m_heartbeatTimer->start();
 
     m_watchdog = new QTimer(this);
@@ -147,6 +157,16 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
 #else
         qDebug() << "Could not write VID to the gateway during startup";
 #endif
+    }
+
+    if(coreData.contains("RadioOnTime"))
+    {
+        m_radioOnTime = QTime::fromString("hhmm");
+    }
+
+    if(coreData.contains("RadioOffTime"))
+    {
+        m_radioOffTime = QTime::fromString("hhmm");
     }
 
     /// newActions must be called here instead of the base class constructor because newActions is pure virtual in the base class
@@ -448,6 +468,13 @@ QVariantMap RtlsCore::toMap() const
 
     map.insert("HeartbeatInterval", m_heartbeatTimer->interval());
     map.insert("WatchdogInterval", m_watchdog->interval());
+
+    /// Save the radio on/off times if they are valid
+    if(m_radioOnTime.isValid() && m_radioOffTime.isValid())
+    {
+        map.insert("RadioOnTime", m_radioOnTime.toString("hhmm"));
+        map.insert("RadioOffTime", m_radioOffTime.toString("hhmm"));
+    }
 
     return map;
 }
@@ -1017,4 +1044,78 @@ bool RtlsCore::sendB2BMeasurementDataToBackend()
         return true;
     }
     return false;
+}
+
+void RtlsCore::checkRadioOnOffTimes()
+{
+    /// Check current radio state
+    if(m_radioPowerDown)
+    {
+        /// Check if the radioOnTime is valid
+        if(m_radioOnTime.isValid())
+        {
+            /// Check if the off time is past midnight
+            if(m_radioOffTime < m_radioOnTime)
+            {
+                /// If the On-time has passed we reset the radio to restart it
+                if(m_radioOnTime < QTime::currentTime())
+                {
+                    m_client->reset();
+                    /// We also restart the watchdog and set the state variable to false
+                    m_watchdog->start();
+                    m_radioPowerDown = false;
+                }
+            }
+            else
+            {
+                /// If the On-time has passed but not the Off-time we reset the radio to restart it
+                if(m_radioOnTime < QTime::currentTime() && QTime::currentTime() < m_radioOffTime)
+                {
+                    m_client->reset();
+                    /// We also restart the watchdog and set the state variable to false
+                    m_watchdog->start();
+                    m_radioPowerDown = false;
+                }
+            }
+        }
+        else
+        {
+            /// If the radio is off and the OnTime is invalid we must restart the radio
+            /// @todo Should we check for the validity of the off-time as well?
+            m_client->reset();
+            /// We also restart the watchdog and set the state variable to false
+            m_watchdog->start();
+            m_radioPowerDown = false;
+        }
+    }
+    else
+    {
+        /// Check if the radioOffTime is valid
+        if(m_radioOffTime.isValid())
+        {
+            /// Check if the off time is past midnight
+            if(m_radioOffTime < m_radioOnTime)
+            {
+                /// If the Off-time has passed but not the On-time we reset the radio to restart it
+                if(m_radioOffTime < QTime::currentTime() && QTime::currentTime() < m_radioOnTime)
+                {
+                    /// Stop the watchdog, turn off the radio and set the state variable to true
+                    m_watchdog->stop();
+                    m_client->turnOff();
+                    m_radioPowerDown = true;
+                }
+            }
+            else
+            {
+                ///  If the time has passed we shut down the radio
+                if(m_radioOffTime < QTime::currentTime())
+                {
+                    /// Stop the watchdog, turn off the radio and set the state variable to true
+                    m_watchdog->stop();
+                    m_client->turnOff();
+                    m_radioPowerDown = true;
+                }
+            }
+        }
+    }
 }

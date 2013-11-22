@@ -52,6 +52,8 @@ protected slots:
 
     bool sendB2BMeasurementDataToBackend();
 
+    void checkRadioOnOffTimes();
+
 signals:
     void status(QList<Beacon*> &heardBeacons, int apHeardTagCount);
     void gatewayParameters(const QByteArray &gatewayParameterFile);
@@ -71,6 +73,12 @@ private:
     /// Used to indicate how long we wait for B2B RSSI measurement messages until we send them all to the backend
     /// The timeout value is calculated from the parameters from the StartRssiMeasurementActions received from the backend
     QTimer *m_b2bMeasurementTimer;
+
+    /// The status of the radio
+    bool m_radioPowerDown;
+    /// The turn on/off times for the radio
+    QTime m_radioOnTime;
+    QTime m_radioOffTime;
 };
 
 #endif // RTLSCORE_H
