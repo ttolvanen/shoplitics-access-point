@@ -213,7 +213,7 @@ bool DASH7Client::reset()
     return retval;
 }
 
-bool DASH7Client::turnOffRadio()
+bool DASH7Client::turnOff()
 {
 #ifdef USE_UI
     emit rawOutput("DASH7Client: Turning off the uC");
