@@ -764,14 +764,22 @@ bool RtlsCore::setParameters(const QVariantMap &parameters)
 
     if(parameters.contains("LocationingStartTime"))
     {
-        m_radioOnTime = QTime::fromString(parameters.value("LocationingStartTime").toString(), "hhmm");
-        settingsChanged = true;
+        QString temp = parameters.value("LocationingStartTime").toString();
+        if(temp.length() == 4)  ///< Check for correct string length
+        {
+            m_radioOnTime = QTime::fromString(temp, "hhmm");
+            settingsChanged = true;
+        }
     }
 
     if(parameters.contains("LocationingStopTime"))
     {
-        m_radioOffTime = QTime::fromString(parameters.value("LocationingStopTime").toString(), "hhmm");
-        settingsChanged = true;
+        QString temp = parameters.value("LocationingStopTime").toString();
+        if(temp.length() == 4)  ///< Check for correct string length
+        {
+            m_radioOffTime = QTime::fromString(temp, "hhmm");
+            settingsChanged = true;
+        }
     }
 
     if(settingsChanged)
