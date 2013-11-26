@@ -762,6 +762,18 @@ bool RtlsCore::setParameters(const QVariantMap &parameters)
 //        QVariantMap rtlsParams = parameters.value("RtlsParameters").toMap();
     }
 
+    if(parameters.contains("LocationingStartTime"))
+    {
+        m_radioOnTime = QTime::fromString(parameters.value("LocationingStartTime").toString(), "hhmm");
+        settingsChanged = true;
+    }
+
+    if(parameters.contains("LocationingStopTime"))
+    {
+        m_radioOffTime = QTime::fromString(parameters.value("LocationingStopTime").toString(), "hhmm");
+        settingsChanged = true;
+    }
+
     if(settingsChanged)
     {
         emit gatewayParameters(m_d0Data);
@@ -1058,8 +1070,20 @@ void RtlsCore::checkRadioOnOffTimes()
         /// Check if the radioOnTime is valid
         if(m_radioOnTime.isValid())
         {
-            /// Check if the off time is past midnight
-            if(m_radioOffTime < m_radioOnTime)
+            /// This is the "normal" situation where the radio is on during the day and is turned off for the night
+            if(m_radioOnTime < m_radioOffTime)
+            {
+                /// If the On-time has passed but not the Off-time we reset the radio to restart it
+                if(m_radioOnTime < QTime::currentTime() && QTime::currentTime() < m_radioOffTime)
+                {
+                    m_client->reset();
+                    /// We also restart the watchdog and set the state variable to false
+                    m_watchdog->start();
+                    m_radioPowerDown = false;
+                }
+            }
+            /// Check if the off time is past midnight (i.e. If the radio should be on during the night and off during the day)
+            else if(m_radioOffTime < m_radioOnTime)
             {
                 /// If the On-time has passed we reset the radio to restart it
                 if(m_radioOnTime < QTime::currentTime())
@@ -1070,16 +1094,13 @@ void RtlsCore::checkRadioOnOffTimes()
                     m_radioPowerDown = false;
                 }
             }
-            else
+            else    ///< If the times are the same the radio should never be turned off
             {
-                /// If the On-time has passed but not the Off-time we reset the radio to restart it
-                if(m_radioOnTime < QTime::currentTime() && QTime::currentTime() < m_radioOffTime)
-                {
-                    m_client->reset();
-                    /// We also restart the watchdog and set the state variable to false
-                    m_watchdog->start();
-                    m_radioPowerDown = false;
-                }
+                /// Turn on the radio
+                m_client->reset();
+                /// We also restart the watchdog and set the state variable to false
+                m_watchdog->start();
+                m_radioPowerDown = false;
             }
         }
         else
@@ -1097,19 +1118,8 @@ void RtlsCore::checkRadioOnOffTimes()
         /// Check if the radioOffTime is valid
         if(m_radioOffTime.isValid())
         {
-            /// Check if the off time is past midnight
-            if(m_radioOffTime < m_radioOnTime)
-            {
-                /// If the Off-time has passed but not the On-time we reset the radio to restart it
-                if(m_radioOffTime < QTime::currentTime() && QTime::currentTime() < m_radioOnTime)
-                {
-                    /// Stop the watchdog, turn off the radio and set the state variable to true
-                    m_watchdog->stop();
-                    m_client->turnOff();
-                    m_radioPowerDown = true;
-                }
-            }
-            else
+            /// This is the "normal" situation where the radio is on during the day and is turned off for the night
+            if(m_radioOnTime < m_radioOffTime)
             {
                 ///  If the time has passed we shut down the radio
                 if(m_radioOffTime < QTime::currentTime())
@@ -1118,6 +1128,24 @@ void RtlsCore::checkRadioOnOffTimes()
                     m_watchdog->stop();
                     m_client->turnOff();
                     m_radioPowerDown = true;
+                    /// @todo If we do receive rtls-messages from the gateway after this we should probably reset this variable
+                    ///       so the radio will be turned off again when this slot is called again
+                    ///       This should never happen though so let's leave it out for now.
+                }
+            }
+            /// Check if the off time is past midnight (i.e. If the radio should be on during the night and off during the day)
+            else if(m_radioOffTime < m_radioOnTime)
+            {
+                /// If the Off-time has passed but not the On-time we reset the radio to restart it
+                if(m_radioOffTime < QTime::currentTime() && QTime::currentTime() < m_radioOnTime)
+                {
+                    /// Stop the watchdog, turn off the radio and set the state variable to true
+                    m_watchdog->stop();
+                    m_client->turnOff();
+                    m_radioPowerDown = true;
+                    /// @todo If we do receive rtls-messages from the gateway after this we should probably reset this variable
+                    ///       so the radio will be turned off again when this slot is called again
+                    ///       This should never happen though so let's leave it out for now.
                 }
             }
         }
