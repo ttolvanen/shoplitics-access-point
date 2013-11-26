@@ -2,6 +2,9 @@
 #
 # Project created by QtCreator 2012-10-25T13:50:39
 #
+# This software is used to program the CC430 via
+# the serial port
+#
 #-------------------------------------------------
 
 QT       += core

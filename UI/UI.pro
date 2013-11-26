@@ -2,6 +2,10 @@
 #
 # Project created by QtCreator 2013-09-16T16:00:22
 #
+# This is a simple UI for the Controller software
+# It should be mainly used when debugging
+# It uses the ncurses library
+#
 #-------------------------------------------------
 
 QT       += core \

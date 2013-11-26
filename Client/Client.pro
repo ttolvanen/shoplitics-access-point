@@ -2,25 +2,33 @@
 #
 # Project created by QtCreator 2011-12-16T12:44:49
 #
+# This is a library that is used to communicate
+# with the D7Client via the serial port.
+# It has different abstraction layers but atm.
+# only BasicCommunication, D7Server & D7Client are
+# used (in which BasicComm & D7Server are on a higher
+# level than D7Client).
+#
+# The library is a bit clumsy
+# in several ways because first of all it was
+# designed to be used over the dbus and secondly
+# it was designed to be used in a "top down" way
+# where the "Controller" software would command
+# the gateway to do stuff, but in the end it was
+# decided to be done the opposite way where the
+# gateway works independently and only reports
+# stuff to the "Controller"
+#
 #-------------------------------------------------
 
 QT       += core
 QT       -= gui
-#            dbus
 
 TARGET = Client
 CONFIG += staticlib
-#CONFIG   += console
 CONFIG   -= app_bundle
 
-#TEMPLATE = app
 TEMPLATE = lib
-
-#CONFIG(debug, debug|release) {
-#    LIBS  += -L/home/mnordstr/Code/roinaa/qt/qextserialport-build-desktop/src/build -lqextserialportd
-#} else {
-#    LIBS  += -lqextserialport
-#}
 
 INCLUDEPATH += ../Common/ \
                ../MPipeMessage/ \

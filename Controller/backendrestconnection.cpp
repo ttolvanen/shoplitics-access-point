@@ -13,11 +13,9 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     m_serverAddress = serverAddress;
     m_serverPath = serverPath;
     m_serverPort = serverPort;
-//    QObject::connect(m_network, SIGNAL(finished(QNetworkReply *)), SLOT(requestFinished(QNetworkReply *)));
     QObject::connect(m_network, SIGNAL(authenticationRequired(QNetworkReply *, QAuthenticator *)), this,
                      SLOT(authenticationRequiredError(QNetworkReply *, QAuthenticator *)));
 
-//    m_runningRequestCount = 0;
     m_maxRunningRequests = 5;
     m_maxPendingBackendRequests = 40;
     m_restRequestTimeout = 20000;
@@ -61,7 +59,6 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     QObject::connect(m_requestTimer, SIGNAL(timeout()), this, SLOT(startNextRequest()));
     m_requestTimer->start();
 
-//    m_runningRequestCount = 0;
     m_maxRunningRequests = 5;
     m_maxPendingBackendRequests = 40;
     m_restRequestTimeout = 20000;
@@ -252,28 +249,6 @@ QVariantMap BackendRestConnection::toMap()
     backupRequests();
     /// Also flush the requestCache
     m_requestCache->flush();
-/*
-    QVariantList tempList;
-    foreach(RestRequest *req, m_requestQueue)
-    {
-        /// Don't insert get Action requests
-        if(req->type() != GetAPActions && req->type() != GetAllAPActions)
-        {
-            tempList.append(req->toMap());
-        }
-    }
-    /// We need to add the requests in the m_runningRequestsList as well
-    foreach(RestRequest *req, m_runningRequestsList)
-    {
-        /// Don't insert get Action requests
-        if(req->type() != GetAPActions && req->type() != GetAllAPActions)
-        {
-            tempList.append(req->toMap());
-        }
-    }
-
-    map.insert("BackendRequests", tempList);
-    */
     return map;
 }
 
@@ -605,17 +580,10 @@ void BackendRestConnection::putRequestFinished()
     }
 
     /// Check if the request was successful
-    if(isReplyOK(reply, request->operation()))
+    if(!isReplyOK(reply, request->operation()))
     {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "PUT done";
-//        emit rawOutput(request->url().toString() + " PUT done");
-//        delete request;
-    }
-    else
-    {
-        QByteArray temp = reply->readAll();
         /// Error occurred
-//        qDebug() << temp;
+        QByteArray temp = reply->readAll();
 #ifdef USE_UI
         emit rawOutput(request->url().toString() + " PUT failed " + temp);
 #else
@@ -669,15 +637,10 @@ void BackendRestConnection::postRequestFinished()
     }
 
     /// Check if the request was successful
-    if(isReplyOK(reply, request->operation()))
+    if(!isReplyOK(reply, request->operation()))
     {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "POST done";
-    }
-    else
-    {
-        QByteArray temp = reply->readAll();
         /// Error occurred
-//        qDebug() << temp;
+        QByteArray temp = reply->readAll();
 #ifdef USE_UI
         emit rawOutput(request->url().toString() + " POST failed " + temp);
 #else
@@ -735,7 +698,6 @@ void BackendRestConnection::deleteRequestFinished()
     /// Check if the request was successful
     if(isReplyOK(reply, request->operation()))
     {
-//        qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "URL:" << request->url().toString() << "DELETE done";
         emit response(request->type(), request->metaData());    ///< metaData (should) contain the value that was deleted (ActionID)
         delete request;
         /// Try to load cached requests
@@ -810,7 +772,6 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
-//    qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "New backend request. URL:" << url.toString();
     return true;
 }
 
@@ -818,9 +779,6 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
 
 bool BackendRestConnection::getActions(const QString &minActionID)
 {
-//    /// Check if the m_requestQueue is full
-//    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
-
     /// Check if there already is an ActionQueue request
     foreach(RestRequest *request, m_requestQueue)
     {
@@ -853,9 +811,6 @@ bool BackendRestConnection::getActions(const QString &minActionID)
 
 bool BackendRestConnection::getAllActions()
 {
-//    /// Check if the m_requestQueue is full
-//    if(m_requestQueue.size() >= m_maxBackendRequests) return false;
-
     /// Check if there already is an ActionQueue request
     foreach(RestRequest *request, m_requestQueue)
     {
@@ -1088,36 +1043,13 @@ bool BackendRestConnection::putApStatus(const QVariantMap &status)
 
 bool BackendRestConnection::postRtls(QVariantList &rtlsData)
 {
-    /// Check if the m_requestQueue is full
-    //if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
-
     QVariantMap root;
     QVariantList dataList;
     RestRequest *request = 0;
-    ///// Check if there is a pending Rtls Request that we could add the new data to
-    //foreach (RestRequest *req, m_requestQueue)
-    //{
-        //if(req->type() == BackendRestConnection::PostRtls)
-        //{
-            //dataList = req->rawData().toMap().value("RtlsMessages").toList();
-            ///// Check if there is room for more data in the request
-            ///// @todo check the data size instead of the list length
-            //if(dataList.length() < 6)
-            //{
-                //request = req;
-                //break;      /// Get out of foreach
-            //}
-            //else
-            //{
-                //dataList.clear();
-            //}
-        //}
-    //}
 
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("Beacons", rtlsData);
-//    temp.insert("UnixTime",  QDateTime::currentDateTimeUtc().toTime_t());
     temp.insert("UnixTime",  QDateTime::currentMSecsSinceEpoch());
     dataList.append(temp);
     root.insert("RtlsMessages", dataList);
@@ -1620,47 +1552,17 @@ void BackendRestConnection::loadBackedUpRequests()
     }
 }
 
-//void BackendRestConnection::cacheRequests()
-//{
-    //if(m_requestCache.isOpen() || m_requestCache.open(QIODevice::ReadWrite))
-    //{
-        //QByteArray data;
-        //QJson::Serializer serializer;
-        //QVariantList requests;
-        //RestRequest *request;
-
-        ///// Convert the requests in the cache list into QVariant(Map)s
-        //while(!m_requestCacheList.isEmpty())
-        //{
-            //request = m_requestCacheList.takeFirst();
-            //requests.append(request->toMap());
-            //delete request;
-        //}
-
-        ///// Serialize the data and write it to the end of the cache file
-        //if(!requests.isEmpty())
-        //{
-            ///// Go to the end of file
-            //m_requestCache.seek(m_requestCache.size());
-            ///// Remove the '[' & ']' and add a ','
-            //data = serializer.serialize(requests).trimmed();
-            //data = data.mid(1, data.size() - 2).trimmed();
-            //data.append(',');
-            ///// Write all serialized data to file
-            //m_requestCache.write(data);
-            //m_requestCache.flush();
-        //}
-    //}
-//}
 
 bool BackendRestConnection::loadCachedRequestsFromDisk()
 {
+    if(m_requestQueue.size() >= limit) return false;    ///< Queue is full, don't read cache
     int limit = m_maxPendingBackendRequests - CACHE_BLOCK_SIZE - 10;
     if(limit < 0) limit = 5;
-    if(m_requestQueue.size() >= limit) return false;    ///< Queue is full, don't read cache
     return m_requestCache->readBlock(m_requestQueue);
 }
 
+/// This method is only used for the PostRtls requests atm.
+/// It is used to cache requests if the requestqueue is full
 void BackendRestConnection::enqueueRequest(RestRequest *request)
 {
     /// Don't add the request to the queue if it's full, cache it instead
@@ -1679,7 +1581,6 @@ void BackendRestConnection::enqueueRequest(RestRequest *request)
             {
                 if(req->type() == BackendRestConnection::PostRtls)
                 {
-                    //dataList = req->rawData().toMap().value("RtlsMessages").toList();
                     /// Check if there is room for more data in the request
                     /// @todo check the data size instead of the list length
                     if(req->rawData().toMap().value("RtlsMessages").toList().length() < 4)

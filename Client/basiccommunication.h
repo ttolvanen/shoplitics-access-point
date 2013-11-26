@@ -13,7 +13,8 @@
 #include "responsemessages.h"
 #include "agaidiapimessages.h"
 
-
+/// This Job object contains all the necessary messages that is needed to create and send different D7 radio messages
+/// The class below (BasicCommunication) handles the creation and running of these Jobs
 class Job : public QObject
 {
     Q_OBJECT
@@ -135,27 +136,6 @@ public:
         emit error(errorCode);
     }
 
-//    void setState(const Job::JobState state)
-//    {
-//        m_state = state;
-//    }
-
-//    Job::JobState state() const
-//    {
-//        return m_state;
-//    }
-
-//    void setType(const Job::JobType type)
-//    {
-//        m_type = type;
-//    }
-
-//    Job::JobType type() const
-//    {
-//        return m_type;
-//    }
-
-//private:
     JobType               m_type;
     JobState              m_state;
     QQueue<MPipeMessage*> m_commMessages;
@@ -175,10 +155,12 @@ signals:
     void error(Client::ErrorCode);
 };
 
+/// This is a horrible monster of a class that handles the creation and running of the Job objects defined above
+/// It automatically sends the all the MPipe messages in a Job and waits for responses to them.
+/// It also sends any possible response messages received from end devices
 class BasicCommunication : public QObject
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "com.agaidi.BasicCommunication")
     Q_PROPERTY(quint16 synctrainLength READ synctrainLength WRITE setSynctrainLength)
     Q_PROPERTY(quint8 channelID READ channelID WRITE setChannelID)
     Q_PROPERTY(quint8 subnet READ subnet WRITE setSubnet)
@@ -300,16 +282,19 @@ private:
                     QueryAPI::CAType catype, bool noCSMA, bool noRadioResponse);
     void finishRequest(Job *job, bool flood);
 
+    /// D7 parameters
     quint16                 m_syncTrainLength;          /// Length of the "synctrain" or flood in tics
     quint8                  m_channelID;                /// Radio channel ID
     quint8                  m_subnet;                   /// Radio subnet
     quint8                  m_subnetMask;               /// Radio subnet mask
     quint8                  m_frameControlFlags;        /// Session network frame flags
     quint8                  m_frameControlFlagMask;     /// Session network frame flag mask
-    QByteArray              m_dllsHeader;                     /// DLLS frame header (or something...)
+    QByteArray              m_dllsHeader;               /// DLLS frame header (or something...)
     quint16                 m_clientResponseTimeout;    /// The time that the Client software waits for a response to a sent message in msecs
     quint16                 m_sessionTimeout;           /// Radio session timeout in tics
     quint16                 m_dialogResponseTimeout;    /// Radio dialog response timeout in tics
+
+
     QQueue<Job*>            m_pendingJobs;              /// A queue of pending jobs
     bool                    m_stateMachineRunning;      /// Used to check if a new job can be started or is there another job currently running
     QMap<QString, quint8>   m_tempInventoryList;        /// Used to temporarily store inventory results

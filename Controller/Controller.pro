@@ -2,10 +2,17 @@
 #
 # Project created by QtCreator 2011-12-16T15:11:06
 #
+# This project contains the main business logic
+# of the AP software. The type of the Controller
+# software that is compiled can be selected by
+# by commenting/uncommenting the different core
+# types listed below in this file AND in the
+# controller_conf.h file. (TODO This should be
+# done in a single place in the future)
+#
 #-------------------------------------------------
 
 QT       += core \
-#            dbus \
             network
 
 QT       -= gui
@@ -139,7 +146,6 @@ unix:LIBS  += -L../Client -lClient \
 
 linux-arm-angstrom-gnueabi-g++ {
     unix:LIBS += -L../ModemStatusReader -lModemStatusReader
-#    unix:LIBS  += -L/home/agaidi/ncurses/lib/ -lncursesw
     core_p2d {
     unix:LIBS  += -L../NMEAReader -lNMEAReader
     }

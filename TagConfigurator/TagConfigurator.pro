@@ -28,7 +28,6 @@ win32 {
     }
 }
 unix {
-    #LIBS += -L../Client -lClient
     LIBS += -L../Client -lClient
     CONFIG(debug, debug|release) {
         LIBS  += -lqextserialportd

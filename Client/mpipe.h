@@ -6,7 +6,6 @@
 #include <QString>
 #include <QDebug>
 #include <QTime>
-//#include <QElapsedTimer>
 #include <qextserialport.h>
 #include "common.h"
 #include "mpipemessage.h"
@@ -26,7 +25,6 @@ public:
     ~MPipe();
 
 private:
-//    bool m_stop;
     QextSerialPort* m_serialPort;
     /// ALP sequence number
     quint16 m_seqNum;
