@@ -486,6 +486,8 @@ QVariantMap RtlsCore::toMap() const
 
 void RtlsCore::messageHandler(const MPipeMessage &receivedMsg)
 {
+    /// Set radiopowerdown variable to false
+    m_radioPowerDown = false;
     /// Call base class handler first
     ControllerCore::messageHandler(receivedMsg);
 
@@ -1136,9 +1138,6 @@ void RtlsCore::checkRadioOnOffTimes()
                     m_watchdog->stop();
                     m_client->turnOff();
                     m_radioPowerDown = true;
-                    /// @todo If we do receive rtls-messages from the gateway after this we should probably reset this variable
-                    ///       so the radio will be turned off again when this slot is called again
-                    ///       This should never happen though so let's leave it out for now.
                 }
             }
             /// Check if the off time is past midnight (i.e. If the radio should be on during the night and off during the day)
@@ -1151,9 +1150,6 @@ void RtlsCore::checkRadioOnOffTimes()
                     m_watchdog->stop();
                     m_client->turnOff();
                     m_radioPowerDown = true;
-                    /// @todo If we do receive rtls-messages from the gateway after this we should probably reset this variable
-                    ///       so the radio will be turned off again when this slot is called again
-                    ///       This should never happen though so let's leave it out for now.
                 }
             }
         }
