@@ -1555,8 +1555,8 @@ void BackendRestConnection::loadBackedUpRequests()
 
 bool BackendRestConnection::loadCachedRequestsFromDisk()
 {
-    if(m_requestQueue.size() >= limit) return false;    ///< Queue is full, don't read cache
     int limit = m_maxPendingBackendRequests - CACHE_BLOCK_SIZE - 10;
+    if(m_requestQueue.size() >= limit) return false;    ///< Queue is full, don't read cache
     if(limit < 0) limit = 5;
     return m_requestCache->readBlock(m_requestQueue);
 }
