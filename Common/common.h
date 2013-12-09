@@ -4,7 +4,7 @@
 
 #include <QThread>
 
-#define VERSION "1.1.0"
+#define VERSION "1.1.0.1"
 
 #ifndef Q_WS_WIN
 
