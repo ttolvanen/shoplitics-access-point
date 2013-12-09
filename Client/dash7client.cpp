@@ -213,6 +213,24 @@ bool DASH7Client::reset()
     return retval;
 }
 
+bool DASH7Client::turnOff()
+{
+#ifdef USE_UI
+    emit rawOutput("DASH7Client: Turning off the uC");
+#else
+    qDebug() << "DASH7Client: Turning off the uC";
+#endif
+    m_responseTimeoutCount = 0;
+
+    bool retval = m_mpipe->clearResetPin();
+#ifdef USE_UI
+    if(!retval) emit rawOutput("DASH7Client: Radio Turn off failed");
+#else
+    if(!retval) qDebug() << "DASH7Client: Radio Turn off failed";
+#endif
+    return retval;
+}
+
 void DASH7Client::messageReceived(const MPipeMessage& msg)
 {
     /// Reset timeout counter
@@ -264,10 +282,6 @@ void DASH7Client::communicationTimeout()
 //    releaseMPipe(m_activeCommObject);
 }
 
-//void DASH7Client::shutdown()
-//{
-//    emit shutdownCalled();
-//}
 
 void DASH7Client::timerEvent(QTimerEvent *event)
 {

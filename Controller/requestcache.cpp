@@ -87,7 +87,6 @@ bool RequestCache::readBlock(QList<RestRequest *> &requestQueue)
     }
     /// Open the first file in the list
     QFile file(m_cacheFileList.takeFirst());
-//    QFile *file = m_cacheFileList.takeFirst();
     /// Open file for reading
     if(file.open(QIODevice::ReadOnly))
     {

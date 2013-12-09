@@ -169,8 +169,6 @@ private slots:
     void backupRequests();
     /// This method loads all requests from the backup file that is written by the above backupRequests method
     void loadBackedUpRequests();
-    ///// This method writes all requests in the m_requestCacheList to disk
-    //void cacheRequests();
     /// This method reads requests from the requestcache to the m_requestQueue
     bool loadCachedRequestsFromDisk();
 

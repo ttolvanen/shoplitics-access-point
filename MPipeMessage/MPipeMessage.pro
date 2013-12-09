@@ -1,8 +1,15 @@
+#-------------------------------------------------
+#
+# This project contains all the classes  that
+# implement all the different MPipe messages used
+# when communicating between the D7Client(gateway)
+# & D7Server (AP)
+#
+#-------------------------------------------------
 
 TEMPLATE                = lib
 CONFIG                  += static
 QT                      -= gui
-#QT                      += dbus
 
 HEADERS                 = mpipemessage.h \
     filesystemmessages.h \
@@ -23,8 +30,6 @@ SOURCES                 = mpipemessage.cpp \
 
 INCLUDEPATH  +=  ../Common/ \
                  . ../CRC
-#    INCLUDEPATH  += /home/mnordstr/Code/UBHV/BaseStation/AP/trunk/build/debug/Messages/
-#    LIBS  += /home/mnordstr/Code/UBHV/BaseStation/AP/trunk/build/debug/Messages/libmessagesd.a
 
 CONFIG(debug, debug|release) {
     TARGET = mpipemessagesd

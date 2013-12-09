@@ -6,7 +6,6 @@
 #include <QString>
 #include <QDebug>
 #include <QTime>
-//#include <QElapsedTimer>
 #include <qextserialport.h>
 #include "common.h"
 #include "mpipemessage.h"
@@ -26,7 +25,6 @@ public:
     ~MPipe();
 
 private:
-//    bool m_stop;
     QextSerialPort* m_serialPort;
     /// ALP sequence number
     quint16 m_seqNum;
@@ -68,6 +66,8 @@ public slots:
     void setBaudrate(const BaudRateType& baudrate);
     /// Get the serialport baud rate
     BaudRateType baudrate() const;
+    /// Set the RESET pin to 0, which causes the uC to turn off
+    bool clearResetPin();
 
     bool open();
     void close();

@@ -60,20 +60,15 @@ bool MPipe::open()
             /// If connection is successful then connect signals
             connect(m_serialPort, SIGNAL(readyRead()), this, SLOT(onReadyRead()), Qt::UniqueConnection);
 
-//            reset();
-
-//            emit logEvent("MPipe: Serial port opened");
             return true;
         }
         else
         {
-//            QString temp = m_serialPort->errorString();
 #ifdef USE_UI
             emit rawOutput("MPipe error: " + m_serialPort->errorString());
 #else
             qDebug() << m_serialPort->errorString();
 #endif
-//            emit logEvent("MPipe: Serial port failed to open: " + m_serialPort->errorString());
             return false;
         }
     }
@@ -109,7 +104,6 @@ bool MPipe::isOpen()
 bool MPipe::reset()
 {
     /// Send a reset sequence to the uC
-    /// @todo Should we flush the buffer?
     if(m_useGPIO)
     {
         int retval = 0;
@@ -156,35 +150,38 @@ bool MPipe::reset()
     }
 }
 
+bool MPipe::clearResetPin()
+{
+    /// Set RESET pin to 0
+    if(m_useGPIO)
+    {
+        int retval = 0;
+#ifdef NEW_AP
+        retval = system("echo out   > /sys/class/gpio/gpio0/direction");
+        if(retval < 0) return false;
+        Client::SleeperThread::usleep(1000);
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio0/value");
+        if(retval < 0) return false;
+#else
+        retval = system("echo out   > /sys/class/gpio/gpio186/direction");
+        if(retval < 0) return false;
+        Client::SleeperThread::usleep(1000);
+        /// Clear DTR/RESET
+        retval = system("echo 0   > /sys/class/gpio/gpio186/value");
+        if(retval < 0) return false;
+#endif
+        return true;
+    }
+    else
+    {
+        m_serialPort->setDtr(true);
+        return true;
+    }
+}
+
 void MPipe::onReadyRead()
 {
-//    if(m_useGPIO)
-//    {
-//        if(++m_readTryCount > 50)
-//        {
-////            qDebug() << "MPipe: readFailCount > 50, flushing serial port & resetting CC430";
-//            emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 50 times unsuccessfully");
-//            m_readTryCount = 0;
-//            close();
-//            Client::SleeperThread::msleep(10);
-//            open();
-//            m_serialPort->flush();
-//            reset();
-//            return;
-//        }
-//    }
-//    else if(++m_readTryCount > 500)
-//    {
-////        qDebug() << "MPipe: readFailCount > 500, flushing serial port & resetting CC430";
-//        emit logEvent(Client::ErrorEvent, "Resetting the CC430", "MPipe::onReadyRead called 500 times unsuccessfully");
-//        m_readTryCount = 0;
-//        close();
-//        Client::SleeperThread::msleep(10);
-//        open();
-//        m_serialPort->flush();
-//        reset();
-//        return;
-//    }
     int timeout = 0;
     char temp[266];
     /// @test For debugging purposes

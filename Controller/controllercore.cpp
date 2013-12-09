@@ -198,9 +198,6 @@ void ControllerCore::messageHandler(const MPipeMessage &receivedMsg)
         /// @todo Create separate Logger Message classes for different Logger messages
         if(receivedMsg.directiveCmd() == 2)
         {
-//            /// Parse the actual data out of the payload
-//            QString message = receivedMsg.payload().right(receivedMsg.payload().length() - 2);
-
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Received a logger message: " << QString(receivedMsg.payload());
             m_backend->postApEvent(Client::ErrorEvent, "Received a logger message from gateway", QString(receivedMsg.payload()));
         }
@@ -372,7 +369,6 @@ void ControllerCore::queryBackend()
     else
     {
         /// Check there are Non-local Actions. If so don't get new ones.
-//        if(!m_apActions.isEmpty())
         foreach(Action *action, m_apActions)
         {
             if(!action->isLocal())
