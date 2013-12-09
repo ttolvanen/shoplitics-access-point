@@ -13,11 +13,13 @@
 #include "backendrestconnection.h"
 #include "controllercore.h"
 
+#if defined(USE_UI)
 #include "ui.h"
 #include "backenduitab.h"
 #include "rawoutputuitab.h"
 #include "rtlsuitab.h"
 #include "testuitab.h"
+#endif
 
 #include "displaydevice.h"
 #include "basiccommunication.h"
