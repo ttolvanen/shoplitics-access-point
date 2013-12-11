@@ -1131,8 +1131,8 @@ void RtlsCore::checkRadioOnOffTimes()
             /// This is the "normal" situation where the radio is on during the day and is turned off for the night
             if(m_radioOnTime < m_radioOffTime)
             {
-                ///  If the time has passed we shut down the radio
-                if(m_radioOffTime < QTime::currentTime())
+                ///  If the off time has passed or if the on-time has NOT passed we shut down the radio
+                if(m_radioOffTime < QTime::currentTime() || QTime::currentTime() < m_radioOnTime)
                 {
                     /// Stop the watchdog, turn off the radio and set the state variable to true
                     m_watchdog->stop();
