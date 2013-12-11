@@ -152,7 +152,7 @@ bool MPipe::reset()
 
 bool MPipe::clearResetPin()
 {
-    /// Set RESET pin to 0
+    /// Set RESET pin to 0, this turns off the uC
     if(m_useGPIO)
     {
         int retval = 0;
@@ -171,13 +171,14 @@ bool MPipe::clearResetPin()
         retval = system("echo 0   > /sys/class/gpio/gpio186/value");
         if(retval < 0) return false;
 #endif
-        return true;
     }
     else
     {
         m_serialPort->setDtr(true);
-        return true;
     }
+    /// Flush the serial port
+    m_serialPort->flush();
+    return true;
 }
 
 void MPipe::onReadyRead()
