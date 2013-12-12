@@ -21,6 +21,11 @@ public:
 
     /// This method writes the requestCache internal request buffer to file
     bool flush();
+
+    int size() const
+    {
+        return m_cacheFileList.size();
+    }
 signals:
     void rawOutput(const QString &output) const;
 

@@ -22,9 +22,12 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     m_vpnConnected = false;
 
-    /// Inform the backend that the software has started
+    /// Inform the backend that the software has started + current AP status data
     /// @todo Somehow get the reason of the (re)start
-    m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", "");
+    QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
+    status += " Cache size: " + QString::number(m_backend->cacheSize()) + " files";
+    status += " Action list size: " + QString::number(m_apActions.size());
+    m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", status);
 
     /// Query the backend for AP parameters
     m_backend->getAp();
@@ -131,10 +134,12 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     }
     m_vpnConnected = false;
 
-
-    /// Inform the backend that the software has started
+    /// Inform the backend that the software has started + current AP status data
     /// @todo Somehow get the reason of the (re)start
-    m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", "");
+    QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
+    status += " Request cache size: " + QString::number(m_backend->cacheSize()) + " files";
+    status += " Action list size: " + QString::number(m_apActions.size());
+    m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", status);
 
     /// Query the backend for AP parameters
     m_backend->getAp();

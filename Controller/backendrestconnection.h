@@ -100,6 +100,8 @@ public:
         return m_requestQueue.size();
     }
 
+    int cacheSize() const;
+
 signals:
     void response(BackendRestConnection::RestRequestType requestType, QVariant responseData = 0);
 

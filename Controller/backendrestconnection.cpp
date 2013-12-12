@@ -74,6 +74,11 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     loadBackedUpRequests();
 }
 
+int BackendRestConnection::cacheSize() const
+{
+    return m_requestCache->size();
+}
+
 BackendRestConnection::BackendRestConnection(const QVariantMap &map, QObject *parent) :
     QObject(parent)
 {
