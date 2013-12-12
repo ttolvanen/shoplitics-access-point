@@ -454,6 +454,7 @@ void RtlsCore::saveControllerData() const
     }
 
     /// Send a heartbeat so that the hw watchdog won't (hopefully) trigger during the write
+    /// @warning This is actually useless, the mpipe is closed already in the ControllerCore::shutDown method :(
     this->sendHeartbeat();
 
     file.write(ser.serialize(data));

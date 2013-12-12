@@ -24,10 +24,7 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
 
     /// Inform the backend that the software has started + current AP status data
     /// @todo Somehow get the reason of the (re)start
-    QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
-    status += " Cache size: " + QString::number(m_backend->cacheSize()) + " files";
-    status += " Action list size: " + QString::number(m_apActions.size());
-    m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", status);
+    m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", "No data to load from disk, running with default settings");
 
     /// Query the backend for AP parameters
     m_backend->getAp();
@@ -137,8 +134,8 @@ ControllerCore::ControllerCore(BasicCommunication *comm, DASH7Endpoint *endpoint
     /// Inform the backend that the software has started + current AP status data
     /// @todo Somehow get the reason of the (re)start
     QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
-    status += " Request cache size: " + QString::number(m_backend->cacheSize()) + " files";
-    status += " Action list size: " + QString::number(m_apActions.size());
+    status += ", Request cache size: " + QString::number(m_backend->cacheSize()) + " files";
+    status += ", Action list size: " + QString::number(m_apActions.size());
     m_backend->postApEvent(Client::NormalEvent, "AP Controller software has started", status);
 
     /// Query the backend for AP parameters
