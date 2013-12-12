@@ -961,8 +961,8 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
 
 bool BackendRestConnection::getAp()
 {
-    /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+//    /// Check if the m_requestQueue is full
+//    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     /// Check if there already is a GetAp request in the queue
     foreach(RestRequest *req, m_requestQueue)
     {
@@ -975,7 +975,8 @@ bool BackendRestConnection::getAp()
     QUrl url(urlBase() + "/");
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-    m_requestQueue.enqueue(request);
+//    m_requestQueue.enqueue(request);
+    enqueueRequest(request);
 #ifdef USE_UI
     emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
 #else
@@ -1085,8 +1086,8 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
 
 bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiData)
 {
-    /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+//    /// Check if the m_requestQueue is full
+//    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
@@ -1097,7 +1098,8 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostBeaconRssiMeasurementResults, url, temp);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-    m_requestQueue.enqueue(request);
+//    m_requestQueue.enqueue(request);
+    enqueueRequest(request);
 #ifdef USE_UI
     emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
 #else
