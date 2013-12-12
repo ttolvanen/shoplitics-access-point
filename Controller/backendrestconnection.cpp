@@ -986,8 +986,11 @@ bool BackendRestConnection::getAp()
 
 bool BackendRestConnection::postApEvent(Client::EventType eventType, const QString &message, const QString &details)
 {
-    /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+//    /// Check if the m_requestQueue is full
+//    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+
+    /// Prepend the current AP time to the details string
+    details.prepend(QDateTime::currentTime().toString("dd.MM.yyyy HH:mm:ss.zzz - "));
 
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
@@ -1002,7 +1005,8 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, temp);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-    m_requestQueue.enqueue(request);
+    enqueueRequest(request);
+//    m_requestQueue.enqueue(request);
 #ifdef USE_UI
     emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
 #else
@@ -1561,7 +1565,6 @@ bool BackendRestConnection::loadCachedRequestsFromDisk()
     return m_requestCache->readBlock(m_requestQueue);
 }
 
-/// This method is only used for the PostRtls requests atm.
 /// It is used to cache requests if the requestqueue is full
 void BackendRestConnection::enqueueRequest(RestRequest *request)
 {
