@@ -990,16 +990,18 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 //    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     /// Prepend the current AP time to the details string
-    details.prepend(QDateTime::currentTime().toString("dd.MM.yyyy HH:mm:ss.zzz - "));
+    QString dt = QDateTime::currentDateTime().toString("dd.MM.yyyy HH:mm:ss.zzz - ");
+    dt.append(details);
 
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("EventType", int(eventType));
     temp.insert("Message", message);
-    if(!details.isEmpty())
-    {
-        temp.insert("DetailedMessage", details);
-    }
+    temp.insert("DetailedMessage", dt);
+//    if(!details.isEmpty())
+//    {
+//        temp.insert("DetailedMessage", details);
+//    }
 
     QUrl url(urlBase() + "/log");
 
