@@ -1086,6 +1086,7 @@ void RtlsCore::checkRadioOnOffTimes()
                 /// If the On-time has passed but not the Off-time we reset the radio to restart it
                 if(m_radioOnTime < QTime::currentTime() && QTime::currentTime() < m_radioOffTime)
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOnTime has passed", "Turning on the gateway");
                     m_client->reset();
                     /// We also restart the watchdog and set the state variable to false
                     m_watchdog->start();
@@ -1098,6 +1099,7 @@ void RtlsCore::checkRadioOnOffTimes()
                 /// If the On-time has passed we reset the radio to restart it
                 if(m_radioOnTime < QTime::currentTime())
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOnTime has passed", "Turning on the gateway");
                     m_client->reset();
                     /// We also restart the watchdog and set the state variable to false
                     m_watchdog->start();
@@ -1106,6 +1108,7 @@ void RtlsCore::checkRadioOnOffTimes()
             }
             else    ///< If the times are the same the radio should never be turned off
             {
+                m_backend->postApEvent(Client::NormalEvent, "Gateway was turned off when the RadioOnTime and RadioOffTime are the same", "Turning on the gateway");
                 /// Turn on the radio
                 m_client->reset();
                 /// We also restart the watchdog and set the state variable to false
@@ -1116,6 +1119,7 @@ void RtlsCore::checkRadioOnOffTimes()
         else
         {
             /// If the radio is off and the OnTime is invalid we must restart the radio
+            m_backend->postApEvent(Client::ErrorEvent, "Gateway was turned off when the RadioOnTime was invalid", "Turning on the gateway");
             /// @todo Should we check for the validity of the off-time as well?
             m_client->reset();
             /// We also restart the watchdog and set the state variable to false
@@ -1134,6 +1138,7 @@ void RtlsCore::checkRadioOnOffTimes()
                 ///  If the off time has passed or if the on-time has NOT passed we shut down the radio
                 if(m_radioOffTime < QTime::currentTime() || QTime::currentTime() < m_radioOnTime)
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOffTime has passed", "Turning off the gateway");
                     /// Stop the watchdog, turn off the radio and set the state variable to true
                     m_watchdog->stop();
                     m_client->turnOff();
@@ -1146,6 +1151,7 @@ void RtlsCore::checkRadioOnOffTimes()
                 /// If the Off-time has passed but not the On-time we reset the radio to restart it
                 if(m_radioOffTime < QTime::currentTime() && QTime::currentTime() < m_radioOnTime)
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOffTime has passed", "Turning off the gateway");
                     /// Stop the watchdog, turn off the radio and set the state variable to true
                     m_watchdog->stop();
                     m_client->turnOff();
