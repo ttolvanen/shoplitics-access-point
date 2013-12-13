@@ -382,7 +382,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 //                    }
                 }
             }
-            else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetAPActionType)
             {
                 //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
 

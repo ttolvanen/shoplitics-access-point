@@ -50,7 +50,7 @@ public:
         ContentActionType         = 2,
         VpnActionType             = 3,
         APFirmwareActionType      = 4,
-        ResetAPContentActionType  = 5,
+        ResetAPActionType         = 5,
         ResetBeaconActionType     = 6,
         ResetTagActionType        = 7,
 
