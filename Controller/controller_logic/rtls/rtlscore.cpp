@@ -1125,7 +1125,7 @@ void RtlsCore::checkRadioOnOffTimes()
             }
             else    ///< If the times are the same the radio should never be turned off
             {
-                m_backend->postApEvent(Client::NormalEvent, "Gateway was turned off when the RadioOnTime and RadioOffTime are the same", "Turning on the gateway");
+                m_backend->postApEvent(Client::NormalEvent, "Gateway was turned off because the RadioOnTime and RadioOffTime are the same", "Turning on the gateway");
                 /// Turn on the radio
                 m_client->reset();
                 /// We also restart the watchdog and set the state variable to false
@@ -1136,7 +1136,7 @@ void RtlsCore::checkRadioOnOffTimes()
         else
         {
             /// If the radio is off and the OnTime is invalid we must restart the radio
-            m_backend->postApEvent(Client::ErrorEvent, "Gateway was turned off when the RadioOnTime was invalid", "Turning on the gateway");
+            m_backend->postApEvent(Client::ErrorEvent, "Gateway was turned on because the RadioOnTime was invalid", "Turning on the gateway");
             /// @todo Should we check for the validity of the off-time as well?
             m_client->reset();
             /// We also restart the watchdog and set the state variable to false
