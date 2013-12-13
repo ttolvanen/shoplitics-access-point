@@ -210,6 +210,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
         QVariant a = var.toMap().begin().value();
 
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
+        QString actionId = a.toMap().value("ActionSerialNumber").toString().toUpper();
 
         /// Check if target is this AP
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"!
@@ -220,7 +221,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
+                if(actionId == apAction->actionId())
                 {
                     newAction = false;
                     /// Action was already in the list, start next loop iteration
@@ -355,7 +356,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             else
             {
                 /// ERROR, Unknown or unsupported Action. Delete it from the backend
-                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+                m_backend->deleteAction(actionId);
 #ifdef USE_UI
                 emit rawOutput("Error. Unknown or unsupported Action received from backend");
 #else

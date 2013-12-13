@@ -294,7 +294,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
+                if(actionId == apAction->actionId())
                 {
                     newAction = false;
                     /// Action was already in the list, start next loop iteration
