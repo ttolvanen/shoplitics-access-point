@@ -632,3 +632,16 @@ bool ControllerCore::checkForVpnConnection(const QString &interfaceName)
     emit vpnStatus(m_vpnServerAddress, m_vpnConnected, m_vpnIp);
     return false;
 }
+
+void ControllerCore::resetAp()
+{
+    /// Delete all Actions
+    m_pendingAction = NULL;
+    while(!m_apActions.isEmpty())
+    {
+        delete m_apActions.takeFirst();
+    }
+
+    /// Save data to disk
+    saveControllerData();
+}

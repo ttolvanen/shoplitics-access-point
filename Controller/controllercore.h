@@ -100,6 +100,8 @@ protected slots:
 
     bool checkForVpnConnection(const QString &interfaceName = "tap0");
 
+    virtual void resetAp();
+
 protected:
     QString m_apId;
     /// Used to store AP related actions
