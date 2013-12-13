@@ -337,6 +337,21 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 }
                 m_apActions.append(action);
             }
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetAPActionType)
+            {
+                /// Try to delete the Action immediately and if the Request creation succeeds then reset the AP
+                /// (If the deleteAction fails (too many requests) we just try this again when we Get Actions again)
+                /// @note deleteAction will now always return true because if the requestQueue is full we just cache the request
+                if(m_backend->deleteAction(actionId))
+                {
+                    /// Create the Action object even though it is an empty Action that isn't actually ever "run"
+                    /// but we need it when when checking downloaded Action IDs earlier in this method
+                    ResetApAction *action = new ResetApAction(a.toMap());
+                    m_apActions.append(action); /// Add Action to Actions list
+                    this->resetAp();
+                }
+                else continue;
+            }
             else
             {
                 /// ERROR, Unknown or unsupported Action. Delete it from the backend
