@@ -539,10 +539,9 @@ void BackendRestConnection::getRequestFinished()
             else
             {
                 // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-                /// @todo Should we check if the queue is full?
-//                m_requestQueue.prepend(request);
-                /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-                m_requestQueue.append(request);
+                m_requestQueue.prepend(request);
+//                /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+//                m_requestQueue.append(request);
             }
         }
         else
@@ -550,7 +549,7 @@ void BackendRestConnection::getRequestFinished()
             /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
             m_requestQueue.prepend(request);
-            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            // /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
             //m_requestQueue.append(request);
         }
     }
@@ -600,9 +599,9 @@ void BackendRestConnection::putRequestFinished()
         {
             /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-            //m_requestQueue.append(request);
+//            m_requestQueue.prepend(request);
+            ///// Actually we put the request to the back of the queue so that only ActionQueue requests get the priority (they are always prepended)
+            m_requestQueue.append(request);
             emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
@@ -660,9 +659,9 @@ void BackendRestConnection::postRequestFinished()
         {
             /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-            //m_requestQueue.append(request);
+//            m_requestQueue.prepend(request);
+            ///// Actually we put the request to the back of the queue so that only ActionQueue requests get the priority (they are always prepended)
+            m_requestQueue.append(request);
             emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
