@@ -743,7 +743,7 @@ void BackendRestConnection::authenticationRequiredError(QNetworkReply */*reply*/
     /// @todo requestToken() ?
 }
 
-inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck)
+bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck, QNetworkAccessManager::Operation operation)
 {
     if(m_useOAuth)
     {
@@ -769,11 +769,10 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
         if(m_runningRequestsList.size() >= m_maxRunningRequests) return false;
     }
 
-    /// Our POST requests SHOULD be ok for pipelining
-//    if(request.operation() != QNetworkAccessManager::PostOperation) /// No pipelining for POSTs
-//    {
+    if(operation != QNetworkAccessManager::PostOperation) ///< No pipelining for POSTs
+    {
         request.setAttribute(QNetworkRequest::HttpPipeliningAllowedAttribute, true);
-//    }
+    }
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
@@ -1010,6 +1009,7 @@ bool BackendRestConnection::postApEvent(Client::EventType eventType, const QStri
 //    }
 
     QUrl url(urlBase() + "/log");
+
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, temp);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
@@ -1379,7 +1379,7 @@ bool BackendRestConnection::startNextRequest()
     }
     QNetworkRequest netreq;
     /// Check if we can make a new request
-    if(newRequest(netreq, m_requestQueue.first()->url(), m_requestQueue.first()->bypassRequestCountCheck()))
+    if(newRequest(netreq, m_requestQueue.first()->url(), m_requestQueue.first()->bypassRequestCountCheck(), m_requestQueue.first()->operation()))
     {
         QNetworkReply *reply;
         /// Get the first RestRequest object pointer from the queue

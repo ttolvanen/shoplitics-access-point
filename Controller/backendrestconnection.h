@@ -234,7 +234,7 @@ private:
     int m_maxRequestTries;
 
     /// Prepares a QNetworkRequest object for a request
-    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck);
+    bool newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck, QNetworkAccessManager::Operation operation);
     /// Used to check if a REST request was successful
     bool isReplyOK(QNetworkReply *reply, QNetworkAccessManager::Operation operation);
 
