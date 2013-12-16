@@ -7,11 +7,11 @@ SUBDIRS  = CRC \
     Client \
     NMEAReader \
     TagConfigurator \
-    Controller \
-    UI \
-    ModemStatusReader
+    Controller
 unix {
-SUBDIRS  += CC430Programmer
+SUBDIRS  += CC430Programmer \
+            UI \
+            ModemStatusReader
 }
 
  
