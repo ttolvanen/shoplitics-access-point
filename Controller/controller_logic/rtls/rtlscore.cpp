@@ -367,6 +367,8 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
         }
         else
         {
+            /// ERROR, Unknown or unsupported Action. Delete it from the backend
+            m_backend->deleteAction(actionId);
             /// No tag specific actions for this Controller type!
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. No tag specific actions supported by this Controller type!";
         }
