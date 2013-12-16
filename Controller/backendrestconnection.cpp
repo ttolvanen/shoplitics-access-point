@@ -653,9 +653,10 @@ void BackendRestConnection::postRequestFinished()
 #endif
 
         /// Retry only if status code was 0
-        /// Rtls requests are retried always except when the status code == 400 (Bad request)
+        /// Rtls requests & AP Events are retried always except when the status code == 400 (Bad request)
         if((request->type() == BackendRestConnection::PostRtls && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400)
-            || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
+                || (request->type() == BackendRestConnection::PostApEvent && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400)
+                || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
         {
             /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
