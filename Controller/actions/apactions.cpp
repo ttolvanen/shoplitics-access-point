@@ -92,7 +92,6 @@ void GetParametersAction::run()
         switch(m_phase)
         {
             case 1:
-                /// @todo Start the timer!
                 if(m_backend->getAp())
                 {
                     m_state = Running;

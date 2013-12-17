@@ -9,6 +9,9 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
      m_radioOnTime(99,99),
      m_radioOffTime(99,99)
 {
+    /// Initialize this to 100 so we send the extra data when the reportApStatus method is called
+    m_backendStatusCounter = 100;
+
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
@@ -81,6 +84,9 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_radioOnTime(99,99),
     m_radioOffTime(99,99)
 {
+    /// Initialize this to 100 so we send the extra data when the reportApStatus method is called
+    m_backendStatusCounter = 100;
+
     QVariantMap coreData = data.value("Core").toMap();
     if(coreData.contains("D0Data"))
     {
@@ -210,6 +216,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
         QVariant a = var.toMap().begin().value();
 
         QString targetID = a.toMap().value("TargetDeviceID").toString().toUpper();
+        QString actionId = a.toMap().value("ActionSerialNumber").toString().toUpper();
 
         /// Check if target is this AP
         /// @todo Backend: In AP Actions "TargetDeviceID" should be same as "AccessPoint"!
@@ -220,7 +227,7 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
+                if(actionId == apAction->actionId())
                 {
                     newAction = false;
                     /// Action was already in the list, start next loop iteration
@@ -337,10 +344,25 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
                 }
                 m_apActions.append(action);
             }
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetAPActionType)
+            {
+                /// Try to delete the Action immediately and if the Request creation succeeds then reset the AP
+                /// (If the deleteAction fails (too many requests) we just try this again when we Get Actions again)
+                /// @note deleteAction will now always return true because if the requestQueue is full we just cache the request
+                if(m_backend->deleteAction(actionId))
+                {
+                    /// Create the Action object even though it is an empty Action that isn't actually ever "run"
+                    /// but we need it when when checking downloaded Action IDs earlier in this method
+                    ResetApAction *action = new ResetApAction(a.toMap());
+                    m_apActions.append(action); /// Add Action to Actions list
+                    this->resetAp();
+                }
+                else continue;
+            }
             else
             {
                 /// ERROR, Unknown or unsupported Action. Delete it from the backend
-                m_backend->deleteAction(a.toMap().value("ActionSerialNumber").toString());
+                m_backend->deleteAction(actionId);
 #ifdef USE_UI
                 emit rawOutput("Error. Unknown or unsupported Action received from backend");
 #else
@@ -351,6 +373,8 @@ void RtlsCore::newActions(const QVariant &actionsJSON)
         }
         else
         {
+            /// ERROR, Unknown or unsupported Action. Delete it from the backend
+            m_backend->deleteAction(actionId);
             /// No tag specific actions for this Controller type!
             qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Error. No tag specific actions supported by this Controller type!";
         }
@@ -454,6 +478,7 @@ void RtlsCore::saveControllerData() const
     }
 
     /// Send a heartbeat so that the hw watchdog won't (hopefully) trigger during the write
+    /// @warning This is actually useless, the mpipe is closed already in the ControllerCore::shutDown method :(
     this->sendHeartbeat();
 
     file.write(ser.serialize(data));
@@ -1035,6 +1060,18 @@ void RtlsCore::apActionStopped(Action *action)
 
 bool RtlsCore::reportAPStatus()
 {
+    /// Send extra AP status data to backend periodically
+    if(++m_backendStatusCounter >= 30)
+    {
+        QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
+        status += ", Request cache size: " + QString::number(m_backend->cacheSize()) + " files";
+        status += ", Action list size: " + QString::number(m_apActions.size());
+
+        m_backend->postApEvent(Client::NormalEvent, "AP extra status", status);
+
+        m_backendStatusCounter = 0;
+    }
+
     /// Check vpn connection status
     checkForVpnConnection();
 
@@ -1086,6 +1123,7 @@ void RtlsCore::checkRadioOnOffTimes()
                 /// If the On-time has passed but not the Off-time we reset the radio to restart it
                 if(m_radioOnTime < QTime::currentTime() && QTime::currentTime() < m_radioOffTime)
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOnTime has passed", "Turning on the gateway");
                     m_client->reset();
                     /// We also restart the watchdog and set the state variable to false
                     m_watchdog->start();
@@ -1098,6 +1136,7 @@ void RtlsCore::checkRadioOnOffTimes()
                 /// If the On-time has passed we reset the radio to restart it
                 if(m_radioOnTime < QTime::currentTime())
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOnTime has passed", "Turning on the gateway");
                     m_client->reset();
                     /// We also restart the watchdog and set the state variable to false
                     m_watchdog->start();
@@ -1106,6 +1145,7 @@ void RtlsCore::checkRadioOnOffTimes()
             }
             else    ///< If the times are the same the radio should never be turned off
             {
+                m_backend->postApEvent(Client::NormalEvent, "Gateway was turned off because the RadioOnTime and RadioOffTime are the same", "Turning on the gateway");
                 /// Turn on the radio
                 m_client->reset();
                 /// We also restart the watchdog and set the state variable to false
@@ -1116,6 +1156,7 @@ void RtlsCore::checkRadioOnOffTimes()
         else
         {
             /// If the radio is off and the OnTime is invalid we must restart the radio
+            m_backend->postApEvent(Client::ErrorEvent, "Gateway was turned on because the RadioOnTime was invalid", "Turning on the gateway");
             /// @todo Should we check for the validity of the off-time as well?
             m_client->reset();
             /// We also restart the watchdog and set the state variable to false
@@ -1131,9 +1172,10 @@ void RtlsCore::checkRadioOnOffTimes()
             /// This is the "normal" situation where the radio is on during the day and is turned off for the night
             if(m_radioOnTime < m_radioOffTime)
             {
-                ///  If the time has passed we shut down the radio
-                if(m_radioOffTime < QTime::currentTime())
+                ///  If the off time has passed or if the on-time has NOT passed we shut down the radio
+                if(m_radioOffTime < QTime::currentTime() || QTime::currentTime() < m_radioOnTime)
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOffTime has passed", "Turning off the gateway");
                     /// Stop the watchdog, turn off the radio and set the state variable to true
                     m_watchdog->stop();
                     m_client->turnOff();
@@ -1146,6 +1188,7 @@ void RtlsCore::checkRadioOnOffTimes()
                 /// If the Off-time has passed but not the On-time we reset the radio to restart it
                 if(m_radioOffTime < QTime::currentTime() && QTime::currentTime() < m_radioOnTime)
                 {
+                    m_backend->postApEvent(Client::NormalEvent, "RadioOffTime has passed", "Turning off the gateway");
                     /// Stop the watchdog, turn off the radio and set the state variable to true
                     m_watchdog->stop();
                     m_client->turnOff();

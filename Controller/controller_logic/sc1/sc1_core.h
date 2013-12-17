@@ -70,7 +70,7 @@ protected slots:
 
     void actionHandler();
 
-    void resetContent();
+    void resetAp();
 
     void commTimeout(int timeoutCount);
 

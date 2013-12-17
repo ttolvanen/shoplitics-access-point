@@ -294,7 +294,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
             foreach (Action *apAction, m_apActions)
             {
                 /// Check if we already have this action in the list
-                if(a.toMap().value("ActionSerialNumber").toString() == apAction->actionId())
+                if(actionId == apAction->actionId())
                 {
                     newAction = false;
                     /// Action was already in the list, start next loop iteration
@@ -382,7 +382,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
 //                    }
                 }
             }
-            else if(a.toMap().value("ActionType").toInt() == Action::ResetAPContentActionType)
+            else if(a.toMap().value("ActionType").toInt() == Action::ResetAPActionType)
             {
                 //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "ResetAPContentAction received from backend";
 
@@ -395,7 +395,7 @@ void SC1_Core::newActions(const QVariant &actionsJSON)
                     /// @todo Should we have separate reset content & reset AP Actions?
                     ResetApAction *action = new ResetApAction(a.toMap());
                     m_apActions.append(action); /// Add Action to Actions list
-                    this->resetContent();
+                    this->resetAp();
                 }
                 else continue;
             }
@@ -1373,7 +1373,7 @@ QVariantMap SC1_Core::toMap() const
     return map;
 }
 
-void SC1_Core::resetContent()
+void SC1_Core::resetAp()
 {
     //qDebug() << QTime::currentTime().toString("HH:mm:ss.zzz") << ":" << "Resetting the AP contents!";
     m_outDatedDevicesList.clear();
@@ -1381,12 +1381,6 @@ void SC1_Core::resetContent()
     m_contentList.clear();
     m_appStateMachine->reset();
     m_commStateMachine->reset();
-    /// We reset the Action ID & delete all Actions here also. We might need to make a separate Action for this in the future though
-    m_pendingAction = NULL;
-    while(!m_apActions.isEmpty())
-    {
-        delete m_apActions.takeFirst();
-    }
 
     while(!m_beaconActionList.isEmpty())
     {
@@ -1401,8 +1395,7 @@ void SC1_Core::resetContent()
     /// Report current AP status to backend
     reportAPStatus();
 
-    /// Save data to disk
-    saveControllerData();
+    ControllerCore::resetAp();
 }
 
 void SC1_Core::saveControllerData() const

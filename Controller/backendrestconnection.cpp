@@ -74,6 +74,11 @@ BackendRestConnection::BackendRestConnection(QString serverAddress, int serverPo
     loadBackedUpRequests();
 }
 
+int BackendRestConnection::cacheSize() const
+{
+    return m_requestCache->size();
+}
+
 BackendRestConnection::BackendRestConnection(const QVariantMap &map, QObject *parent) :
     QObject(parent)
 {
@@ -534,10 +539,9 @@ void BackendRestConnection::getRequestFinished()
             else
             {
                 // /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
-                /// @todo Should we check if the queue is full?
-//                m_requestQueue.prepend(request);
-                /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-                m_requestQueue.append(request);
+                m_requestQueue.prepend(request);
+//                /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+//                m_requestQueue.append(request);
             }
         }
         else
@@ -545,7 +549,7 @@ void BackendRestConnection::getRequestFinished()
             /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
             m_requestQueue.prepend(request);
-            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
+            // /// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
             //m_requestQueue.append(request);
         }
     }
@@ -595,9 +599,9 @@ void BackendRestConnection::putRequestFinished()
         {
             /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-            //m_requestQueue.append(request);
+//            m_requestQueue.prepend(request);
+            ///// Actually we put the request to the back of the queue so that only ActionQueue requests get the priority (they are always prepended)
+            m_requestQueue.append(request);
             emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
@@ -648,15 +652,16 @@ void BackendRestConnection::postRequestFinished()
 #endif
 
         /// Retry only if status code was 0
-        /// Rtls requests are retried always except when the status code == 400 (Bad request)
+        /// Rtls requests & AP Events are retried always except when the status code == 400 (Bad request)
         if((request->type() == BackendRestConnection::PostRtls && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400)
-            || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
+                || (request->type() == BackendRestConnection::PostApEvent && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 400)
+                || reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 0)
         {
             /// Insert the request object to the front of the m_requestQueue so that it will get started when the startNextRequest() is called
             /// @todo Should we check if the queue is full?
-            m_requestQueue.prepend(request);
-            ///// Actually we put the request to the back of the queue so that crappy requests don't stop the handling of any other requests
-            //m_requestQueue.append(request);
+//            m_requestQueue.prepend(request);
+            ///// Actually we put the request to the back of the queue so that only ActionQueue requests get the priority (they are always prepended)
+            m_requestQueue.append(request);
             emit status(m_requestQueue, m_runningRequestsList);
             return;
         }
@@ -738,7 +743,7 @@ void BackendRestConnection::authenticationRequiredError(QNetworkReply */*reply*/
     /// @todo requestToken() ?
 }
 
-inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck)
+bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url, bool bypassRequestCountCheck, QNetworkAccessManager::Operation operation)
 {
     if(m_useOAuth)
     {
@@ -764,11 +769,10 @@ inline bool BackendRestConnection::newRequest(QNetworkRequest &request, QUrl url
         if(m_runningRequestsList.size() >= m_maxRunningRequests) return false;
     }
 
-    /// Our POST requests SHOULD be ok for pipelining
-//    if(request.operation() != QNetworkAccessManager::PostOperation) /// No pipelining for POSTs
-//    {
+    if(operation != QNetworkAccessManager::PostOperation) ///< No pipelining for POSTs
+    {
         request.setAttribute(QNetworkRequest::HttpPipeliningAllowedAttribute, true);
-//    }
+    }
     request.setUrl(url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
@@ -961,8 +965,8 @@ bool BackendRestConnection::postTagEvent(const QString &tagID, Client::EventType
 
 bool BackendRestConnection::getAp()
 {
-    /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+//    /// Check if the m_requestQueue is full
+//    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
     /// Check if there already is a GetAp request in the queue
     foreach(RestRequest *req, m_requestQueue)
     {
@@ -975,7 +979,8 @@ bool BackendRestConnection::getAp()
     QUrl url(urlBase() + "/");
     RestRequest *request = new RestRequest(QNetworkAccessManager::GetOperation, BackendRestConnection::GetAp, url);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-    m_requestQueue.enqueue(request);
+//    m_requestQueue.enqueue(request);
+    enqueueRequest(request);
 #ifdef USE_UI
     emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
 #else
@@ -986,23 +991,30 @@ bool BackendRestConnection::getAp()
 
 bool BackendRestConnection::postApEvent(Client::EventType eventType, const QString &message, const QString &details)
 {
-    /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+//    /// Check if the m_requestQueue is full
+//    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+
+    /// Prepend the current AP time to the details string
+    QString dt = QDateTime::currentDateTime().toString("dd.MM.yyyy HH:mm:ss.zzz - ");
+    dt.append(details);
 
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
     temp.insert("EventType", int(eventType));
     temp.insert("Message", message);
-    if(!details.isEmpty())
-    {
-        temp.insert("DetailedMessage", details);
-    }
+    temp.insert("DetailedMessage", dt);
+//    if(!details.isEmpty())
+//    {
+//        temp.insert("DetailedMessage", details);
+//    }
 
     QUrl url(urlBase() + "/log");
 
+
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostApEvent, url, temp);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-    m_requestQueue.enqueue(request);
+    enqueueRequest(request);
+//    m_requestQueue.enqueue(request);
 #ifdef USE_UI
     emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
 #else
@@ -1079,8 +1091,8 @@ bool BackendRestConnection::postRtls(QVariantList &rtlsData)
 
 bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiData)
 {
-    /// Check if the m_requestQueue is full
-    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
+//    /// Check if the m_requestQueue is full
+//    if(m_requestQueue.size() >= m_maxPendingBackendRequests) return false;
 
     QVariantMap temp;
     temp.insert("AccessPointId", m_apId);
@@ -1091,7 +1103,8 @@ bool BackendRestConnection::postBeaconRssiMeasurementResults(QVariantList &rssiD
 
     RestRequest *request = new RestRequest(QNetworkAccessManager::PostOperation, BackendRestConnection::PostBeaconRssiMeasurementResults, url, temp);
     QObject::connect(request, SIGNAL(rawOutput(QString)), this, SIGNAL(rawOutput(QString)));
-    m_requestQueue.enqueue(request);
+//    m_requestQueue.enqueue(request);
+    enqueueRequest(request);
 #ifdef USE_UI
     emit rawOutput("Pending requests " + QString::number(m_requestQueue.size()));
 #else
@@ -1366,7 +1379,7 @@ bool BackendRestConnection::startNextRequest()
     }
     QNetworkRequest netreq;
     /// Check if we can make a new request
-    if(newRequest(netreq, m_requestQueue.first()->url(), m_requestQueue.first()->bypassRequestCountCheck()))
+    if(newRequest(netreq, m_requestQueue.first()->url(), m_requestQueue.first()->bypassRequestCountCheck(), m_requestQueue.first()->operation()))
     {
         QNetworkReply *reply;
         /// Get the first RestRequest object pointer from the queue
@@ -1561,7 +1574,6 @@ bool BackendRestConnection::loadCachedRequestsFromDisk()
     return m_requestCache->readBlock(m_requestQueue);
 }
 
-/// This method is only used for the PostRtls requests atm.
 /// It is used to cache requests if the requestqueue is full
 void BackendRestConnection::enqueueRequest(RestRequest *request)
 {

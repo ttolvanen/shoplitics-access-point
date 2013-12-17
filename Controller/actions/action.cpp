@@ -36,6 +36,8 @@ Action::Action(const QMap<QString, QVariant> &actionData)
     if(actionData.contains("ActionState"))
     {
         m_state = (Action::State)actionData.value("ActionState").toInt();
+        /// Parse "Running" state as "Paused"
+        if(m_state == Running) m_state = Paused;
     }
     else
     {
@@ -68,7 +70,9 @@ Action::Action(const QMap<QString, QVariant> &actionData)
 QVariantMap Action::toMap() const
 {
     QVariantMap map;
-    map.insert("ActionState", m_state);
+    /// Don't save Running state, save Paused instead
+    if(m_state == Running) map.insert("ActionState", Paused);
+    else                   map.insert("ActionState", m_state);
     map.insert("ActionPhase", m_phase);
     map.insert("ActionSerialNumber", m_actionId);
     map.insert("ActionType", m_actionType);
