@@ -79,6 +79,9 @@ private:
     /// The turn on/off times for the radio
     QTime m_radioOnTime;
     QTime m_radioOffTime;
+
+    /// Used to check when to send request status data to backend
+    int m_backendStatusCounter;
 };
 
 #endif // RTLSCORE_H

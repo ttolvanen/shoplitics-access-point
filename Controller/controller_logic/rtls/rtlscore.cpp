@@ -9,6 +9,7 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
      m_radioOnTime(99,99),
      m_radioOffTime(99,99)
 {
+    m_backendStatusCounter = 0;
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
@@ -81,6 +82,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_radioOnTime(99,99),
     m_radioOffTime(99,99)
 {
+    m_backendStatusCounter = 0;
+
     QVariantMap coreData = data.value("Core").toMap();
     if(coreData.contains("D0Data"))
     {
@@ -1054,6 +1057,18 @@ void RtlsCore::apActionStopped(Action *action)
 
 bool RtlsCore::reportAPStatus()
 {
+    /// Send extra AP status data to backend periodically
+    if(++m_backendStatusCounter >= 5)
+    {
+        QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
+        status += ", Request cache size: " + QString::number(m_backend->cacheSize()) + " files";
+        status += ", Action list size: " + QString::number(m_apActions.size());
+
+        m_backend->postApEvent(Client::NormalEvent, "AP extra status", status);
+
+        m_backendStatusCounter = 0;
+    }
+
     /// Check vpn connection status
     checkForVpnConnection();
 
