@@ -1061,7 +1061,7 @@ void RtlsCore::apActionStopped(Action *action)
 bool RtlsCore::reportAPStatus()
 {
     /// Send extra AP status data to backend periodically
-    if(++m_backendStatusCounter >= 10)
+    if(++m_backendStatusCounter >= 20)
     {
         QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
         status += ", Request cache size: " + QString::number(m_backend->cacheSize()) + " files";
