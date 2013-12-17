@@ -9,7 +9,9 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
      m_radioOnTime(99,99),
      m_radioOffTime(99,99)
 {
-    m_backendStatusCounter = 0;
+    /// Initialize this to 100 so we send the extra data when the reportApStatus method is called
+    m_backendStatusCounter = 100;
+
     /// Try to read the ISFB file 0xD0
     m_server->readFromISF(0xD0, 0, 0, m_d0Data);
 
@@ -82,7 +84,8 @@ RtlsCore::RtlsCore(BasicCommunication *comm, DASH7Endpoint *endpoint, DASH7Clien
     m_radioOnTime(99,99),
     m_radioOffTime(99,99)
 {
-    m_backendStatusCounter = 0;
+    /// Initialize this to 100 so we send the extra data when the reportApStatus method is called
+    m_backendStatusCounter = 100;
 
     QVariantMap coreData = data.value("Core").toMap();
     if(coreData.contains("D0Data"))
@@ -1058,7 +1061,7 @@ void RtlsCore::apActionStopped(Action *action)
 bool RtlsCore::reportAPStatus()
 {
     /// Send extra AP status data to backend periodically
-    if(++m_backendStatusCounter >= 5)
+    if(++m_backendStatusCounter >= 10)
     {
         QString status = "Currently pending requests: " + QString::number(m_backend->pendingRequestCount());
         status += ", Request cache size: " + QString::number(m_backend->cacheSize()) + " files";
