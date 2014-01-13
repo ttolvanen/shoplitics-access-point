@@ -1377,6 +1377,7 @@ bool BackendRestConnection::startNextRequest()
             return false;
         }
     }
+
     QNetworkRequest netreq;
     /// Check if we can make a new request
     if(newRequest(netreq, m_requestQueue.first()->url(), m_requestQueue.first()->bypassRequestCountCheck(), m_requestQueue.first()->operation()))
