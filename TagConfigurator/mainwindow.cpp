@@ -173,7 +173,7 @@ void MainWindow::tagListSelectionChanged(int rowNo)
 //        ui->updateButton->setEnabled(false);
         ui->updateKeyButton->setEnabled(false);
         ui->updateTimeButton->setEnabled(false);
-        ui->modeButton->setEnabled(false);
+        ui-Button->setEnabled(false);
     }
     else
     {
@@ -765,7 +765,8 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         else if(fileID == 0xD1 && m_updateState == 5)  /// Mode
         {
             m_updateTimer.stop();
-            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Selected mode successfully written to tag " + tagID + " OK!");
+            QString modeWritten = QString::number(ui->modeComboBox->currentIndex() + 1);
+            ui->outputTextbox->append(QTime::currentTime().toString("HH:mm:ss") + ": Mode " + modeWritten + " successfully written to tag " + tagID + " OK!");
             m_updateState = 0;
             ui->factoryKeyTagList->setEnabled(true);
 //            ui->updateButton->setEnabled(true);
