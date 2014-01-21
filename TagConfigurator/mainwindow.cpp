@@ -173,7 +173,7 @@ void MainWindow::tagListSelectionChanged(int rowNo)
 //        ui->updateButton->setEnabled(false);
         ui->updateKeyButton->setEnabled(false);
         ui->updateTimeButton->setEnabled(false);
-        ui-Button->setEnabled(false);
+        ui->modeButton->setEnabled(false);
     }
     else
     {
