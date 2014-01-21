@@ -681,6 +681,7 @@ void MainWindow::modeButtonClicked()
     ui->updateTimeButton->setEnabled(false);
     ui->updateKeyButton->setEnabled(false);
     ui->modeButton->setEnabled(false);
+    ui->modeComboBox->setEnabled(false);
 
     m_updateTimer.start(1000 + ui->synctrainLengthSpinBox->value());
     m_updateState = 5;
@@ -773,6 +774,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
             ui->updateTimeButton->setEnabled(true);
             ui->updateKeyButton->setEnabled(true);
             ui->modeButton->setEnabled(true);
+            ui->modeComboBox->setEnabled(true);
             /// Disconnect callbacks
             QObject::disconnect(m_comm, SIGNAL(writeResult(QString,uchar,uchar,int)), this, SLOT(writeResult(QString,uchar,uchar,int)));
             QObject::disconnect(m_comm, SIGNAL(error(Client::ErrorCode)), this, SLOT(commError(Client::ErrorCode)));
@@ -786,6 +788,7 @@ void MainWindow::writeResult(const QString &tagID, uchar rssi, uchar fileID, int
         ui->updateKeyButton->setEnabled(true);
         ui->updateTimeButton->setEnabled(true);
         ui->modeButton->setEnabled(true);
+        ui->modeComboBox->setEnabled(true);
         if(m_updateState == 1)
         {
 //            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
@@ -829,6 +832,7 @@ void MainWindow::commError(Client::ErrorCode)
         ui->updateTimeButton->setEnabled(true);
         ui->factoryKeyTagList->setEnabled(true);
         ui->modeButton->setEnabled(true);
+        ui->modeComboBox->setEnabled(true);
         if(m_updateState == 1)
         {
 //            ui->statusBar->showMessage("ERROR. Tag time & key configuration failed", 5000);
@@ -925,6 +929,7 @@ void MainWindow::updateTimeout()
     ui->updateKeyButton->setEnabled(true);
     ui->updateTimeButton->setEnabled(true);
     ui->modeButton->setEnabled(true);
+    ui->modeComboBox->setEnabled(true);
     if(m_updateState == 1)
     {
 //        ui->statusBar->showMessage("ERROR. Tag time & key configuration timed out", 5000);
