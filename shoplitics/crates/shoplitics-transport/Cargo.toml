@@ -1,0 +1,17 @@
+[package]
+name = "shoplitics-transport"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+shoplitics-protocol = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tokio-serial = { workspace = true }
+bytes = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+futures = { workspace = true }
+[target.'cfg(target_os = "linux")'.dependencies]
+gpiod = { workspace = true }

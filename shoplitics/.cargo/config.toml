@@ -1,0 +1,8 @@
+# Cross-compilation for ARM embedded Linux
+[target.armv7-unknown-linux-gnueabihf]
+linker = "arm-linux-gnueabihf-gcc"
+
+# Default target for local development (native)
+# Uncomment for ARM cross-compilation:
+# [build]
+# target = "armv7-unknown-linux-gnueabihf"

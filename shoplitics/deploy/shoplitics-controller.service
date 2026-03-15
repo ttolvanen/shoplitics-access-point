@@ -1,0 +1,28 @@
+[Unit]
+Description=Shoplitics DASH-7 Access Point Controller
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/shoplitics-controller --config /etc/shoplitics/controller.toml
+Restart=always
+RestartSec=5
+User=shoplitics
+Group=shoplitics
+WorkingDirectory=/var/lib/shoplitics
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/shoplitics /dev/ttySP1
+PrivateTmp=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=shoplitics-controller
+
+[Install]
+WantedBy=multi-user.target

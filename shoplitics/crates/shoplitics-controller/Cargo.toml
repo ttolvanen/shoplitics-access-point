@@ -1,0 +1,36 @@
+[package]
+name = "shoplitics-controller"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "shoplitics_controller"
+path = "src/lib.rs"
+
+[[bin]]
+name = "shoplitics-controller"
+path = "src/main.rs"
+
+[dependencies]
+shoplitics-protocol = { workspace = true }
+shoplitics-transport = { workspace = true }
+shoplitics-backend = { workspace = true }
+tokio = { workspace = true }
+clap = { workspace = true }
+toml = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[package.metadata.deb]
+maintainer = "Shoplitics <support@shoplitics.com>"
+copyright = "2024 Shoplitics"
+section = "embedded"
+priority = "optional"
+assets = [
+    ["target/release/shoplitics-controller", "usr/bin/", "755"],
+    ["../../config/controller.toml", "etc/shoplitics/controller.toml", "644"],
+    ["../../deploy/shoplitics-controller.service", "lib/systemd/system/", "644"],
+]
+conf-files = ["/etc/shoplitics/controller.toml"]

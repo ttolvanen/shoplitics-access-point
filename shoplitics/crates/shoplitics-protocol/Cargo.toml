@@ -1,0 +1,10 @@
+[package]
+name = "shoplitics-protocol"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bytes = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]

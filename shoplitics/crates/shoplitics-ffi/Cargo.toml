@@ -1,0 +1,12 @@
+[package]
+name = "shoplitics-ffi"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+shoplitics-protocol = { workspace = true }
+shoplitics-transport = { workspace = true }
+tokio = { workspace = true }

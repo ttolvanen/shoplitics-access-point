@@ -1,0 +1,22 @@
+[backend]
+url = "http://core.agaidi.com:81/APRestService.svc"
+
+[backend.oauth]
+enabled = true
+token_url = "https://agaidiac.accesscontrol.windows.net/v2/OAuth2-13"
+client_id = "APClient"
+
+[serial]
+port = "/dev/ttySP1"
+baud_rate = 921600
+
+[gpio]
+chip = "gpiochip0"
+bsl_test = 1
+bsl_reset = 0
+
+[controller]
+ap_id = "0359628040161262"
+voltage_query_timeout_secs = 200
+action_timeout_ms = 5000
+max_action_retries = 5

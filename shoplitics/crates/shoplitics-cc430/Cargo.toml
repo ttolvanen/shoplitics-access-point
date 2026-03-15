@@ -1,0 +1,15 @@
+[package]
+name = "shoplitics-cc430"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "shoplitics-cc430"
+path = "src/main.rs"
+
+[dependencies]
+shoplitics-protocol = { workspace = true }
+clap = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
