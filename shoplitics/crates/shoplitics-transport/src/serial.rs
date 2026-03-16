@@ -136,6 +136,12 @@ impl SerialConnection {
         &self.comm
     }
 
+    /// Mutable access to the communication layer.
+    /// Needed for updating session parameters at runtime.
+    pub fn comm_mut(&mut self) -> &mut Communication {
+        &mut self.comm
+    }
+
     /// Abort all background tasks and shut down the connection.
     pub fn shutdown(self) {
         self.writer_handle.abort();

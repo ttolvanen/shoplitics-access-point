@@ -24,12 +24,12 @@ impl Default for SessionParams {
             channel_id: 0x1E,
             subnet: 0xFF,
             subnet_mask: 0xFF,
-            frame_control_flags: 0x00,
-            frame_control_flag_mask: 0x00,
+            frame_control_flags: 0x40,
+            frame_control_flag_mask: 0x40,
             session_timeout: 220,
             dialog_response_timeout: 200,
             synctrain_length: 100,
-            dlls_header: vec![0x00],
+            dlls_header: vec![0x01],
         }
     }
 }
@@ -100,6 +100,21 @@ impl Communication {
             params,
             client_response_timeout: timeout,
         }
+    }
+
+    /// Update session parameters.
+    pub fn set_session_params(&mut self, params: SessionParams) {
+        self.params = params;
+    }
+
+    /// Get a mutable reference to session parameters.
+    pub fn session_params_mut(&mut self) -> &mut SessionParams {
+        &mut self.params
+    }
+
+    /// Get a reference to session parameters.
+    pub fn session_params(&self) -> &SessionParams {
+        &self.params
     }
 
     /// Non-blocking poll for controller-bound messages (logger events, AoF).
@@ -212,6 +227,98 @@ impl Communication {
         parse_write_response(&response)
     }
 
+    /// Write data to the local gateway's ISFB file (no radio session).
+    ///
+    /// This writes directly to the gateway device, not over-the-air to a tag.
+    /// Used to set encryption keys on the gateway before querying tags.
+    pub async fn gateway_write_file(
+        &self,
+        file_id: u8,
+        offset: u16,
+        data: &[u8],
+    ) -> Result<WriteResult, ClientError> {
+        // Gateway write is a direct FileSystem WriteData command — no session needed.
+        let cmd = 0x07; // WriteData command nibble, file_block = ISFB (0x00)
+        let mut payload = Vec::with_capacity(5 + data.len());
+        payload.push(file_id);
+        payload.extend_from_slice(&offset.to_be_bytes());
+        payload.extend_from_slice(&(data.len() as u16).to_be_bytes());
+        payload.extend_from_slice(data);
+        let frame = build_frame(DirectiveId::FileSystem as u8, cmd, true, payload);
+
+        let response = self
+            .client
+            .send_and_receive(frame, self.client_response_timeout)
+            .await?;
+
+        parse_write_response(&response)
+    }
+
+    /// Broadcast read: discover tags by reading a file from all tags in range.
+    ///
+    /// Sends a flood-based query that reads `read_file_id` and uses `comp_file_id`
+    /// for comparison filtering. Returns all discovered tags with their file data.
+    pub async fn broadcast_read(
+        &self,
+        read_file_id: u8,
+        read_offset: u16,
+        read_length: u16,
+        comp_file_id: u8,
+        comp_offset: u16,
+        flood: bool,
+        timeout_duration: Duration,
+    ) -> Result<Vec<ReadResult>, ClientError> {
+        let frames = self.build_broadcast_read_sequence(
+            read_file_id,
+            read_offset,
+            read_length,
+            comp_file_id,
+            comp_offset,
+            flood,
+        );
+
+        for frame in &frames {
+            self.client.send_no_response(frame.clone()).await?;
+        }
+
+        self.collect_read_responses(timeout_duration).await
+    }
+
+    /// Anycast read: discover tags with comparison query filter.
+    ///
+    /// Like broadcast_read but adds a comparison condition (e.g., time > threshold).
+    pub async fn anycast_read(
+        &self,
+        read_file_id: u8,
+        read_offset: u16,
+        read_length: u16,
+        comp_file_id: u8,
+        comp_offset: u16,
+        comp_type: u8,
+        comp_params: u8,
+        comp_data: &[u8],
+        flood: bool,
+        timeout_duration: Duration,
+    ) -> Result<Vec<ReadResult>, ClientError> {
+        let frames = self.build_anycast_read_sequence(
+            read_file_id,
+            read_offset,
+            read_length,
+            comp_file_id,
+            comp_offset,
+            comp_type,
+            comp_params,
+            comp_data,
+            flood,
+        );
+
+        for frame in &frames {
+            self.client.send_no_response(frame.clone()).await?;
+        }
+
+        self.collect_read_responses(timeout_duration).await
+    }
+
     /// Unicast shell command to a specific tag (or broadcast if flood=true).
     pub async fn shell_command(
         &self,
@@ -294,8 +401,8 @@ impl Communication {
         frames.push(self.build_new_session_frame());
         frames.push(self.build_open_request_broadcast());
 
-        // PutCommand: A2pInitialRequest, InvFromFile, cmd_ext=0
-        let put_cmd_payload = vec![0x40, 0x02, 0x00];
+        // PutCommand: NA2PRequest (0x20), InvFromFile (0x02), CAType_RAIND (0x08)
+        let put_cmd_payload = vec![0x20, 0x02, 0x08];
         frames.push(build_frame(
             DirectiveId::Query as u8,
             0x01, // PutCommand
@@ -314,13 +421,14 @@ impl Communication {
             dialog_payload,
         ));
 
+        // C++ finishRequest: CloseRequest first, then StartFlood/Dialog
+        frames.push(self.build_close_request_frame());
+
         if flood {
             frames.push(self.build_start_flood_frame());
         } else {
             frames.push(self.build_start_dialog_frame());
         }
-
-        frames.push(self.build_close_request_frame());
         frames
     }
 
@@ -375,6 +483,196 @@ impl Communication {
         frames
     }
 
+    fn build_broadcast_read_sequence(
+        &self,
+        read_file_id: u8,
+        read_offset: u16,
+        read_length: u16,
+        comp_file_id: u8,
+        comp_offset: u16,
+        flood: bool,
+    ) -> Vec<MpipeFrame> {
+        let mut frames = Vec::new();
+        frames.push(self.build_new_session_frame());
+        frames.push(self.build_open_request_broadcast());
+
+        // PutCommand: NA2PRequest (0x20), FileFileCollection (0x04), CAType_RAIND (0x08)
+        let put_cmd_payload = vec![0x20, 0x04, 0x08];
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x01,
+            true,
+            put_cmd_payload,
+        ));
+
+        // PutDialog: response timeout + empty channel list
+        let mut dialog_payload = Vec::new();
+        dialog_payload.extend_from_slice(&self.params.dialog_response_timeout.to_be_bytes());
+        dialog_payload.push(0x00);
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x02,
+            true,
+            dialog_payload,
+        ));
+
+        // PutISFComp: comparison file
+        let comp_payload = vec![0x00, comp_file_id, (comp_offset >> 8) as u8, comp_offset as u8];
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x09, // PutISFComp
+            true,
+            comp_payload,
+        ));
+
+        // PutISFCall: read file
+        let mut call_payload = Vec::with_capacity(5);
+        call_payload.push(0x00); // not series
+        call_payload.push(read_file_id);
+        call_payload.extend_from_slice(&read_length.to_be_bytes());
+        call_payload.extend_from_slice(&read_offset.to_be_bytes());
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x0A, // PutISFCall
+            true,
+            call_payload,
+        ));
+
+        // C++ finishRequest: CloseRequest first, then StartFlood/Dialog
+        frames.push(self.build_close_request_frame());
+
+        if flood {
+            frames.push(self.build_start_flood_frame());
+        } else {
+            frames.push(self.build_start_dialog_frame());
+        }
+        frames
+    }
+
+    fn build_anycast_read_sequence(
+        &self,
+        read_file_id: u8,
+        read_offset: u16,
+        read_length: u16,
+        comp_file_id: u8,
+        comp_offset: u16,
+        comp_type: u8,
+        comp_params: u8,
+        comp_data: &[u8],
+        flood: bool,
+    ) -> Vec<MpipeFrame> {
+        let mut frames = Vec::new();
+        frames.push(self.build_new_session_frame());
+
+        // Anycast uses ANYCAST addressing
+        let payload = vec![0x80]; // ADDRESSING_ANYCAST
+        frames.push(build_frame(
+            DirectiveId::System as u8,
+            CMD_OPEN_REQUEST,
+            true,
+            payload,
+        ));
+
+        // PutCommand: NA2PRequest (0x20), FileFileCollection (0x04), CAType_RAIND (0x08)
+        let put_cmd_payload = vec![0x20, 0x04, 0x08];
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x01,
+            true,
+            put_cmd_payload,
+        ));
+
+        // PutDialog
+        let mut dialog_payload = Vec::new();
+        dialog_payload.extend_from_slice(&self.params.dialog_response_timeout.to_be_bytes());
+        dialog_payload.push(0x00);
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x02,
+            true,
+            dialog_payload,
+        ));
+
+        // PutQuery: comparison type + params + data
+        let mut query_payload = Vec::with_capacity(2 + comp_data.len());
+        query_payload.push(comp_type);
+        query_payload.push(comp_params);
+        query_payload.extend_from_slice(comp_data);
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x03, // PutQuery
+            true,
+            query_payload,
+        ));
+
+        // PutISFComp
+        let comp_payload = vec![0x00, comp_file_id, (comp_offset >> 8) as u8, comp_offset as u8];
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x09,
+            true,
+            comp_payload,
+        ));
+
+        // PutISFCall
+        let mut call_payload = Vec::with_capacity(5);
+        call_payload.push(0x00);
+        call_payload.push(read_file_id);
+        call_payload.extend_from_slice(&read_length.to_be_bytes());
+        call_payload.extend_from_slice(&read_offset.to_be_bytes());
+        frames.push(build_frame(
+            DirectiveId::Query as u8,
+            0x0A,
+            true,
+            call_payload,
+        ));
+
+        // C++ finishRequest: CloseRequest first, then StartFlood/Dialog
+        frames.push(self.build_close_request_frame());
+
+        if flood {
+            frames.push(self.build_start_flood_frame());
+        } else {
+            frames.push(self.build_start_dialog_frame());
+        }
+        frames
+    }
+
+    /// Collect multiple read responses until timeout.
+    async fn collect_read_responses(
+        &self,
+        timeout_duration: Duration,
+    ) -> Result<Vec<ReadResult>, ClientError> {
+        let mut results: Vec<ReadResult> = Vec::new();
+        let deadline = tokio::time::Instant::now() + timeout_duration;
+
+        loop {
+            let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+            if remaining.is_zero() {
+                break;
+            }
+
+            match self
+                .client
+                .send_and_receive(
+                    MpipeFrame::new(0, 0, false, vec![]),
+                    remaining,
+                )
+                .await
+            {
+                Ok(frame) => {
+                    if let Ok(read_result) = parse_read_response(&frame) {
+                        results.push(read_result);
+                    }
+                }
+                Err(ClientError::Timeout) => break,
+                Err(e) => return Err(e),
+            }
+        }
+
+        Ok(results)
+    }
+
     fn build_shell_command_sequence(
         &self,
         tag_uid: u64,
@@ -392,8 +690,8 @@ impl Communication {
             frames.push(self.build_open_request_unicast(tag_uid));
         }
 
-        // PutCommand: A2pInitialRequest (0x40), ApplicationShell (0x0F), cmd_ext=0
-        let put_cmd_payload = vec![0x40, 0x0F, 0x00];
+        // PutCommand: NA2PRequest (0x20), ApplicationShell (0x0F), cmd_ext=0
+        let put_cmd_payload = vec![0x20, 0x0F, 0x00];
         frames.push(build_frame(
             DirectiveId::Query as u8,
             0x01,
@@ -414,13 +712,14 @@ impl Communication {
             shell_payload,
         ));
 
+        // C++ finishRequest: CloseRequest first, then StartFlood/Dialog
+        frames.push(self.build_close_request_frame());
+
         if flood {
             frames.push(self.build_start_flood_frame());
         } else {
             frames.push(self.build_start_dialog_frame());
         }
-
-        frames.push(self.build_close_request_frame());
         frames
     }
 }
@@ -585,12 +884,12 @@ mod tests {
         assert_eq!(params.channel_id, 0x1E);
         assert_eq!(params.subnet, 0xFF);
         assert_eq!(params.subnet_mask, 0xFF);
-        assert_eq!(params.frame_control_flags, 0x00);
-        assert_eq!(params.frame_control_flag_mask, 0x00);
+        assert_eq!(params.frame_control_flags, 0x40);
+        assert_eq!(params.frame_control_flag_mask, 0x40);
         assert_eq!(params.session_timeout, 220);
         assert_eq!(params.dialog_response_timeout, 200);
         assert_eq!(params.synctrain_length, 100);
-        assert_eq!(params.dlls_header, vec![0x00]);
+        assert_eq!(params.dlls_header, vec![0x01]);
     }
 
     #[test]

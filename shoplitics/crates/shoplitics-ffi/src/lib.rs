@@ -55,6 +55,11 @@ pub type TagCallback = extern "C" fn(*const c_char, i8, *mut c_void);
 /// Called with (file_id, offset, data_ptr, data_len, user_data).
 pub type ReadCallback = extern "C" fn(u8, u8, *const c_uchar, usize, *mut c_void);
 
+/// Callback for broadcast/anycast read results.
+/// Called for each discovered tag with (tag_uid_hex, rssi, file_id, offset, data_ptr, data_len, user_data).
+pub type BroadcastReadCallback =
+    extern "C" fn(*const c_char, i8, u8, u8, *const c_uchar, usize, *mut c_void);
+
 /// Connect to a DASH-7 access point via serial port.
 /// Returns a connection handle, or null on failure.
 #[no_mangle]
@@ -288,6 +293,217 @@ pub extern "C" fn shoplitics_write_isfb(
     }
 }
 
+/// Write data to the local gateway's ISFB file (no radio session).
+///
+/// Used to set encryption keys on the gateway before querying tags.
+/// Returns 0 on success, negative error code on failure.
+#[no_mangle]
+pub extern "C" fn shoplitics_write_gateway_isfb(
+    conn: *mut ShopliticsConnection,
+    file_id: u8,
+    offset: u16,
+    data: *const c_uchar,
+    data_len: usize,
+) -> c_int {
+    if conn.is_null() || (data.is_null() && data_len > 0) {
+        return ShopliticsError::InvalidArgument as c_int;
+    }
+    let conn = unsafe { &mut *conn };
+    if !conn.connected {
+        return ShopliticsError::NotConnected as c_int;
+    }
+
+    let data_slice = if data_len > 0 {
+        unsafe { std::slice::from_raw_parts(data, data_len) }
+    } else {
+        &[]
+    };
+
+    let result = conn.runtime.block_on(async {
+        conn.conn
+            .comm()
+            .gateway_write_file(file_id, offset, data_slice)
+            .await
+    });
+
+    match result {
+        Ok(write_result) => {
+            if write_result.error_code != 0 {
+                ShopliticsError::ProtocolError as c_int
+            } else {
+                ShopliticsError::Ok as c_int
+            }
+        }
+        Err(e) => client_error_to_ffi(&e) as c_int,
+    }
+}
+
+/// Broadcast read: discover tags by reading a file from all tags in range.
+///
+/// Calls the callback for each discovered tag with its UID, RSSI, and file data.
+/// Returns 0 on success, negative error code on failure.
+#[no_mangle]
+pub extern "C" fn shoplitics_broadcast_read(
+    conn: *mut ShopliticsConnection,
+    file_id: u8,
+    offset: u16,
+    length: u16,
+    comp_file_id: u8,
+    comp_offset: u16,
+    flood: c_int,
+    timeout_ms: u32,
+    callback: BroadcastReadCallback,
+    user_data: *mut c_void,
+) -> c_int {
+    if conn.is_null() {
+        return ShopliticsError::InvalidArgument as c_int;
+    }
+    let conn = unsafe { &mut *conn };
+    if !conn.connected {
+        return ShopliticsError::NotConnected as c_int;
+    }
+
+    let result = conn.runtime.block_on(async {
+        conn.conn
+            .comm()
+            .broadcast_read(
+                file_id,
+                offset,
+                length,
+                comp_file_id,
+                comp_offset,
+                flood != 0,
+                Duration::from_millis(timeout_ms as u64),
+            )
+            .await
+    });
+
+    match result {
+        Ok(results) => {
+            for r in &results {
+                let uid_hex: String = r.tag_uid.iter().map(|b| format!("{:02X}", b)).collect();
+                if let Ok(c_uid) = CString::new(uid_hex) {
+                    callback(
+                        c_uid.as_ptr(),
+                        r.rssi,
+                        r.file_id,
+                        r.offset as u8,
+                        r.data.as_ptr(),
+                        r.data.len(),
+                        user_data,
+                    );
+                }
+            }
+            ShopliticsError::Ok as c_int
+        }
+        Err(e) => client_error_to_ffi(&e) as c_int,
+    }
+}
+
+/// Anycast read: discover tags with comparison query filter.
+///
+/// Like broadcast_read but adds a comparison condition (e.g., time > threshold).
+/// Returns 0 on success, negative error code on failure.
+#[no_mangle]
+pub extern "C" fn shoplitics_anycast_read(
+    conn: *mut ShopliticsConnection,
+    file_id: u8,
+    offset: u16,
+    length: u16,
+    comp_file_id: u8,
+    comp_offset: u16,
+    comp_type: u8,
+    comp_params: u8,
+    comp_data: *const c_uchar,
+    comp_data_len: usize,
+    flood: c_int,
+    timeout_ms: u32,
+    callback: BroadcastReadCallback,
+    user_data: *mut c_void,
+) -> c_int {
+    if conn.is_null() || (comp_data.is_null() && comp_data_len > 0) {
+        return ShopliticsError::InvalidArgument as c_int;
+    }
+    let conn = unsafe { &mut *conn };
+    if !conn.connected {
+        return ShopliticsError::NotConnected as c_int;
+    }
+
+    let comp_slice = if comp_data_len > 0 {
+        unsafe { std::slice::from_raw_parts(comp_data, comp_data_len) }
+    } else {
+        &[]
+    };
+
+    let result = conn.runtime.block_on(async {
+        conn.conn
+            .comm()
+            .anycast_read(
+                file_id,
+                offset,
+                length,
+                comp_file_id,
+                comp_offset,
+                comp_type,
+                comp_params,
+                comp_slice,
+                flood != 0,
+                Duration::from_millis(timeout_ms as u64),
+            )
+            .await
+    });
+
+    match result {
+        Ok(results) => {
+            for r in &results {
+                let uid_hex: String = r.tag_uid.iter().map(|b| format!("{:02X}", b)).collect();
+                if let Ok(c_uid) = CString::new(uid_hex) {
+                    callback(
+                        c_uid.as_ptr(),
+                        r.rssi,
+                        r.file_id,
+                        r.offset as u8,
+                        r.data.as_ptr(),
+                        r.data.len(),
+                        user_data,
+                    );
+                }
+            }
+            ShopliticsError::Ok as c_int
+        }
+        Err(e) => client_error_to_ffi(&e) as c_int,
+    }
+}
+
+/// Configure session parameters for the connection.
+///
+/// Updates channel, synctrain length, and timeout values used for subsequent operations.
+/// Returns 0 on success, negative error code on failure.
+#[no_mangle]
+pub extern "C" fn shoplitics_set_session_params(
+    conn: *mut ShopliticsConnection,
+    channel_id: u8,
+    synctrain_length: u16,
+    session_timeout: u16,
+    dialog_timeout: u16,
+) -> c_int {
+    if conn.is_null() {
+        return ShopliticsError::InvalidArgument as c_int;
+    }
+    let conn = unsafe { &mut *conn };
+    if !conn.connected {
+        return ShopliticsError::NotConnected as c_int;
+    }
+
+    let params = conn.conn.comm_mut().session_params_mut();
+    params.channel_id = channel_id;
+    params.synctrain_length = synctrain_length;
+    params.session_timeout = session_timeout;
+    params.dialog_response_timeout = dialog_timeout;
+
+    ShopliticsError::Ok as c_int
+}
+
 /// Get the version string of the library.
 /// Returns a static string pointer (do not free).
 #[no_mangle]
@@ -383,6 +599,73 @@ mod tests {
             0,
             data.as_ptr(),
             data.len(),
+        );
+        assert_eq!(result, ShopliticsError::InvalidArgument as c_int);
+    }
+
+    #[test]
+    fn write_gateway_isfb_null_conn() {
+        let data = [0u8; 16];
+        let result = shoplitics_write_gateway_isfb(
+            ptr::null_mut(),
+            0x0F,
+            0,
+            data.as_ptr(),
+            data.len(),
+        );
+        assert_eq!(result, ShopliticsError::InvalidArgument as c_int);
+    }
+
+    #[test]
+    fn write_gateway_isfb_null_data_nonzero_len() {
+        let result = shoplitics_write_gateway_isfb(
+            ptr::null_mut(),
+            0x0F,
+            0,
+            ptr::null(),
+            16,
+        );
+        assert_eq!(result, ShopliticsError::InvalidArgument as c_int);
+    }
+
+    #[test]
+    fn broadcast_read_null_conn() {
+        extern "C" fn dummy_cb(
+            _: *const c_char, _: i8, _: u8, _: u8, _: *const c_uchar, _: usize, _: *mut c_void,
+        ) {
+        }
+        let result = shoplitics_broadcast_read(
+            ptr::null_mut(),
+            0xD2, 0, 2, 0x03, 0,
+            1, 3000,
+            dummy_cb, ptr::null_mut(),
+        );
+        assert_eq!(result, ShopliticsError::InvalidArgument as c_int);
+    }
+
+    #[test]
+    fn anycast_read_null_conn() {
+        extern "C" fn dummy_cb(
+            _: *const c_char, _: i8, _: u8, _: u8, _: *const c_uchar, _: usize, _: *mut c_void,
+        ) {
+        }
+        let comp = [0u8; 4];
+        let result = shoplitics_anycast_read(
+            ptr::null_mut(),
+            0xD2, 0, 2, 0x03, 0,
+            0x01, 0x02,
+            comp.as_ptr(), comp.len(),
+            1, 3000,
+            dummy_cb, ptr::null_mut(),
+        );
+        assert_eq!(result, ShopliticsError::InvalidArgument as c_int);
+    }
+
+    #[test]
+    fn set_session_params_null_conn() {
+        let result = shoplitics_set_session_params(
+            ptr::null_mut(),
+            0x1E, 100, 220, 200,
         );
         assert_eq!(result, ShopliticsError::InvalidArgument as c_int);
     }
